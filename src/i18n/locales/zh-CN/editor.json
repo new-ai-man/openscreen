@@ -264,6 +264,7 @@
 		"noAudioTrack": "无音频轨道",
 		"noAudioTrackHint": "此媒体没有音频轨道，没有可转录的内容。",
 		"mediaUnreadableHint": "无法读取此媒体的音频。请确认 Bluer Screen 可以访问它所在的文件夹，然后重新生成。",
+		"transcriptionEngineMissingHint": "本地转写组件缺失或不可用。请在系统设置 → AI 与模型 → 本地转写中检查。",
 		"noSpeechDetected": "未检测到语音"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "转录",
 		"autoLabel": "自动转录",
-		"auto": "自动转录新媒体"
+		"auto": "自动转录新媒体",
+		"localEngine": "本地转写",
+		"engine": "转写引擎",
+		"engineReady": "已就绪",
+		"engineMissing": "未安装",
+		"engineMissingHint": "未找到 whisper-stt-server 组件。请选择组件文件，或将其放回应用的原生组件目录。",
+		"chooseEngine": "选择文件…",
+		"resetEngine": "恢复默认",
+		"engineInvalid": "所选文件无法作为转写组件使用。",
+		"model": "Whisper 模型",
+		"modelReady": "已下载",
+		"modelMissing": "未下载",
+		"downloadModel": "下载模型",
+		"verifyModel": "校验模型",
+		"preparing": "正在准备…",
+		"downloading": "正在下载 {{percent}}%",
+		"prepareFailed": "无法准备本地转写，请检查组件状态后重试。",
+		"modelNotes": {
+			"fast": "最快 — 英文或低配机器",
+			"balanced": "默认均衡",
+			"chineseSteady": "中文更稳，速度较慢",
+			"chineseBest": "中文首选 — 速度与准确度均衡",
+			"highest": "精度最高 — 更占内存与磁盘"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "没有兼容的 GPU，正在使用 CPU 渲染，因此播放较慢。",

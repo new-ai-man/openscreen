@@ -98,6 +98,97 @@ export const STT_MODELS: Record<SttModelId, SttModelDescriptor> = {
 };
 
 /**
+ * Whisper GGML presets the local helper (`whisper.cpp`) can run. All are multilingual.
+ * The default `small-q8_0` is the historical bundled choice and keeps its pinned URL +
+ * SHA-256; the others download from `main` without checksum verification (their sizes
+ * are approximate, for progress and the choice list).
+ *
+ * SenseVoice is NOT in this list: it is a different model architecture/runtime, not a
+ * whisper.cpp GGML file. Supporting it needs a separate native engine.
+ */
+export interface WhisperModelPreset {
+	id: WhisperModelId;
+	file: string;
+	url: string;
+	expectedSha256: string | null;
+	approximateBytes: number;
+	label: string;
+	noteKey: "fast" | "balanced" | "chineseSteady" | "chineseBest" | "highest";
+}
+
+export type WhisperModelId =
+	| "tiny-q5_1"
+	| "small-q8_0"
+	| "medium-q5_0"
+	| "large-v3-turbo-q5_0"
+	| "large-v3-turbo-q8_0";
+
+export const DEFAULT_WHISPER_MODEL_ID: WhisperModelId = "small-q8_0";
+
+const HF_RESOLVE_MAIN = `${MODEL_BASE}/${MODEL_REPO}/resolve/main`;
+
+export const WHISPER_MODEL_PRESETS: readonly WhisperModelPreset[] = [
+	{
+		id: "tiny-q5_1",
+		file: "ggml-tiny-q5_1.bin",
+		url: `${HF_RESOLVE_MAIN}/ggml-tiny-q5_1.bin`,
+		expectedSha256: null,
+		approximateBytes: 33_000_000,
+		label: "Whisper Tiny (q5_1)",
+		noteKey: "fast",
+	},
+	{
+		id: "small-q8_0",
+		file: MODEL_FILE,
+		url: STT_MODELS.whisper.files[0].url,
+		expectedSha256: STT_MODELS.whisper.files[0].expectedSha256,
+		approximateBytes: STT_MODELS.whisper.files[0].approximateBytes,
+		label: "Whisper Small (q8_0)",
+		noteKey: "balanced",
+	},
+	{
+		id: "medium-q5_0",
+		file: "ggml-medium-q5_0.bin",
+		url: `${HF_RESOLVE_MAIN}/ggml-medium-q5_0.bin`,
+		expectedSha256: null,
+		approximateBytes: 565_182_464,
+		label: "Whisper Medium (q5_0)",
+		noteKey: "chineseSteady",
+	},
+	{
+		id: "large-v3-turbo-q5_0",
+		file: "ggml-large-v3-turbo-q5_0.bin",
+		url: `${HF_RESOLVE_MAIN}/ggml-large-v3-turbo-q5_0.bin`,
+		expectedSha256: null,
+		approximateBytes: 574_041_195,
+		label: "Whisper Large-v3 Turbo (q5_0)",
+		noteKey: "chineseBest",
+	},
+	{
+		id: "large-v3-turbo-q8_0",
+		file: "ggml-large-v3-turbo-q8_0.bin",
+		url: `${HF_RESOLVE_MAIN}/ggml-large-v3-turbo-q8_0.bin`,
+		expectedSha256: null,
+		approximateBytes: 874_512_384,
+		label: "Whisper Large-v3 Turbo (q8_0)",
+		noteKey: "highest",
+	},
+];
+
+export function isWhisperModelId(value: unknown): value is WhisperModelId {
+	return typeof value === "string" && WHISPER_MODEL_PRESETS.some((preset) => preset.id === value);
+}
+
+export function whisperModelPreset(modelId: WhisperModelId): WhisperModelPreset {
+	return (
+		WHISPER_MODEL_PRESETS.find((preset) => preset.id === modelId) ??
+		(WHISPER_MODEL_PRESETS.find(
+			(preset) => preset.id === DEFAULT_WHISPER_MODEL_ID,
+		) as WhisperModelPreset)
+	);
+}
+
+/**
  * The CTC aligners that re-time whisper's words (electron/stt/ctcAlign.ts), per
  * language whisper reports. A language missing here keeps whisper's DTW times.
  *
@@ -185,9 +276,13 @@ export async function ensureAligner(opts: {
 	return filePath;
 }
 
-export function modelPaths(baseDir: string): Record<SttModelId, string> {
+export function modelPaths(
+	baseDir: string,
+	whisperModelId: WhisperModelId = DEFAULT_WHISPER_MODEL_ID,
+): Record<SttModelId, string> {
+	const preset = whisperModelPreset(whisperModelId);
 	return {
-		whisper: path.join(baseDir, STT_MODELS.whisper.cacheDir, MODEL_FILE),
+		whisper: path.join(baseDir, STT_MODELS.whisper.cacheDir, preset.file),
 		"silero-vad": path.join(baseDir, STT_MODELS["silero-vad"].cacheDir, VAD_FILE),
 	};
 }
@@ -393,6 +488,8 @@ export interface EnsureModelsOptions {
 	baseDir: string;
 	/** Models to ensure; defaults to all (`whisper`, `silero-vad`). */
 	only?: SttModelId[];
+	/** Selected Whisper preset; defaults to the bundled `small-q8_0`. */
+	whisperModelId?: WhisperModelId;
 	onProgress?: (event: {
 		id: SttModelId;
 		file: string;
@@ -406,10 +503,28 @@ export interface EnsureModelsOptions {
 
 /** Ensure the GGML model files are present locally; downloads with progress + retry. */
 export async function ensureModels(opts: EnsureModelsOptions): Promise<void> {
+	const whisperModelId = opts.whisperModelId ?? DEFAULT_WHISPER_MODEL_ID;
+	const preset = whisperModelPreset(whisperModelId);
+	const whisperDescriptor: SttModelDescriptor =
+		whisperModelId === DEFAULT_WHISPER_MODEL_ID
+			? STT_MODELS.whisper
+			: {
+					cacheDir: STT_MODELS.whisper.cacheDir,
+					repoId: STT_MODELS.whisper.repoId,
+					files: [
+						{
+							name: preset.file,
+							url: preset.url,
+							expectedSha256: preset.expectedSha256,
+							approximateBytes: preset.approximateBytes,
+						},
+					],
+				};
+	const paths = modelPaths(opts.baseDir, whisperModelId);
 	const targets = (opts.only ?? (["whisper", "silero-vad"] as SttModelId[])).map((id) => ({
 		id,
-		descriptor: STT_MODELS[id],
-		filePath: modelPaths(opts.baseDir)[id],
+		descriptor: id === "whisper" ? whisperDescriptor : STT_MODELS[id],
+		filePath: paths[id],
 	}));
 
 	for (const { id, descriptor, filePath } of targets) {

@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "قصات ذكية",
 		"smartZoomsAndCutsHint": "باستخدام الذكاء الاصطناعي",
 		"timelineTools": "أدوات المخطط الزمني",
+		"toolLabels": {
+			"autoEnhance": "تحسين تلقائي",
+			"trim": "قص",
+			"annotation": "شرح",
+			"audio": "صوت",
+			"speed": "سرعة",
+			"zoom": "تكبير",
+			"autoFocus": "تركيز تلقائي",
+			"layout": "تخطيط",
+			"clear": "إزالة"
+		},
 		"arrangeClips": "ترتيب المقاطع",
 		"arrangeClipsHint": "اسحب المقاطع أدناه لإعادة ترتيبها أو إسقاط مقاطع جديدة",
 		"newAnnotation": "شرح",

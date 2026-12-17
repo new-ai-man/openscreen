@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "Inteligentne cięcia",
 		"smartZoomsAndCutsHint": "Z AI",
 		"timelineTools": "Narzędzia osi czasu",
+		"toolLabels": {
+			"autoEnhance": "Ulepsz",
+			"trim": "Przytnij",
+			"annotation": "Adnotuj",
+			"audio": "Dźwięk",
+			"speed": "Prędkość",
+			"zoom": "Powiększ",
+			"autoFocus": "Autofokus",
+			"layout": "Układ",
+			"clear": "Wyczyść"
+		},
 		"arrangeClips": "Ułóż klipy",
 		"arrangeClipsHint": "Przeciągnij klipy poniżej, aby zmienić kolejność lub dodać nowe",
 		"newAnnotation": "Adnotacja",

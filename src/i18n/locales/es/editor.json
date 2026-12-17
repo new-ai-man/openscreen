@@ -264,6 +264,7 @@
 		"noAudioTrack": "Sin pista de audio",
 		"noAudioTrackHint": "Este medio no tiene pista de audio: no hay nada que transcribir.",
 		"mediaUnreadableHint": "No se pudo leer el audio de este medio. Asegúrate de que Bluer Screen puede acceder a la carpeta que lo contiene y vuelve a generar.",
+		"transcriptionEngineMissingHint": "El motor de transcripción local falta o no está disponible. Revísalo en Ajustes → IA → Transcripción local.",
 		"noSpeechDetected": "No se detectó voz"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Transcripción",
 		"autoLabel": "Transcripción automática",
-		"auto": "Transcribir automáticamente los medios nuevos"
+		"auto": "Transcribir automáticamente los medios nuevos",
+		"localEngine": "Transcripción local",
+		"engine": "Motor de transcripción",
+		"engineReady": "Listo",
+		"engineMissing": "No instalado",
+		"engineMissingHint": "No se encontró whisper-stt-server. Elige el archivo auxiliar o vuelve a colocarlo en la carpeta de componentes nativos de la app.",
+		"chooseEngine": "Elegir archivo…",
+		"resetEngine": "Usar predeterminado",
+		"engineInvalid": "Ese archivo no puede usarse como motor de transcripción.",
+		"model": "Modelo Whisper",
+		"modelReady": "Descargado",
+		"modelMissing": "No descargado",
+		"downloadModel": "Descargar modelo",
+		"verifyModel": "Verificar modelo",
+		"preparing": "Preparando…",
+		"downloading": "Descargando {{percent}} %",
+		"prepareFailed": "No se pudo preparar la transcripción local. Comprueba el estado del motor e inténtalo de nuevo.",
+		"modelNotes": {
+			"fast": "El más rápido — inglés o equipos modestos",
+			"balanced": "Equilibrado por defecto",
+			"chineseSteady": "Chino más estable, algo más lento",
+			"chineseBest": "Mejor para chino — equilibrio velocidad/precisión",
+			"highest": "Máxima precisión — más RAM y disco"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Sin GPU compatible: el renderizado se hace en la CPU, por lo que la reproducción es más lenta.",

@@ -264,6 +264,7 @@
 		"noAudioTrack": "Keine Audiospur",
 		"noAudioTrackHint": "Dieses Medium hat keine Audiospur — es gibt nichts zu transkribieren.",
 		"mediaUnreadableHint": "Der Ton dieses Mediums konnte nicht gelesen werden. Stelle sicher, dass Bluer Screen auf den Ordner zugreifen darf, in dem es liegt, und generiere dann neu.",
+		"transcriptionEngineMissingHint": "Die lokale Transkriptions-Engine fehlt oder ist nicht verfügbar. Prüfe sie unter Einstellungen → KI → Lokale Transkription.",
 		"noSpeechDetected": "Keine Sprache erkannt"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Transkription",
 		"autoLabel": "Automatische Transkription",
-		"auto": "Neue Medien automatisch transkribieren"
+		"auto": "Neue Medien automatisch transkribieren",
+		"localEngine": "Lokale Transkription",
+		"engine": "Transkriptions-Engine",
+		"engineReady": "Bereit",
+		"engineMissing": "Nicht installiert",
+		"engineMissingHint": "whisper-stt-server wurde nicht gefunden. Wähle die Hilfsdatei aus oder lege sie im Ordner der nativen Komponenten der App ab.",
+		"chooseEngine": "Datei auswählen…",
+		"resetEngine": "Standard verwenden",
+		"engineInvalid": "Diese Datei kann nicht als Transkriptions-Engine verwendet werden.",
+		"model": "Whisper-Modell",
+		"modelReady": "Heruntergeladen",
+		"modelMissing": "Nicht heruntergeladen",
+		"downloadModel": "Modell herunterladen",
+		"verifyModel": "Modell prüfen",
+		"preparing": "Wird vorbereitet…",
+		"downloading": "Wird heruntergeladen: {{percent}} %",
+		"prepareFailed": "Lokale Transkription konnte nicht vorbereitet werden. Prüfe den Engine-Status und versuche es erneut.",
+		"modelNotes": {
+			"fast": "Am schnellsten — Englisch oder schwache Geräte",
+			"balanced": "Ausgewogener Standard",
+			"chineseSteady": "Stabileres Chinesisch, etwas langsamer",
+			"chineseBest": "Erste Wahl für Chinesisch — ausgewogen",
+			"highest": "Höchste Genauigkeit — mehr RAM und Speicher"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Läuft ohne kompatible GPU — das Rendering erfolgt auf der CPU, die Wiedergabe ist daher langsamer.",

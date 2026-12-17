@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "Smart cuts",
 		"smartZoomsAndCutsHint": "With AI",
 		"timelineTools": "Timeline tools",
+		"toolLabels": {
+			"autoEnhance": "Auto-enhance",
+			"trim": "Trim",
+			"annotation": "Annotate",
+			"audio": "Audio",
+			"speed": "Speed",
+			"zoom": "Zoom",
+			"autoFocus": "Auto-Focus",
+			"layout": "Layout",
+			"clear": "Clear"
+		},
 		"arrangeClips": "Arrange clips",
 		"arrangeClipsHint": "Drag clips below to reorder or drop new ones in",
 		"newAnnotation": "Annotation",

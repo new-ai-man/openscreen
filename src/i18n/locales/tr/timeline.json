@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "Akıllı kırpma",
 		"smartZoomsAndCutsHint": "Yapay zeka ile",
 		"timelineTools": "Zaman çizelgesi araçları",
+		"toolLabels": {
+			"autoEnhance": "İyileştir",
+			"trim": "Kırp",
+			"annotation": "Açıklama",
+			"audio": "Ses",
+			"speed": "Hız",
+			"zoom": "Yakınlaştır",
+			"autoFocus": "Oto odak",
+			"layout": "Yerleşim",
+			"clear": "Temizle"
+		},
 		"arrangeClips": "Klipleri düzenle",
 		"arrangeClipsHint": "Yeniden sıralamak için aşağıdaki klipleri sürükleyin veya yenilerini bırakın",
 		"newAnnotation": "Açıklama",

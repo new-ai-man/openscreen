@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "Chytré střihy",
 		"smartZoomsAndCutsHint": "S AI",
 		"timelineTools": "Nástroje časové osy",
+		"toolLabels": {
+			"autoEnhance": "Vylepšit",
+			"trim": "Oříznout",
+			"annotation": "Anotace",
+			"audio": "Zvuk",
+			"speed": "Rychlost",
+			"zoom": "Přiblížení",
+			"autoFocus": "Autofokus",
+			"layout": "Rozvržení",
+			"clear": "Vymazat"
+		},
 		"arrangeClips": "Uspořádat klipy",
 		"arrangeClipsHint": "Přetáhněte klipy níže pro změnu pořadí nebo přidejte nové",
 		"newAnnotation": "Anotace",

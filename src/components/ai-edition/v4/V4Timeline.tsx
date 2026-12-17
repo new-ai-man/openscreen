@@ -36,6 +36,7 @@ import { ZOOM_DEPTH_SCALES } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
 import { useAudioPeaks } from "@/hooks/useAudioPeaks";
+import { useVideoFilmstrip } from "@/hooks/useVideoFilmstrip";
 import {
 	AUDIO_LANE_PAD_PX,
 	AUDIO_ROW_GAP_PX,
@@ -440,6 +441,29 @@ const ClipWaveform = memo(function ClipWaveform({
 			<path className={styles.tlWaveArea} d={area} />
 			<path className={styles.tlWaveLine} d={line} />
 		</svg>
+	);
+});
+
+// Video thumbnails inside a timeline clip: a filmstrip of frames from the clip's source
+// range, tiled behind the waveform. Renders nothing until the frames decode (or when the
+// source cannot produce them), leaving the plain dark card.
+const ClipFilmstrip = memo(function ClipFilmstrip({
+	src,
+	sourceStartSec,
+	sourceEndSec,
+}: {
+	src: string | undefined;
+	sourceStartSec: number;
+	sourceEndSec: number;
+}) {
+	const strip = useVideoFilmstrip(src, sourceStartSec, sourceEndSec);
+	if (!strip) return null;
+	return (
+		<div
+			aria-hidden
+			className={styles.tlFilmstrip}
+			style={{ backgroundImage: `url("${strip}")` }}
+		/>
 	);
 });
 
@@ -1690,22 +1714,31 @@ export function V4Timeline({
 
 	// `shortcut` is the user's live binding, shown as the tooltip's chip. The strings carry no key:
 	// these actions can be remapped, and a key written into a translation would then lie.
-	const tools: Array<{ id: ToolId; label: string; shortcut: string; icon: React.ReactNode }> = [
+	const tools: Array<{
+		id: ToolId;
+		label: string;
+		caption: string;
+		shortcut: string;
+		icon: React.ReactNode;
+	}> = [
 		{
 			id: "cut",
 			label: t("buttons.addTrim"),
+			caption: t("toolbar.toolLabels.trim"),
 			shortcut: formatBinding(shortcuts.addTrim, isMac),
 			icon: <Scissors size={16} />,
 		},
 		{
 			id: "comment",
 			label: t("buttons.addAnnotation"),
+			caption: t("toolbar.toolLabels.annotation"),
 			shortcut: formatBinding(shortcuts.addAnnotation, isMac),
 			icon: <MessageSquare size={16} />,
 		},
 		{
 			id: "speed",
 			label: t("buttons.addSpeed"),
+			caption: t("toolbar.toolLabels.speed"),
 			shortcut: formatBinding(shortcuts.addSpeed, isMac),
 			icon: <Clock size={16} />,
 		},
@@ -2149,6 +2182,9 @@ export function V4Timeline({
 											) : (
 												<Wand2 size={16} />
 											)}
+											<span className={styles.tlToolLabel}>
+												{t("toolbar.toolLabels.autoEnhance")}
+											</span>
 										</button>
 									</PopoverTrigger>
 								</Tooltip>
@@ -2218,6 +2254,7 @@ export function V4Timeline({
 											}}
 										>
 											{tool.icon}
+											<span className={styles.tlToolLabel}>{tool.caption}</span>
 										</button>
 									</Tooltip>
 									{/* Add audio sits right after Add annotation (issue #350). */}
@@ -2239,6 +2276,9 @@ export function V4Timeline({
 														aria-label={t("toolbar.addAudioTooltip")}
 													>
 														<AudioLines size={16} />
+														<span className={styles.tlToolLabel}>
+															{t("toolbar.toolLabels.audio")}
+														</span>
 													</button>
 												</PopoverTrigger>
 											</Tooltip>
@@ -2307,6 +2347,7 @@ export function V4Timeline({
 									onClick={() => void tl.addZoom(newRegionDurationSec())}
 								>
 									<ZoomIn size={16} />
+									<span className={styles.tlToolLabel}>{t("toolbar.toolLabels.zoom")}</span>
 								</button>
 							</Tooltip>
 							{/* One name and one tip for both states: `aria-pressed` carries which one it is. */}
@@ -2319,6 +2360,7 @@ export function V4Timeline({
 									onClick={() => void setSettings({ autoFocusAll: !settings.autoFocusAll })}
 								>
 									<Crosshair size={16} />
+									<span className={styles.tlToolLabel}>{t("toolbar.toolLabels.autoFocus")}</span>
 								</button>
 							</Tooltip>
 							<Popover open={canChangeLayout && layoutOpen} onOpenChange={setLayoutOpen}>
@@ -2335,6 +2377,7 @@ export function V4Timeline({
 											data-testid="change-layout"
 										>
 											<PanelsTopLeft size={16} />
+											<span className={styles.tlToolLabel}>{t("toolbar.toolLabels.layout")}</span>
 										</button>
 									</PopoverTrigger>
 								</Tooltip>
@@ -2357,6 +2400,7 @@ export function V4Timeline({
 											onClick={() => void tl.clearTimeline()}
 										>
 											<Eraser size={16} />
+											<span className={styles.tlToolLabel}>{t("toolbar.toolLabels.clear")}</span>
 										</button>
 									</Tooltip>
 								</>
@@ -2685,6 +2729,11 @@ export function V4Timeline({
 										// comes from matters less than what can be done with it.
 										title={`${asset?.label ?? c.assetId}\n${t("toolbar.dragToReorderHint")}`}
 									>
+										<ClipFilmstrip
+											src={clipVideoUrl}
+											sourceStartSec={c.sourceStartSec}
+											sourceEndSec={c.sourceEndSec ?? c.sourceStartSec + dur}
+										/>
 										<ClipWaveform
 											videoUrl={clipVideoUrl}
 											assetDurationSec={asset?.durationSec}

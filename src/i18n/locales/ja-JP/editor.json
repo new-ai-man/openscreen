@@ -264,6 +264,7 @@
 		"noAudioTrack": "音声トラックがありません",
 		"noAudioTrackHint": "このメディアには音声トラックがないため、文字起こしできません。",
 		"mediaUnreadableHint": "このメディアの音声を読み取れませんでした。Bluer Screen が保存先のフォルダーにアクセスできることを確認してから、再生成してください。",
+		"transcriptionEngineMissingHint": "ローカル文字起こしエンジンが見つからないか使用できません。設定 → AI → ローカル文字起こしを確認してください。",
 		"noSpeechDetected": "音声が検出されませんでした"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "文字起こし",
 		"autoLabel": "自動文字起こし",
-		"auto": "新しいメディアを自動で文字起こしする"
+		"auto": "新しいメディアを自動で文字起こしする",
+		"localEngine": "ローカル文字起こし",
+		"engine": "文字起こしエンジン",
+		"engineReady": "準備完了",
+		"engineMissing": "未インストール",
+		"engineMissingHint": "whisper-stt-server が見つかりません。ヘルパーファイルを選択するか、アプリのネイティブコンポーネントフォルダに戻してください。",
+		"chooseEngine": "ファイルを選択…",
+		"resetEngine": "デフォルトに戻す",
+		"engineInvalid": "そのファイルは文字起こしエンジンとして使用できません。",
+		"model": "Whisper モデル",
+		"modelReady": "ダウンロード済み",
+		"modelMissing": "未ダウンロード",
+		"downloadModel": "モデルをダウンロード",
+		"verifyModel": "モデルを確認",
+		"preparing": "準備中…",
+		"downloading": "ダウンロード中 {{percent}}%",
+		"prepareFailed": "ローカル文字起こしを準備できませんでした。エンジンの状態を確認して再試行してください。",
+		"modelNotes": {
+			"fast": "最速 — 英語向け／低スペック向け",
+			"balanced": "バランス型のデフォルト",
+			"chineseSteady": "中国語がより安定、やや低速",
+			"chineseBest": "中国語におすすめ — 速度と精度のバランス",
+			"highest": "最高精度 — メモリとディスクを多く使用"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "対応 GPU がないため CPU で描画しています。再生が遅くなります。",

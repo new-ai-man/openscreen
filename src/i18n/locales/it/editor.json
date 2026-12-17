@@ -264,6 +264,7 @@
 		"noAudioTrack": "Nessuna traccia audio",
 		"noAudioTrackHint": "Questo contenuto non ha una traccia audio: non c'è nulla da trascrivere.",
 		"mediaUnreadableHint": "Impossibile leggere l'audio di questo contenuto. Verifica che Bluer Screen possa accedere alla cartella che lo contiene, poi rigenera.",
+		"transcriptionEngineMissingHint": "Il motore di trascrizione locale manca o non è disponibile. Controllalo in Impostazioni → IA → Trascrizione locale.",
 		"noSpeechDetected": "Nessun parlato rilevato"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Trascrizione",
 		"autoLabel": "Trascrizione automatica",
-		"auto": "Trascrivi automaticamente i nuovi contenuti multimediali"
+		"auto": "Trascrivi automaticamente i nuovi contenuti multimediali",
+		"localEngine": "Trascrizione locale",
+		"engine": "Motore di trascrizione",
+		"engineReady": "Pronto",
+		"engineMissing": "Non installato",
+		"engineMissingHint": "whisper-stt-server non è stato trovato. Scegli il file di supporto o ripristinalo nella cartella dei componenti nativi dell'app.",
+		"chooseEngine": "Scegli file…",
+		"resetEngine": "Usa predefinito",
+		"engineInvalid": "Il file selezionato non può essere usato come motore di trascrizione.",
+		"model": "Modello Whisper",
+		"modelReady": "Scaricato",
+		"modelMissing": "Non scaricato",
+		"downloadModel": "Scarica modello",
+		"verifyModel": "Verifica modello",
+		"preparing": "Preparazione…",
+		"downloading": "Download {{percent}}%",
+		"prepareFailed": "Impossibile preparare la trascrizione locale. Controlla lo stato del motore e riprova.",
+		"modelNotes": {
+			"fast": "Il più veloce — inglese o macchine modeste",
+			"balanced": "Equilibrato predefinito",
+			"chineseSteady": "Cinese più stabile, un po' più lento",
+			"chineseBest": "Prima scelta per il cinese — equilibrato",
+			"highest": "Massima precisione — più RAM e disco"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Nessuna GPU compatibile: il rendering avviene sulla CPU, quindi la riproduzione è più lenta.",

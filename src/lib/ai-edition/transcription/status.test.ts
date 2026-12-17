@@ -160,6 +160,22 @@ describe("classifyTranscriptionError", () => {
 		expect(transcriptionFailureHintKey(failure)).toBeNull();
 	});
 
+	it("points a missing helper binary or model at the local transcription settings", () => {
+		for (const message of [
+			"whisper-stt-server binary not found; build it via scripts/build-whisper-stt.sh",
+			"whisper-stt-server binary at /x/whisper-stt-server is not executable",
+			"Whisper GGML model not found at /x/ggml-small-q8_0.bin",
+		]) {
+			const failure = classifyTranscriptionError(
+				new Error(`Error invoking remote method 'stt:transcribe': Error: ${message}`),
+			);
+			expect(failure.kind).toBe("error");
+			expect(transcriptionFailureHintKey(failure)).toBe(
+				"mediaStage.transcriptionEngineMissingHint",
+			);
+		}
+	});
+
 	it("gives the media verdicts the no-audio hint", () => {
 		expect(transcriptionFailureHintKey({ kind: "no-audio", message: "x" })).toBe(
 			"mediaStage.noAudioTrackHint",

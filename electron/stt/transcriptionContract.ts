@@ -163,6 +163,51 @@ export interface SttTranscribeResponse {
 /** IPC success envelope; thrown errors cross as a rejection. */
 export type SttTranscribeResult = SttTranscribeResponse;
 
+/** One model file's presence on disk, for the settings surface. */
+export interface SttModelPresence {
+	path: string;
+	present: boolean;
+	bytes: number;
+}
+
+export interface SttWhisperModelChoice {
+	id: string;
+	label: string;
+	file: string;
+	approximateBytes: number;
+	noteKey: string;
+	selected: boolean;
+}
+
+/**
+ * What Settings → AI shows about the local engine: whether the native helper was found,
+ * which backend it targets, and whether the GGML models are already downloaded.
+ */
+export interface SttRuntimeStatus {
+	engine: {
+		available: boolean;
+		path: string | null;
+		backend: SttBackend;
+		/** True when the path came from the user's chosen file rather than the bundled one. */
+		customPath: boolean;
+		running: boolean;
+		lastError: string | null;
+	};
+	models: {
+		dir: string;
+		ready: boolean;
+		whisper: SttModelPresence;
+		vad: SttModelPresence;
+	};
+	/** The selectable Whisper presets, with the currently selected one flagged. */
+	whisperModels: SttWhisperModelChoice[];
+}
+
+export interface SttChooseBinaryResult {
+	canceled: boolean;
+	status: SttRuntimeStatus;
+}
+
 /** A detected speech segment with timestamps in seconds. */
 export interface SttVadSegment {
 	startSec: number;

@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "スマートカット",
 		"smartZoomsAndCutsHint": "AIを使用",
 		"timelineTools": "タイムラインツール",
+		"toolLabels": {
+			"autoEnhance": "自動強化",
+			"trim": "トリム",
+			"annotation": "注釈",
+			"audio": "音声",
+			"speed": "速度",
+			"zoom": "ズーム",
+			"autoFocus": "オートフォーカス",
+			"layout": "レイアウト",
+			"clear": "クリア"
+		},
 		"arrangeClips": "クリップを配置",
 		"arrangeClipsHint": "下のクリップをドラッグして並べ替えるか、新しいクリップをドロップします",
 		"newAnnotation": "注釈",

@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "Slim knippen",
 		"smartZoomsAndCutsHint": "Met AI",
 		"timelineTools": "Timeline-tools",
+		"toolLabels": {
+			"autoEnhance": "Verbeteren",
+			"trim": "Trim",
+			"annotation": "Annotatie",
+			"audio": "Audio",
+			"speed": "Snelheid",
+			"zoom": "Zoom",
+			"autoFocus": "Auto-Focus",
+			"layout": "Indeling",
+			"clear": "Wissen"
+		},
 		"arrangeClips": "Clips ordenen",
 		"arrangeClipsHint": "Sleep clips hieronder om ze te herordenen of voeg nieuwe toe",
 		"newAnnotation": "Annotatie",

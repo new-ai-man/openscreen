@@ -264,6 +264,7 @@
 		"noAudioTrack": "Žádná zvuková stopa",
 		"noAudioTrackHint": "Toto médium nemá zvukovou stopu, takže není co přepisovat.",
 		"mediaUnreadableHint": "Zvuk tohoto média se nepodařilo přečíst. Ověřte, že Bluer Screen má přístup ke složce, ve které je uloženo, a pak jej vygenerujte znovu.",
+		"transcriptionEngineMissingHint": "Chybí místní modul přepisu nebo není dostupný. Zkontrolujte jej v Nastavení → AI → Místní přepis.",
 		"noSpeechDetected": "Žádná řeč nezjištěna"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Přepis",
 		"autoLabel": "Automatický přepis",
-		"auto": "Automaticky přepisovat nová média"
+		"auto": "Automaticky přepisovat nová média",
+		"localEngine": "Místní přepis",
+		"engine": "Modul přepisu",
+		"engineReady": "Připraveno",
+		"engineMissing": "Nenainstalováno",
+		"engineMissingHint": "whisper-stt-server nebyl nalezen. Vyberte pomocný soubor nebo jej vraťte do složky nativních komponent aplikace.",
+		"chooseEngine": "Vybrat soubor…",
+		"resetEngine": "Použít výchozí",
+		"engineInvalid": "Tento soubor nelze použít jako modul přepisu.",
+		"model": "Model Whisper",
+		"modelReady": "Staženo",
+		"modelMissing": "Nestaženo",
+		"downloadModel": "Stáhnout model",
+		"verifyModel": "Ověřit model",
+		"preparing": "Příprava…",
+		"downloading": "Stahování {{percent}} %",
+		"prepareFailed": "Místní přepis se nepodařilo připravit. Zkontrolujte stav modulu a zkuste to znovu.",
+		"modelNotes": {
+			"fast": "Nejrychlejší — angličtina nebo slabší stroje",
+			"balanced": "Vyvážený výchozí",
+			"chineseSteady": "Stabilnější čínština, mírně pomalejší",
+			"chineseBest": "Nejlepší pro čínštinu — vyvážený",
+			"highest": "Nejvyšší přesnost — více RAM a disku"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Běží bez kompatibilního GPU, takže renderování probíhá na CPU a přehrávání je pomalejší.",

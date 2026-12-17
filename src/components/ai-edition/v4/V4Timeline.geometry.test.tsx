@@ -24,6 +24,11 @@ vi.mock("@/contexts/I18nContext", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }));
 // The audio lane's pill renders a ClipWaveform; no decode in this geometry suite.
 vi.mock("@/hooks/useAudioPeaks", () => ({ useAudioPeaks: () => null }));
+// The clip card asks for a filmstrip; no media pipeline in jsdom. Tests set `value` to feed one.
+const filmstrip = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock("@/hooks/useVideoFilmstrip", () => ({
+	useVideoFilmstrip: () => filmstrip.value,
+}));
 
 // The duration gate reads its timecode's width off a canvas context. jsdom has
 // no canvas, so every test here runs against this stub: 6px a character, the
@@ -749,7 +754,7 @@ describe("V4Timeline create-from-toolbar", () => {
 		renderTimeline();
 		const button = screen.getByRole("button", { name: "layouts.changeHere" });
 		expect(button).toBeEnabled();
-		expect(button).toHaveTextContent("");
+		expect(button).toHaveTextContent("toolbar.toolLabels.layout");
 	});
 
 	it("only offers a layout change inside footage and closes its menu at gaps and the final end", () => {
@@ -1406,6 +1411,34 @@ describe("V4Timeline toolbar tooltips", () => {
 		for (const button of buttons) expect(button).not.toHaveAttribute("title");
 	});
 
+	// Every icon has its name printed underneath, so the row can be read without hovering
+	// each button in turn for the tooltip.
+	it("shows a visible name under every tool icon", () => {
+		renderTimeline(undefined, undefined, [CAMERA_ASSET]);
+		const toolbar = toolbarOf();
+		const labels: Array<[name: string, label: string]> = [
+			["toolbar.autoEnhance", "toolbar.toolLabels.autoEnhance"],
+			["buttons.addTrim", "toolbar.toolLabels.trim"],
+			["buttons.addAnnotation", "toolbar.toolLabels.annotation"],
+			["toolbar.addAudioTooltip", "toolbar.toolLabels.audio"],
+			["buttons.addSpeed", "toolbar.toolLabels.speed"],
+			["buttons.addZoom", "toolbar.toolLabels.zoom"],
+			["buttons.autoFocusAll", "toolbar.toolLabels.autoFocus"],
+			["layouts.changeHere", "toolbar.toolLabels.layout"],
+			["buttons.clearTimeline", "toolbar.toolLabels.clear"],
+		];
+		for (const [name, label] of labels) {
+			expect(screen.getByLabelText(name), name).toHaveTextContent(label);
+		}
+		// None of the buttons is left icon-only.
+		for (const button of Array.from(toolbar.querySelectorAll("button"))) {
+			expect(
+				button.textContent?.trim(),
+				button.getAttribute("aria-label") ?? "unlabelled button",
+			).not.toBe("");
+		}
+	});
+
 	it("shows the annotation drag hint on pills of any width", () => {
 		// A hairline pill draws nothing, so the title is the only place its name is.
 		renderTimeline();
@@ -1499,5 +1532,29 @@ describe("V4Timeline zoom trails", () => {
 			"Zoom-out: the view moves back out after the zoom ends",
 		);
 		expect(trail("out").querySelector("[data-zoom-trail-cut]")).toBeNull();
+	});
+});
+
+describe("V4Timeline clip filmstrip", () => {
+	afterEach(() => {
+		filmstrip.value = null;
+		cleanup();
+	});
+
+	it("paints the decoded filmstrip behind the clip's content", () => {
+		filmstrip.value = "data:image/jpeg;base64,AA";
+		renderTimeline();
+		const strip = document.querySelector("[class*=tlFilmstrip]") as HTMLElement | null;
+		expect(strip).not.toBeNull();
+		expect(strip?.getAttribute("aria-hidden")).toBe("true");
+		expect(strip?.style.backgroundImage).toContain("data:image/jpeg;base64,AA");
+		// Filmstrip first, so the waveform and the clip controls paint over it.
+		const clipEl = document.querySelector("[data-clip-id]") as HTMLElement;
+		expect(clipEl.firstElementChild).toBe(strip);
+	});
+
+	it("omits the filmstrip layer until frames are available", () => {
+		renderTimeline();
+		expect(document.querySelector("[class*=tlFilmstrip]")).toBeNull();
 	});
 });

@@ -135,10 +135,10 @@ function NativePlaybackSync({
 	return null;
 }
 
-export const DEFAULT_TIMELINE_HEIGHT_PX = 208;
+export const DEFAULT_TIMELINE_HEIGHT_PX = 392;
 export const MIN_TIMELINE_HEIGHT_PX = 160;
 export const MAX_TIMELINE_HEIGHT_PX = 560;
-const TIMELINE_HEIGHT_V2_MIGRATED_KEY = "os-editor-timeline-height-v2";
+const TIMELINE_HEIGHT_V3_MIGRATED_KEY = "os-editor-timeline-height-v3";
 /** The Effects lane's height (`.tlLane`: 24px and a 5px margin), added while the project has an
  *  effect: the lane only shows then (`V4Timeline`). */
 export const EFFECT_LANE_EXPANSION_PX = 29;
@@ -255,20 +255,16 @@ export function NewEditorShell() {
 	const [timelineBaseHeightPx, setTimelineBaseHeightPx] = useState(() => {
 		const raw = localStorage.getItem("os-editor-timeline-height");
 		const val = raw ? Number(raw) : 0;
-		// v2 migration: the old default (392, earlier 308/344, and the fractional values the
-		// old auto-sizing wrote) left a mostly empty timeline. Reset those to the compact
-		// editor default once; deliberate custom sizes outside that band are kept.
-		if (!localStorage.getItem(TIMELINE_HEIGHT_V2_MIGRATED_KEY)) {
-			localStorage.setItem(TIMELINE_HEIGHT_V2_MIGRATED_KEY, "true");
-			if (!raw || !Number.isFinite(val) || (val >= 300 && val <= 420)) {
-				localStorage.setItem("os-editor-timeline-height-migrated", "true");
+		// v3 migration: the previous release compacted the timeline to 208px and hid empty
+		// lanes, which collapsed the per-type tracks. Put installs it left on that compact
+		// height (or on the older 308/344 defaults) back on the full-height default once;
+		// deliberate custom sizes outside that band are kept.
+		if (!localStorage.getItem(TIMELINE_HEIGHT_V3_MIGRATED_KEY)) {
+			localStorage.setItem(TIMELINE_HEIGHT_V3_MIGRATED_KEY, "true");
+			if (!raw || !Number.isFinite(val) || val === 208 || val === 308 || val === 344) {
 				localStorage.setItem("os-editor-timeline-height", String(DEFAULT_TIMELINE_HEIGHT_PX));
 				return DEFAULT_TIMELINE_HEIGHT_PX;
 			}
-		}
-		if (raw === "344") {
-			localStorage.setItem("os-editor-timeline-height", String(DEFAULT_TIMELINE_HEIGHT_PX));
-			return DEFAULT_TIMELINE_HEIGHT_PX;
 		}
 		if (!val) {
 			return DEFAULT_TIMELINE_HEIGHT_PX;
@@ -470,16 +466,20 @@ export function NewEditorShell() {
 			// recording lands on: the project that recording went into, settings and
 			// all, instead of a second project on the same file.
 			try {
-				const projects = await nativeBridgeClient.aiEdition.listProjects();
-				console.info("[editor] listProjects returned", projects);
-				const target = requestedProjectId
-					? projects.find((p) => p.id === requestedProjectId)
-					: projects[0];
-				if (target) {
-					console.info("[editor] auto-loading project", target.id);
-					await loadProject(target.id);
+				// A projectId in the URL already names the project (the launch panel card or
+				// "Open project" passed it): load it directly instead of round-tripping through
+				// the full project list first, which made the editor wait on an extra IPC and
+				// a directory scan before anything could render.
+				let targetId = requestedProjectId ?? undefined;
+				if (!targetId) {
+					const projects = await nativeBridgeClient.aiEdition.listProjects();
+					targetId = projects[0]?.id;
+				}
+				if (targetId) {
+					console.info("[editor] auto-loading project", targetId);
+					await loadProject(targetId);
 					if (requestedPrompt) {
-						useChatPromptBus.getState().submit(requestedPrompt, target.id);
+						useChatPromptBus.getState().submit(requestedPrompt, targetId);
 					}
 					const state = useProjectStore.getState();
 					console.info(
@@ -1897,7 +1897,7 @@ export function NewEditorShell() {
 						position: "relative",
 						gridRow: 3,
 						minHeight: 0,
-						background: "var(--surface)",
+						background: "var(--bg)",
 						borderTop: "1px solid var(--shell-rule)",
 					}}
 				>

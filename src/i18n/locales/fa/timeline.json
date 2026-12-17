@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "برش هوشمند",
 		"smartZoomsAndCutsHint": "با هوش مصنوعی",
 		"timelineTools": "ابزارهای تایم‌لاین",
+		"toolLabels": {
+			"autoEnhance": "بهبود خودکار",
+			"trim": "برش",
+			"annotation": "نشانه",
+			"audio": "صدا",
+			"speed": "سرعت",
+			"zoom": "بزرگ‌نمایی",
+			"autoFocus": "فوکوس خودکار",
+			"layout": "چیدمان",
+			"clear": "حذف"
+		},
 		"arrangeClips": "چیدن کلیپ‌ها",
 		"arrangeClipsHint": "کلیپ‌ها را در پایین بکشید تا ترتیبشان عوض شود یا کلیپ جدیدی اینجا رها کنید",
 		"newAnnotation": "نشانه",

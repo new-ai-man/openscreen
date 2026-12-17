@@ -596,6 +596,13 @@ interface Window {
 				request: import("./stt/transcriptionContract").SttTranscribeRequest,
 			) => Promise<import("./stt/transcriptionContract").SttTranscribeResponse>;
 			cancel: () => Promise<void>;
+			getRuntimeStatus: () => Promise<import("./stt/transcriptionContract").SttRuntimeStatus>;
+			prepare: () => Promise<import("./stt/transcriptionContract").SttRuntimeStatus>;
+			chooseBinary: () => Promise<import("./stt/transcriptionContract").SttChooseBinaryResult>;
+			clearBinary: () => Promise<import("./stt/transcriptionContract").SttRuntimeStatus>;
+			setModel: (
+				modelId: string,
+			) => Promise<import("./stt/transcriptionContract").SttRuntimeStatus>;
 			onStatus: (
 				callback: (event: import("./stt/transcriptionContract").SttStatusEvent) => void,
 			) => () => void;

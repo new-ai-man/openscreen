@@ -187,17 +187,21 @@ on 14/10/2026.
 ## Design source
 
 The v4 editor visual design lives in [`design/`](../../design/), with the
-canonical reference at [`design/DESIGN.md`](../../design/DESIGN.md). Tokens
-are split by concern in
-[`design/tokens/`](../../design/tokens/) — `colors.css`, `fonts.css`,
-`radii.css`, `spacing.css`, `typography.css`, `elevation.css`, `effects.css`,
-plus a `v4.css` roll-up that the editor imports. Components consume those
+style guide at [`design/readme.md`](../../design/readme.md) and
+[`design/DESIGN.md`](../../design/DESIGN.md). The runtime token source of truth
+is [`src/styles/design-tokens.css`](../../src/styles/design-tokens.css), imported
+directly by `src/App.tsx`; [`design/tokens/v4.css`](../../design/tokens/v4.css) is a
+checked re-export of its body for standalone design artifacts (sync with
+`node scripts/check-design.mjs --sync-tokens`). The older per-concern files in
+[`design/tokens/`](../../design/tokens/) (`colors.css`, `fonts.css`, …) are legacy
+reference, imported before `v4.css` in the design stylesheet. Components consume
 tokens as CSS custom properties (e.g. `var(--surface)`, `var(--fg)`,
 `var(--accent)`, `var(--danger)`, `var(--r-md)`, `var(--sp-2)`) rather than
 hard-coding hex values, so theme + density changes propagate without per-file
-edits. Inline styles in the editor (e.g. `FloatingInspector.tsx`'s `clipPickerOpen`
-panel at `:172-186`) follow the same rule — they reference the tokens, not
-raw colours.
+edits. Local AI rules for UI work are in
+[`.agents/rules/design.md`](../../.agents/rules/design.md). Inline styles in the
+editor (e.g. `FloatingInspector.tsx`'s `clipPickerOpen` panel at `:172-186`)
+follow the same rule — they reference the tokens, not raw colours.
 
 ## Known gaps
 

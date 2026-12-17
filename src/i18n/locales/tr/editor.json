@@ -264,6 +264,7 @@
 		"noAudioTrack": "Ses parçası yok",
 		"noAudioTrackHint": "Bu medyada ses parçası yok — metne dökülecek bir şey bulunmuyor.",
 		"mediaUnreadableHint": "Bu medyanın sesi okunamadı. Bluer Screen'in bulunduğu klasöre erişebildiğinden emin olun, ardından yeniden oluşturun.",
+		"transcriptionEngineMissingHint": "Yerel döküm motoru eksik veya kullanılamıyor. Ayarlar → Yapay Zekâ → Yerel döküm bölümünden kontrol edin.",
 		"noSpeechDetected": "Konuşma algılanmadı"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Döküm",
 		"autoLabel": "Otomatik döküm",
-		"auto": "Yeni medyanın dökümünü otomatik çıkar"
+		"auto": "Yeni medyanın dökümünü otomatik çıkar",
+		"localEngine": "Yerel döküm",
+		"engine": "Döküm motoru",
+		"engineReady": "Hazır",
+		"engineMissing": "Yüklü değil",
+		"engineMissingHint": "whisper-stt-server bulunamadı. Yardımcı dosyayı seçin veya uygulamanın yerel bileşenler klasörüne geri koyun.",
+		"chooseEngine": "Dosya seç…",
+		"resetEngine": "Varsayılanı kullan",
+		"engineInvalid": "Bu dosya döküm motoru olarak kullanılamaz.",
+		"model": "Whisper modeli",
+		"modelReady": "İndirildi",
+		"modelMissing": "İndirilmedi",
+		"downloadModel": "Modeli indir",
+		"verifyModel": "Modeli doğrula",
+		"preparing": "Hazırlanıyor…",
+		"downloading": "İndiriliyor %{{percent}}",
+		"prepareFailed": "Yerel döküm hazırlanamadı. Motor durumunu kontrol edip tekrar deneyin.",
+		"modelNotes": {
+			"fast": "En hızlı — İngilizce veya düşük donanım",
+			"balanced": "Dengeli varsayılan",
+			"chineseSteady": "Daha kararlı Çince, biraz daha yavaş",
+			"chineseBest": "Çince için ilk tercih — dengeli",
+			"highest": "En yüksek doğruluk — daha fazla RAM ve disk"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Uyumlu GPU yok — işleme CPU üzerinde yapılıyor, bu yüzden oynatma daha yavaş.",

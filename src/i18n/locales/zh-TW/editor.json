@@ -264,6 +264,7 @@
 		"noAudioTrack": "無音訊軌道",
 		"noAudioTrackHint": "此媒體沒有音訊軌道，沒有可轉錄的內容。",
 		"mediaUnreadableHint": "無法讀取此媒體的音訊。請確認 Bluer Screen 可以存取它所在的資料夾，然後重新產生。",
+		"transcriptionEngineMissingHint": "本機逐字稿元件缺失或無法使用。請在系統設定 → AI 與模型 → 本機逐字稿中檢查。",
 		"noSpeechDetected": "未偵測到語音"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "逐字稿",
 		"autoLabel": "自動產生逐字稿",
-		"auto": "自動為新媒體產生逐字稿"
+		"auto": "自動為新媒體產生逐字稿",
+		"localEngine": "本機逐字稿",
+		"engine": "逐字稿引擎",
+		"engineReady": "已就緒",
+		"engineMissing": "未安裝",
+		"engineMissingHint": "找不到 whisper-stt-server 元件。請選擇元件檔案，或將其放回應用程式的原生元件目錄。",
+		"chooseEngine": "選擇檔案…",
+		"resetEngine": "恢復預設",
+		"engineInvalid": "所選檔案無法作為逐字稿引擎使用。",
+		"model": "Whisper 模型",
+		"modelReady": "已下載",
+		"modelMissing": "未下載",
+		"downloadModel": "下載模型",
+		"verifyModel": "驗證模型",
+		"preparing": "正在準備…",
+		"downloading": "正在下載 {{percent}}%",
+		"prepareFailed": "無法準備本機逐字稿，請檢查元件狀態後重試。",
+		"modelNotes": {
+			"fast": "最快 — 英文或低規機器",
+			"balanced": "預設均衡",
+			"chineseSteady": "中文更穩，速度較慢",
+			"chineseBest": "中文首選 — 速度與準確度均衡",
+			"highest": "精度最高 — 更佔記憶體與磁碟"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "沒有相容的 GPU，正在使用 CPU 算繪，因此播放較慢。",

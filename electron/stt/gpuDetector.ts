@@ -78,6 +78,21 @@ export function binaryNameForBackend(_backend: SttBackend): string {
  * ponytail: on Windows, accept both the .exe-suffixed and bare names so a
  * checkout that pre-dates the suffix fix still resolves to a valid file.
  */
+let binaryPathOverride: string | null = null;
+
+/**
+ * User-chosen `whisper-stt-server` path (Settings → AI → Local transcription).
+ * Null clears the override and falls back to the bundled/standard locations.
+ */
+export function setBinaryPathOverride(filePath: string | null): void {
+	const trimmed = filePath?.trim();
+	binaryPathOverride = trimmed ? trimmed : null;
+}
+
+export function getBinaryPathOverride(): string | null {
+	return binaryPathOverride;
+}
+
 export function candidateBinaryPaths(here: string = process.cwd()): string[] {
 	const name = binaryNameForBackend("whispercpp-cpu");
 	const envPath = process.env.OPENSCREEN_WHISPER_SERVER_EXE?.trim();
@@ -88,6 +103,7 @@ export function candidateBinaryPaths(here: string = process.cwd()): string[] {
 	const under = (base: string) =>
 		tags.flatMap((tag) => names.map((n) => path.join(base, "electron", "native", "bin", tag, n)));
 	return [
+		...(binaryPathOverride ? [binaryPathOverride] : []),
 		...(envPath ? [envPath] : []),
 		...(appPath ? under(appPath) : []),
 		...(resourcePath ? under(resourcePath) : []),

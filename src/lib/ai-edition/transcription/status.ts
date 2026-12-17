@@ -190,12 +190,24 @@ export function stripIpcErrorWrapper(message: string): string {
 }
 
 /**
+ * The local engine's own "not usable on this machine" messages: the helper binary
+ * is missing or not executable, or the GGML model file is absent. Both are fixable
+ * from Settings → AI, so the UI points there instead of quoting the developer
+ * build-script wording to the user.
+ */
+const ENGINE_UNAVAILABLE_RE =
+	/whisper-stt-server .*(not found|not executable)|Whisper GGML model not found/i;
+
+/**
  * The `editor` i18n key of the sentence that explains this failure to the user,
  * or null when the engine message is the best explanation there is.
  */
 export function transcriptionFailureHintKey(failure: TranscriptionFailure): string | null {
 	if (failure.kind !== "error") return "mediaStage.noAudioTrackHint";
 	if (failure.unreadableMedia) return "mediaStage.mediaUnreadableHint";
+	if (ENGINE_UNAVAILABLE_RE.test(failure.message)) {
+		return "mediaStage.transcriptionEngineMissingHint";
+	}
 	return null;
 }
 

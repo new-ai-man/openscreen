@@ -264,6 +264,7 @@
 		"noAudioTrack": "No audio track",
 		"noAudioTrackHint": "This media has no audio track — there is nothing to transcribe.",
 		"mediaUnreadableHint": "Couldn't read this media's audio. Make sure Bluer Screen can access the folder it's in, then regenerate.",
+		"transcriptionEngineMissingHint": "The local transcription engine is missing or unavailable. Check it in Settings → AI & Models → Local transcription.",
 		"noSpeechDetected": "No speech detected"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Transcription",
 		"autoLabel": "Automatic transcription",
-		"auto": "Transcribe new media automatically"
+		"auto": "Transcribe new media automatically",
+		"localEngine": "Local transcription",
+		"engine": "Transcription engine",
+		"engineReady": "Ready",
+		"engineMissing": "Not installed",
+		"engineMissingHint": "whisper-stt-server wasn't found. Choose the helper file, or restore it to the app's native binaries folder.",
+		"chooseEngine": "Choose file…",
+		"resetEngine": "Use default",
+		"engineInvalid": "That file can't be used as the transcription engine.",
+		"model": "Whisper model",
+		"modelReady": "Downloaded",
+		"modelMissing": "Not downloaded",
+		"downloadModel": "Download model",
+		"verifyModel": "Verify model",
+		"preparing": "Preparing…",
+		"downloading": "Downloading {{percent}}%",
+		"prepareFailed": "Couldn't prepare local transcription. Check the engine status and try again.",
+		"modelNotes": {
+			"fast": "Fastest — English or low-spec machines",
+			"balanced": "Balanced default",
+			"chineseSteady": "Steadier Chinese, slightly slower",
+			"chineseBest": "Chinese first choice — balanced speed and accuracy",
+			"highest": "Highest accuracy — more RAM and disk"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Running without a compatible GPU — rendering on CPU, so playback is slower.",

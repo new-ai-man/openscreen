@@ -264,6 +264,7 @@
 		"noAudioTrack": "Không có bản âm thanh",
 		"noAudioTrackHint": "Media này không có bản âm thanh — không có gì để phiên âm.",
 		"mediaUnreadableHint": "Không thể đọc âm thanh của media này. Hãy đảm bảo Bluer Screen có quyền truy cập thư mục chứa nó, rồi tạo lại.",
+		"transcriptionEngineMissingHint": "Bộ máy chép lời cục bộ bị thiếu hoặc không khả dụng. Hãy kiểm tra trong Cài đặt → AI → Chép lời cục bộ.",
 		"noSpeechDetected": "Không phát hiện giọng nói"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Chép lời",
 		"autoLabel": "Chép lời tự động",
-		"auto": "Tự động chép lời media mới"
+		"auto": "Tự động chép lời media mới",
+		"localEngine": "Chép lời cục bộ",
+		"engine": "Bộ máy chép lời",
+		"engineReady": "Sẵn sàng",
+		"engineMissing": "Chưa cài đặt",
+		"engineMissingHint": "Không tìm thấy whisper-stt-server. Hãy chọn tệp trợ giúp hoặc khôi phục nó vào thư mục thành phần gốc của ứng dụng.",
+		"chooseEngine": "Chọn tệp…",
+		"resetEngine": "Dùng mặc định",
+		"engineInvalid": "Không thể dùng tệp này làm bộ máy chép lời.",
+		"model": "Mô hình Whisper",
+		"modelReady": "Đã tải xuống",
+		"modelMissing": "Chưa tải xuống",
+		"downloadModel": "Tải mô hình",
+		"verifyModel": "Kiểm tra mô hình",
+		"preparing": "Đang chuẩn bị…",
+		"downloading": "Đang tải xuống {{percent}}%",
+		"prepareFailed": "Không thể chuẩn bị chép lời cục bộ. Hãy kiểm tra trạng thái bộ máy rồi thử lại.",
+		"modelNotes": {
+			"fast": "Nhanh nhất — tiếng Anh hoặc máy yếu",
+			"balanced": "Cân bằng mặc định",
+			"chineseSteady": "Tiếng Trung ổn định hơn, chậm hơn một chút",
+			"chineseBest": "Lựa chọn hàng đầu cho tiếng Trung — cân bằng",
+			"highest": "Độ chính xác cao nhất — tốn RAM và đĩa hơn"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Không có GPU tương thích — kết xuất trên CPU nên phát lại chậm hơn.",

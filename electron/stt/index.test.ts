@@ -40,8 +40,36 @@ vi.mock("./modelManager", () => ({
 	ensureAligner: vi.fn(async ({ language }: { language: string }) => `/fake/${language}.gguf`),
 	cachedAligner: vi.fn(async () => null),
 	alignerPath: vi.fn((base: string, language: string): string | null => `${base}/${language}.gguf`),
-	modelPaths: (base: string) => ({
-		whisper: `${base}/whisper-ggml/ggml-small-q8_0.bin`,
+	DEFAULT_WHISPER_MODEL_ID: "small-q8_0",
+	WHISPER_MODEL_PRESETS: [
+		{
+			id: "small-q8_0",
+			file: "ggml-small-q8_0.bin",
+			url: "https://example.invalid/small",
+			expectedSha256: null,
+			approximateBytes: 264_000_000,
+			label: "Whisper Small (q8_0)",
+			noteKey: "balanced",
+		},
+		{
+			id: "large-v3-turbo-q5_0",
+			file: "ggml-large-v3-turbo-q5_0.bin",
+			url: "https://example.invalid/turbo",
+			expectedSha256: null,
+			approximateBytes: 574_041_195,
+			label: "Whisper Large-v3 Turbo (q5_0)",
+			noteKey: "chineseBest",
+		},
+	],
+	isWhisperModelId: (value: unknown) => value === "small-q8_0" || value === "large-v3-turbo-q5_0",
+	whisperModelPreset: (id: string) =>
+		id === "large-v3-turbo-q5_0"
+			? { file: "ggml-large-v3-turbo-q5_0.bin" }
+			: { file: "ggml-small-q8_0.bin" },
+	modelPaths: (base: string, modelId = "small-q8_0") => ({
+		whisper: `${base}/whisper-ggml/${
+			modelId === "large-v3-turbo-q5_0" ? "ggml-large-v3-turbo-q5_0.bin" : "ggml-small-q8_0.bin"
+		}`,
 	}),
 }));
 
@@ -49,6 +77,8 @@ vi.mock("./gpuDetector", () => ({
 	detectGpuBackend: vi.fn(async () => ({ backend: "whispercpp-cpu", reason: "fake → cpu" })),
 	binaryNameForBackend: () => "whisper-stt-server",
 	candidateBinaryPaths: () => [] as string[],
+	getBinaryPathOverride: () => null,
+	setBinaryPathOverride: vi.fn(),
 	resolveBinaryPath: vi.fn(async () => ({
 		path: "/fake/whisper-stt-server",
 		backend: "whispercpp-cpu" as const,
@@ -461,6 +491,42 @@ describe("SttManager", () => {
 
 		expect((error as Error).name).toBe("AbortError");
 		expect(fakeWhisperServer.transcribe).not.toHaveBeenCalled();
+	});
+
+	it("runtimeStatus() reports the resolved helper and model presence", async () => {
+		const mgr = new SttManager();
+		const status = await mgr.runtimeStatus();
+		expect(status.engine.available).toBe(true);
+		expect(status.engine.path).toBe("/fake/whisper-stt-server");
+		expect(status.engine.backend).toBe("whispercpp-cpu");
+		// The mocked model paths do not exist on disk, so nothing is reported present.
+		expect(status.models.ready).toBe(false);
+		expect(status.models.whisper.present).toBe(false);
+		expect(status.models.vad.path).toBe("");
+		expect(status.models.whisper.path).toBe("/tmp/stt-models/whisper-ggml/ggml-small-q8_0.bin");
+		expect(status.whisperModels.map((m) => [m.id, m.selected])).toEqual([
+			["small-q8_0", true],
+			["large-v3-turbo-q5_0", false],
+		]);
+	});
+
+	it("selectWhisperModel() switches the preset used by status and init", async () => {
+		const { ensureModels } = await import("./modelManager");
+		const mgr = new SttManager();
+		await mgr.init({ modelsBaseDir: "/tmp/fake-stt-models" });
+		vi.mocked(ensureModels).mockClear();
+		await mgr.selectWhisperModel("large-v3-turbo-q5_0");
+		const status = await mgr.runtimeStatus();
+		expect(status.models.whisper.path).toBe(
+			"/tmp/fake-stt-models/whisper-ggml/ggml-large-v3-turbo-q5_0.bin",
+		);
+		expect(status.whisperModels.find((m) => m.selected)?.id).toBe("large-v3-turbo-q5_0");
+		// The next init() prepares the newly selected preset.
+		await mgr.init({ modelsBaseDir: "/tmp/fake-stt-models" });
+		expect(vi.mocked(ensureModels)).toHaveBeenCalledWith(
+			expect.objectContaining({ whisperModelId: "large-v3-turbo-q5_0" }),
+		);
+		await expect(mgr.selectWhisperModel("nope")).rejects.toThrow("Unknown Whisper model");
 	});
 
 	it("shutdown() stops whisper-stt-server", async () => {

@@ -102,8 +102,8 @@ describe("NewEditorShell timeline height", () => {
 		localStorage.clear();
 	});
 
-	it("exports the compact editor default and resize bounds", () => {
-		expect(DEFAULT_TIMELINE_HEIGHT_PX).toBe(208);
+	it("exports the full-height default and resize bounds", () => {
+		expect(DEFAULT_TIMELINE_HEIGHT_PX).toBe(392);
 		expect(MIN_TIMELINE_HEIGHT_PX).toBe(160);
 		expect(MAX_TIMELINE_HEIGHT_PX).toBe(560);
 	});
@@ -123,7 +123,19 @@ describe("NewEditorShell timeline height", () => {
 		expect(localStorage.getItem("os-editor-timeline-height")).toBe(
 			String(DEFAULT_TIMELINE_HEIGHT_PX),
 		);
-		expect(localStorage.getItem("os-editor-timeline-height-migrated")).toBe("true");
+		expect(localStorage.getItem("os-editor-timeline-height-v3")).toBe("true");
+	});
+
+	it("restores the previous release's 208px compact default back to DEFAULT_TIMELINE_HEIGHT_PX", () => {
+		localStorage.setItem("os-editor-timeline-height-v2", "true");
+		localStorage.setItem("os-editor-timeline-height", "208");
+		const { container } = renderShell();
+		const root = container.firstElementChild as HTMLElement;
+		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(localStorage.getItem("os-editor-timeline-height")).toBe(
+			String(DEFAULT_TIMELINE_HEIGHT_PX),
+		);
+		expect(localStorage.getItem("os-editor-timeline-height-v3")).toBe("true");
 	});
 
 	it("migrates intermediate 344px default to DEFAULT_TIMELINE_HEIGHT_PX and persists it", () => {
@@ -137,8 +149,7 @@ describe("NewEditorShell timeline height", () => {
 	});
 
 	it("preserves an intentional user choice of 308px after migration has run", () => {
-		localStorage.setItem("os-editor-timeline-height-migrated", "true");
-		localStorage.setItem("os-editor-timeline-height-v2", "true");
+		localStorage.setItem("os-editor-timeline-height-v3", "true");
 		localStorage.setItem("os-editor-timeline-height", "308");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
@@ -266,7 +277,9 @@ describe("NewEditorShell timeline height", () => {
 		act(() => {
 			useProjectStore.setState({ document: doc });
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + 7 * 27}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${Math.min(MAX_TIMELINE_HEIGHT_PX, DEFAULT_TIMELINE_HEIGHT_PX + 7 * 27)}px`,
+		);
 		act(() => {
 			useProjectStore.setState({
 				document: {
@@ -288,16 +301,15 @@ describe("NewEditorShell timeline height", () => {
 	});
 
 	it.each([
-		{ rowCount: 10, deltaY: 0, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
-		{ rowCount: 10, deltaY: -1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX + 1 },
-		{ rowCount: 10, deltaY: 1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX - 1 },
-		{ rowCount: 16, deltaY: 0, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
-		{ rowCount: 16, deltaY: -1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
-		{ rowCount: 16, deltaY: 1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX - 1 },
+		{ rowCount: 10, deltaY: 0 },
+		{ rowCount: 10, deltaY: -1 },
+		{ rowCount: 10, deltaY: 1 },
+		{ rowCount: 16, deltaY: 0 },
+		{ rowCount: 16, deltaY: -1 },
+		{ rowCount: 16, deltaY: 1 },
 	])("preserves the base after a $deltaY px resize with $rowCount capped annotation rows", async ({
 		rowCount,
 		deltaY,
-		expectedBase,
 	}) => {
 		useProjectStore.getState().clear();
 		const doc = createEmptyDocument({ projectId: "p", title: "t" });
@@ -325,6 +337,17 @@ describe("NewEditorShell timeline height", () => {
 			DEFAULT_TIMELINE_HEIGHT_PX + (rowCount - 1) * 27,
 		);
 		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedRendered}px`);
+		const renderedTarget = Math.min(
+			MAX_TIMELINE_HEIGHT_PX,
+			Math.max(MIN_TIMELINE_HEIGHT_PX, expectedRendered - deltaY),
+		);
+		const expectedBase = Math.min(
+			MAX_TIMELINE_HEIGHT_PX,
+			Math.max(
+				MIN_TIMELINE_HEIGHT_PX,
+				DEFAULT_TIMELINE_HEIGHT_PX + (renderedTarget - expectedRendered),
+			),
+		);
 
 		await act(async () => {
 			fireEvent.pointerDown(handle, { clientY: 400 });

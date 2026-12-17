@@ -24,6 +24,8 @@ import {
 import type { UpdateBadge } from "./background-update";
 import type { RecordingPrefs } from "./ipc/handlers";
 import type {
+	SttChooseBinaryResult,
+	SttRuntimeStatus,
 	SttStatusEvent,
 	SttTranscribeRequest,
 	SttTranscribeResponse,
@@ -754,6 +756,21 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		},
 		/** Stop the running transcription at its next chunk boundary. */
 		cancel: (): Promise<void> => ipcRenderer.invoke("stt:cancel") as Promise<void>,
+		/** Local engine + model presence, for Settings → AI. */
+		getRuntimeStatus: (): Promise<SttRuntimeStatus> =>
+			ipcRenderer.invoke("stt:runtime-status") as Promise<SttRuntimeStatus>,
+		/** Download any missing model files and start the helper. */
+		prepare: (): Promise<SttRuntimeStatus> =>
+			ipcRenderer.invoke("stt:prepare") as Promise<SttRuntimeStatus>,
+		/** Pick a custom `whisper-stt-server` binary; canceled leaves the current one. */
+		chooseBinary: (): Promise<SttChooseBinaryResult> =>
+			ipcRenderer.invoke("stt:choose-binary") as Promise<SttChooseBinaryResult>,
+		/** Drop the custom binary and fall back to the bundled/default one. */
+		clearBinary: (): Promise<SttRuntimeStatus> =>
+			ipcRenderer.invoke("stt:clear-binary") as Promise<SttRuntimeStatus>,
+		/** Switch the Whisper GGML preset; persists and restarts a running helper. */
+		setModel: (modelId: string): Promise<SttRuntimeStatus> =>
+			ipcRenderer.invoke("stt:set-model", modelId) as Promise<SttRuntimeStatus>,
 		onStatus: (callback: (event: SttStatusEvent) => void) => {
 			const listener = (_event: unknown, payload: SttStatusEvent) => callback(payload);
 			ipcRenderer.on("stt:status", listener);

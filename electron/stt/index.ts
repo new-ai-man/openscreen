@@ -1,16 +1,33 @@
+import { constants as fsConstants } from "node:fs";
+import { access, stat } from "node:fs/promises";
 import path from "node:path";
-import { app, type IpcMain, net } from "electron";
+import { app, BrowserWindow, type IpcMain, net } from "electron";
+import { showOpenDialogOver } from "../messageBox";
 import { planChunks } from "./chunking";
 import { extractMono16kPcm } from "./extractAudio";
+import { getBinaryPathOverride, resolveBinaryPath, setBinaryPathOverride } from "./gpuDetector";
 import {
 	alignerPath,
 	cachedAligner,
+	DEFAULT_WHISPER_MODEL_ID,
 	ensureAligner,
 	ensureModels,
+	isWhisperModelId,
 	modelPaths,
+	WHISPER_MODEL_PRESETS,
+	type WhisperModelId,
 } from "./modelManager";
+import {
+	loadSttBinaryOverride,
+	loadSttWhisperModelId,
+	saveSttBinaryOverride,
+	saveSttWhisperModelId,
+} from "./runtimeSettings";
 import type {
+	SttChooseBinaryResult,
+	SttModelPresence,
 	SttPhraseSegment,
+	SttRuntimeStatus,
 	SttStatusEvent,
 	SttTiming,
 	SttTranscribeRequest,
@@ -119,6 +136,8 @@ export class SttManager {
 	/** Kept from `prepare()` so a chunk retry can respawn a helper that died mid-run. */
 	private modelPath: string | null = null;
 	private vadModelPath: string | null = null;
+	/** Whisper GGML preset the engine loads; defaults to the bundled `small-q8_0`. */
+	private whisperModelId: WhisperModelId = DEFAULT_WHISPER_MODEL_ID;
 	/**
 	 * Bumped by `cancel()`. The chunk loop compares it against the value it
 	 * captured on entry, so a cancel that lands after a new run started cannot
@@ -263,6 +282,7 @@ export class SttManager {
 		this.emit({ phase: "model", model: "whisper", downloadedBytes: 0, totalBytes: 0 });
 		await ensureModels({
 			baseDir: modelsDir,
+			whisperModelId: this.whisperModelId,
 			fetcher: fetchThroughChromium,
 			onProgress: (event) => {
 				this.emit({
@@ -275,7 +295,7 @@ export class SttManager {
 		});
 		if (this.shuttingDown) throw cancelledError();
 
-		const paths = modelPaths(modelsDir);
+		const paths = modelPaths(modelsDir, this.whisperModelId);
 		this.modelPath = paths.whisper;
 		this.vadModelPath = paths["silero-vad"];
 		try {
@@ -541,6 +561,72 @@ export class SttManager {
 		};
 	}
 
+	/** Set the model preference without restarting anything (boot-time restore). */
+	configureWhisperModel(modelId: string | null | undefined): void {
+		if (isWhisperModelId(modelId)) this.whisperModelId = modelId;
+	}
+
+	/**
+	 * Switch the Whisper preset. A running helper keeps the old model in memory until it
+	 * is restarted, so shut it down and clear `initPromise`; the next `init()` downloads
+	 * the newly selected file when needed and starts the helper on it.
+	 */
+	async selectWhisperModel(modelId: string): Promise<void> {
+		if (!isWhisperModelId(modelId)) throw new Error("Unknown Whisper model");
+		if (modelId === this.whisperModelId) return;
+		this.whisperModelId = modelId;
+		if (this.server.status.running) await this.server.shutdown();
+		this.initPromise = null;
+		this.modelPath = null;
+		this.vadModelPath = null;
+	}
+
+	/**
+	 * What the settings surface needs to explain the local engine: whether the native
+	 * helper resolves (and whether that path is the user's own pick), its backend, and
+	 * which model files are already on disk.
+	 */
+	async runtimeStatus(): Promise<SttRuntimeStatus> {
+		const resolved = await resolveBinaryPath();
+		const modelsDir = this.getModelsDir();
+		const paths = modelPaths(modelsDir, this.whisperModelId);
+		const describe = async (filePath: string | undefined): Promise<SttModelPresence> => {
+			if (!filePath) return { path: "", present: false, bytes: 0 };
+			try {
+				const info = await stat(filePath);
+				return { path: filePath, present: info.isFile() && info.size > 0, bytes: info.size };
+			} catch {
+				return { path: filePath, present: false, bytes: 0 };
+			}
+		};
+		const whisper = await describe(paths.whisper);
+		const vad = await describe(paths["silero-vad"]);
+		return {
+			engine: {
+				available: resolved.path !== null,
+				path: resolved.path,
+				backend: this.server.status.backend ?? resolved.backend,
+				customPath: getBinaryPathOverride() !== null,
+				running: this.server.status.running,
+				lastError: this.server.status.lastError,
+			},
+			models: {
+				dir: modelsDir,
+				ready: whisper.present && vad.present,
+				whisper,
+				vad,
+			},
+			whisperModels: WHISPER_MODEL_PRESETS.map((preset) => ({
+				id: preset.id,
+				label: preset.label,
+				file: preset.file,
+				approximateBytes: preset.approximateBytes,
+				noteKey: preset.noteKey,
+				selected: preset.id === this.whisperModelId,
+			})),
+		};
+	}
+
 	/** Best-effort shutdown; safe to call from `before-quit` hooks. */
 	async shutdown(): Promise<void> {
 		if (this.shuttingDown) return;
@@ -588,17 +674,25 @@ export function _resetSttManagerForTests(): void {
  */
 export function registerSttIpc(ipcMain: IpcMain): void {
 	const manager = getSttManager();
+	const userDataDir = app.getPath("userData");
+	setBinaryPathOverride(loadSttBinaryOverride(userDataDir));
+	manager.configureWhisperModel(loadSttWhisperModelId(userDataDir));
+
+	const statusSinkFor = (event: Electron.IpcMainInvokeEvent) => {
+		const senderId = event.sender.id;
+		return manager.addStatusSink((statusEvent) => {
+			if (event.sender.id === senderId && !event.sender.isDestroyed()) {
+				event.sender.send("stt:status", statusEvent);
+			}
+		});
+	};
+
 	ipcMain.handle(
 		"stt:transcribe",
 		async (event, req: SttTranscribeRequest): Promise<SttTranscribeResponse> => {
-			const senderId = event.sender.id;
 			// Attach for the life of THIS request only. Overlapping requests each
 			// own their own sink, so neither can silence the other on the way out.
-			const detach = manager.addStatusSink((statusEvent) => {
-				if (event.sender.id === senderId && !event.sender.isDestroyed()) {
-					event.sender.send("stt:status", statusEvent);
-				}
-			});
+			const detach = statusSinkFor(event);
 			try {
 				return await manager.transcribe(req);
 			} finally {
@@ -608,5 +702,50 @@ export function registerSttIpc(ipcMain: IpcMain): void {
 	);
 	ipcMain.handle("stt:cancel", () => {
 		manager.cancel();
+	});
+	ipcMain.handle("stt:runtime-status", () => manager.runtimeStatus());
+	ipcMain.handle("stt:prepare", async (event): Promise<SttRuntimeStatus> => {
+		const detach = statusSinkFor(event);
+		try {
+			await manager.init();
+			return await manager.runtimeStatus();
+		} finally {
+			detach();
+		}
+	});
+	ipcMain.handle("stt:choose-binary", async (event): Promise<SttChooseBinaryResult> => {
+		const options: Electron.OpenDialogOptions = {
+			title: "whisper-stt-server",
+			properties: ["openFile"],
+			...(process.platform === "win32"
+				? { filters: [{ name: "whisper-stt-server", extensions: ["exe"] }] }
+				: {}),
+		};
+		const picked = await showOpenDialogOver(BrowserWindow.fromWebContents(event.sender), options);
+		const chosen = picked.filePaths[0];
+		if (picked.canceled || !chosen) {
+			return { canceled: true, status: await manager.runtimeStatus() };
+		}
+		if (process.platform !== "win32") {
+			try {
+				await access(chosen, fsConstants.X_OK);
+			} catch {
+				throw new Error(`whisper-stt-server binary at ${chosen} is not executable`);
+			}
+		}
+		saveSttBinaryOverride(userDataDir, chosen);
+		setBinaryPathOverride(chosen);
+		return { canceled: false, status: await manager.runtimeStatus() };
+	});
+	ipcMain.handle("stt:clear-binary", async (): Promise<SttRuntimeStatus> => {
+		saveSttBinaryOverride(userDataDir, null);
+		setBinaryPathOverride(null);
+		return manager.runtimeStatus();
+	});
+	ipcMain.handle("stt:set-model", async (_event, modelId: unknown): Promise<SttRuntimeStatus> => {
+		if (!isWhisperModelId(modelId)) throw new Error("Unknown Whisper model");
+		saveSttWhisperModelId(userDataDir, modelId);
+		await manager.selectWhisperModel(modelId);
+		return manager.runtimeStatus();
 	});
 }

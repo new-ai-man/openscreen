@@ -264,6 +264,7 @@
 		"noAudioTrack": "Geen audiospoor",
 		"noAudioTrackHint": "Deze media heeft geen audiospoor. Er valt niets te transcriberen.",
 		"mediaUnreadableHint": "Kon de audio van deze media niet lezen. Controleer of Bluer Screen toegang heeft tot de map waarin ze staat en genereer daarna opnieuw.",
+		"transcriptionEngineMissingHint": "De lokale transcriptie-engine ontbreekt of is niet beschikbaar. Controleer deze in Instellingen → AI → Lokale transcriptie.",
 		"noSpeechDetected": "Geen spraak gedetecteerd"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Transcriptie",
 		"autoLabel": "Automatische transcriptie",
-		"auto": "Nieuwe media automatisch transcriberen"
+		"auto": "Nieuwe media automatisch transcriberen",
+		"localEngine": "Lokale transcriptie",
+		"engine": "Transcriptie-engine",
+		"engineReady": "Gereed",
+		"engineMissing": "Niet geïnstalleerd",
+		"engineMissingHint": "whisper-stt-server is niet gevonden. Kies het hulpbestand of zet het terug in de map met native componenten van de app.",
+		"chooseEngine": "Bestand kiezen…",
+		"resetEngine": "Standaard gebruiken",
+		"engineInvalid": "Dat bestand kan niet als transcriptie-engine worden gebruikt.",
+		"model": "Whisper-model",
+		"modelReady": "Gedownload",
+		"modelMissing": "Niet gedownload",
+		"downloadModel": "Model downloaden",
+		"verifyModel": "Model controleren",
+		"preparing": "Voorbereiden…",
+		"downloading": "Downloaden {{percent}}%",
+		"prepareFailed": "Lokale transcriptie kon niet worden voorbereid. Controleer de enginestatus en probeer het opnieuw.",
+		"modelNotes": {
+			"fast": "Snelst — Engels of lichte machines",
+			"balanced": "Gebalanceerde standaard",
+			"chineseSteady": "Stabieler Chinees, iets langzamer",
+			"chineseBest": "Eerste keuze voor Chinees — gebalanceerd",
+			"highest": "Hoogste nauwkeurigheid — meer RAM en schijf"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Zonder compatibele GPU: renderen op de CPU, dus het afspelen is trager.",

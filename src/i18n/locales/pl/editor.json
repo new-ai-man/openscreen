@@ -264,6 +264,7 @@
 		"noAudioTrack": "Brak ścieżki dźwiękowej",
 		"noAudioTrackHint": "Te multimedia nie mają ścieżki dźwiękowej — nie ma czego transkrybować.",
 		"mediaUnreadableHint": "Nie udało się odczytać dźwięku z tych multimediów. Upewnij się, że Bluer Screen ma dostęp do folderu, w którym się znajdują, a następnie wygeneruj ponownie.",
+		"transcriptionEngineMissingHint": "Brakuje lokalnego silnika transkrypcji lub jest niedostępny. Sprawdź go w Ustawienia → AI → Lokalna transkrypcja.",
 		"noSpeechDetected": "Nie wykryto mowy"
 	},
 	"exportDialog": {
@@ -589,7 +590,30 @@
 	"transcriptionSettings": {
 		"title": "Transkrypcja",
 		"autoLabel": "Automatyczna transkrypcja",
-		"auto": "Automatycznie transkrybuj nowe multimedia"
+		"auto": "Automatycznie transkrybuj nowe multimedia",
+		"localEngine": "Lokalna transkrypcja",
+		"engine": "Silnik transkrypcji",
+		"engineReady": "Gotowy",
+		"engineMissing": "Niezainstalowany",
+		"engineMissingHint": "Nie znaleziono whisper-stt-server. Wybierz plik pomocniczy lub przywróć go do folderu natywnych komponentów aplikacji.",
+		"chooseEngine": "Wybierz plik…",
+		"resetEngine": "Użyj domyślnego",
+		"engineInvalid": "Tego pliku nie można użyć jako silnika transkrypcji.",
+		"model": "Model Whisper",
+		"modelReady": "Pobrano",
+		"modelMissing": "Nie pobrano",
+		"downloadModel": "Pobierz model",
+		"verifyModel": "Sprawdź model",
+		"preparing": "Przygotowywanie…",
+		"downloading": "Pobieranie {{percent}}%",
+		"prepareFailed": "Nie udało się przygotować lokalnej transkrypcji. Sprawdź stan silnika i spróbuj ponownie.",
+		"modelNotes": {
+			"fast": "Najszybszy — angielski lub słabsze komputery",
+			"balanced": "Zrównoważony domyślny",
+			"chineseSteady": "Stabilniejszy chiński, nieco wolniejszy",
+			"chineseBest": "Najlepszy do chińskiego — równowaga",
+			"highest": "Najwyższa dokładność — więcej RAM i dysku"
+		}
 	},
 	"cpuCompositor": {
 		"notice": "Działa bez zgodnej karty graficznej — renderowanie na procesorze, więc odtwarzanie jest wolniejsze.",

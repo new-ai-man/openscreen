@@ -1832,19 +1832,35 @@
 	flex: 1;
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 4px;
 }
+/* Icon above a spelled-out name: the tool strip is wider than a bare 32px rail, but the
+   row no longer has to be hovered button by button to be read. */
 .tlToolBtn {
-	width: 32px;
-	height: 32px;
-	display: grid;
-	place-items: center;
+	min-width: 32px;
+	height: 40px;
+	padding: 0 4px;
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	flex-shrink: 0;
 	border: 0;
 	background: transparent;
 	color: var(--muted);
 	border-radius: 9px;
 	cursor: pointer;
 	transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+}
+.tlToolBtn svg {
+	flex-shrink: 0;
+}
+.tlToolLabel {
+	font-size: 10px;
+	line-height: 1;
+	font-weight: 500;
+	white-space: nowrap;
 }
 .tlToolBtn:hover {
 	background: var(--surface-3);
@@ -1876,6 +1892,7 @@
 	padding: 0 2px;
 	font-size: 12px;
 	font-weight: 500;
+	white-space: nowrap;
 	color: var(--meta);
 }
 .tlKbd {
@@ -2041,17 +2058,17 @@
 	white-space: nowrap;
 	pointer-events: none;
 }
+/* One fixed row per track type (annotation, speed, trim, zoom, audio), always present —
+   an empty lane advertises its shortcut instead of disappearing, so the per-type structure
+   never collapses into a single clip row. Inset hairline rather than a border: the lane's
+   height is set inline per row count, and a border would change the content box. */
 .tlLane {
 	position: relative;
 	height: 24px;
 	margin-bottom: 5px;
 	border-radius: 8px;
-	background: var(--surface-1);
-}
-/* Like CapCut/Jianying, an empty effect or audio track is not shown: the main clip track
-   keeps the timeline compact and each lane appears once something is added to it. */
-.tlLane:has(.laneEmpty) {
-	display: none;
+	background: var(--surface);
+	box-shadow: inset 0 0 0 1px var(--border-soft);
 }
 .laneEmpty {
 	position: absolute;
@@ -2083,17 +2100,15 @@
 	align-items: center;
 	gap: 5px;
 	padding: 0 8px 0 7px;
-	/* "Candy": a saturated gradient in the lane's colour (--_c, set per lane below)
-	   and a glow under it, the same recipe as the clip card. No border and no gloss line:
-	   on the light theme either one reads as an outline. Dark ink on every colour: the
-	   light ones (mint, yellow, orange, pink) cannot carry white. */
+	/* Restrained dark chip: the lane's colour (--_c) only tints the border, icon and a
+	   small share of the fill, so the row stays near-black and the label keeps --fg. */
 	--_c: var(--accent);
 	border-radius: 8px;
-	/* Transparent, gradient painted under it (border-box): kept at 1px so sizes don't move. */
-	border: 1px solid transparent;
-	background: linear-gradient(180deg, color-mix(in oklab, var(--_c) 72%, white), var(--_c)) border-box;
-	box-shadow: 0 2px 6px color-mix(in oklab, var(--_c) var(--candy-glow), transparent);
-	color: #0b1220;
+	/* Transparent, border painted under it: kept at 1px so sizes don't move. */
+	border: 1px solid color-mix(in oklab, var(--_c) 38%, transparent);
+	background: color-mix(in oklab, var(--_c) 16%, var(--surface-2));
+	box-shadow: none;
+	color: var(--fg);
 	font-size: 12px;
 	font-weight: 600;
 	white-space: nowrap;
@@ -2101,6 +2116,10 @@
 	box-sizing: border-box;
 	cursor: grab;
 	z-index: 2;
+}
+.lanePill svg {
+	flex-shrink: 0;
+	color: var(--_c);
 }
 .lanePill:active {
 	cursor: grabbing;
@@ -2124,9 +2143,7 @@
 	inset: 0 -4px;
 }
 /* An outside handle sits on bare lane background, where a transparent grab strip
-   is undiscoverable — on hover it shows itself as a bar flanking the pill. In the
-   lane's colour, not currentColor: the label ink is dark, which vanishes on the dark
-   theme's lanes. */
+   is undiscoverable — on hover it shows itself as a bar flanking the pill. */
 .lanePillCompact:hover .lanePillHandle {
 	background: color-mix(in oklab, var(--_c) 70%, transparent);
 	border-radius: 2px;
@@ -2312,7 +2329,9 @@
 	width: 100%;
 	padding: 0;
 	border: 0;
-	background: transparent;
+	border-radius: 10px;
+	background: var(--surface);
+	box-shadow: inset 0 0 0 1px var(--border-soft);
 	text-align: left;
 	cursor: default;
 }
@@ -2339,13 +2358,12 @@
 	/* px, like .lanePill's: the gutter is subtracted from the clip's width, so a
 	   clip narrower than 6px would otherwise compute to nothing. */
 	min-width: 1px;
-	/* The brand's green (--clip): the recording is the main object, and the zoom pills
-	   are blue so they never read as it. A solid "candy" card, same recipe as .lanePill,
-	   with the pills' dark ink on it (.tlClipDuration, the waveform), in both themes. */
-	border-radius: 12px;
-	border: 1px solid transparent;
-	background: linear-gradient(180deg, color-mix(in oklab, var(--clip) 78%, white), var(--clip)) border-box;
-	box-shadow: 0 3px 10px color-mix(in oklab, var(--clip) var(--candy-glow), transparent);
+	/* Restrained dark card: the footage filmstrip and waveform carry the content, so the
+	   card itself is a neutral surface with a hairline instead of a saturated fill. */
+	border-radius: 10px;
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	box-shadow: var(--elev-card-soft);
 	overflow: hidden;
 	cursor: grab;
 	box-sizing: border-box;
@@ -2355,11 +2373,9 @@
 	transition: box-shadow var(--motion-fast) var(--ease), opacity var(--motion-fast) var(--ease),
 		transform 150ms var(--ease);
 }
-/* A halo ring set off by a gap in the panel colour: a border alone does not show on a
-   card that is already solid colour. */
+/* A halo ring set off by a gap in the panel colour. */
 .tlClipSel {
-	box-shadow: 0 0 0 2px var(--bg),
-		0 0 0 4px var(--clip);
+	box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 }
 /* A generated clip: the media behind an inserted word, which nobody shot. Amber on the box
    itself rather than a badge inside it, so it stays legible at the zoom levels where a clip
@@ -2401,8 +2417,9 @@
 	right: calc(100% + 6px);
 }
 .tlClipGenerated {
-	background: linear-gradient(180deg, color-mix(in oklab, var(--warn) 78%, white), var(--warn)) border-box;
-	box-shadow: 0 3px 10px color-mix(in oklab, var(--warn) var(--candy-glow), transparent);
+	background: color-mix(in oklab, var(--warn) 14%, var(--surface-2));
+	border-color: color-mix(in oklab, var(--warn) 45%, transparent);
+	box-shadow: var(--elev-card-soft);
 }
 /* The clip being carried during a reorder drag — follows the pointer 1:1
    (no transition lag) while its siblings slide out of the way with the
@@ -2427,23 +2444,34 @@
 	pointer-events: none;
 }
 .tlWaveArea {
-	fill: color-mix(in oklab, var(--accent) 24%, transparent);
+	fill: color-mix(in oklab, var(--fg) 10%, transparent);
 }
 .tlWaveLine {
 	fill: none;
-	stroke: color-mix(in oklab, var(--accent) 70%, transparent);
+	stroke: color-mix(in oklab, var(--fg) 42%, transparent);
 	stroke-width: 1.5px;
 	stroke-linejoin: round;
 	vector-effect: non-scaling-stroke;
 }
-/* Inside an audio pill or on the clip card it is dark ink, like the label on the candy. */
-.lanePill .tlWaveArea,
-.tlClip .tlWaveArea {
-	fill: rgb(11 18 32 / 0.16);
+/* Video thumbnails behind the waveform: one strip image (useVideoFilmstrip) tiled across
+   the card at clip height, with a bottom-weighted shade so the waveform stays legible. */
+.tlFilmstrip {
+	position: absolute;
+	inset: 0;
+	background-repeat: repeat-x;
+	background-position: left center;
+	background-size: auto 100%;
+	pointer-events: none;
 }
-.lanePill .tlWaveLine,
-.tlClip .tlWaveLine {
-	stroke: rgb(11 18 32 / 0.5);
+.tlFilmstrip::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--bg) 16%, transparent) 0%,
+		color-mix(in oklab, var(--bg) 62%, transparent) 100%
+	);
 }
 .tlClipLabel {
 	position: absolute;
@@ -2455,7 +2483,7 @@
 	gap: 8px;
 	max-width: calc(100% - 50px);
 }
-/* Round, raised and a size a pointer finds without aiming: the clip's main action. */
+/* Round, glassy, and a size a pointer finds without aiming: the clip's main action. */
 .tlClipEdit,
 .tlClipDelete {
 	width: 30px;
@@ -2465,24 +2493,26 @@
 	place-items: center;
 	padding: 0;
 	border-radius: 999px;
-	border: 1px solid var(--border);
-	background: var(--surface-hi);
+	border: 1px solid color-mix(in oklab, var(--fg) 16%, transparent);
+	background: color-mix(in oklab, var(--bg) 72%, transparent);
 	color: var(--fg);
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+	box-shadow: none;
 	cursor: pointer;
 	transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease),
 		border-color var(--motion-fast) var(--ease);
 }
 .tlClipEdit:hover {
-	/* The clip is accent-filled: an accent-tinted hover vanishes into it. */
-	border-color: #fff;
-	background: #fff;
-	color: var(--accent);
+	border-color: var(--fg);
+	background: var(--fg);
+	color: var(--bg);
 }
 .tlClipDuration {
-	font: 500 12px/1.2 var(--font-body);
+	font: 500 11px/1.2 var(--font-mono);
 	font-variant-numeric: tabular-nums;
-	color: #0b1220;
+	padding: 4px 7px;
+	border-radius: 6px;
+	background: color-mix(in oklab, var(--bg) 72%, transparent);
+	color: var(--fg);
 	white-space: nowrap;
 	flex-shrink: 0;
 }
@@ -2543,8 +2573,8 @@
 	bottom: 0;
 	border-radius: 999px;
 	border: 1px solid transparent;
-	background: linear-gradient(180deg, color-mix(in oklab, var(--playhead) 72%, white), var(--playhead)) border-box;
-	box-shadow: 0 2px 6px color-mix(in oklab, var(--playhead) var(--candy-glow), transparent);
+	background: var(--playhead);
+	box-shadow: none;
 	box-sizing: border-box;
 	cursor: grab;
 }

@@ -76,6 +76,17 @@
 		"smartZoomsAndCuts": "智慧剪輯",
 		"smartZoomsAndCutsHint": "使用 AI",
 		"timelineTools": "時間軸工具",
+		"toolLabels": {
+			"autoEnhance": "自動加強",
+			"trim": "刪減",
+			"annotation": "標註",
+			"audio": "音訊",
+			"speed": "變速",
+			"zoom": "縮放",
+			"autoFocus": "自動對焦",
+			"layout": "版面配置",
+			"clear": "清除"
+		},
 		"arrangeClips": "排列片段",
 		"arrangeClipsHint": "拖曳下方片段以重新排序，或拖曳新片段至此",
 		"newAnnotation": "註解",
