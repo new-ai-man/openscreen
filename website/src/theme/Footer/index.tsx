@@ -54,6 +54,12 @@ export default function Footer(): ReactNode {
 							<Link to="/download/">
 								<Translate id="footer.product.download">Download</Translate>
 							</Link>
+							<Link to="/pricing/">
+								<Translate id="footer.product.pricing">Pricing</Translate>
+							</Link>
+							<Link to="/redeem/">
+								<Translate id="footer.product.redeem">Redeem code</Translate>
+							</Link>
 							<LocaleLink to="/features/auto-zoom/">
 								<Translate id="footer.product.autoZoom">Auto zoom</Translate>
 							</LocaleLink>
@@ -120,6 +126,9 @@ export default function Footer(): ReactNode {
 							</Link>
 							<Link rel="noopener" href="https://github.com/getopenscreen/openscreen/releases">
 								<Translate id="footer.project.releases">Releases</Translate>
+							</Link>
+							<Link to="/changelog/">
+								<Translate id="footer.project.changelog">Changelog</Translate>
 							</Link>
 							<LocaleLink to="/blog/">
 								<Translate id="footer.project.blog" description={EN_ONLY}>

@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "GitHub 上 {count} 顆星"
+  },
+  "pricing.meta.title": {
+    "message": "價格 — 一次買斷，長期擁有"
+  },
+  "pricing.meta.description": {
+    "message": "一次買斷，啟用 {devices} 台裝置。沒有訂閱，也沒有按次匯出費用。"
+  },
+  "buy.backToPricing": {
+    "message": "返回價格頁"
+  },
+  "pricing.kicker": {
+    "message": "價格"
+  },
+  "pricing.title": {
+    "message": "一次買斷，長期擁有。"
+  },
+  "pricing.subtitle": {
+    "message": "沒有訂閱，也沒有按次匯出費。先免費下載體驗，滿意後再啟用。"
+  },
+  "pricing.plan.name": {
+    "message": "終身授權"
+  },
+  "pricing.plan.oneTime": {
+    "message": "一次買斷"
+  },
+  "pricing.plan.devices": {
+    "message": "啟用 {devices} 台裝置 · macOS 與 Windows 互通"
+  },
+  "pricing.plan.feature.1": {
+    "message": "完整的錄製、剪輯與匯出功能"
+  },
+  "pricing.plan.feature.2": {
+    "message": "自動縮放、平滑游標與背景樣式"
+  },
+  "pricing.plan.feature.3": {
+    "message": "透過自己的 Agent 進行 AI 剪輯（MCP / CLI）"
+  },
+  "pricing.plan.feature.4": {
+    "message": "啟用 {devices} 台裝置 — macOS 與 Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "無浮水印、無時長限制"
+  },
+  "pricing.plan.feature.6": {
+    "message": "免費更新"
+  },
+  "pricing.cta": {
+    "message": "購買啟用碼"
+  },
+  "pricing.note": {
+    "message": "已經有兌換碼？"
+  },
+  "pricing.redeemLink": {
+    "message": "點此兌換"
+  },
+  "pricing.freeTrial": {
+    "message": "先下載體驗，再決定購買。"
+  },
+  "pricing.faq.kicker": {
+    "message": "常見問題"
+  },
+  "pricing.faq.title": {
+    "message": "你可能想了解"
+  },
+  "pricing.faq.q.1": {
+    "message": "授權包含什麼？"
+  },
+  "pricing.faq.a.1": {
+    "message": "一次買斷即可在最多 {devices} 台裝置上啟用完整功能，沒有訂閱，也沒有按次匯出費用。"
+  },
+  "pricing.faq.q.2": {
+    "message": "支援哪些平台？"
+  },
+  "pricing.faq.a.2": {
+    "message": "提供 macOS、Windows 與 Linux 版本，授權支援 macOS 與 Windows 互通。"
+  },
+  "pricing.faq.q.3": {
+    "message": "購買後如何取得啟用碼？"
+  },
+  "pricing.faq.a.3": {
+    "message": "付款完成後會在成功頁直接顯示，同時寄送到信箱；也可以用購買時的信箱在成功頁重新取回。"
+  },
+  "pricing.faq.q.4": {
+    "message": "什麼是兌換碼？"
+  },
+  "pricing.faq.a.4": {
+    "message": "透過國內通路購買的兌換碼，可在此輸入並綁定信箱，換取對應的授權金鑰。"
+  },
+  "pricing.faq.q.5": {
+    "message": "AI 剪輯需要額外訂閱嗎？"
+  },
+  "pricing.faq.a.5": {
+    "message": "不需要。AI 剪輯透過本機 MCP 服務與 CLI 使用你自己的 AI Agent 和 API 金鑰。"
+  },
+  "buy.meta.title": {
+    "message": "購買 OpenScreen"
+  },
+  "buy.title": {
+    "message": "購買 OpenScreen"
+  },
+  "buy.subtitle": {
+    "message": "由 Waffo 提供安全結帳，付款完成後立即發放授權金鑰。"
+  },
+  "buy.plan.name": {
+    "message": "終身授權"
+  },
+  "buy.plan.devices": {
+    "message": "啟用 {devices} 台裝置 · macOS 與 Windows 互通"
+  },
+  "buy.checkout": {
+    "message": "前往結帳"
+  },
+  "buy.checking": {
+    "message": "正在開啟收銀台…"
+  },
+  "buy.backendUnavailable": {
+    "message": "付款後端尚未接入，部署 API Worker 後即可使用。"
+  },
+  "buy.backHome": {
+    "message": "返回首頁"
+  },
+  "buy.email.label": {
+    "message": "信箱"
+  },
+  "buy.emailRequired": {
+    "message": "請輸入購買時使用的信箱。"
+  },
+  "buy.lookup": {
+    "message": "取得授權金鑰"
+  },
+  "buy.lookingUp": {
+    "message": "查詢中…"
+  },
+  "buy.lookupFailed": {
+    "message": "暫未找到該信箱對應的授權。如果剛剛付款，請稍等片刻再試。"
+  },
+  "buy.licenseLabel": {
+    "message": "你的授權金鑰"
+  },
+  "buy.success.meta.title": {
+    "message": "付款完成"
+  },
+  "buy.success.title": {
+    "message": "付款完成"
+  },
+  "buy.success.body": {
+    "message": "輸入購買時使用的信箱，取回你的授權金鑰。"
+  },
+  "redeem.meta.title": {
+    "message": "兌換碼兌換"
+  },
+  "redeem.title": {
+    "message": "兌換碼兌換"
+  },
+  "redeem.subtitle": {
+    "message": "輸入兌換碼與信箱，領取綁定到該信箱的授權。"
+  },
+  "redeem.codeLabel": {
+    "message": "兌換碼"
+  },
+  "redeem.submit": {
+    "message": "立即兌換"
+  },
+  "redeem.submitting": {
+    "message": "兌換中…"
+  },
+  "redeem.successTitle": {
+    "message": "兌換成功"
+  },
+  "redeem.successBody": {
+    "message": "授權已綁定到該信箱，請妥善保管下方的金鑰。"
+  },
+  "redeem.error.missing": {
+    "message": "請填寫兌換碼和信箱。"
+  },
+  "redeem.error.invalid": {
+    "message": "兌換碼無效，請檢查後重試。"
+  },
+  "redeem.error.used": {
+    "message": "該兌換碼已被使用。"
+  },
+  "redeem.error.backend": {
+    "message": "兌換服務尚未接入。"
+  },
+  "redeem.note": {
+    "message": "每個兌換碼僅可使用一次。"
+  },
+  "changelog.meta.title": {
+    "message": "版本更新"
+  },
+  "changelog.meta.description": {
+    "message": "OpenScreen 的最新變化。"
+  },
+  "changelog.title": {
+    "message": "版本更新"
+  },
+  "changelog.subtitle": {
+    "message": "OpenScreen 的最新變化。"
+  },
+  "changelog.placeholder.date": {
+    "message": "2026 年 12 月"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "佔位項目 — 替換為真實版本更新說明。"
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "錄製、剪輯與匯出流程最佳化。"
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "原生合成器與匯出能力改進。"
+  },
+  "footer.product.pricing": {
+    "message": "價格"
+  },
+  "footer.product.redeem": {
+    "message": "兌換碼"
+  },
+  "footer.project.changelog": {
+    "message": "版本更新"
   }
 }

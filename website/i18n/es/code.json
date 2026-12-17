@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "{count} estrellas en GitHub"
+  },
+  "pricing.meta.title": {
+    "message": "Precio — paga una vez, es tuyo"
+  },
+  "pricing.meta.description": {
+    "message": "Pago único que activa {devices} dispositivos. Sin suscripción ni tarifas por exportación."
+  },
+  "buy.backToPricing": {
+    "message": "Volver a precios"
+  },
+  "pricing.kicker": {
+    "message": "Precio"
+  },
+  "pricing.title": {
+    "message": "Paga una vez. Es tuyo."
+  },
+  "pricing.subtitle": {
+    "message": "Sin suscripción ni tarifas por exportación. Descarga la app, pruébala y actívala cuando quieras."
+  },
+  "pricing.plan.name": {
+    "message": "Licencia de por vida"
+  },
+  "pricing.plan.oneTime": {
+    "message": "pago único"
+  },
+  "pricing.plan.devices": {
+    "message": "Activa {devices} dispositivos · macOS y Windows"
+  },
+  "pricing.plan.feature.1": {
+    "message": "Todas las funciones de grabación, edición y exportación"
+  },
+  "pricing.plan.feature.2": {
+    "message": "Zooms automáticos, suavizado de cursor y fondos con estilo"
+  },
+  "pricing.plan.feature.3": {
+    "message": "Edición con IA mediante tu propio agente (MCP / CLI)"
+  },
+  "pricing.plan.feature.4": {
+    "message": "Activa {devices} dispositivos — macOS y Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "Sin marca de agua ni límites de tiempo"
+  },
+  "pricing.plan.feature.6": {
+    "message": "Actualizaciones gratuitas"
+  },
+  "pricing.cta": {
+    "message": "Comprar licencia"
+  },
+  "pricing.note": {
+    "message": "¿Ya tienes un código de canje?"
+  },
+  "pricing.redeemLink": {
+    "message": "Canjéalo aquí"
+  },
+  "pricing.freeTrial": {
+    "message": "Descarga y pruébala antes de comprar."
+  },
+  "pricing.faq.kicker": {
+    "message": "Preguntas frecuentes"
+  },
+  "pricing.faq.title": {
+    "message": "Preguntas"
+  },
+  "pricing.faq.q.1": {
+    "message": "¿Qué incluye la licencia?"
+  },
+  "pricing.faq.a.1": {
+    "message": "Una compra única activa la app completa en hasta {devices} dispositivos. No hay suscripciones ni tarifas por exportación."
+  },
+  "pricing.faq.q.2": {
+    "message": "¿Qué plataformas son compatibles?"
+  },
+  "pricing.faq.a.2": {
+    "message": "Hay versiones para macOS, Windows y Linux. La licencia funciona en macOS y Windows."
+  },
+  "pricing.faq.q.3": {
+    "message": "¿Cómo recibo mi clave de licencia?"
+  },
+  "pricing.faq.a.3": {
+    "message": "Justo después del pago en la página de éxito y por correo. También puedes recuperarla con el correo que usaste al comprar."
+  },
+  "pricing.faq.q.4": {
+    "message": "¿Qué es un código de canje?"
+  },
+  "pricing.faq.a.4": {
+    "message": "Los códigos comprados en canales nacionales se canjean aquí para obtener una licencia vinculada a tu correo."
+  },
+  "pricing.faq.q.5": {
+    "message": "¿La edición con IA requiere suscripción?"
+  },
+  "pricing.faq.a.5": {
+    "message": "No. La edición con IA usa tu propio agente y claves de API mediante el servidor MCP local y la CLI."
+  },
+  "buy.meta.title": {
+    "message": "Comprar OpenScreen"
+  },
+  "buy.title": {
+    "message": "Comprar OpenScreen"
+  },
+  "buy.subtitle": {
+    "message": "El pago seguro lo gestiona Waffo. Tu clave de licencia se emite justo después del pago."
+  },
+  "buy.plan.name": {
+    "message": "Licencia de por vida"
+  },
+  "buy.plan.devices": {
+    "message": "Activa {devices} dispositivos · macOS y Windows"
+  },
+  "buy.checkout": {
+    "message": "Continuar al pago"
+  },
+  "buy.checking": {
+    "message": "Abriendo el pago…"
+  },
+  "buy.backendUnavailable": {
+    "message": "El backend de pagos aún no está conectado. Funcionará cuando se despliegue el worker de API."
+  },
+  "buy.backHome": {
+    "message": "Volver al inicio"
+  },
+  "buy.email.label": {
+    "message": "Correo electrónico"
+  },
+  "buy.emailRequired": {
+    "message": "Introduce el correo que usaste al comprar."
+  },
+  "buy.lookup": {
+    "message": "Obtener mi clave"
+  },
+  "buy.lookingUp": {
+    "message": "Buscando…"
+  },
+  "buy.lookupFailed": {
+    "message": "Aún no hay ninguna licencia para ese correo. Si acabas de pagar, espera un momento e inténtalo de nuevo."
+  },
+  "buy.licenseLabel": {
+    "message": "Tu clave de licencia"
+  },
+  "buy.success.meta.title": {
+    "message": "Pago completado"
+  },
+  "buy.success.title": {
+    "message": "Pago completado"
+  },
+  "buy.success.body": {
+    "message": "Introduce el correo que usaste al comprar para recuperar tu clave de licencia."
+  },
+  "redeem.meta.title": {
+    "message": "Canjear un código"
+  },
+  "redeem.title": {
+    "message": "Canjear un código"
+  },
+  "redeem.subtitle": {
+    "message": "Introduce tu código de canje y tu correo para recibir una licencia vinculada a esa dirección."
+  },
+  "redeem.codeLabel": {
+    "message": "Código de canje"
+  },
+  "redeem.submit": {
+    "message": "Canjear"
+  },
+  "redeem.submitting": {
+    "message": "Canjeando…"
+  },
+  "redeem.successTitle": {
+    "message": "Código canjeado"
+  },
+  "redeem.successBody": {
+    "message": "Tu licencia ya está vinculada a este correo. Guarda la clave de abajo en un lugar seguro."
+  },
+  "redeem.error.missing": {
+    "message": "Introduce el código y tu correo."
+  },
+  "redeem.error.invalid": {
+    "message": "Ese código no es válido. Revísalo e inténtalo de nuevo."
+  },
+  "redeem.error.used": {
+    "message": "Ese código ya se ha canjeado."
+  },
+  "redeem.error.backend": {
+    "message": "El servicio de canje aún no está conectado."
+  },
+  "redeem.note": {
+    "message": "Cada código se puede canjear una sola vez."
+  },
+  "changelog.meta.title": {
+    "message": "Novedades"
+  },
+  "changelog.meta.description": {
+    "message": "Lo nuevo en OpenScreen."
+  },
+  "changelog.title": {
+    "message": "Novedades"
+  },
+  "changelog.subtitle": {
+    "message": "Lo nuevo en OpenScreen."
+  },
+  "changelog.placeholder.date": {
+    "message": "Diciembre de 2026"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "Entrada de marcador de posición — sustitúyela por las notas reales."
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "Mejoras en el flujo de grabación, edición y exportación."
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "Mejoras en el compositor nativo y la exportación."
+  },
+  "footer.product.pricing": {
+    "message": "Precio"
+  },
+  "footer.product.redeem": {
+    "message": "Canjear código"
+  },
+  "footer.project.changelog": {
+    "message": "Novedades"
   }
 }

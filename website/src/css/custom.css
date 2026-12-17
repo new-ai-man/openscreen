@@ -274,32 +274,6 @@ body {
 	display: none;
 }
 
-.navbar-github-link {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	padding: 7px 12px;
-	border-radius: 9px;
-	border: 1px solid var(--os-border);
-	color: var(--os-fg-2);
-	font-size: 12.5px;
-	font-weight: 500;
-}
-
-.navbar-github-link:hover {
-	color: var(--os-fg-2);
-	border-color: var(--os-border-hi);
-}
-
-.navbar-github-stars {
-	display: inline-flex;
-	align-items: center;
-	gap: 3px;
-	color: var(--os-muted);
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 11px;
-}
-
 /* Lucide "download", inlined as a data URI so it costs no extra request and
    stays theme-independent (the mask below recolors it from currentColor). */
 :root {
@@ -358,9 +332,8 @@ body {
 
 /* The language menu (the only dropdown on the right) names the current
    language, 135px of "Français" at 1000px, where the bar had 55px to spare
-   before any label was translated, and "Hoja de ruta" is longer than
-   "Roadmap". Up to 1199px it shows its icon and caret only (a 58px link,
-   82px with the item's spacing). The
+   before any label was translated. Up to 1199px it shows its icon and caret
+   only (a 58px link, 82px with the item's spacing). The
    name is a bare text node beside the icon, so font-size hides it: it stays
    in the accessibility tree, and the caret, sized in em, gets its size back. */
 @media (min-width: 997px) and (max-width: 1199px) {
@@ -383,7 +356,7 @@ body {
 
 /* ---- mobile menu ----
    Below 996px Docusaurus hides the navbar links and moves them into the
-   .navbar-sidebar drawer, where a navbar pill (GitHub, Download) is rendered
+   .navbar-sidebar drawer, where a navbar pill (Download) is rendered
    as a row of a menu list instead. */
 
 .navbar-sidebar {
@@ -409,7 +382,6 @@ body {
 	display: none;
 }
 
-.navbar-sidebar .navbar-github-link,
 .navbar-sidebar .navbar-download-cta {
 	display: flex;
 	justify-content: center;
@@ -437,19 +409,6 @@ body {
 
 	.navbar__items--right .navbar-download-cta {
 		padding: 6px 12px !important;
-	}
-}
-
-/* On a phone or tablet nothing installs, so the bar offers GitHub instead of Downloads:
-   starring is the one useful action there. Keyed on a touch-only pointer, not on width,
-   so a narrow desktop window keeps its Downloads button. Both stay in the drawer. */
-@media (max-width: 996px) and (hover: none) and (pointer: coarse) {
-	.navbar__items--right .navbar-download-cta {
-		display: none;
-	}
-
-	.navbar__items--right .navbar-github-item {
-		display: flex;
 	}
 }
 

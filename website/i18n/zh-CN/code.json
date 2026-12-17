@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "GitHub 上 {count} 颗星"
+  },
+  "pricing.meta.title": {
+    "message": "价格 — 一次买断，长期拥有"
+  },
+  "pricing.meta.description": {
+    "message": "一次买断，激活 {devices} 台设备。无订阅，也没有按次导出费用。"
+  },
+  "buy.backToPricing": {
+    "message": "返回价格页"
+  },
+  "pricing.kicker": {
+    "message": "价格"
+  },
+  "pricing.title": {
+    "message": "一次买断，长期拥有。"
+  },
+  "pricing.subtitle": {
+    "message": "没有订阅，也没有按次导出费。先免费下载体验，满意后再激活。"
+  },
+  "pricing.plan.name": {
+    "message": "终身授权"
+  },
+  "pricing.plan.oneTime": {
+    "message": "一次买断"
+  },
+  "pricing.plan.devices": {
+    "message": "激活 {devices} 台设备 · macOS 与 Windows 互通"
+  },
+  "pricing.plan.feature.1": {
+    "message": "完整的录制、剪辑与导出功能"
+  },
+  "pricing.plan.feature.2": {
+    "message": "自动缩放、平滑光标与背景样式"
+  },
+  "pricing.plan.feature.3": {
+    "message": "通过自己的 Agent 进行 AI 剪辑（MCP / CLI）"
+  },
+  "pricing.plan.feature.4": {
+    "message": "激活 {devices} 台设备 — macOS 与 Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "无水印、无时长限制"
+  },
+  "pricing.plan.feature.6": {
+    "message": "免费更新"
+  },
+  "pricing.cta": {
+    "message": "购买激活码"
+  },
+  "pricing.note": {
+    "message": "已经有兑换码？"
+  },
+  "pricing.redeemLink": {
+    "message": "点此兑换"
+  },
+  "pricing.freeTrial": {
+    "message": "先下载体验，再决定购买。"
+  },
+  "pricing.faq.kicker": {
+    "message": "常见问题"
+  },
+  "pricing.faq.title": {
+    "message": "你可能想了解"
+  },
+  "pricing.faq.q.1": {
+    "message": "授权包含什么？"
+  },
+  "pricing.faq.a.1": {
+    "message": "一次买断即可在最多 {devices} 台设备上激活完整功能，没有订阅，也没有按次导出费用。"
+  },
+  "pricing.faq.q.2": {
+    "message": "支持哪些平台？"
+  },
+  "pricing.faq.a.2": {
+    "message": "提供 macOS、Windows 与 Linux 版本，授权支持 macOS 与 Windows 互通。"
+  },
+  "pricing.faq.q.3": {
+    "message": "购买后如何拿到激活码？"
+  },
+  "pricing.faq.a.3": {
+    "message": "支付完成后会在成功页直接显示，同时发送到邮箱；也可以用购买时的邮箱在成功页重新取回。"
+  },
+  "pricing.faq.q.4": {
+    "message": "什么是兑换码？"
+  },
+  "pricing.faq.a.4": {
+    "message": "通过国内渠道购买的兑换码，可在此输入并绑定邮箱，换取对应的许可证密钥。"
+  },
+  "pricing.faq.q.5": {
+    "message": "AI 剪辑需要额外订阅吗？"
+  },
+  "pricing.faq.a.5": {
+    "message": "不需要。AI 剪辑通过本地 MCP 服务与 CLI 使用你自己的 AI Agent 和 API 密钥。"
+  },
+  "buy.meta.title": {
+    "message": "购买 OpenScreen"
+  },
+  "buy.title": {
+    "message": "购买 OpenScreen"
+  },
+  "buy.subtitle": {
+    "message": "由 Waffo 提供安全结账，支付完成后立即发放许可证密钥。"
+  },
+  "buy.plan.name": {
+    "message": "终身授权"
+  },
+  "buy.plan.devices": {
+    "message": "激活 {devices} 台设备 · macOS 与 Windows 互通"
+  },
+  "buy.checkout": {
+    "message": "前往结账"
+  },
+  "buy.checking": {
+    "message": "正在打开收银台…"
+  },
+  "buy.backendUnavailable": {
+    "message": "支付后端尚未接入，部署 API Worker 后即可使用。"
+  },
+  "buy.backHome": {
+    "message": "返回首页"
+  },
+  "buy.email.label": {
+    "message": "邮箱"
+  },
+  "buy.emailRequired": {
+    "message": "请输入购买时使用的邮箱。"
+  },
+  "buy.lookup": {
+    "message": "获取许可证密钥"
+  },
+  "buy.lookingUp": {
+    "message": "查询中…"
+  },
+  "buy.lookupFailed": {
+    "message": "暂未找到该邮箱对应的许可证。如果刚刚支付，请稍等片刻再试。"
+  },
+  "buy.licenseLabel": {
+    "message": "你的许可证密钥"
+  },
+  "buy.success.meta.title": {
+    "message": "支付完成"
+  },
+  "buy.success.title": {
+    "message": "支付完成"
+  },
+  "buy.success.body": {
+    "message": "输入购买时使用的邮箱，取回你的许可证密钥。"
+  },
+  "redeem.meta.title": {
+    "message": "兑换码兑换"
+  },
+  "redeem.title": {
+    "message": "兑换码兑换"
+  },
+  "redeem.subtitle": {
+    "message": "输入兑换码与邮箱，领取绑定到该邮箱的许可证。"
+  },
+  "redeem.codeLabel": {
+    "message": "兑换码"
+  },
+  "redeem.submit": {
+    "message": "立即兑换"
+  },
+  "redeem.submitting": {
+    "message": "兑换中…"
+  },
+  "redeem.successTitle": {
+    "message": "兑换成功"
+  },
+  "redeem.successBody": {
+    "message": "许可证已绑定到该邮箱，请妥善保管下面的密钥。"
+  },
+  "redeem.error.missing": {
+    "message": "请填写兑换码和邮箱。"
+  },
+  "redeem.error.invalid": {
+    "message": "兑换码无效，请检查后重试。"
+  },
+  "redeem.error.used": {
+    "message": "该兑换码已被使用。"
+  },
+  "redeem.error.backend": {
+    "message": "兑换服务尚未接入。"
+  },
+  "redeem.note": {
+    "message": "每个兑换码仅可使用一次。"
+  },
+  "changelog.meta.title": {
+    "message": "版本更新"
+  },
+  "changelog.meta.description": {
+    "message": "OpenScreen 的最新变化。"
+  },
+  "changelog.title": {
+    "message": "版本更新"
+  },
+  "changelog.subtitle": {
+    "message": "OpenScreen 的最新变化。"
+  },
+  "changelog.placeholder.date": {
+    "message": "2026 年 12 月"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "占位条目 — 替换为真实版本更新说明。"
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "录制、剪辑与导出流程优化。"
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "原生合成器与导出能力改进。"
+  },
+  "footer.product.pricing": {
+    "message": "价格"
+  },
+  "footer.product.redeem": {
+    "message": "兑换码"
+  },
+  "footer.project.changelog": {
+    "message": "版本更新"
   }
 }

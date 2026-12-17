@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "{count} étoiles sur GitHub"
+  },
+  "pricing.meta.title": {
+    "message": "Tarifs — payez une fois, c'est à vous"
+  },
+  "pricing.meta.description": {
+    "message": "Achat unique activant {devices} appareils. Sans abonnement ni frais par export."
+  },
+  "buy.backToPricing": {
+    "message": "Retour aux tarifs"
+  },
+  "pricing.kicker": {
+    "message": "Tarifs"
+  },
+  "pricing.title": {
+    "message": "Payez une fois. C'est à vous."
+  },
+  "pricing.subtitle": {
+    "message": "Aucun abonnement ni frais par export. Téléchargez l'application, essayez-la, activez-la quand vous êtes prêt."
+  },
+  "pricing.plan.name": {
+    "message": "Licence à vie"
+  },
+  "pricing.plan.oneTime": {
+    "message": "paiement unique"
+  },
+  "pricing.plan.devices": {
+    "message": "Active {devices} appareils · macOS et Windows"
+  },
+  "pricing.plan.feature.1": {
+    "message": "Toutes les fonctions d'enregistrement, de montage et d'export"
+  },
+  "pricing.plan.feature.2": {
+    "message": "Zooms automatiques, lissage du curseur et fonds stylisés"
+  },
+  "pricing.plan.feature.3": {
+    "message": "Montage IA via votre propre agent (MCP / CLI)"
+  },
+  "pricing.plan.feature.4": {
+    "message": "Active {devices} appareils — macOS et Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "Sans filigrane et sans limite de durée"
+  },
+  "pricing.plan.feature.6": {
+    "message": "Mises à jour gratuites"
+  },
+  "pricing.cta": {
+    "message": "Acheter une licence"
+  },
+  "pricing.note": {
+    "message": "Vous avez déjà un code d'échange ?"
+  },
+  "pricing.redeemLink": {
+    "message": "Échangez-le ici"
+  },
+  "pricing.freeTrial": {
+    "message": "Téléchargez et essayez avant d'acheter."
+  },
+  "pricing.faq.kicker": {
+    "message": "FAQ"
+  },
+  "pricing.faq.title": {
+    "message": "Questions"
+  },
+  "pricing.faq.q.1": {
+    "message": "Que comprend la licence ?"
+  },
+  "pricing.faq.a.1": {
+    "message": "Un achat unique active l'application complète sur {devices} appareils au maximum. Aucun abonnement ni frais par export."
+  },
+  "pricing.faq.q.2": {
+    "message": "Quelles plateformes sont prises en charge ?"
+  },
+  "pricing.faq.a.2": {
+    "message": "Des versions macOS, Windows et Linux sont disponibles. La licence fonctionne sur macOS et Windows."
+  },
+  "pricing.faq.q.3": {
+    "message": "Comment recevoir ma clé de licence ?"
+  },
+  "pricing.faq.a.3": {
+    "message": "Juste après le paiement sur la page de confirmation et par e-mail. Vous pouvez aussi la retrouver avec l'adresse e-mail utilisée à l'achat."
+  },
+  "pricing.faq.q.4": {
+    "message": "Qu'est-ce qu'un code d'échange ?"
+  },
+  "pricing.faq.a.4": {
+    "message": "Les codes achetés via nos canaux nationaux s'échangent ici contre une licence liée à votre adresse e-mail."
+  },
+  "pricing.faq.q.5": {
+    "message": "Le montage IA nécessite-t-il un abonnement ?"
+  },
+  "pricing.faq.a.5": {
+    "message": "Non. Le montage IA utilise votre propre agent et vos clés API via le serveur MCP local et la CLI."
+  },
+  "buy.meta.title": {
+    "message": "Acheter OpenScreen"
+  },
+  "buy.title": {
+    "message": "Acheter OpenScreen"
+  },
+  "buy.subtitle": {
+    "message": "Le paiement sécurisé est géré par Waffo. Votre clé de licence est émise juste après le paiement."
+  },
+  "buy.plan.name": {
+    "message": "Licence à vie"
+  },
+  "buy.plan.devices": {
+    "message": "Active {devices} appareils · macOS et Windows"
+  },
+  "buy.checkout": {
+    "message": "Continuer vers le paiement"
+  },
+  "buy.checking": {
+    "message": "Ouverture du paiement…"
+  },
+  "buy.backendUnavailable": {
+    "message": "Le backend de paiement n'est pas encore connecté. Il fonctionnera une fois le worker API déployé."
+  },
+  "buy.backHome": {
+    "message": "Retour à l'accueil"
+  },
+  "buy.email.label": {
+    "message": "E-mail"
+  },
+  "buy.emailRequired": {
+    "message": "Saisissez l'adresse e-mail utilisée lors de l'achat."
+  },
+  "buy.lookup": {
+    "message": "Obtenir ma clé de licence"
+  },
+  "buy.lookingUp": {
+    "message": "Recherche…"
+  },
+  "buy.lookupFailed": {
+    "message": "Aucune licence trouvée pour cet e-mail pour le moment. Si vous venez de payer, patientez un instant et réessayez."
+  },
+  "buy.licenseLabel": {
+    "message": "Votre clé de licence"
+  },
+  "buy.success.meta.title": {
+    "message": "Paiement terminé"
+  },
+  "buy.success.title": {
+    "message": "Paiement terminé"
+  },
+  "buy.success.body": {
+    "message": "Saisissez l'adresse e-mail utilisée lors de l'achat pour récupérer votre clé de licence."
+  },
+  "redeem.meta.title": {
+    "message": "Échanger un code"
+  },
+  "redeem.title": {
+    "message": "Échanger un code"
+  },
+  "redeem.subtitle": {
+    "message": "Saisissez votre code d'échange et votre e-mail pour recevoir une licence liée à cette adresse."
+  },
+  "redeem.codeLabel": {
+    "message": "Code d'échange"
+  },
+  "redeem.submit": {
+    "message": "Échanger"
+  },
+  "redeem.submitting": {
+    "message": "Échange en cours…"
+  },
+  "redeem.successTitle": {
+    "message": "Code échangé"
+  },
+  "redeem.successBody": {
+    "message": "Votre licence est désormais liée à cet e-mail. Conservez la clé ci-dessous en lieu sûr."
+  },
+  "redeem.error.missing": {
+    "message": "Saisissez le code et votre adresse e-mail."
+  },
+  "redeem.error.invalid": {
+    "message": "Ce code n'est pas valide. Vérifiez-le et réessayez."
+  },
+  "redeem.error.used": {
+    "message": "Ce code a déjà été échangé."
+  },
+  "redeem.error.backend": {
+    "message": "Le service d'échange n'est pas encore connecté."
+  },
+  "redeem.note": {
+    "message": "Chaque code ne peut être échangé qu'une seule fois."
+  },
+  "changelog.meta.title": {
+    "message": "Nouveautés"
+  },
+  "changelog.meta.description": {
+    "message": "Les nouveautés d'OpenScreen."
+  },
+  "changelog.title": {
+    "message": "Nouveautés"
+  },
+  "changelog.subtitle": {
+    "message": "Les nouveautés d'OpenScreen."
+  },
+  "changelog.placeholder.date": {
+    "message": "Décembre 2026"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "Entrée fictive — remplacez-la par les vraies notes de version."
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "Amélioration du flux enregistrement, montage et export."
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "Améliorations du compositeur natif et de l'export."
+  },
+  "footer.product.pricing": {
+    "message": "Tarifs"
+  },
+  "footer.product.redeem": {
+    "message": "Échanger un code"
+  },
+  "footer.project.changelog": {
+    "message": "Nouveautés"
   }
 }

@@ -19,9 +19,7 @@ import {
 const SITE_URL = "https://getopenscreen.com";
 const REPO_SLUG = "getopenscreen/openscreen";
 const REPO_URL = `https://github.com/${REPO_SLUG}`;
-// The served form. static/discord/index.html is a directory index, so Pages
-// answers /discord with a 301 to /discord/, and every page linked the hop.
-const DISCORD_URL = "https://getopenscreen.com/discord/";
+
 // The app's repository; this site lives in its website/ directory.
 const APP_ROOT = path.resolve(__dirname, "..");
 
@@ -94,14 +92,6 @@ const WEBSITE_LD = {
 	inLanguage: Object.values(LOCALE_CONFIGS).map((config) => config.htmlLang),
 	publisher: { "@id": `${SITE_URL}/#organization` },
 };
-
-const STAR_SVG =
-	'<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>';
-
-function formatStarCount(count: number): string {
-	if (count < 1000) return String(count);
-	return `${(count / 1000).toFixed(1).replace(/\.0$/, "")}k`;
-}
 
 // Unauthenticated calls share a 60-per-hour limit per runner IP. CI passes the
 // workflow's own token (.github/workflows/docs.yml); a local build runs without.
@@ -323,11 +313,6 @@ export default async function createConfig(): Promise<Config> {
 			);
 		}
 	}
-	const starBadge =
-		starCount !== null
-			? `<span class="navbar-github-stars">${STAR_SVG}${formatStarCount(starCount)}</span>`
-			: "";
-
 	return {
 		title: "OpenScreen",
 		tagline: "A free, open-source screen recorder and editor.",
@@ -624,6 +609,14 @@ export default async function createConfig(): Promise<Config> {
 						label: "Docs",
 						className: "navbar-link-strong",
 					},
+					{
+						// Translated via navbar.json like the other labelled items; the page
+						// itself is translated through code.json.
+						to: "/pricing/",
+						label: "Pricing",
+						position: "left",
+						className: "navbar-link-strong",
+					},
 					LOCALE === "en"
 						? {
 								// A router link (not href) so it gets SPA navigation and route
@@ -651,37 +644,7 @@ export default async function createConfig(): Promise<Config> {
 								position: "left",
 								className: "navbar-link-strong",
 							},
-					{
-						href: `${REPO_URL}/blob/main/ROADMAP.md`,
-						// No noreferrer on links to our own repo: GitHub then credits the visit to the site.
-						rel: "noopener",
-						label: "Roadmap",
-						position: "left",
-					},
 					{ type: "localeDropdown", position: "right" },
-					{
-						// A community link, so it sits with GitHub's and in the same style, not
-						// among the site's own pages on the left.
-						type: "html",
-						position: "right",
-						value:
-							`<a class="navbar-github-link" href="${DISCORD_URL}" target="_blank" rel="noopener">` +
-							'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>' +
-							"Discord</a>",
-					},
-					{
-						type: "html",
-						position: "right",
-						// Kept in the bar on phones, where it replaces Downloads (custom.css).
-						className: "navbar-github-item",
-						value:
-							`<a class="navbar-github-link" href="${REPO_URL}" target="_blank" rel="noopener">` +
-							// GitHub's own mark (Octicons `mark-github`), not a generic code glyph: the item
-							// is one of several in the navbar and the logo is what makes it findable at a
-							// glance. Inline for the same reason as the star above — no widget, no request.
-							'<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>' +
-							`GitHub${starBadge}</a>`,
-					},
 					{
 						// Points at our own page now, not straight out to Releases, which
 						// means it can be a real router link: SPA navigation plus route

@@ -78,7 +78,6 @@ result-*
 /build-licenses/
 
 # Native STT artifacts — whisper-stt-server binaries + ggml backend sidecars.
-/electron/native/bin/
 /electron/native/models/
 
 # Build cache for the native STT server (FetchContent clones + CMake build).

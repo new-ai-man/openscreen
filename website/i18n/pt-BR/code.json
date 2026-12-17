@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "{count} estrelas no GitHub"
+  },
+  "pricing.meta.title": {
+    "message": "Preço — pague uma vez, é seu"
+  },
+  "pricing.meta.description": {
+    "message": "Compra única que ativa {devices} dispositivos. Sem assinatura nem taxas por exportação."
+  },
+  "buy.backToPricing": {
+    "message": "Voltar para preços"
+  },
+  "pricing.kicker": {
+    "message": "Preço"
+  },
+  "pricing.title": {
+    "message": "Pague uma vez. É seu."
+  },
+  "pricing.subtitle": {
+    "message": "Sem assinatura e sem taxas por exportação. Baixe o app, experimente e ative quando quiser."
+  },
+  "pricing.plan.name": {
+    "message": "Licença vitalícia"
+  },
+  "pricing.plan.oneTime": {
+    "message": "pagamento único"
+  },
+  "pricing.plan.devices": {
+    "message": "Ativa {devices} dispositivos · macOS e Windows"
+  },
+  "pricing.plan.feature.1": {
+    "message": "Todos os recursos de gravação, edição e exportação"
+  },
+  "pricing.plan.feature.2": {
+    "message": "Zooms automáticos, suavização do cursor e fundos estilizados"
+  },
+  "pricing.plan.feature.3": {
+    "message": "Edição com IA pelo seu próprio agente (MCP / CLI)"
+  },
+  "pricing.plan.feature.4": {
+    "message": "Ativa {devices} dispositivos — macOS e Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "Sem marca d'água e sem limites de tempo"
+  },
+  "pricing.plan.feature.6": {
+    "message": "Atualizações gratuitas"
+  },
+  "pricing.cta": {
+    "message": "Comprar licença"
+  },
+  "pricing.note": {
+    "message": "Já tem um código de resgate?"
+  },
+  "pricing.redeemLink": {
+    "message": "Resgate aqui"
+  },
+  "pricing.freeTrial": {
+    "message": "Baixe e experimente antes de comprar."
+  },
+  "pricing.faq.kicker": {
+    "message": "Perguntas frequentes"
+  },
+  "pricing.faq.title": {
+    "message": "Perguntas"
+  },
+  "pricing.faq.q.1": {
+    "message": "O que a licença inclui?"
+  },
+  "pricing.faq.a.1": {
+    "message": "Uma compra única ativa o app completo em até {devices} dispositivos. Não há assinatura nem taxas por exportação."
+  },
+  "pricing.faq.q.2": {
+    "message": "Quais plataformas são suportadas?"
+  },
+  "pricing.faq.a.2": {
+    "message": "Há versões para macOS, Windows e Linux. A licença funciona no macOS e no Windows."
+  },
+  "pricing.faq.q.3": {
+    "message": "Como recebo minha chave de licença?"
+  },
+  "pricing.faq.a.3": {
+    "message": "Logo após o pagamento na página de sucesso e por e-mail. Você também pode recuperá-la com o e-mail usado na compra."
+  },
+  "pricing.faq.q.4": {
+    "message": "O que é um código de resgate?"
+  },
+  "pricing.faq.a.4": {
+    "message": "Códigos comprados em nossos canais nacionais podem ser resgatados aqui para gerar uma licença vinculada ao seu e-mail."
+  },
+  "pricing.faq.q.5": {
+    "message": "A edição com IA exige assinatura?"
+  },
+  "pricing.faq.a.5": {
+    "message": "Não. A edição com IA usa seu próprio agente e chaves de API através do servidor MCP local e da CLI."
+  },
+  "buy.meta.title": {
+    "message": "Comprar OpenScreen"
+  },
+  "buy.title": {
+    "message": "Comprar OpenScreen"
+  },
+  "buy.subtitle": {
+    "message": "O checkout seguro é feito pela Waffo. Sua chave de licença é emitida logo após o pagamento."
+  },
+  "buy.plan.name": {
+    "message": "Licença vitalícia"
+  },
+  "buy.plan.devices": {
+    "message": "Ativa {devices} dispositivos · macOS e Windows"
+  },
+  "buy.checkout": {
+    "message": "Continuar para o checkout"
+  },
+  "buy.checking": {
+    "message": "Abrindo o checkout…"
+  },
+  "buy.backendUnavailable": {
+    "message": "O backend de pagamento ainda não está conectado. Funcionará quando o worker de API for implantado."
+  },
+  "buy.backHome": {
+    "message": "Voltar ao início"
+  },
+  "buy.email.label": {
+    "message": "E-mail"
+  },
+  "buy.emailRequired": {
+    "message": "Digite o e-mail usado na compra."
+  },
+  "buy.lookup": {
+    "message": "Obter minha chave de licença"
+  },
+  "buy.lookingUp": {
+    "message": "Buscando…"
+  },
+  "buy.lookupFailed": {
+    "message": "Nenhuma licença encontrada para esse e-mail ainda. Se você acabou de pagar, aguarde um momento e tente novamente."
+  },
+  "buy.licenseLabel": {
+    "message": "Sua chave de licença"
+  },
+  "buy.success.meta.title": {
+    "message": "Pagamento concluído"
+  },
+  "buy.success.title": {
+    "message": "Pagamento concluído"
+  },
+  "buy.success.body": {
+    "message": "Digite o e-mail usado na compra para recuperar sua chave de licença."
+  },
+  "redeem.meta.title": {
+    "message": "Resgatar um código"
+  },
+  "redeem.title": {
+    "message": "Resgatar um código"
+  },
+  "redeem.subtitle": {
+    "message": "Digite seu código de resgate e e-mail para receber uma licença vinculada a esse endereço."
+  },
+  "redeem.codeLabel": {
+    "message": "Código de resgate"
+  },
+  "redeem.submit": {
+    "message": "Resgatar"
+  },
+  "redeem.submitting": {
+    "message": "Resgatando…"
+  },
+  "redeem.successTitle": {
+    "message": "Código resgatado"
+  },
+  "redeem.successBody": {
+    "message": "Sua licença agora está vinculada a este e-mail. Guarde a chave abaixo em local seguro."
+  },
+  "redeem.error.missing": {
+    "message": "Digite o código e o seu e-mail."
+  },
+  "redeem.error.invalid": {
+    "message": "Esse código não é válido. Confira e tente novamente."
+  },
+  "redeem.error.used": {
+    "message": "Esse código já foi resgatado."
+  },
+  "redeem.error.backend": {
+    "message": "O serviço de resgate ainda não está conectado."
+  },
+  "redeem.note": {
+    "message": "Cada código pode ser resgatado uma única vez."
+  },
+  "changelog.meta.title": {
+    "message": "Novidades"
+  },
+  "changelog.meta.description": {
+    "message": "O que há de novo no OpenScreen."
+  },
+  "changelog.title": {
+    "message": "Novidades"
+  },
+  "changelog.subtitle": {
+    "message": "O que há de novo no OpenScreen."
+  },
+  "changelog.placeholder.date": {
+    "message": "Dezembro de 2026"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "Entrada de exemplo — substitua pelas notas de versão reais."
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "Melhorias no fluxo de gravação, edição e exportação."
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "Melhorias no compositor nativo e na exportação."
+  },
+  "footer.product.pricing": {
+    "message": "Preço"
+  },
+  "footer.product.redeem": {
+    "message": "Resgatar código"
+  },
+  "footer.project.changelog": {
+    "message": "Novidades"
   }
 }

@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "{count} Sterne auf GitHub"
+  },
+  "pricing.meta.title": {
+    "message": "Preise — einmal zahlen, für immer besitzen"
+  },
+  "pricing.meta.description": {
+    "message": "Einmalkauf für {devices} Geräte. Kein Abo und keine Gebühren pro Export."
+  },
+  "buy.backToPricing": {
+    "message": "Zurück zu den Preisen"
+  },
+  "pricing.kicker": {
+    "message": "Preise"
+  },
+  "pricing.title": {
+    "message": "Einmal zahlen. Für immer besitzen."
+  },
+  "pricing.subtitle": {
+    "message": "Kein Abo und keine Gebühren pro Export. Lade die App herunter, teste sie und aktiviere, wenn sie passt."
+  },
+  "pricing.plan.name": {
+    "message": "Lifetime-Lizenz"
+  },
+  "pricing.plan.oneTime": {
+    "message": "einmalig"
+  },
+  "pricing.plan.devices": {
+    "message": "Für {devices} Geräte · macOS und Windows"
+  },
+  "pricing.plan.feature.1": {
+    "message": "Voller Funktionsumfang für Aufnahme, Schnitt und Export"
+  },
+  "pricing.plan.feature.2": {
+    "message": "Automatische Zooms, Cursor-Glättung und gestaltete Hintergründe"
+  },
+  "pricing.plan.feature.3": {
+    "message": "KI-Schnitt über deinen eigenen Agenten (MCP / CLI)"
+  },
+  "pricing.plan.feature.4": {
+    "message": "Für {devices} Geräte — macOS und Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "Kein Wasserzeichen und keine Zeitlimits"
+  },
+  "pricing.plan.feature.6": {
+    "message": "Kostenlose Updates"
+  },
+  "pricing.cta": {
+    "message": "Lizenz kaufen"
+  },
+  "pricing.note": {
+    "message": "Schon einen Einlösecode?"
+  },
+  "pricing.redeemLink": {
+    "message": "Hier einlösen"
+  },
+  "pricing.freeTrial": {
+    "message": "Lade die App herunter und teste sie vor dem Kauf."
+  },
+  "pricing.faq.kicker": {
+    "message": "FAQ"
+  },
+  "pricing.faq.title": {
+    "message": "Fragen"
+  },
+  "pricing.faq.q.1": {
+    "message": "Was umfasst die Lizenz?"
+  },
+  "pricing.faq.a.1": {
+    "message": "Ein Einmalkauf aktiviert die volle App auf bis zu {devices} Geräten. Es gibt kein Abo und keine Gebühren pro Export."
+  },
+  "pricing.faq.q.2": {
+    "message": "Welche Plattformen werden unterstützt?"
+  },
+  "pricing.faq.a.2": {
+    "message": "Es gibt Builds für macOS, Windows und Linux. Die Lizenz gilt für macOS und Windows."
+  },
+  "pricing.faq.q.3": {
+    "message": "Wie erhalte ich meinen Lizenzschlüssel?"
+  },
+  "pricing.faq.a.3": {
+    "message": "Direkt nach dem Bezahlvorgang auf der Erfolgsseite und per E-Mail. Du kannst ihn auch mit der beim Kauf verwendeten E-Mail-Adresse abrufen."
+  },
+  "pricing.faq.q.4": {
+    "message": "Was ist ein Einlösecode?"
+  },
+  "pricing.faq.a.4": {
+    "message": "Codes aus unserem regionalen Vertrieb kannst du hier einlösen und erhältst eine an deine E-Mail gebundene Lizenz."
+  },
+  "pricing.faq.q.5": {
+    "message": "Braucht KI-Schnitt ein Abo?"
+  },
+  "pricing.faq.a.5": {
+    "message": "Nein. KI-Schnitt nutzt deinen eigenen Agenten und API-Keys über den lokalen MCP-Server und die CLI."
+  },
+  "buy.meta.title": {
+    "message": "OpenScreen kaufen"
+  },
+  "buy.title": {
+    "message": "OpenScreen kaufen"
+  },
+  "buy.subtitle": {
+    "message": "Die sichere Zahlung wird von Waffo abgewickelt. Dein Lizenzschlüssel wird direkt nach der Zahlung ausgestellt."
+  },
+  "buy.plan.name": {
+    "message": "Lifetime-Lizenz"
+  },
+  "buy.plan.devices": {
+    "message": "Für {devices} Geräte · macOS und Windows"
+  },
+  "buy.checkout": {
+    "message": "Weiter zur Kasse"
+  },
+  "buy.checking": {
+    "message": "Kasse wird geöffnet…"
+  },
+  "buy.backendUnavailable": {
+    "message": "Das Zahlungs-Backend ist noch nicht verbunden. Es funktioniert, sobald der API-Worker deployed ist."
+  },
+  "buy.backHome": {
+    "message": "Zur Startseite"
+  },
+  "buy.email.label": {
+    "message": "E-Mail"
+  },
+  "buy.emailRequired": {
+    "message": "Gib die beim Kauf verwendete E-Mail-Adresse ein."
+  },
+  "buy.lookup": {
+    "message": "Lizenzschlüssel abrufen"
+  },
+  "buy.lookingUp": {
+    "message": "Wird gesucht…"
+  },
+  "buy.lookupFailed": {
+    "message": "Für diese E-Mail wurde noch keine Lizenz gefunden. Wenn du gerade gezahlt hast, warte einen Moment und versuche es erneut."
+  },
+  "buy.licenseLabel": {
+    "message": "Dein Lizenzschlüssel"
+  },
+  "buy.success.meta.title": {
+    "message": "Zahlung abgeschlossen"
+  },
+  "buy.success.title": {
+    "message": "Zahlung abgeschlossen"
+  },
+  "buy.success.body": {
+    "message": "Gib die beim Kauf verwendete E-Mail-Adresse ein, um deinen Lizenzschlüssel abzurufen."
+  },
+  "redeem.meta.title": {
+    "message": "Code einlösen"
+  },
+  "redeem.title": {
+    "message": "Code einlösen"
+  },
+  "redeem.subtitle": {
+    "message": "Gib deinen Einlösecode und deine E-Mail-Adresse ein, um eine an diese Adresse gebundene Lizenz zu erhalten."
+  },
+  "redeem.codeLabel": {
+    "message": "Einlösecode"
+  },
+  "redeem.submit": {
+    "message": "Einlösen"
+  },
+  "redeem.submitting": {
+    "message": "Wird eingelöst…"
+  },
+  "redeem.successTitle": {
+    "message": "Code eingelöst"
+  },
+  "redeem.successBody": {
+    "message": "Deine Lizenz ist jetzt an diese E-Mail gebunden. Bewahre den Schlüssel unten sicher auf."
+  },
+  "redeem.error.missing": {
+    "message": "Gib Code und E-Mail-Adresse ein."
+  },
+  "redeem.error.invalid": {
+    "message": "Dieser Code ist ungültig. Prüfe ihn und versuche es erneut."
+  },
+  "redeem.error.used": {
+    "message": "Dieser Code wurde bereits eingelöst."
+  },
+  "redeem.error.backend": {
+    "message": "Der Einlöse-Service ist noch nicht verbunden."
+  },
+  "redeem.note": {
+    "message": "Jeder Code kann nur einmal eingelöst werden."
+  },
+  "changelog.meta.title": {
+    "message": "Changelog"
+  },
+  "changelog.meta.description": {
+    "message": "Neu in OpenScreen."
+  },
+  "changelog.title": {
+    "message": "Changelog"
+  },
+  "changelog.subtitle": {
+    "message": "Neu in OpenScreen."
+  },
+  "changelog.placeholder.date": {
+    "message": "Dezember 2026"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "Platzhalter-Eintrag — durch echte Release Notes ersetzen."
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "Feinschliff im Aufnahme-, Schnitt- und Export-Workflow."
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "Verbesserungen am nativen Compositor und Export."
+  },
+  "footer.product.pricing": {
+    "message": "Preise"
+  },
+  "footer.product.redeem": {
+    "message": "Code einlösen"
+  },
+  "footer.project.changelog": {
+    "message": "Changelog"
   }
 }

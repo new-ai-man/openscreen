@@ -1130,5 +1130,224 @@
   },
   "home.hero.stars": {
     "message": "GitHub で {count} スター"
+  },
+  "pricing.meta.title": {
+    "message": "料金 — 一度払って、ずっと使える"
+  },
+  "pricing.meta.description": {
+    "message": "買い切りで {devices} 台まで有効。サブスクも書き出しごとの料金もありません。"
+  },
+  "buy.backToPricing": {
+    "message": "料金ページへ戻る"
+  },
+  "pricing.kicker": {
+    "message": "料金"
+  },
+  "pricing.title": {
+    "message": "一度払って、ずっと使える。"
+  },
+  "pricing.subtitle": {
+    "message": "サブスクも書き出しごとの課金もありません。まず無料で試して、納得したら有効化してください。"
+  },
+  "pricing.plan.name": {
+    "message": "永久ライセンス"
+  },
+  "pricing.plan.oneTime": {
+    "message": "買い切り"
+  },
+  "pricing.plan.devices": {
+    "message": "{devices} 台まで有効 · macOS と Windows 共通"
+  },
+  "pricing.plan.feature.1": {
+    "message": "録画・編集・書き出しの全機能"
+  },
+  "pricing.plan.feature.2": {
+    "message": "自動ズーム、カーソル平滑化、背景スタイル"
+  },
+  "pricing.plan.feature.3": {
+    "message": "自分のエージェントによる AI 編集（MCP / CLI）"
+  },
+  "pricing.plan.feature.4": {
+    "message": "{devices} 台まで有効 — macOS と Windows"
+  },
+  "pricing.plan.feature.5": {
+    "message": "透かしなし、時間制限なし"
+  },
+  "pricing.plan.feature.6": {
+    "message": "無料アップデート"
+  },
+  "pricing.cta": {
+    "message": "ライセンスを購入"
+  },
+  "pricing.note": {
+    "message": "引き換えコードをお持ちですか？"
+  },
+  "pricing.redeemLink": {
+    "message": "こちらで引き換え"
+  },
+  "pricing.freeTrial": {
+    "message": "購入前に無料でダウンロードしてお試しください。"
+  },
+  "pricing.faq.kicker": {
+    "message": "よくある質問"
+  },
+  "pricing.faq.title": {
+    "message": "質問"
+  },
+  "pricing.faq.q.1": {
+    "message": "ライセンスに含まれるものは？"
+  },
+  "pricing.faq.a.1": {
+    "message": "買い切りの購入で最大 {devices} 台までフル機能を有効化できます。サブスクも書き出しごとの料金もありません。"
+  },
+  "pricing.faq.q.2": {
+    "message": "対応プラットフォームは？"
+  },
+  "pricing.faq.a.2": {
+    "message": "macOS、Windows、Linux 版があります。ライセンスは macOS と Windows で共通です。"
+  },
+  "pricing.faq.q.3": {
+    "message": "ライセンスキーはどこで受け取れますか？"
+  },
+  "pricing.faq.a.3": {
+    "message": "決済完了後のサクセスページに表示され、メールでも届きます。決済時のメールアドレスで後から確認することもできます。"
+  },
+  "pricing.faq.q.4": {
+    "message": "引き換えコードとは？"
+  },
+  "pricing.faq.a.4": {
+    "message": "国内チャネルで購入したコードを引き換えページで入力し、メールに紐づいたライセンスを受け取れます。"
+  },
+  "pricing.faq.q.5": {
+    "message": "AI 編集にサブスクは必要ですか？"
+  },
+  "pricing.faq.a.5": {
+    "message": "いいえ。AI 編集はローカルの MCP サーバーと CLI を通じて、ご自身のエージェントと API キーを使います。"
+  },
+  "buy.meta.title": {
+    "message": "OpenScreen を購入"
+  },
+  "buy.title": {
+    "message": "OpenScreen を購入"
+  },
+  "buy.subtitle": {
+    "message": "決済は Waffo が安全に処理します。ライセンスキーは支払い完了後に発行されます。"
+  },
+  "buy.plan.name": {
+    "message": "永久ライセンス"
+  },
+  "buy.plan.devices": {
+    "message": "{devices} 台まで有効 · macOS と Windows 共通"
+  },
+  "buy.checkout": {
+    "message": "決済に進む"
+  },
+  "buy.checking": {
+    "message": "チェックアウトを開いています…"
+  },
+  "buy.backendUnavailable": {
+    "message": "決済バックエンドはまだ接続されていません。API Worker をデプロイすると利用できます。"
+  },
+  "buy.backHome": {
+    "message": "ホームへ戻る"
+  },
+  "buy.email.label": {
+    "message": "メールアドレス"
+  },
+  "buy.emailRequired": {
+    "message": "決済に使用したメールアドレスを入力してください。"
+  },
+  "buy.lookup": {
+    "message": "ライセンスキーを取得"
+  },
+  "buy.lookingUp": {
+    "message": "検索中…"
+  },
+  "buy.lookupFailed": {
+    "message": "このメールアドレスのライセンスが見つかりません。支払った直後の場合は少し待ってから再試行してください。"
+  },
+  "buy.licenseLabel": {
+    "message": "あなたのライセンスキー"
+  },
+  "buy.success.meta.title": {
+    "message": "お支払い完了"
+  },
+  "buy.success.title": {
+    "message": "お支払い完了"
+  },
+  "buy.success.body": {
+    "message": "決済に使用したメールアドレスを入力して、ライセンスキーを受け取ってください。"
+  },
+  "redeem.meta.title": {
+    "message": "コードを引き換える"
+  },
+  "redeem.title": {
+    "message": "コードを引き換える"
+  },
+  "redeem.subtitle": {
+    "message": "引き換えコードとメールアドレスを入力し、そのメールに紐づくライセンスを受け取ります。"
+  },
+  "redeem.codeLabel": {
+    "message": "引き換えコード"
+  },
+  "redeem.submit": {
+    "message": "引き換える"
+  },
+  "redeem.submitting": {
+    "message": "引き換え中…"
+  },
+  "redeem.successTitle": {
+    "message": "引き換え完了"
+  },
+  "redeem.successBody": {
+    "message": "ライセンスはこのメールに紐づきました。下のキーを大切に保管してください。"
+  },
+  "redeem.error.missing": {
+    "message": "コードとメールアドレスの両方を入力してください。"
+  },
+  "redeem.error.invalid": {
+    "message": "コードが無効です。確認してもう一度お試しください。"
+  },
+  "redeem.error.used": {
+    "message": "このコードはすでに使用されています。"
+  },
+  "redeem.error.backend": {
+    "message": "引き換えサービスはまだ接続されていません。"
+  },
+  "redeem.note": {
+    "message": "各コードは一度だけ引き換えできます。"
+  },
+  "changelog.meta.title": {
+    "message": "更新履歴"
+  },
+  "changelog.meta.description": {
+    "message": "OpenScreen の最新の変更点。"
+  },
+  "changelog.title": {
+    "message": "更新履歴"
+  },
+  "changelog.subtitle": {
+    "message": "OpenScreen の最新の変更点。"
+  },
+  "changelog.placeholder.date": {
+    "message": "2026 年 12 月"
+  },
+  "changelog.placeholder.highlight.1": {
+    "message": "プレースホルダー — 実際のリリースノートに置き換えてください。"
+  },
+  "changelog.placeholder.highlight.2": {
+    "message": "録画・編集・書き出しワークフローの改善。"
+  },
+  "changelog.placeholder.highlight.3": {
+    "message": "ネイティブコンポジターと書き出しの改良。"
+  },
+  "footer.product.pricing": {
+    "message": "料金"
+  },
+  "footer.product.redeem": {
+    "message": "引き換えコード"
+  },
+  "footer.project.changelog": {
+    "message": "更新履歴"
   }
 }

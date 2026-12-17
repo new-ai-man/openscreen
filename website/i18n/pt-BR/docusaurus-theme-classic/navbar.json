@@ -15,16 +15,12 @@
     "message": "Blog",
     "description": "Navbar item with label Blog"
   },
-  "item.label.Roadmap": {
-    "message": "Roadmap",
-    "description": "Navbar item with label Roadmap"
-  },
-  "item.label.Discord": {
-    "message": "Discord",
-    "description": "Navbar item with label Discord"
-  },
   "item.label.Downloads": {
     "message": "Downloads",
     "description": "Navbar item with label Downloads"
+  },
+  "item.label.Pricing": {
+    "message": "Preço",
+    "description": "Navbar item with label Pricing"
   }
 }
