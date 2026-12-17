@@ -48,7 +48,7 @@ const SOURCE = { id: "screen:0:0", name: "Screen 1", display_id: "1", thumbnail:
 
 let api: Record<string, ReturnType<typeof vi.fn>>;
 
-function stubElectronAPI(platform: "linux" | "darwin") {
+function stubElectronAPI(platform: "linux" | "darwin", countdownSeconds = 3) {
 	api = {
 		getRecordingPrefs: vi.fn(async () => ({
 			micEnabled: false,
@@ -62,6 +62,8 @@ function stubElectronAPI(platform: "linux" | "darwin") {
 			cursorCaptureMode: "system",
 			hideDesktopIcons: false,
 			autoZoomEnabled: true,
+			autoStartRecording: false,
+			countdownSeconds,
 		})),
 		setRecordingPrefs: vi.fn(async () => undefined),
 		onRecordingPrefsChanged: vi.fn(() => () => undefined),
@@ -103,13 +105,13 @@ async function settle(ms = 0) {
 	});
 }
 
-async function pressRecord() {
+async function pressRecord(ms = 3_500) {
 	const view = renderHook(() => useScreenRecorder());
 	await settle();
 	await act(async () => {
 		view.result.current.toggleRecording();
 	});
-	await settle(3_500);
+	await settle(ms);
 	return view;
 }
 
@@ -169,6 +171,29 @@ describe("a dismissed source picker cancels the start (rc.3 Linux pass)", () => 
 		expectEveryWebcamRecorderDiscarded();
 		expect(toast.error).not.toHaveBeenCalled();
 		expect(view.result.current.recording).toBe(false);
+	});
+});
+
+describe("configured countdown length", () => {
+	it("counts down from the configured number of seconds", async () => {
+		stubElectronAPI("linux", 5);
+
+		const view = await pressRecord(5_500);
+
+		expect(api.showCountdownOverlay.mock.calls.map(([value]) => value)).toEqual([5]);
+		expect(api.setCountdownOverlayValue.mock.calls.map(([value]) => value)).toEqual([4, 3, 2, 1]);
+		expect(view.result.current.recording).toBe(true);
+	});
+
+	it("skips the countdown overlay when set to 0 seconds", async () => {
+		stubElectronAPI("linux", 0);
+
+		const view = await pressRecord();
+
+		expect(api.showCountdownOverlay).not.toHaveBeenCalled();
+		expect(api.setCountdownOverlayValue).not.toHaveBeenCalled();
+		expect(api.startNativeLinuxRecording).toHaveBeenCalledOnce();
+		expect(view.result.current.recording).toBe(true);
 	});
 });
 

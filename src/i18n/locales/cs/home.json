@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Přepnout na světlé téma",
-		"toDark": "Přepnout na tmavé téma"
+		"toDark": "Přepnout na tmavé téma",
+		"light": "Světlé téma",
+		"dark": "Tmavé téma"
 	},
 	"ai": {
 		"title": "AI editace",

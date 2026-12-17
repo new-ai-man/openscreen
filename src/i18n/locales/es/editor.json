@@ -119,6 +119,11 @@
 		"editableCursor": "Cursor editable",
 		"editableCursorTip": "Activado: cursor editable, con cambio de estilo y zoom automático. Desactivado: cursor del sistema, grabado en el video.",
 		"autoZoom": "Zoom automático tras grabar",
+		"autoStartRecording": "Iniciar automáticamente tras pulsar Iniciar",
+		"autoStartRecordingTip": "Activado: abre la barra de grabación e inicia la cuenta atrás para grabar. Desactivado: solo abre la barra y espera a que pulses Grabar.",
+		"countdown": "Cuenta atrás al iniciar",
+		"countdownTip": "Segundos de espera tras pulsar iniciar antes de que empiece la grabación. 0 inicia de inmediato.",
+		"countdownValue": "{{count}} s",
 		"hideDesktopIcons": "Ocultar iconos del escritorio",
 		"hideDesktopIconsHintMac": "Deja fuera los iconos del escritorio en las grabaciones de pantalla. Siguen en tu escritorio.",
 		"hideDesktopIconsHintWindows": "Cubre los iconos del escritorio mientras grabas. Vuelven al terminar.",
@@ -134,6 +139,7 @@
 		"entireScreen": "Toda la pantalla",
 		"cancel": "Cancelar",
 		"startRecording": "Iniciar grabación",
+		"openStudio": "Abrir Studio",
 		"startRecordingHint": "Abre el widget de grabación y cierra esta ventana del editor.",
 		"sourceModal": {
 			"screens": "Pantallas ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "No se encontraron ventanas",
 			"cancel": "Cancelar"
 		},
-		"recordingsFolder": "Carpeta de grabaciones",
+		"recordingsFolder": "Carpeta de guardado",
 		"resetRecordingsFolder": "Restablecer valor predeterminado",
 		"recordingsFolderFailed": "No se pudo cambiar a esa carpeta",
+		"openRecordingsFolder": "Abrir carpeta",
+		"chooseRecordingsFolder": "Elegir carpeta",
+		"recordingsFolderOpenFailed": "No se pudo abrir esa carpeta",
 		"beauty": "Belleza",
 		"centerStage": "Center Stage",
 		"portraitEffect": "Retrato",
-		"voiceIsolation": "Aislamiento de voz"
+		"voiceIsolation": "Aislamiento de voz",
+		"preview": "Vista previa",
+		"groups": {
+			"screen": "Captura",
+			"audio": "Audio",
+			"camera": "Cámara",
+			"other": "Otros"
+		},
+		"cameraShape": "Forma",
+		"square": "Cuadrado",
+		"circle": "Círculo",
+		"cameraRoundness": "Radio de esquina",
+		"help": {
+			"what": "Qué hace",
+			"when": "Cuándo usarlo",
+			"button": "Más sobre este ajuste",
+			"effect": "Efecto",
+			"systemAudio": {
+				"what": "Graba el sonido que reproduce el ordenador, separado del micrófono.",
+				"when": "Vídeos, música, demos o llamadas donde importa el sonido de la app.",
+				"effect": "Activado: el sonido del sistema se mezcla. Desactivado: solo se graba el micrófono."
+			},
+			"microphone": {
+				"what": "Graba tu voz con el micrófono seleccionado.",
+				"when": "Tutoriales, comentarios o reuniones donde hablas sobre la pantalla.",
+				"effect": "Activado: aparecen el nivel y los ajustes del micrófono. Desactivado: no se graba voz."
+			},
+			"voiceIsolation": {
+				"what": "Usa Voice Isolation de macOS para separar tu voz del ruido de fondo.",
+				"when": "Habitaciones con ventilador, tráfico u otras personas hablando.",
+				"effect": "Activado: reduce el ruido de fondo. Desactivado: captación normal del micrófono."
+			},
+			"beauty": {
+				"what": "Suaviza ligeramente la piel en la vista previa y la grabación de la cámara.",
+				"when": "Cuando quieres una imagen más limpia sin cambiar la cámara real.",
+				"effect": "Activado: aplica un suavizado ligero. Desactivado: imagen original."
+			},
+			"centerStage": {
+				"what": "Permite que Center Stage de macOS te mantenga encuadrado al moverte.",
+				"when": "Cuando hablas mientras te mueves o la cámara no está centrada.",
+				"effect": "Activado: la cámara te sigue. Desactivado: encuadre fijo."
+			},
+			"portraitEffect": {
+				"what": "Desenfoca el fondo con el modo Retrato.",
+				"when": "En una habitación que no quieres mostrar con claridad.",
+				"effect": "Activado: el fondo se desenfoca. Desactivado: se ve toda la escena."
+			},
+			"autoStartRecording": {
+				"what": "Decide qué ocurre al pulsar Iniciar grabación.",
+				"when": "Déjalo desactivado para revisar la barra primero; actívalo para empezar con un clic.",
+				"effect": "Activado: la barra se abre y empieza la cuenta atrás. Desactivado: solo se abre la barra y espera."
+			},
+			"countdown": {
+				"what": "Define cuántos segundos esperar tras iniciar antes de grabar.",
+				"when": "Para ordenar ventanas o prepararte antes de que empiece la grabación.",
+				"effect": "La barra hace la cuenta atrás indicada; 0 empieza al instante."
+			},
+			"editableCursor": {
+				"what": "Usa un cursor editable en lugar de grabar el puntero del sistema en el vídeo.",
+				"when": "Cuando quieres cambiar el estilo del cursor o usar el zoom automático.",
+				"effect": "Activado: funcionan el estilo y el zoom automático. Desactivado: el cursor del sistema queda en el vídeo."
+			},
+			"autoZoom": {
+				"what": "Añade zooms automáticos en clics y pausas tras grabar.",
+				"when": "Tutoriales y recorridos donde deben destacar pequeños detalles de la interfaz.",
+				"effect": "Activado: los zooms se colocan al importar. Desactivado: los añades a mano."
+			},
+			"hideDesktopIcons": {
+				"what": "Oculta los iconos del escritorio en la grabación de pantalla.",
+				"when": "Para grabar un escritorio limpio sin borrar tus iconos reales.",
+				"effect": "Activado: se ocultan solo en la captura. Desactivado: aparecen normal."
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "Abre un proyecto primero",

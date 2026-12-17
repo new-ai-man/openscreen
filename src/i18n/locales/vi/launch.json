@@ -5,7 +5,7 @@
 		"hide": "Ẩn bản xem trước camera",
 		"smaller": "Thu nhỏ bản xem trước",
 		"larger": "Phóng to bản xem trước",
-		"mirror": "Lật ngang bản xem trước camera"
+		"mirror": "Lật ngang"
 	},
 	"tooltips": {
 		"hideHUD": "Ẩn HUD",
@@ -22,8 +22,8 @@
 		"microphone": "Micro: ghi giọng nói của bạn",
 		"camera": "Máy ảnh: ghi bạn thành một lớp riêng có thể di chuyển trong trình chỉnh sửa",
 		"openStudio": "Mở Studio: trình chỉnh sửa cho các bản ghi hình của bạn",
-		"openNotes": "Mở ghi chú: văn bản để đọc khi ghi hình",
-		"openNotesPlaceholder": "Ghi chú của bạn tại đây...",
+		"openNotes": "Mở máy nhắc chữ: văn bản để đọc khi ghi hình",
+		"openNotesPlaceholder": "Nhập kịch bản tại đây...",
 		"notesToolbar": {
 			"bold": "In đậm",
 			"italic": "In nghiêng",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Giảm cỡ chữ",
 			"increaseFontSize": "Tăng cỡ chữ",
 			"mirror": "Lật ngang",
-			"mirrorTip": "Lật văn bản theo chiều ngang để đọc qua gương"
+			"mirrorTip": "Lật văn bản theo chiều ngang để đọc qua gương",
+			"modeGroup": "Chế độ máy nhắc chữ",
+			"modeFollow": "Theo giọng nói",
+			"modeFollowTip": "Theo giọng nói: tự động cuộn khi bạn đang nói",
+			"modeConstant": "Đều",
+			"modeConstantTip": "Đều: cuộn liên tục với tốc độ đã đặt",
+			"modeManual": "Thủ công",
+			"modeManualTip": "Thủ công: tự điều khiển cuộn bằng con lăn, kéo hoặc phím mũi tên",
+			"manualBackToTop": "Lên đầu",
+			"manualHint": "Chế độ thủ công · cuộn bằng con lăn, kéo hoặc ↑ ↓",
+			"followMicError": "Không dùng được micrô. Kiểm tra quyền micrô trong Cài đặt Hệ thống.",
+			"aiGenerate": "Tạo bằng AI",
+			"aiTitle": "Tạo kịch bản bằng AI",
+			"aiPromptLabel": "Nội dung nói về gì?",
+			"aiPromptPlaceholder": "vd. Giới thiệu ba cải tiến chính của phiên bản mới",
+			"aiChecking": "Đang kiểm tra cài đặt AI…",
+			"aiModel": "Mô hình: {{model}}",
+			"aiNotConfigured": "Chưa cấu hình mô hình AI nào. Hãy thiết lập trong Cài đặt → AI.",
+			"aiGenerating": "Đang tạo…",
+			"aiGenerateAction": "Tạo kịch bản",
+			"aiInsertMode": "Vị trí đặt kịch bản",
+			"aiReplace": "Thay kịch bản hiện tại",
+			"aiAppend": "Thêm vào cuối",
+			"aiError": "Không thể tạo kịch bản: {{error}}",
+			"emptyTitle": "Chưa có kịch bản",
+			"emptyInput": "Bắt đầu nhập",
+			"settings": "Cài đặt máy nhắc chữ",
+			"settingsAppearance": "Giao diện",
+			"fontFamily": "Phông chữ",
+			"fontSans": "Không chân",
+			"fontSerif": "Có chân",
+			"fontMono": "Đơn cách",
+			"lineHeight": "Giãn dòng",
+			"fontWeight": "Độ đậm",
+			"weightNormal": "Thường",
+			"weightBold": "Đậm",
+			"background": "Nền",
+			"backgroundOpacity": "Độ mờ nền",
+			"textColor": "Màu chữ",
+			"customBackgroundColor": "Màu nền tùy chỉnh",
+			"customTextColor": "Màu chữ tùy chỉnh",
+			"colorBlack": "Đen",
+			"colorWhite": "Trắng",
+			"colorNavy": "Xanh navy",
+			"colorForest": "Xanh rừng",
+			"colorCream": "Kem",
+			"colorAmber": "Hổ phách",
+			"settingsDisplay": "Hiển thị",
+			"settingsTypography": "Chữ"
 		}
 	},
 	"audio": {
@@ -76,6 +124,14 @@
 		"stop": "Dừng và lưu bản ghi hình",
 		"saving": "Đang lưu..."
 	},
+	"recordingSettingsTitle": "Cài đặt ghi hình",
+	"more": "Thêm",
+	"moreMenu": {
+		"studio": "Mở Studio",
+		"notes": "Máy nhắc chữ",
+		"verticalBar": "Thanh dọc",
+		"horizontalBar": "Thanh ngang"
+	},
 	"language": "Ngôn ngữ",
 	"languageWithName": "Ngôn ngữ: {{language}}",
 	"systemLanguagePrompt": {
@@ -85,6 +141,9 @@
 		"keepDefault": "Giữ ngôn ngữ hiện tại"
 	},
 	"cursor": {
+		"short": "Con trỏ",
+		"editable": "Có thể chỉnh sửa",
+		"system": "Hệ thống",
 		"name": "Con trỏ có thể chỉnh sửa",
 		"editableTip": "Con trỏ có thể chỉnh sửa: được ghi riêng, nên bạn có thể đổi kiểu và dùng thu phóng tự động trong trình chỉnh sửa",
 		"systemTip": "Con trỏ hệ thống: con trỏ thật của bạn, được ghi vào video. Không đổi kiểu, không thu phóng tự động."
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Không hiển thị lại"
 	},
 	"deviceSettings": {
-		"title": "Cài đặt thiết bị",
+		"title": "Cài đặt",
 		"close": "Đóng",
 		"micLevel": "Mức đầu vào",
 		"micHint": "Hãy nói để kiểm tra micrô",

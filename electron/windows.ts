@@ -920,15 +920,17 @@ export function createEditorWindow(query: Record<string, string> = {}): BrowserW
  */
 export function createSourceSelectorWindow(): BrowserWindow {
 	const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+	const pickerWidth = Math.min(1000, Math.max(720, width - 40));
+	const pickerHeight = Math.min(760, Math.max(520, height - 60));
 
 	const win = new BrowserWindow({
 		...overlayWindowOptions(),
-		width: 680,
-		height: 580,
-		minHeight: 420,
-		maxHeight: 680,
-		x: Math.round((width - 680) / 2),
-		y: Math.round((height - 580) / 2),
+		width: pickerWidth,
+		height: pickerHeight,
+		minHeight: 520,
+		maxHeight: 860,
+		x: Math.round((width - pickerWidth) / 2),
+		y: Math.round((height - pickerHeight) / 2),
 		frame: false,
 		resizable: false,
 		alwaysOnTop: true,
@@ -960,6 +962,46 @@ export function createSourceSelectorWindow(): BrowserWindow {
 	}
 
 	markSheetless(win);
+	return win;
+}
+
+/**
+ * Standalone recording-settings dialog opened by the HUD's settings button.
+ * Renders the same RecStage component the launch screen uses, so every pre-flight
+ * choice lives in one place instead of a second, smaller device panel.
+ */
+export function createRecSettingsWindow(): BrowserWindow {
+	const { workArea } = screen.getPrimaryDisplay();
+	const width = Math.min(1080, Math.max(900, workArea.width - 80));
+	const height = Math.min(780, Math.max(640, workArea.height - 80));
+	const win = new BrowserWindow({
+		width,
+		height,
+		minWidth: 900,
+		minHeight: 640,
+		x: Math.round(workArea.x + (workArea.width - width) / 2),
+		y: Math.round(workArea.y + (workArea.height - height) / 2),
+		frame: false,
+		resizable: true,
+		alwaysOnTop: false,
+		skipTaskbar: false,
+		title: "OpenScreen",
+		backgroundColor: "#0b0d12",
+		webPreferences: {
+			preload: path.join(__dirname, "preload.mjs"),
+			additionalArguments: [ASSET_BASE_URL_ARG],
+			nodeIntegration: false,
+			contextIsolation: true,
+		},
+	});
+
+	if (VITE_DEV_SERVER_URL) {
+		win.loadURL(VITE_DEV_SERVER_URL + "?windowType=rec-settings");
+	} else {
+		win.loadFile(path.join(RENDERER_DIST, "index.html"), {
+			query: { windowType: "rec-settings" },
+		});
+	}
 	return win;
 }
 
@@ -1162,7 +1204,13 @@ export function createNotesWindow(): BrowserWindow {
 		minHeight: min.height,
 		...(wayland ? {} : { maxWidth: max.width, maxHeight: max.height }),
 		title: "OpenScreen - Notes",
-		backgroundColor: "#09090b",
+		// A teleprompter floats over other windows, so the note background paints its own
+		// colour + opacity and the window behind shows through where it is transparent.
+		// macOS keeps transparent resizable windows working; Windows does not, so it stays
+		// on its dark backing there.
+		...(process.platform === "darwin"
+			? { transparent: true, backgroundColor: "#00000000" }
+			: { backgroundColor: "#09090b" }),
 		resizable: true,
 		alwaysOnTop: true,
 		skipTaskbar: false,

@@ -119,6 +119,11 @@
 		"editableCursor": "Bewerkbare cursor",
 		"editableCursorTip": "Aan: bewerkbare cursor, met aanpassen en automatisch inzoomen. Uit: systeemcursor, opgenomen in de video.",
 		"autoZoom": "Automatisch inzoomen na opname",
+		"autoStartRecording": "Automatisch opnemen na klik op Starten",
+		"autoStartRecordingTip": "Aan: opent de opnamebalk en start na het aftellen de opname. Uit: opent alleen de opnamebalk en wacht tot je op Opnemen klikt.",
+		"countdown": "Aftellen bij start",
+		"countdownTip": "Seconden wachten nadat je op starten klikt voordat de opname begint. 0 start onmiddellijk.",
+		"countdownValue": "{{count}} s",
 		"hideDesktopIcons": "Bureaubladpictogrammen verbergen",
 		"hideDesktopIconsHintMac": "Laat de bureaubladpictogrammen weg uit schermopnames. Ze blijven op je bureaublad staan.",
 		"hideDesktopIconsHintWindows": "Bedekt de bureaubladpictogrammen terwijl je opneemt. Ze komen terug zodra je stopt.",
@@ -134,6 +139,7 @@
 		"entireScreen": "Volledig scherm",
 		"cancel": "Annuleren",
 		"startRecording": "Opname starten",
+		"openStudio": "Studio openen",
 		"startRecordingHint": "Opent de opnamebalk en sluit dit editorvenster.",
 		"sourceModal": {
 			"screens": "Schermen ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "Geen vensters gevonden",
 			"cancel": "Annuleren"
 		},
-		"recordingsFolder": "Map voor opnames",
+		"recordingsFolder": "Opslagmap",
 		"resetRecordingsFolder": "Standaard herstellen",
 		"recordingsFolderFailed": "Kon niet overschakelen naar die map",
+		"openRecordingsFolder": "Map openen",
+		"chooseRecordingsFolder": "Map kiezen",
+		"recordingsFolderOpenFailed": "Map kon niet worden geopend",
 		"beauty": "Schoonheid",
 		"centerStage": "Center Stage",
 		"portraitEffect": "Portret",
-		"voiceIsolation": "Stemisolatie"
+		"voiceIsolation": "Stemisolatie",
+		"preview": "Voorbeeld",
+		"groups": {
+			"screen": "Opname",
+			"audio": "Audio",
+			"camera": "Camera",
+			"other": "Overige"
+		},
+		"cameraShape": "Vorm",
+		"square": "Vierkant",
+		"circle": "Cirkel",
+		"cameraRoundness": "Hoekradius",
+		"help": {
+			"what": "Wat het doet",
+			"when": "Wanneer gebruiken",
+			"button": "Meer over deze instelling",
+			"effect": "Effect",
+			"systemAudio": {
+				"what": "Neemt het geluid op dat de computer afspeelt, los van de microfoon.",
+				"when": "Video's, muziek, demo's of gesprekken waar het geluid van de app belangrijk is.",
+				"effect": "Aan: systeemgeluid wordt meegemengd. Uit: alleen de microfoon wordt opgenomen."
+			},
+			"microphone": {
+				"what": "Neemt je stem op via de gekozen microfoon.",
+				"when": "Tutorials, commentaar of vergaderingen waarbij je over het scherm praat.",
+				"effect": "Aan: niveau en microfooninstellingen verschijnen. Uit: er wordt geen stem opgenomen."
+			},
+			"voiceIsolation": {
+				"what": "Gebruikt macOS Voice Isolation om je stem van omgevingsgeluid te scheiden.",
+				"when": "Ruimtes met ventilatoren, verkeer of andere pratende mensen.",
+				"effect": "Aan: achtergrondgeluid wordt verminderd. Uit: normaal microfoongeluid."
+			},
+			"beauty": {
+				"what": "Verzacht de huid in het camerabeeld en de opname.",
+				"when": "Als je er wat schoner uit wilt zien zonder de camera te wijzigen.",
+				"effect": "Aan: lichte huidverzachting. Uit: het originele beeld."
+			},
+			"centerStage": {
+				"what": "Laat macOS Center Stage je in beeld houden terwijl je beweegt.",
+				"when": "Als je pratend rondloopt of de camera niet centraal staat.",
+				"effect": "Aan: de camera volgt je. Uit: het beeld blijft vast."
+			},
+			"portraitEffect": {
+				"what": "Vervaagt de achtergrond met de portretmodus.",
+				"when": "In een kamer die je niet scherp wilt laten zien.",
+				"effect": "Aan: de achtergrond wordt vaag. Uit: de hele scène is zichtbaar."
+			},
+			"autoStartRecording": {
+				"what": "Bepaalt wat er gebeurt na klikken op Opname starten.",
+				"when": "Laat uit om de opnamebalk eerst te bekijken; aan voor één klik.",
+				"effect": "Aan: de balk opent en het aftellen start automatisch. Uit: alleen de balk opent en wacht."
+			},
+			"countdown": {
+				"what": "Stelt in hoeveel seconden er wordt gewacht voordat de opname echt begint.",
+				"when": "Om vensters op orde te brengen of je voor te bereiden.",
+				"effect": "De balk telt de gekozen seconden af; 0 start meteen."
+			},
+			"editableCursor": {
+				"what": "Gebruikt een aanpasbare cursor in plaats van de systeemaanwijzer in de video te branden.",
+				"when": "Als je de cursor wilt restylen of later auto-zoom wilt gebruiken.",
+				"effect": "Aan: cursorstijl en auto-zoom werken. Uit: de systeemcursor wordt opgenomen."
+			},
+			"autoZoom": {
+				"what": "Voegt na het opnemen automatisch zooms toe bij klikken en pauzes.",
+				"when": "Tutorials en uitlegvideo's waarin kleine UI-details moeten opvallen.",
+				"effect": "Aan: zooms worden bij import geplaatst. Uit: je voegt ze handmatig toe."
+			},
+			"hideDesktopIcons": {
+				"what": "Houdt bureaubladpictogrammen uit de schermopname.",
+				"when": "Voor een schoon bureaublad zonder je echte pictogrammen te verwijderen.",
+				"effect": "Aan: alleen in de opname verborgen. Uit: gewoon zichtbaar."
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "Open eerst een project",

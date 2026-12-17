@@ -5,7 +5,7 @@
 		"hide": "إخفاء معاينة الكاميرا",
 		"smaller": "تصغير المعاينة",
 		"larger": "تكبير المعاينة",
-		"mirror": "عكس معاينة الكاميرا"
+		"mirror": "عكس"
 	},
 	"tooltips": {
 		"hideHUD": "إخفاء واجهة العرض",
@@ -22,8 +22,8 @@
 		"microphone": "الميكروفون: يسجّل صوتك",
 		"camera": "الكاميرا: تسجّل صورتك كطبقة منفصلة يمكنك تحريكها في المحرر",
 		"openStudio": "فتح الاستوديو: محرر تسجيلاتك",
-		"openNotes": "فتح الملاحظات: نص تقرؤه أثناء التسجيل",
-		"openNotesPlaceholder": "اكتب ملاحظاتك هنا...",
+		"openNotes": "فتح التلقين الصوتي: نص تقرؤه أثناء التسجيل",
+		"openNotesPlaceholder": "اكتب نص التلقين هنا...",
 		"notesToolbar": {
 			"bold": "غامق",
 			"italic": "مائل",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "تصغير حجم الخط",
 			"increaseFontSize": "تكبير حجم الخط",
 			"mirror": "عكس أفقي",
-			"mirrorTip": "اقلب النص أفقيًا لقراءته في مرآة"
+			"mirrorTip": "اقلب النص أفقيًا لقراءته في مرآة",
+			"modeGroup": "وضع التلقين",
+			"modeFollow": "متابعة",
+			"modeFollowTip": "متابعة الصوت: التمرير تلقائيًا أثناء التحدث",
+			"modeConstant": "ثابت",
+			"modeConstantTip": "ثابت: التمرير المستمر بالسرعة المحددة",
+			"modeManual": "يدوي",
+			"modeManualTip": "يدوي: تحكم في التمرير بعجلة الفأرة أو السحب أو مفاتيح الأسهم",
+			"manualBackToTop": "العودة إلى الأعلى",
+			"manualHint": "الوضع اليدوي · مرّر بعجلة الفأرة أو اسحب أو استخدم ↑ ↓",
+			"followMicError": "الميكروفون غير متاح. تحقق من إذن الميكروفون في إعدادات النظام.",
+			"aiGenerate": "إنشاء بالذكاء الاصطناعي",
+			"aiTitle": "إنشاء نص بالذكاء الاصطناعي",
+			"aiPromptLabel": "ما موضوع النص؟",
+			"aiPromptPlaceholder": "مثال: عرّف بأهم ثلاث تحسينات في الإصدار الجديد",
+			"aiChecking": "جارٍ التحقق من إعدادات الذكاء الاصطناعي…",
+			"aiModel": "الطراز: {{model}}",
+			"aiNotConfigured": "لم يتم إعداد طراز ذكاء اصطناعي بعد. قم بإعداده من الإعدادات ← AI.",
+			"aiGenerating": "جارٍ الإنشاء…",
+			"aiGenerateAction": "إنشاء النص",
+			"aiInsertMode": "مكان إدراج النص",
+			"aiReplace": "استبدال النص الحالي",
+			"aiAppend": "إضافة إلى النهاية",
+			"aiError": "تعذّر إنشاء النص: {{error}}",
+			"emptyTitle": "لا يوجد نص بعد",
+			"emptyInput": "ابدأ الكتابة",
+			"settings": "إعدادات التلقين",
+			"settingsAppearance": "المظهر",
+			"fontFamily": "الخط",
+			"fontSans": "بلا زخرفة",
+			"fontSerif": "بزخرفة",
+			"fontMono": "ثابت العرض",
+			"lineHeight": "تباعد الأسطر",
+			"fontWeight": "سماكة الخط",
+			"weightNormal": "عادي",
+			"weightBold": "عريض",
+			"background": "الخلفية",
+			"backgroundOpacity": "عتامة الخلفية",
+			"textColor": "لون النص",
+			"customBackgroundColor": "لون خلفية مخصص",
+			"customTextColor": "لون نص مخصص",
+			"colorBlack": "أسود",
+			"colorWhite": "أبيض",
+			"colorNavy": "كحلي",
+			"colorForest": "أخضر داكن",
+			"colorCream": "كريمي",
+			"colorAmber": "كهرماني",
+			"settingsDisplay": "العرض",
+			"settingsTypography": "الخطوط"
 		}
 	},
 	"audio": {
@@ -76,6 +124,14 @@
 		"stop": "إيقاف التسجيل وحفظه",
 		"saving": "جاري الحفظ..."
 	},
+	"recordingSettingsTitle": "إعدادات التسجيل",
+	"more": "المزيد",
+	"moreMenu": {
+		"studio": "فتح Studio",
+		"notes": "التلقين الصوتي",
+		"verticalBar": "شريط عمودي",
+		"horizontalBar": "شريط أفقي"
+	},
 	"language": "اللغة",
 	"languageWithName": "اللغة: {{language}}",
 	"systemLanguagePrompt": {
@@ -85,6 +141,9 @@
 		"keepDefault": "الاحتفاظ باللغة الحالية"
 	},
 	"cursor": {
+		"short": "المؤشر",
+		"editable": "قابل للتحرير",
+		"system": "النظام",
 		"name": "مؤشر قابل للتحرير",
 		"editableTip": "مؤشر قابل للتحرير: يُسجَّل بشكل منفصل، فيمكنك تغيير شكله واستخدام التكبير التلقائي في المحرر",
 		"systemTip": "مؤشر النظام: مؤشرك الفعلي، يُسجَّل داخل الفيديو. بلا تغيير للشكل وبلا تكبير تلقائي."
@@ -96,7 +155,7 @@
 		"dontShowAgain": "عدم الإظهار مرة أخرى"
 	},
 	"deviceSettings": {
-		"title": "إعدادات الأجهزة",
+		"title": "الإعدادات",
 		"close": "إغلاق",
 		"micLevel": "مستوى الإدخال",
 		"micHint": "تحدّث لاختبار الميكروفون",

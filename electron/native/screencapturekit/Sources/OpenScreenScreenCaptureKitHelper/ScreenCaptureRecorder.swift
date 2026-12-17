@@ -1378,6 +1378,10 @@ struct OpenScreenScreenCaptureKitHelper {
 	/// answered. See `SystemAudioTap.requestAccess`.
 	private static let requestSystemAudioFlag = "--request-system-audio"
 
+	/// The flag that turns this helper into a live system-audio level meter for the HUD.
+	/// See `SystemAudioMeter`.
+	private static let systemAudioMeterFlag = "--system-audio-meter"
+
 	static func main() async {
 		do {
 			initializeCoreGraphicsWindowServerConnection()
@@ -1419,6 +1423,31 @@ struct OpenScreenScreenCaptureKitHelper {
 					emitError(code: "system-audio-request-failed", message: "\(error)")
 					exit(1)
 				}
+			}
+
+			if CommandLine.arguments.count == 2, CommandLine.arguments[1] == systemAudioMeterFlag {
+				guard #available(macOS 14.2, *) else {
+					emitError(
+						code: "system-audio-meter-unsupported",
+						message: "Core Audio process taps need macOS 14.2 or later."
+					)
+					exit(2)
+				}
+				let meter = SystemAudioMeter()
+				do {
+					try meter.start()
+					emit(["event": "system-audio-meter-started"])
+				} catch {
+					emitError(code: "system-audio-meter-failed", message: "\(error)")
+					exit(1)
+				}
+				while let line = readLine() {
+					if line.trimmingCharacters(in: .whitespacesAndNewlines) == "stop" {
+						break
+					}
+				}
+				meter.stop()
+				exit(0)
 			}
 
 			if CommandLine.arguments.count == 2, CommandLine.arguments[1] == pickerSessionFlag {

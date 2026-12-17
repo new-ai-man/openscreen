@@ -489,6 +489,7 @@ export function HomeWindow() {
 	};
 
 	const themeLabel = theme === "dark" ? t("theme.toLight") : t("theme.toDark");
+	const themeText = theme === "dark" ? t("theme.light") : t("theme.dark");
 	const aiExamples = [
 		"chat.welcome.feature1",
 		"chat.welcome.feature2",
@@ -546,12 +547,22 @@ export function HomeWindow() {
 			<header className={styles.topbar}>
 				<button
 					type="button"
-					className={styles.iconButton}
+					className={styles.topbarButton}
+					data-testid="home-recording-setup"
+					onClick={() => setView("setup")}
+				>
+					<Settings2 size={14} />
+					<span>{t("actions.recordingSetup")}</span>
+				</button>
+				<button
+					type="button"
+					className={styles.topbarButton}
 					aria-label={themeLabel}
 					title={themeLabel}
 					onClick={toggle}
 				>
-					{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+					{theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+					<span>{themeText}</span>
 				</button>
 			</header>
 
@@ -688,15 +699,6 @@ export function HomeWindow() {
 								<span>{t("actions.openProject")}</span>
 							</button>
 						</div>
-						<button
-							type="button"
-							className={styles.setupLink}
-							data-testid="home-recording-setup"
-							onClick={() => setView("setup")}
-						>
-							<Settings2 size={13} />
-							<span>{t("actions.recordingSetup")}</span>
-						</button>
 
 						<div className={styles.cards}>
 							<button type="button" className={styles.card} onClick={openNotes}>

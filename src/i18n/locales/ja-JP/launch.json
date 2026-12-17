@@ -5,7 +5,7 @@
 		"hide": "カメラプレビューを非表示",
 		"smaller": "プレビューを縮小",
 		"larger": "プレビューを拡大",
-		"mirror": "カメラプレビューを左右反転"
+		"mirror": "左右反転"
 	},
 	"tooltips": {
 		"hideHUD": "HUDを隠す",
@@ -22,8 +22,8 @@
 		"microphone": "マイク：声を録音します",
 		"camera": "カメラ：自分の映像を別レイヤーとして録画し、エディターで動かせます",
 		"openStudio": "スタジオを開く：録画を編集するエディター",
-		"openNotes": "ノートを開く：録画中に読むテキスト",
-		"openNotesPlaceholder": "ここにメモを入力...",
+		"openNotes": "テレプロンプターを開く：録画中に読むテキスト",
+		"openNotesPlaceholder": "ここに原稿を入力...",
 		"notesToolbar": {
 			"bold": "太字",
 			"italic": "斜体",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "フォントサイズを小さくする",
 			"increaseFontSize": "フォントサイズを大きくする",
 			"mirror": "左右反転",
-			"mirrorTip": "テキストを左右反転し、鏡文字にします"
+			"mirrorTip": "テキストを左右反転し、鏡文字にします",
+			"modeGroup": "テレプロンプターのモード",
+			"modeFollow": "音声に追従",
+			"modeFollowTip": "音声に追従：話している間だけ自動でスクロール",
+			"modeConstant": "等速",
+			"modeConstantTip": "等速：設定した速度で自動スクロールし続ける",
+			"modeManual": "手動",
+			"modeManualTip": "手動：ホイール、ドラッグ、矢印キーでスクロールを操作",
+			"manualBackToTop": "先頭に戻る",
+			"manualHint": "手動モード · ホイール、ドラッグ、↑ ↓ で移動",
+			"followMicError": "マイクを利用できません。システム設定でマイクの許可を確認してください。",
+			"aiGenerate": "AI で原稿を作成",
+			"aiTitle": "AI で原稿を作成",
+			"aiPromptLabel": "何について話しますか？",
+			"aiPromptPlaceholder": "例：新バージョンの3つの主な改善点を紹介する",
+			"aiChecking": "AI 設定を確認しています…",
+			"aiModel": "モデル：{{model}}",
+			"aiNotConfigured": "AI モデルがまだ設定されていません。設定 → AI で設定してください。",
+			"aiGenerating": "生成中…",
+			"aiGenerateAction": "原稿を生成",
+			"aiInsertMode": "原稿の挿入方法",
+			"aiReplace": "現在の原稿を置き換える",
+			"aiAppend": "末尾に追加する",
+			"aiError": "原稿を生成できませんでした：{{error}}",
+			"emptyTitle": "原稿はまだありません",
+			"emptyInput": "入力する",
+			"settings": "テレプロンプター設定",
+			"settingsAppearance": "外観",
+			"fontFamily": "フォント",
+			"fontSans": "ゴシック体",
+			"fontSerif": "明朝体",
+			"fontMono": "等幅",
+			"lineHeight": "行間",
+			"fontWeight": "文字の太さ",
+			"weightNormal": "標準",
+			"weightBold": "太字",
+			"background": "背景",
+			"backgroundOpacity": "背景の不透明度",
+			"textColor": "文字色",
+			"customBackgroundColor": "背景色をカスタマイズ",
+			"customTextColor": "文字色をカスタマイズ",
+			"colorBlack": "黒",
+			"colorWhite": "白",
+			"colorNavy": "紺",
+			"colorForest": "深緑",
+			"colorCream": "クリーム",
+			"colorAmber": "アンバー",
+			"settingsDisplay": "表示",
+			"settingsTypography": "文字"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "カーソル",
+		"editable": "編集可能",
+		"system": "システム",
 		"name": "編集可能なカーソル",
 		"editableTip": "編集可能なカーソル：映像とは別に記録されるので、エディターでスタイルを変更でき、自動ズームも使えます",
 		"systemTip": "システムカーソル：実際のカーソルがそのまま動画に記録されます。スタイルの変更や自動ズームはできません。"
@@ -81,6 +132,14 @@
 		"stop": "録画を停止して保存",
 		"saving": "保存中..."
 	},
+	"recordingSettingsTitle": "録画設定",
+	"more": "その他",
+	"moreMenu": {
+		"studio": "Studio を開く",
+		"notes": "テレプロンプター",
+		"verticalBar": "縦向きバー",
+		"horizontalBar": "横向きバー"
+	},
 	"language": "言語",
 	"languageWithName": "言語：{{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "今後表示しない"
 	},
 	"deviceSettings": {
-		"title": "デバイス設定",
+		"title": "設定",
 		"close": "閉じる",
 		"micLevel": "入力レベル",
 		"micHint": "マイクをテストするには話してください",

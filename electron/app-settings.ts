@@ -9,6 +9,8 @@ import {
 import type { CursorCaptureMode } from "../src/lib/recordingSession";
 import { renameSyncWithFallback } from "./atomic-rename";
 
+export type RecordingCameraShape = "square" | "circle";
+
 export interface RecordingPreferences {
 	micEnabled: boolean;
 	micDeviceId: string | null;
@@ -20,6 +22,10 @@ export interface RecordingPreferences {
 	camQuality: WebcamQualityId;
 	/** Built-in camera beauty for the live self-view. Defaults on for new and old settings. */
 	camBeautyEnabled: boolean;
+	/** Camera pip shape in recordings: square crop or fully round. */
+	camShape: RecordingCameraShape;
+	/** Corner rounding for the square camera pip, 0 square to 1 fully round. */
+	camRoundness: number;
 	/** macOS system video effects applied as defaults by OpenScreen. */
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
@@ -37,6 +43,13 @@ export interface RecordingPreferences {
 	 * behaviour it gates has been on for every such installation.
 	 */
 	autoZoomEnabled: boolean;
+	/**
+	 * Whether clicking Start on the launch/record stage opens the HUD and starts the take
+	 * (after `countdownSeconds`) instead of only opening the HUD to wait for a manual click.
+	 */
+	autoStartRecording: boolean;
+	/** Seconds to count down after starting a recording before capture begins. 0 starts immediately. */
+	countdownSeconds: number;
 }
 
 export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
@@ -48,6 +61,8 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
 	camBeautyEnabled: true,
+	camShape: "square",
+	camRoundness: 0.7,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -55,6 +70,8 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
 	autoZoomEnabled: true,
+	autoStartRecording: false,
+	countdownSeconds: 3,
 };
 
 export interface RecordingSourceDescriptor {
@@ -112,6 +129,14 @@ function atomicWrite(userData: string, value: RawSettings): void {
 const bool = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 const nullableString = (value: unknown, fallback: string | null) =>
 	value === null || typeof value === "string" ? value : fallback;
+const cameraShape = (value: unknown): RecordingCameraShape =>
+	value === "circle" || value === "square" ? value : DEFAULT_RECORDING_PREFERENCES.camShape;
+const roundnessFraction = (value: unknown, fallback: number) =>
+	typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+const countdownSeconds = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.min(10, Math.max(0, Math.round(value)))
+		: DEFAULT_RECORDING_PREFERENCES.countdownSeconds;
 
 function parseRecording(raw: RawSettings): RecordingPreferences {
 	return {
@@ -125,6 +150,8 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 		// setting, and `webcamQualityFrom` answers those with the default.
 		camQuality: webcamQualityFrom(raw.camQuality),
 		camBeautyEnabled: bool(raw.camBeautyEnabled, DEFAULT_RECORDING_PREFERENCES.camBeautyEnabled),
+		camShape: cameraShape(raw.camShape),
+		camRoundness: roundnessFraction(raw.camRoundness, DEFAULT_RECORDING_PREFERENCES.camRoundness),
 		camCenterStageEnabled: bool(
 			raw.camCenterStageEnabled,
 			DEFAULT_RECORDING_PREFERENCES.camCenterStageEnabled,
@@ -144,6 +171,11 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 				: DEFAULT_RECORDING_PREFERENCES.cursorCaptureMode,
 		hideDesktopIcons: bool(raw.hideDesktopIcons, DEFAULT_RECORDING_PREFERENCES.hideDesktopIcons),
 		autoZoomEnabled: bool(raw.autoZoomEnabled, DEFAULT_RECORDING_PREFERENCES.autoZoomEnabled),
+		autoStartRecording: bool(
+			raw.autoStartRecording,
+			DEFAULT_RECORDING_PREFERENCES.autoStartRecording,
+		),
+		countdownSeconds: countdownSeconds(raw.countdownSeconds),
 	};
 }
 
@@ -188,8 +220,17 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 	for (const [key, value] of Object.entries(patch)) {
 		if (!allowed.has(key)) throw new TypeError(`unknown recording preference: ${key}`);
 		if (value === undefined) continue;
-		if ((key.endsWith("Enabled") || key === "hideDesktopIcons") && typeof value !== "boolean") {
+		if (
+			(key.endsWith("Enabled") || key === "hideDesktopIcons" || key === "autoStartRecording") &&
+			typeof value !== "boolean"
+		) {
 			throw new TypeError(`${key} must be a boolean`);
+		}
+		if (
+			key === "countdownSeconds" &&
+			(typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 10)
+		) {
+			throw new TypeError("countdownSeconds must be an integer between 0 and 10");
 		}
 		if (
 			(key.endsWith("DeviceId") || key.endsWith("DeviceName")) &&
@@ -206,6 +247,15 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 		// one the caller asked for.
 		if (key === "camQuality" && !WEBCAM_QUALITY_IDS.includes(value as WebcamQualityId)) {
 			throw new TypeError("camQuality is invalid");
+		}
+		if (key === "camShape" && value !== "square" && value !== "circle") {
+			throw new TypeError("camShape is invalid");
+		}
+		if (
+			key === "camRoundness" &&
+			(typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+		) {
+			throw new TypeError("camRoundness must be between 0 and 1");
 		}
 	}
 }

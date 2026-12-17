@@ -119,6 +119,11 @@
 		"editableCursor": "Editable cursor",
 		"editableCursorTip": "On: editable cursor, with restyling and auto-zoom. Off: system cursor, recorded in the video.",
 		"autoZoom": "Auto-zoom after recording",
+		"autoStartRecording": "Auto-start after clicking Start",
+		"autoStartRecordingTip": "On: opens the recording bar and runs the countdown to start recording. Off: only opens the recording bar and waits for you to click Record.",
+		"countdown": "Start countdown",
+		"countdownTip": "Seconds to wait after you click start before recording begins. 0 starts immediately.",
+		"countdownValue": "{{count}}s",
 		"hideDesktopIcons": "Hide desktop icons",
 		"hideDesktopIconsHintMac": "Leaves the desktop icons out of screen recordings. They stay on your desktop.",
 		"hideDesktopIconsHintWindows": "Covers the desktop icons while you record. They return when it stops.",
@@ -134,6 +139,7 @@
 		"entireScreen": "Entire Screen",
 		"cancel": "Cancel",
 		"startRecording": "Start recording",
+		"openStudio": "Open Studio",
 		"startRecordingHint": "Opens the recording bar and closes this editor window.",
 		"sourceModal": {
 			"screens": "Screens ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "No windows found",
 			"cancel": "Cancel"
 		},
-		"recordingsFolder": "Recordings folder",
+		"recordingsFolder": "Save folder",
 		"resetRecordingsFolder": "Reset to default",
 		"recordingsFolderFailed": "Couldn't switch to that folder",
+		"openRecordingsFolder": "Open folder",
+		"chooseRecordingsFolder": "Choose folder",
+		"recordingsFolderOpenFailed": "Couldn't open that folder",
 		"beauty": "Beauty",
 		"centerStage": "Center Stage",
 		"portraitEffect": "Portrait",
-		"voiceIsolation": "Voice Isolation"
+		"voiceIsolation": "Voice Isolation",
+		"preview": "Preview",
+		"groups": {
+			"screen": "Screen",
+			"audio": "Audio",
+			"camera": "Camera",
+			"other": "Other"
+		},
+		"cameraShape": "Shape",
+		"square": "Square",
+		"circle": "Circle",
+		"cameraRoundness": "Corner radius",
+		"help": {
+			"what": "What it does",
+			"when": "When to use",
+			"button": "More about this setting",
+			"effect": "Effect",
+			"systemAudio": {
+				"what": "Records the sound your computer plays, separate from the microphone.",
+				"when": "Recording videos, music, demos or calls where the app's own sound matters.",
+				"effect": "On: system sound is mixed into the recording. Off: only your microphone is captured."
+			},
+			"microphone": {
+				"what": "Records your voice through the selected microphone.",
+				"when": "Tutorials, commentary or meetings where you speak over the screen.",
+				"effect": "On: the microphone level and settings appear. Off: no voice is recorded."
+			},
+			"voiceIsolation": {
+				"what": "Uses macOS Voice Isolation to separate your voice from background noise.",
+				"when": "Rooms with fans, traffic or other people talking.",
+				"effect": "On: background noise is reduced. Off: the mic's normal pickup is used."
+			},
+			"beauty": {
+				"what": "Softens skin tones on the camera preview and recording.",
+				"when": "When you want a cleaner self-view without changing the actual camera.",
+				"effect": "On: light skin smoothing is applied. Off: the raw camera image is used."
+			},
+			"centerStage": {
+				"what": "Lets macOS Center Stage keep you framed as you move.",
+				"when": "Talking while moving around, or when the camera may not be centered.",
+				"effect": "On: the camera follows you. Off: the view stays fixed."
+			},
+			"portraitEffect": {
+				"what": "Blurs the background behind you with Portrait mode.",
+				"when": "Recording in a room you don't want to show clearly.",
+				"effect": "On: the background is blurred. Off: the full camera scene is visible."
+			},
+			"autoStartRecording": {
+				"what": "Controls what happens after you click Start recording.",
+				"when": "Leave off to review the recording bar first; turn on for a one-click start.",
+				"effect": "On: the bar opens and the countdown starts automatically. Off: only the bar opens and waits for you."
+			},
+			"countdown": {
+				"what": "Sets how long to wait after starting before capture begins.",
+				"when": "Give yourself time to move windows or get ready before the take starts.",
+				"effect": "The recording bar counts down the chosen seconds; 0 starts at once."
+			},
+			"editableCursor": {
+				"what": "Uses an editable cursor instead of baking the system pointer into the video.",
+				"when": "When you want to restyle the cursor or use auto-zoom later.",
+				"effect": "On: cursor styling and auto-zoom work. Off: the system cursor is recorded in the video."
+			},
+			"autoZoom": {
+				"what": "Adds automatic zoom-ins around clicks and pauses after recording.",
+				"when": "Tutorials and walkthroughs where small UI details should stand out.",
+				"effect": "On: zooms are placed for you on import. Off: you add zooms manually."
+			},
+			"hideDesktopIcons": {
+				"what": "Keeps desktop icons out of the recorded screen.",
+				"when": "Recording a clean desktop without removing your real icons.",
+				"effect": "On: icons are hidden from the capture only. Off: icons appear as usual."
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "Open a project first",

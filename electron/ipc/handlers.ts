@@ -73,6 +73,7 @@ import { DocumentService } from "../ai-edition/document-service";
 import { LlmConfigStore } from "../ai-edition/llm-config-store";
 import { ProjectThumbnailService } from "../ai-edition/project-thumbnails";
 import { StylePresetService } from "../ai-edition/style-preset-service";
+import { generateTeleprompterScript, getNotesAiStatus } from "../ai-edition/teleprompter-script";
 import { AppSettingsStore } from "../app-settings";
 import { writeFileReplacing } from "../atomic-rename";
 import { bringToFront } from "../bringToFront";
@@ -133,10 +134,7 @@ import { toHelperRect } from "../native-bridge/helperCoordinates";
 import {
 	isMacPickerSourceId,
 	MAC_PICKER_SOURCE_PREFIX,
-	type MacPickerSelection,
 	MacPickerSession,
-	macSystemPickerEnabled,
-	markMacSystemPickerUnavailable,
 } from "../native-bridge/screen/macPickerSession";
 import { readMacScreenCaptureAccess } from "../native-bridge/screen/macScreenAccess";
 import { CompositorViewService } from "../native-bridge/services/compositorViewService";
@@ -182,7 +180,6 @@ import { removeEmptyCaptureOutput } from "../recording/removeEmptyCaptureOutput"
 import { patchWebmDurationOnDisk } from "../recording/webm-duration";
 import { reindexRecordingOnDisk } from "../recording/webm-seek-index";
 import {
-	describeMacPickerSource,
 	describeRecordingSource,
 	enumerationIncludesSourceKind,
 	mergeEnumeratedSources,
@@ -194,6 +191,7 @@ import {
 	shouldPersistSelectedSource,
 } from "../recording-source-settings";
 import { getSttManager } from "../stt";
+import { registerSystemAudioMeterIpc, stopSystemAudioMeter } from "../system-audio-meter";
 import { countToolCall } from "../usage-ping";
 import { videoEffectsBridge } from "../videoEffects";
 import { usesWaylandBackend } from "../wayland";
@@ -760,6 +758,10 @@ export interface RecordingPrefs {
 	camQuality: WebcamQualityId;
 	/** Built-in camera beauty: on by default so the self-view looks good with no setup. */
 	camBeautyEnabled?: boolean;
+	/** Camera pip shape in recordings: square crop or a circle. */
+	camShape?: "square" | "circle";
+	/** Corner rounding for the square camera pip, 0 square to 1 fully round. */
+	camRoundness?: number;
 	/** macOS system effects applied by OpenScreen; all default on. */
 	camCenterStageEnabled?: boolean;
 	camPortraitEnabled?: boolean;
@@ -769,6 +771,13 @@ export interface RecordingPrefs {
 	hideDesktopIcons: boolean;
 	/** Whether a fresh take gets automatic zooms on import. Persisted; defaults on. */
 	autoZoomEnabled: boolean;
+	/**
+	 * Whether clicking Start on the launch/record stage opens the HUD and starts the take
+	 * (after `countdownSeconds`) instead of only opening the HUD to wait for a manual click.
+	 */
+	autoStartRecording: boolean;
+	/** Seconds to count down after starting a recording before capture begins. 0 starts immediately. */
+	countdownSeconds: number;
 }
 const defaultRecordingPrefs: RecordingPrefs = {
 	micEnabled: false,
@@ -779,6 +788,8 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
 	camBeautyEnabled: true,
+	camShape: "square",
+	camRoundness: 0.7,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -786,6 +797,8 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
 	autoZoomEnabled: true,
+	autoStartRecording: false,
+	countdownSeconds: 3,
 };
 
 // Cached source from the user's pick. Used by setDisplayMediaRequestHandler in main.ts for cursor-free capture.
@@ -1164,45 +1177,9 @@ function resolveAssetBasePath() {
 	}
 }
 
-/** Whether sources come from Apple's picker in this run. */
+/** Sources always come from the app's own picker, matching Record mode's source stage. */
 function macPickerOwnsSources() {
-	return macSystemPickerEnabled();
-}
-
-async function getMacPickerSession(): Promise<MacPickerSession | null> {
-	if (!macPickerOwnsSources()) {
-		return null;
-	}
-	if (macPickerSession) {
-		return macPickerSession;
-	}
-	const helperPath = await findNativeMacCaptureHelperPath();
-	const session = helperPath ? new MacPickerSession(helperPath) : null;
-	if (!session || !(await session.start())) {
-		// A helper that predates `--picker-session`, or none at all: the app's own picker
-		// and the Screen Recording grant, for the rest of this run.
-		console.warn("[mac-picker] falling back to the app's own source picker");
-		markMacSystemPickerUnavailable();
-		return null;
-	}
-	macPickerSession = session;
-	return session;
-}
-
-function selectedSourceFromPick(
-	pick: MacPickerSelection,
-): SelectedSource & { id: string; display_id: string } {
-	const display =
-		pick.displayId !== null
-			? screen.getAllDisplays().find((candidate) => candidate.id === pick.displayId)
-			: undefined;
-	const name =
-		pick.kind === "window" ? pick.title || pick.appName || "Window" : display?.label || "Screen";
-	return {
-		id: `${MAC_PICKER_SOURCE_PREFIX}${pick.kind}:${pick.windowId ?? pick.displayId ?? 0}`,
-		name,
-		display_id: pick.displayId !== null ? String(pick.displayId) : "",
-	};
+	return false;
 }
 
 /** Legacy `window:` ids and a window chosen in Apple's picker. Display picks are not. */
@@ -2072,6 +2049,9 @@ export function registerIpcHandlers(
 	_switchToHud?: () => void,
 	/** The editor holds changes it has not saved (main.ts): an MCP take would close it. */
 	editorHasUnsavedChanges?: () => boolean,
+	/** Opens the recording-settings dialog window (the HUD's settings button). */
+	createRecSettingsWindow?: () => BrowserWindow,
+	getRecSettingsWindow?: () => BrowserWindow | null,
 ) {
 	/** The HUD is recording a take, the user's or an MCP client's. Set by `setAppRecording` only. */
 	let appRecording = false;
@@ -2271,56 +2251,6 @@ export function registerIpcHandlers(
 		return collectMacCaptureExcludedWindowIds(appWindowSourceIds);
 	}
 
-	async function presentMacSystemPicker(session: MacPickerSession) {
-		const excludedWindowIds = macPickerExcludedWindowIds();
-		// Out of the way while the picker is up. The HUD window is far larger than the bar
-		// it draws (a transparent reserve above it), and Apple's picker targets windows by
-		// their frame, not by where clicks land -- so that invisible rectangle hid every
-		// window behind it from the picker. Its exclusion from the capture is by window id,
-		// so hiding it does not bring it back into a display pick.
-		const hud = getMainWindow();
-		const hideHud = !!hud && !hud.isDestroyed() && hud.isVisible();
-		if (hideHud) {
-			// Logged both ways: until the picker answers, this window (the HUD, or the editor in
-			// Record mode) is off screen, and a report that stops at this line says the answer
-			// never came (#1021).
-			console.info("[mac-picker] hiding the main window until the picker answers");
-			hud.hide();
-		}
-		let pick: MacPickerSelection | null;
-		try {
-			pick = await session.present(
-				excludedWindowIds,
-				appSettings.getSnapshot().recording.hideDesktopIcons,
-			);
-		} finally {
-			if (hideHud && !hud.isDestroyed()) {
-				hud.showInactive();
-				console.info("[mac-picker] showing the main window again");
-			}
-		}
-		if (!pick) {
-			// Same signal our own picker window sends when it closes without a choice: the HUD
-			// stops waiting to record after a selection.
-			for (const window of BrowserWindow.getAllWindows()) {
-				if (!window.isDestroyed()) {
-					window.webContents.send("source-selector-closed");
-				}
-			}
-			return;
-		}
-		const picked = selectedSourceFromPick(pick);
-		selectedSource = picked;
-		selectedDesktopSource = null;
-		// Written only so the next launch can name it: the pick itself dies with the helper.
-		try {
-			appSettings.setLastSource(describeMacPickerSource(picked, pick.kind));
-		} catch (error) {
-			console.warn("Failed to persist the picked recording source:", error);
-		}
-		broadcastSelectedSource(selectedSource);
-	}
-
 	app.on("will-quit", () => {
 		macPickerSession?.dispose();
 	});
@@ -2384,7 +2314,9 @@ export function registerIpcHandlers(
 					.find((display) => String(display.id) === live.display_id);
 				const next: SelectedSource = {
 					id: live.id,
-					name: chosenDisplay?.label || live.name || "Screen",
+					// The OS names a whole-display source "Entire screen", which reads better in
+					// the settings row and matches the card label in the in-app picker.
+					name: live.name || chosenDisplay?.label || "Screen",
 					display_id: live.display_id,
 				};
 				lastEnumeratedSources = mergeEnumeratedSources(lastEnumeratedSources, sources, ["screen"]);
@@ -2604,6 +2536,17 @@ export function registerIpcHandlers(
 		}
 	});
 
+	ipcMain.handle("open-recordings-dir", async () => {
+		try {
+			await fs.mkdir(RECORDINGS_DIR, { recursive: true });
+			const error = await shell.openPath(RECORDINGS_DIR);
+			return error ? { success: false, message: error } : { success: true };
+		} catch (error) {
+			console.error("Failed to open recordings folder:", error);
+			return { success: false, message: String(error) };
+		}
+	});
+
 	ipcMain.handle("request-camera-access", async () => {
 		if (process.platform !== "darwin") {
 			return { success: true, granted: true, status: "granted" };
@@ -2674,6 +2617,17 @@ export function registerIpcHandlers(
 		return { source: resolveX11CaptureSource(selectedSource, screen.getAllDisplays()) };
 	}
 
+	ipcMain.handle("open-rec-settings", () => {
+		const existing = getRecSettingsWindow?.();
+		if (existing && !existing.isDestroyed()) {
+			existing.show();
+			existing.focus();
+			return { success: true };
+		}
+		createRecSettingsWindow?.();
+		return { success: true };
+	});
+
 	ipcMain.handle("open-source-selector", async () => {
 		// Nothing to open on Wayland WHEN THE NATIVE HELPER IS THERE. The selector's
 		// own `desktopCapturer.getSources()` raises a portal dialog — a SECOND
@@ -2688,14 +2642,9 @@ export function registerIpcHandlers(
 			return { opened: false, reason: "portal-owns-selection" };
 		}
 
-		const pickerSession = await getMacPickerSession();
-		if (pickerSession) {
-			// Answered at once: the pick arrives later through `selected-source-changed`, which
-			// is how the HUD already learns about a choice made in our own picker window.
-			void presentMacSystemPicker(pickerSession);
-			return { opened: true };
-		}
-
+		// Always open our own picker window: the HUD's source card should show the same
+		// app-designed screen/window grid that Record mode's settings stage uses, not
+		// Apple's system picker.
 		// Chromium's picker can only list sources once THIS process can capture, which on
 		// macOS means granted, and granted before launch: the app's own read is cached for
 		// the life of the process. Anything short of that belongs in the permissions
@@ -2788,6 +2737,8 @@ export function registerIpcHandlers(
 		return videoEffectsBridge.getState();
 	});
 
+	registerSystemAudioMeterIpc();
+
 	ipcMain.handle("open-notes", async () => {
 		const notesWindow = getNotesWindow();
 		if (notesWindow) {
@@ -2822,11 +2773,16 @@ export function registerIpcHandlers(
 		return { success: true };
 	});
 
-	/** The editor's Record button: over to the HUD, which starts the take by itself. */
+	/**
+	 * The editor's Record button: over to the HUD, which starts the take after the
+	 * configured countdown only when the user opted into auto-start; otherwise it
+	 * stops at the recording bar and waits for a manual click.
+	 */
 	function startNewRecording() {
 		assertWindowsUpdateIdle();
 		applySystemEffectsFromPrefs(recordingPrefs.get());
 		_switchToHud?.();
+		if (!recordingPrefs.get().autoStartRecording) return;
 		const hudWindow = getMainWindow();
 		if (hudWindow && !hudWindow.isDestroyed()) {
 			const sendAutoStart = () => hudWindow.webContents.send("hud-auto-start-recording");
@@ -3759,6 +3715,8 @@ export function registerIpcHandlers(
 				pendingCursorRecordingData = null;
 			}
 
+			// One Core Audio tap at a time: the live HUD meter steps aside for the take.
+			stopSystemAudioMeter();
 			const proc = pickerSession
 				? pickerSession.startTake(config)
 				: spawn(helperPath, [JSON.stringify(config)], {
@@ -5688,6 +5646,16 @@ export function registerIpcHandlers(
 		}
 		return aiEditionLlmConfigInstance;
 	};
+
+	ipcMain.handle("notes:ai-status", () => getNotesAiStatus(getAiEditionLlmConfig()));
+	ipcMain.handle("notes:generate-script", (_event, request: unknown) =>
+		generateTeleprompterScript(
+			getAiEditionLlmConfig(),
+			request && typeof request === "object"
+				? (request as import("../../src/lib/notesAi").NotesGenerateScriptRequest)
+				: { prompt: "" },
+		),
+	);
 
 	// The local MCP server offers the agent's tools to MCP clients the user runs
 	// (Claude Code, Codex…), on any project: the open one through the editor, the

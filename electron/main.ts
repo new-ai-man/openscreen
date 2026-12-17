@@ -90,6 +90,7 @@ import {
 	createHomeWindow,
 	createHudOverlayWindow,
 	createNotesWindow,
+	createRecSettingsWindow,
 	createSourceSelectorWindow,
 	getCameraPreviewWindow,
 } from "./windows";
@@ -200,6 +201,7 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
 // Window references
 let mainWindow: BrowserWindow | null = null;
 let sourceSelectorWindow: BrowserWindow | null = null;
+let recSettingsWindow: BrowserWindow | null = null;
 let countdownOverlayWindow: BrowserWindow | null = null;
 let notesWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -1193,6 +1195,19 @@ function createEditorWindowWrapper(query: Record<string, string> = {}) {
 	});
 }
 
+function createRecSettingsWindowWrapper() {
+	if (recSettingsWindow && !recSettingsWindow.isDestroyed()) {
+		recSettingsWindow.show();
+		recSettingsWindow.focus();
+		return recSettingsWindow;
+	}
+	recSettingsWindow = createRecSettingsWindow();
+	recSettingsWindow.on("closed", () => {
+		recSettingsWindow = null;
+	});
+	return recSettingsWindow;
+}
+
 function createSourceSelectorWindowWrapper() {
 	sourceSelectorWindow = createSourceSelectorWindow();
 	sourceSelectorWindow.on("closed", () => {
@@ -1586,6 +1601,8 @@ appReady?.then(async () => {
 		},
 		switchToHudWrapper,
 		() => editorHasUnsavedChanges,
+		createRecSettingsWindowWrapper,
+		() => recSettingsWindow,
 	);
 
 	// Native STT (whisper.cpp + forced alignment) — single instance per app.

@@ -165,4 +165,52 @@ describe("app settings store", () => {
 
 		expect(new AppSettingsStore(dir).getSnapshot().recording.camQuality).toBe("2160p");
 	});
+
+	it("keeps auto-start off by default and persists an explicit opt-in", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+
+		expect(store.getSnapshot().recording.autoStartRecording).toBe(false);
+		expect(
+			store.setRecordingPreferences({ autoStartRecording: true }).recording.autoStartRecording,
+		).toBe(true);
+		expect(new AppSettingsStore(dir).getSnapshot().recording.autoStartRecording).toBe(true);
+		expect(() => store.setRecordingPreferences({ autoStartRecording: "yes" as never })).toThrow(
+			TypeError,
+		);
+	});
+
+	it("defaults the start countdown to 3 seconds and persists a valid change", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+
+		expect(store.getSnapshot().recording.countdownSeconds).toBe(3);
+		expect(store.setRecordingPreferences({ countdownSeconds: 5 }).recording.countdownSeconds).toBe(
+			5,
+		);
+		expect(new AppSettingsStore(dir).getSnapshot().recording.countdownSeconds).toBe(5);
+		store.setRecordingPreferences({ countdownSeconds: 0 });
+		expect(new AppSettingsStore(dir).getSnapshot().recording.countdownSeconds).toBe(0);
+		for (const invalid of [-1, 11, 2.5, "3"]) {
+			expect(() => store.setRecordingPreferences({ countdownSeconds: invalid as never })).toThrow(
+				TypeError,
+			);
+		}
+	});
+
+	it("stores the camera shape and corner roundness", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+
+		expect(store.getSnapshot().recording).toMatchObject({
+			camShape: "square",
+			camRoundness: 0.7,
+		});
+		store.setRecordingPreferences({ camShape: "circle", camRoundness: 0.35 });
+		expect(store.getSnapshot().recording).toMatchObject({
+			camShape: "circle",
+			camRoundness: 0.35,
+		});
+		expect(() => store.setRecordingPreferences({ camRoundness: 1.5 })).toThrow(TypeError);
+	});
 });

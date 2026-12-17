@@ -1,13 +1,6 @@
+import { Check, CircleArrowDown, Languages, NotepadText, Settings, UserRound } from "lucide-react";
 import {
-	Check,
-	CircleArrowDown,
-	Eye,
-	EyeOff,
-	Languages,
-	NotepadText,
-	Settings,
-} from "lucide-react";
-import {
+	type CSSProperties,
 	cloneElement,
 	createContext,
 	memo,
@@ -17,13 +10,15 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useAudioLevelMeter } from "@/hooks/useAudioLevelMeter";
+import { useSystemAudioLevel } from "@/hooks/useSystemAudioLevel";
 import { moveMenuFocus } from "@/lib/menuKeyboard";
 import { formatTimePadded } from "../../utils/timeUtils";
 import { Button } from "../ui/button";
 import { TOOLTIP_GAP_PX, Tooltip } from "../ui/tooltip";
 import {
-	CameraIcon,
 	CursorIcon,
+	getHudAudioEnergy,
 	getIcon,
 	ICON_SIZE,
 	MicIcon,
@@ -150,6 +145,10 @@ const hudUpdateBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justif
 
 const hudAuxIconBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#9aa3ae] transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#f5f7fa] ${hudDisabledClasses} ${hudFocusClasses}`;
 
+// Oil-Studio-style media cards: icon + visible label (+ device name) instead of a bare icon.
+// Vertical bars keep the compact 34px icon button so the bar stays narrow.
+const hudMediaCardClasses = `${styles.hudMediaCard} ${hudLockedClasses} ${hudFocusClasses} ${styles.electronNoDrag}`;
+
 const windowBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#828c99] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#e9edf3] ${hudDisabledClasses} ${hudFocusClasses}`;
 
 const closeBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#828c99] transition-all duration-150 hover:bg-[rgba(248,113,113,0.16)] hover:text-[#f87171] ${hudDisabledClasses} ${hudFocusClasses}`;
@@ -253,21 +252,19 @@ export const HudSourceButton = memo(function HudSourceButton({
 				type="button"
 				data-testid="launch-source-selector-button"
 				data-remembered={remembered || undefined}
-				className={`flex h-[34px] shrink-0 items-center gap-[7px] rounded-[10px] border-0 bg-transparent ${
-					remembered ? "text-[#828c99] hover:text-[#f5f7fa]" : "text-[#f5f7fa]"
-				} transition-all duration-150 hover:bg-white/[0.08] active:scale-[0.97] ${hudDisabledClasses} ${hudFocusClasses} ${
-					vertical ? "w-[34px] justify-center px-0" : "pr-3 pl-2.5"
-				} ${styles.electronNoDrag}`}
+				className={
+					vertical
+						? `${hudIconBtnClasses} ${remembered ? "text-[#828c99]" : "text-[#f5f7fa]"}`
+						: `${styles.hudSourceCard}${remembered ? ` ${styles.hudSourceCardMuted}` : ""} ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`
+				}
 				onClick={onClick}
 				disabled={disabled}
 				aria-label={label}
 			>
-				<SourceIcon className="shrink-0" />
-				<span
-					className={`${vertical ? "sr-only" : "max-w-[86px]"} truncate text-[13px] font-medium`}
-				>
-					{label}
+				<span className={styles.hudMediaIconWrap}>
+					<SourceIcon className="shrink-0" />
 				</span>
+				<span className={`${vertical ? "sr-only" : styles.hudSourceText}`}>{label}</span>
 			</button>
 		</HudTooltip>
 	);
@@ -290,18 +287,33 @@ export const HudSystemAudioButton = memo(function HudSystemAudioButton({
 	tooltip: string;
 	onClick: () => void;
 }) {
+	const { vertical } = useContext(HudLayoutContext);
+	const level = useSystemAudioLevel(enabled && !locked);
+	const audioEnergy = enabled ? getHudAudioEnergy(level) : 0;
 	return (
 		<HudTooltip content={tooltip}>
 			<button
 				type="button"
 				data-testid="launch-system-audio-button"
-				className={`${hudIconBtnClasses} ${hudLockedClasses}`}
+				style={{ "--media-energy": String(audioEnergy) } as CSSProperties}
+				className={
+					vertical
+						? `${hudIconBtnClasses} ${hudLockedClasses}`
+						: `${hudMediaCardClasses}${enabled ? ` ${styles.hudMediaCardActive} ${styles.hudMediaCardReactive}` : ""}`
+				}
 				aria-label={name}
 				aria-pressed={enabled}
 				aria-disabled={locked || undefined}
 				onClick={locked ? undefined : onClick}
 			>
-				<VolumeIcon muted={!enabled} className={enabled ? "text-[#10b981]" : ""} />
+				<span
+					className={`${styles.hudMediaIconWrap}${enabled ? ` ${styles.hudReactiveIconWrap}` : ""}`}
+				>
+					<VolumeIcon muted={!enabled} level={level} className={enabled ? "text-[#34d399]" : ""} />
+				</span>
+				<span className={vertical ? "sr-only" : styles.hudMediaText}>
+					<span className={styles.hudMediaTitle}>{name}</span>
+				</span>
 			</button>
 		</HudTooltip>
 	);
@@ -311,89 +323,123 @@ export const HudMicButton = memo(function HudMicButton({
 	enabled,
 	locked,
 	name,
+	deviceName,
+	deviceId,
 	tooltip,
 	onClick,
 }: {
 	enabled: boolean;
 	locked: boolean;
 	name: string;
+	deviceName?: string;
+	deviceId?: string;
 	tooltip: string;
 	onClick: () => void;
 }) {
+	const { vertical } = useContext(HudLayoutContext);
+	// The microphone already records via its own stream; this meter only drives the icon
+	// while the controls are idle, so it never competes with an active take.
+	const { level } = useAudioLevelMeter({
+		enabled: enabled && !locked,
+		deviceId,
+		smoothingFactor: 0.4,
+	});
+	const micEnergy = enabled ? getHudAudioEnergy(level) : 0;
 	return (
 		<HudTooltip content={tooltip}>
 			<button
 				type="button"
 				data-testid="launch-microphone-button"
-				className={`${hudIconBtnClasses} ${hudLockedClasses}`}
+				style={{ "--media-energy": String(micEnergy) } as CSSProperties}
+				className={
+					vertical
+						? `${hudIconBtnClasses} ${hudLockedClasses}`
+						: `${hudMediaCardClasses}${enabled ? ` ${styles.hudMediaCardActive} ${styles.hudMediaCardReactive}` : ""}`
+				}
 				aria-label={name}
 				aria-pressed={enabled}
 				aria-disabled={locked || undefined}
 				onClick={locked ? undefined : onClick}
 			>
-				<MicIcon muted={!enabled} className={enabled ? "text-[#10b981]" : ""} />
+				<span
+					className={`${styles.hudMediaIconWrap}${enabled ? ` ${styles.hudReactiveIconWrap}` : ""}`}
+				>
+					<MicIcon muted={!enabled} level={level} className={enabled ? "text-[#34d399]" : ""} />
+				</span>
+				<span className={vertical ? "sr-only" : styles.hudMediaText}>
+					<span className={styles.hudMediaTitle}>{name}</span>
+					{deviceName ? <span className={styles.hudMediaSub}>{deviceName}</span> : null}
+				</span>
 			</button>
 		</HudTooltip>
 	);
 });
 
-export function HudCameraPreviewButton({
-	visible,
-	disabled,
-	label,
-	onClick,
-}: {
-	visible: boolean;
-	disabled: boolean;
-	label: string;
-	onClick: () => void;
-}) {
-	return (
-		<HudTooltip content={label}>
-			<button
-				type="button"
-				data-testid="launch-camera-preview-button"
-				className={`${hudIconBtnClasses} ${hudLockedClasses}`}
-				aria-label={label}
-				aria-pressed={visible}
-				aria-disabled={disabled || undefined}
-				onClick={disabled ? undefined : onClick}
-			>
-				{visible ? (
-					<Eye className="text-[#10b981]" size={ICON_SIZE} />
-				) : (
-					<EyeOff size={ICON_SIZE} />
-				)}
-			</button>
-		</HudTooltip>
-	);
-}
-
 export const HudCameraButton = memo(function HudCameraButton({
 	enabled,
 	locked,
 	name,
+	deviceName,
+	stream,
 	tooltip,
 	onClick,
 }: {
 	enabled: boolean;
 	locked: boolean;
 	name: string;
+	deviceName?: string;
+	stream?: MediaStream | null;
 	tooltip: string;
 	onClick: () => void;
 }) {
+	const { vertical } = useContext(HudLayoutContext);
+	const videoRef = useRef<HTMLVideoElement | null>(null);
+	const showLivePreview = !!stream && !vertical;
+	useEffect(() => {
+		const video = videoRef.current;
+		if (!showLivePreview || !video) return;
+		video.srcObject = stream ?? null;
+		if (stream) {
+			const played = video.play?.();
+			if (played) void played.catch(() => undefined);
+		}
+		return () => {
+			video.srcObject = null;
+		};
+	}, [stream, showLivePreview]);
 	return (
 		<HudTooltip content={tooltip}>
 			<button
 				type="button"
 				data-testid="launch-webcam-button"
-				className={`${hudIconBtnClasses} ${hudLockedClasses}`}
+				className={
+					vertical
+						? `${hudIconBtnClasses} ${hudLockedClasses}`
+						: `${hudMediaCardClasses}${enabled ? ` ${styles.hudMediaCardActive}` : ""}`
+				}
 				aria-label={name}
 				aria-pressed={enabled}
 				aria-disabled={locked || undefined}
 				onClick={locked ? undefined : onClick}
 			>
-				<CameraIcon off={!enabled} className={enabled ? "text-[#10b981]" : ""} />
+				<span className={styles.hudMediaIconWrap}>
+					{showLivePreview ? (
+						<video
+							ref={videoRef}
+							className={`${styles.hudCameraThumb}${enabled ? "" : ` ${styles.hudCameraThumbIdle}`}`}
+							data-testid="hud-camera-live-preview"
+							autoPlay
+							muted
+							playsInline
+						/>
+					) : (
+						<UserRound size={17} className={enabled ? "text-[#34d399]" : ""} aria-hidden />
+					)}
+				</span>
+				<span className={vertical ? "sr-only" : styles.hudMediaText}>
+					<span className={styles.hudMediaTitle}>{name}</span>
+					{deviceName ? <span className={styles.hudMediaSub}>{deviceName}</span> : null}
+				</span>
 			</button>
 		</HudTooltip>
 	);
@@ -437,16 +483,21 @@ export const HudCursorButton = memo(function HudCursorButton({
 	editableOverlay,
 	locked,
 	name,
+	label,
+	modeLabel,
 	tooltip,
 	onClick,
 }: {
 	editableOverlay: boolean;
 	locked: boolean;
 	name: string;
+	label: string;
+	modeLabel: string;
 	/** One sentence per mode: each defines the mode it names. */
 	tooltip: string;
 	onClick: () => void;
 }) {
+	const { vertical } = useContext(HudLayoutContext);
 	return (
 		<HudTooltip content={tooltip}>
 			<button
@@ -455,14 +506,24 @@ export const HudCursorButton = memo(function HudCursorButton({
 				aria-label={name}
 				aria-pressed={editableOverlay}
 				aria-disabled={locked || undefined}
-				className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 cursor-pointer transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 ${hudFocusClasses} ${styles.electronNoDrag} ${
-					editableOverlay
-						? "bg-[#10b981] text-[#08090d] hover:bg-[#0e9e6e] aria-disabled:hover:bg-[#10b981]"
-						: "bg-transparent text-[#828c99] hover:bg-white/[0.08] hover:text-[#f5f7fa] aria-disabled:hover:bg-transparent"
-				}`}
+				className={
+					vertical
+						? `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 cursor-pointer transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 ${hudFocusClasses} ${styles.electronNoDrag} ${
+								editableOverlay
+									? "bg-[rgba(16,185,129,0.16)] text-[#34d399] hover:bg-[rgba(16,185,129,0.24)] aria-disabled:hover:bg-[rgba(16,185,129,0.16)]"
+									: "bg-transparent text-[#828c99] hover:bg-white/[0.08] hover:text-[#f5f7fa] aria-disabled:hover:bg-transparent"
+							}`
+						: `${hudMediaCardClasses}${editableOverlay ? ` ${styles.hudMediaCardActive}` : ""}`
+				}
 				onClick={locked ? undefined : onClick}
 			>
-				<CursorIcon off={!editableOverlay} />
+				<span className={styles.hudMediaIconWrap}>
+					<CursorIcon off={!editableOverlay} className={editableOverlay ? "text-[#34d399]" : ""} />
+				</span>
+				<span className={vertical ? "sr-only" : styles.hudMediaText}>
+					<span className={styles.hudMediaTitle}>{label}</span>
+					<span className={styles.hudMediaSub}>{modeLabel}</span>
+				</span>
 			</button>
 		</HudTooltip>
 	);
@@ -492,11 +553,13 @@ export const HudRecordButton = memo(function HudRecordButton({
 			<button
 				data-testid="launch-record-button"
 				disabled={saving}
-				// A soft red wash at rest, so the main action reads as one from across the bar.
-				className={`flex h-[34px] shrink-0 items-center justify-center rounded-[17px] border-0 transition-all duration-150 ${recording || saving ? "min-w-[78px] px-3" : "w-[34px]"} ${hudFocusClasses} ${styles.electronNoDrag} ${
+				// The one primary action: a large red round button at rest, so it wins the eye.
+				className={`flex shrink-0 items-center justify-center rounded-full border-0 transition-all duration-150 ${recording || saving ? "h-11 min-w-[96px] px-4" : "h-11 w-11"} ${hudFocusClasses} ${styles.electronNoDrag} ${
 					saving
-						? "bg-transparent opacity-60 cursor-not-allowed"
-						: "bg-[rgba(248,113,113,0.12)] hover:bg-[rgba(248,113,113,0.22)]"
+						? "bg-[#f43f5e] opacity-60 cursor-not-allowed"
+						: recording
+							? "bg-[#e11d48] hover:bg-[#f43f5e] shadow-[0_0_0_3px_rgba(244,63,94,0.28)]"
+							: "bg-[#f43f5e] hover:bg-[#fb7185] shadow-[0_0_0_3px_rgba(244,63,94,0.24)] active:scale-95"
 				}`}
 				onClick={onClick}
 				aria-label={label}
@@ -505,20 +568,20 @@ export const HudRecordButton = memo(function HudRecordButton({
 				<div className={`flex items-center justify-center ${recording || saving ? "gap-1.5" : ""}`}>
 					{saving ? (
 						<div className="animate-spin flex items-center justify-center">
-							{getIcon("spinner", "text-[#f87171]")}
+							{getIcon("spinner", "text-white")}
 						</div>
 					) : (
 						<RecordGlyph
 							recording={recording}
-							className={paused ? "text-amber-400" : "text-[#f87171]"}
+							className={paused ? "text-amber-200" : "text-white"}
 						/>
 					)}
 					{saving && (
-						<span className="text-[#f87171] text-xs font-semibold select-none">{savingLabel}</span>
+						<span className="text-white text-xs font-semibold select-none">{savingLabel}</span>
 					)}
 					{recording && (
 						<span
-							className={`${paused ? "text-amber-400" : "text-[#f87171]"} inline-block w-[34px] text-left text-xs font-semibold tabular-nums`}
+							className={`${paused ? "text-amber-200" : "text-white"} inline-block w-[38px] text-left text-xs font-semibold tabular-nums`}
 						>
 							{formatTimePadded(elapsedSeconds)}
 						</span>
@@ -554,24 +617,36 @@ export const HudStudioButton = memo(function HudStudioButton({
 });
 
 export const HudNotesButton = memo(function HudNotesButton({
+	vertical = false,
 	disabled,
 	label,
+	text,
 	onClick,
 }: {
+	vertical?: boolean;
 	disabled: boolean;
 	label: string;
+	text?: string;
 	onClick: () => void;
 }) {
 	return (
 		<HudTooltip content={label}>
 			<button
 				type="button"
+				data-testid="launch-notes-button"
 				aria-label={label}
 				disabled={disabled}
-				className={hudIconBtnClasses}
 				onClick={onClick}
+				className={`flex h-[34px] shrink-0 items-center rounded-[10px] border-0 bg-transparent text-[#828c99] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#e9edf3] ${
+					vertical ? "w-[34px] justify-center px-0" : "gap-1.5 px-2.5"
+				} ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`}
 			>
-				<NotepadText size={ICON_SIZE} />
+				<NotepadText size={16} className="shrink-0" />
+				{text ? (
+					<span className={`${vertical ? "sr-only" : ""} text-[12px] font-semibold text-[#f5f7fa]`}>
+						{text}
+					</span>
+				) : null}
 			</button>
 		</HudTooltip>
 	);
@@ -689,6 +764,7 @@ export const HudLanguageButton = memo(function HudLanguageButton({
 			<button
 				ref={buttonRef}
 				type="button"
+				data-testid="launch-language-button"
 				aria-label={label}
 				aria-expanded={expanded}
 				aria-haspopup="menu"
@@ -760,6 +836,7 @@ export const HudLanguageMenu = memo(function HudLanguageMenu({
 	onSelect,
 	panelRef,
 	onEnsureInteractive,
+	style,
 }: {
 	locales: readonly string[];
 	activeLocale: string;
@@ -767,6 +844,7 @@ export const HudLanguageMenu = memo(function HudLanguageMenu({
 	onSelect: (locale: string) => void;
 	panelRef: (el: HTMLDivElement | null) => void;
 	onEnsureInteractive: () => void;
+	style?: React.CSSProperties;
 }) {
 	// Into the list as it opens, on the language in use, so the arrows work straight away.
 	const activeItemRef = useRef<HTMLButtonElement>(null);
@@ -777,6 +855,7 @@ export const HudLanguageMenu = memo(function HudLanguageMenu({
 	return (
 		<div
 			ref={panelRef}
+			style={style}
 			data-hud-interactive="true"
 			data-testid="hud-language-menu"
 			role="menu"

@@ -6,8 +6,14 @@
 	width: 100%;
 	outline: none;
 	overflow-y: auto;
-	color: #111827;
-	caret-color: #111827;
+	color: inherit;
+	caret-color: currentColor;
+	padding: 5.5rem 1.25rem 55vh;
+	scrollbar-width: none;
+}
+
+.tiptap::-webkit-scrollbar {
+	display: none;
 }
 
 .notes-teleprompter-content[data-mirrored="true"] {
@@ -25,7 +31,7 @@
  */
 .tiptap p {
 	min-height: 1.5em;
-	line-height: 1.5;
+	line-height: inherit;
 	margin-top: 0.75em;
 	margin-bottom: 0.75em;
 }
@@ -100,15 +106,15 @@
 }
 
 .tiptap code {
-	background-color: #ede9fe;
+	background-color: rgba(148, 163, 184, 0.25);
 	border-radius: 0.4rem;
-	color: #111827;
+	color: inherit;
 	font-size: 0.85em;
 	padding: 0.25em 0.3em;
 }
 
 .tiptap pre {
-	background: #111827;
+	background: rgba(15, 23, 42, 0.75);
 	border-radius: 0.5rem;
 	color: #ffffff;
 	font-family: "JetBrainsMono", monospace;
@@ -124,13 +130,117 @@
 }
 
 .tiptap blockquote {
-	border-left: 3px solid #d1d5db;
+	border-left: 3px solid rgba(148, 163, 184, 0.55);
 	margin: 1.5em 0;
 	padding-left: 1em;
 }
 
 .tiptap hr {
 	border: none;
-	border-top: 1px solid #e5e7eb;
+	border-top: 1px solid rgba(148, 163, 184, 0.45);
 	margin: 2em 0;
+}
+
+/* Frameless-feeling window chrome: the top bar drags the window, its controls opt out. */
+.notes-drag-region {
+	-webkit-app-region: drag;
+}
+
+.notes-no-drag,
+.notes-no-drag * {
+	-webkit-app-region: no-drag;
+}
+
+.notes-drag-handle {
+	cursor: grab;
+}
+
+.notes-drag-handle:active {
+	cursor: grabbing;
+}
+
+/* Thin, quiet scrollbar for the settings sheet; most of the time the tabbed content fits
+ * and nothing scrolls at all. */
+.notes-settings-scroll {
+	scrollbar-width: thin;
+	scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.notes-settings-scroll::-webkit-scrollbar {
+	width: 4px;
+}
+
+.notes-settings-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.notes-settings-scroll::-webkit-scrollbar-thumb {
+	background: rgba(255, 255, 255, 0.16);
+	border-radius: 999px;
+}
+
+.notes-range {
+	-webkit-appearance: none;
+	appearance: none;
+	height: 4px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.16);
+	outline: none;
+}
+
+.notes-range::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
+	cursor: pointer;
+	transition: box-shadow 120ms ease;
+}
+
+.notes-range::-webkit-slider-thumb:hover {
+	box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.18);
+}
+
+.notes-range:focus-visible {
+	outline: 2px solid rgba(255, 255, 255, 0.45);
+	outline-offset: 4px;
+}
+
+/* Voice activity meter shown in follow-voice mode; the window paints --voice-level from
+ * the microphone RMS on each animation frame, so reading it costs no React renders. */
+.notes-voice-meter {
+	--voice-level: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 2rem;
+	padding: 0 4px;
+	color: rgba(255, 255, 255, 0.65);
+}
+
+.notes-voice-meter-bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 2px;
+	height: 14px;
+	width: 13px;
+}
+
+.notes-voice-meter-bars span {
+	width: 3px;
+	border-radius: 999px;
+	background: currentColor;
+	height: calc(30% + var(--voice-level) * 70%);
+	transition: height 80ms linear;
+}
+
+.notes-voice-meter-bars span:nth-child(2) {
+	height: calc(45% + var(--voice-level) * 55%);
+}
+
+.notes-voice-meter-bars span:nth-child(3) {
+	height: calc(22% + var(--voice-level) * 78%);
 }

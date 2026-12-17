@@ -1,0 +1,379 @@
+import { FlipHorizontal2, X } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
+import { useI18n, useScopedT } from "@/contexts/I18nContext";
+import { cn } from "@/lib/utils";
+import {
+	clampNotesBackgroundOpacity,
+	clampNotesFontSize,
+	clampNotesLineHeight,
+	DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+	MAX_NOTES_FONT_SIZE,
+	MAX_NOTES_LINE_HEIGHT,
+	MIN_NOTES_FONT_SIZE,
+	MIN_NOTES_LINE_HEIGHT,
+	NOTES_FONT_SIZE_STEP,
+	NOTES_LINE_HEIGHT_STEP,
+	type NotesTeleprompterSettings,
+	type TeleprompterFontFamily,
+	type TeleprompterFontWeight,
+} from "./notesTeleprompter";
+
+const BACKGROUND_SWATCHES = [
+	{ value: "#0b0d12", labelKey: "tooltips.notesToolbar.colorBlack" },
+	{ value: "#0f172a", labelKey: "tooltips.notesToolbar.colorNavy" },
+	{ value: "#052e16", labelKey: "tooltips.notesToolbar.colorForest" },
+	{ value: "#f8f5ef", labelKey: "tooltips.notesToolbar.colorCream" },
+	{ value: "#ffffff", labelKey: "tooltips.notesToolbar.colorWhite" },
+] as const;
+
+const TEXT_SWATCHES = [
+	{ value: "#ffffff", labelKey: "tooltips.notesToolbar.colorWhite" },
+	{ value: "#000000", labelKey: "tooltips.notesToolbar.colorBlack" },
+	{ value: "#fbbf24", labelKey: "tooltips.notesToolbar.colorAmber" },
+	{ value: "#f5f0e1", labelKey: "tooltips.notesToolbar.colorCream" },
+] as const;
+
+type NotesSettingsPanelProps = {
+	settings: NotesTeleprompterSettings;
+	onChange: (patch: Partial<NotesTeleprompterSettings>) => void;
+	onClose: () => void;
+};
+
+type SettingsTab = "text" | "appearance";
+
+function Row({
+	label,
+	value,
+	children,
+}: {
+	label: string;
+	value?: ReactNode;
+	children?: ReactNode;
+}) {
+	return (
+		<div className="flex flex-col gap-2">
+			<div className="flex items-center justify-between gap-2 text-[13px] text-white/75">
+				<span>{label}</span>
+				{value ? <span className="tabular-nums text-white/50">{value}</span> : null}
+			</div>
+			{children}
+		</div>
+	);
+}
+
+function ChipGroup<T extends string>({
+	label,
+	value,
+	options,
+	onChange,
+}: {
+	label: string;
+	value: T;
+	options: readonly { value: T; label: string }[];
+	onChange: (value: T) => void;
+}) {
+	return (
+		<div
+			role="group"
+			aria-label={label}
+			className="flex items-center gap-1 rounded-xl bg-white/[0.06] p-1"
+		>
+			{options.map((option) => {
+				const active = option.value === value;
+				return (
+					<button
+						key={option.value}
+						type="button"
+						aria-pressed={active}
+						onClick={() => onChange(option.value)}
+						className={cn(
+							"flex-1 rounded-lg border-0 bg-transparent px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
+							active && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
+						)}
+					>
+						{option.label}
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
+function ColorSwatches({
+	swatches,
+	value,
+	customLabel,
+	onChange,
+}: {
+	swatches: readonly { value: string; labelKey: string }[];
+	value: string;
+	customLabel: string;
+	onChange: (value: string) => void;
+}) {
+	return (
+		<div className="flex items-center gap-2.5">
+			{swatches.map((swatch) => {
+				const active = value === swatch.value;
+				return (
+					<button
+						key={swatch.value}
+						type="button"
+						aria-label={swatch.labelKey}
+						aria-pressed={active}
+						onClick={() => onChange(swatch.value)}
+						style={{ backgroundColor: swatch.value }}
+						className={cn(
+							"h-7 w-7 rounded-full border border-white/20 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70",
+							active && "ring-2 ring-white ring-offset-2 ring-offset-[#14171c]",
+						)}
+					/>
+				);
+			})}
+			<label
+				className="relative block h-7 w-7 cursor-pointer overflow-hidden rounded-full border border-white/20 transition-transform hover:scale-105"
+				style={{
+					background:
+						"conic-gradient(from 0deg, #f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)",
+				}}
+			>
+				<input
+					type="color"
+					value={value}
+					aria-label={customLabel}
+					onChange={(event) => onChange(event.target.value)}
+					className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+				/>
+			</label>
+		</div>
+	);
+}
+
+export function NotesSettingsPanel({ settings, onChange, onClose }: NotesSettingsPanelProps) {
+	const { locale } = useI18n();
+	const t = useScopedT("launch");
+	const tCommon = useScopedT("common");
+	const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+	const [tab, setTab] = useState<SettingsTab>("text");
+
+	const fontOptions: readonly { value: TeleprompterFontFamily; label: string }[] = [
+		{ value: "sans", label: t("tooltips.notesToolbar.fontSans") },
+		{ value: "serif", label: t("tooltips.notesToolbar.fontSerif") },
+		{ value: "mono", label: t("tooltips.notesToolbar.fontMono") },
+	];
+	const weightOptions: readonly { value: TeleprompterFontWeight; label: string }[] = [
+		{ value: "normal", label: t("tooltips.notesToolbar.weightNormal") },
+		{ value: "bold", label: t("tooltips.notesToolbar.weightBold") },
+	];
+	const backgroundSwatches = BACKGROUND_SWATCHES.map((swatch) => ({
+		value: swatch.value,
+		labelKey: t(swatch.labelKey),
+	}));
+	const textSwatches = TEXT_SWATCHES.map((swatch) => ({
+		value: swatch.value,
+		labelKey: t(swatch.labelKey),
+	}));
+	const tabButton = (value: SettingsTab, label: string) => {
+		const active = tab === value;
+		return (
+			<button
+				key={value}
+				type="button"
+				role="tab"
+				aria-selected={active}
+				onClick={() => setTab(value)}
+				className={cn(
+					"flex-1 rounded-lg border-0 bg-transparent px-3 py-1.5 text-xs font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
+					active && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
+				)}
+			>
+				{label}
+			</button>
+		);
+	};
+
+	return (
+		<aside
+			data-testid="notes-settings-panel"
+			aria-label={t("tooltips.notesToolbar.settings")}
+			className="pointer-events-auto absolute bottom-[4.25rem] right-2 top-[3.75rem] z-20 flex w-[min(20.5rem,calc(100%-1rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#14171c]/95 text-white shadow-2xl backdrop-blur-xl"
+		>
+			<div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
+				<h2 className="text-sm font-semibold">{t("tooltips.notesToolbar.settings")}</h2>
+				<button
+					type="button"
+					aria-label={tCommon("actions.close")}
+					onClick={onClose}
+					className="inline-flex h-7 w-7 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+				>
+					<X size={15} />
+				</button>
+			</div>
+
+			<div
+				role="tablist"
+				aria-label={t("tooltips.notesToolbar.settings")}
+				className="mx-4 mb-3 flex items-center gap-1 rounded-xl bg-white/[0.06] p-1"
+			>
+				{tabButton("text", t("tooltips.notesToolbar.settingsTypography"))}
+				{tabButton("appearance", t("tooltips.notesToolbar.settingsAppearance"))}
+			</div>
+
+			<div
+				role="tabpanel"
+				aria-label={
+					tab === "text"
+						? t("tooltips.notesToolbar.settingsTypography")
+						: t("tooltips.notesToolbar.settingsAppearance")
+				}
+				className="notes-settings-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4"
+			>
+				{tab === "text" ? (
+					<>
+						<Row label={t("tooltips.notesToolbar.fontFamily")}>
+							<ChipGroup
+								label={t("tooltips.notesToolbar.fontFamily")}
+								value={settings.fontFamily}
+								options={fontOptions}
+								onChange={(fontFamily) => onChange({ fontFamily })}
+							/>
+						</Row>
+
+						<Row
+							label={t("tooltips.notesToolbar.fontSize")}
+							value={tCommon("units.pixels", {
+								value: numberFormatter.format(settings.fontSize),
+							})}
+						>
+							<input
+								type="range"
+								min={MIN_NOTES_FONT_SIZE}
+								max={MAX_NOTES_FONT_SIZE}
+								step={NOTES_FONT_SIZE_STEP}
+								value={settings.fontSize}
+								aria-label={t("tooltips.notesToolbar.fontSize")}
+								onChange={(event) =>
+									onChange({ fontSize: clampNotesFontSize(Number(event.target.value)) })
+								}
+								className="notes-range w-full"
+							/>
+						</Row>
+
+						<Row
+							label={t("tooltips.notesToolbar.lineHeight")}
+							value={settings.lineHeight.toFixed(1)}
+						>
+							<input
+								type="range"
+								min={MIN_NOTES_LINE_HEIGHT}
+								max={MAX_NOTES_LINE_HEIGHT}
+								step={NOTES_LINE_HEIGHT_STEP}
+								value={settings.lineHeight}
+								aria-label={t("tooltips.notesToolbar.lineHeight")}
+								onChange={(event) =>
+									onChange({ lineHeight: clampNotesLineHeight(Number(event.target.value)) })
+								}
+								className="notes-range w-full"
+							/>
+						</Row>
+
+						<Row label={t("tooltips.notesToolbar.fontWeight")}>
+							<ChipGroup
+								label={t("tooltips.notesToolbar.fontWeight")}
+								value={settings.fontWeight}
+								options={weightOptions}
+								onChange={(fontWeight) => onChange({ fontWeight })}
+							/>
+						</Row>
+					</>
+				) : (
+					<>
+						<Row label={t("tooltips.notesToolbar.background")}>
+							<ColorSwatches
+								swatches={backgroundSwatches}
+								value={settings.backgroundColor}
+								customLabel={t("tooltips.notesToolbar.customBackgroundColor")}
+								onChange={(backgroundColor) => onChange({ backgroundColor })}
+							/>
+						</Row>
+
+						<Row
+							label={t("tooltips.notesToolbar.backgroundOpacity")}
+							value={`${numberFormatter.format(Math.round(settings.backgroundOpacity * 100))}%`}
+						>
+							<input
+								type="range"
+								min={0}
+								max={100}
+								step={1}
+								value={Math.round(settings.backgroundOpacity * 100)}
+								aria-label={t("tooltips.notesToolbar.backgroundOpacity")}
+								onChange={(event) =>
+									onChange({
+										backgroundOpacity: clampNotesBackgroundOpacity(
+											Number(event.target.value) / 100,
+										),
+									})
+								}
+								className="notes-range w-full"
+							/>
+						</Row>
+
+						<Row label={t("tooltips.notesToolbar.textColor")}>
+							<ColorSwatches
+								swatches={textSwatches}
+								value={settings.textColor}
+								customLabel={t("tooltips.notesToolbar.customTextColor")}
+								onChange={(textColor) => onChange({ textColor })}
+							/>
+						</Row>
+
+						<div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+							<div className="flex min-w-0 items-center gap-2.5">
+								<FlipHorizontal2 size={16} className="shrink-0 text-white/70" />
+								<div className="min-w-0">
+									<div className="text-[13px] text-white/85">
+										{t("tooltips.notesToolbar.mirror")}
+									</div>
+									<div className="mt-0.5 text-[11px] leading-snug text-white/45">
+										{t("tooltips.notesToolbar.mirrorTip")}
+									</div>
+								</div>
+							</div>
+							<button
+								type="button"
+								role="switch"
+								aria-checked={settings.mirrored}
+								aria-label={t("tooltips.notesToolbar.mirror")}
+								onClick={() => onChange({ mirrored: !settings.mirrored })}
+								className={cn(
+									"relative h-5 w-9 shrink-0 rounded-full border-0 p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70",
+									settings.mirrored ? "bg-white" : "bg-white/20",
+								)}
+							>
+								<span
+									aria-hidden="true"
+									className={cn(
+										"absolute top-0.5 h-4 w-4 rounded-full transition-transform",
+										settings.mirrored
+											? "left-0.5 translate-x-4 bg-slate-900"
+											: "left-0.5 translate-x-0 bg-white",
+									)}
+								/>
+							</button>
+						</div>
+					</>
+				)}
+			</div>
+
+			<div className="border-t border-white/10 px-4 py-2.5">
+				<button
+					type="button"
+					onClick={() => onChange({ ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS })}
+					className="w-full rounded-lg border-0 bg-transparent py-1.5 text-[11.5px] text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+				>
+					{tCommon("actions.resetToDefault")}
+				</button>
+			</div>
+		</aside>
+	);
+}

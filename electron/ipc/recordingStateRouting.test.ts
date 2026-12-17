@@ -85,6 +85,15 @@ describe("recording state routing", () => {
 		expect(guard).toBeLessThan(body.indexOf("recordingCompletion."));
 	});
 
+	it("only auto-starts the HUD take when the user opted into auto-start", () => {
+		const start = source.indexOf("function startNewRecording()");
+		expect(start).toBeGreaterThan(-1);
+		const body = source.slice(start, source.indexOf('ipcMain.handle("start-new-recording"', start));
+		const gate = body.indexOf("if (!recordingPrefs.get().autoStartRecording) return;");
+		expect(gate).toBeGreaterThan(-1);
+		expect(gate).toBeLessThan(body.indexOf('webContents.send("hud-auto-start-recording")'));
+	});
+
 	it("the browser path notifies it", () => {
 		expect(handlerBody("set-recording-state")).toContain("setAppRecording(recording");
 	});

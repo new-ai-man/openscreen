@@ -5,8 +5,12 @@ export const MAX_TELEPROMPTER_SPEED = 100;
 export const TELEPROMPTER_SPEED_STEP = 10;
 
 export const MIN_NOTES_FONT_SIZE = 14;
-export const MAX_NOTES_FONT_SIZE = 48;
+export const MAX_NOTES_FONT_SIZE = 96;
 export const NOTES_FONT_SIZE_STEP = 2;
+
+export const MIN_NOTES_LINE_HEIGHT = 1.1;
+export const MAX_NOTES_LINE_HEIGHT = 2.4;
+export const NOTES_LINE_HEIGHT_STEP = 0.1;
 
 export const MAX_TELEPROMPTER_FRAME_MS = 100;
 
@@ -16,20 +20,70 @@ export const MAX_TELEPROMPTER_FRAME_MS = 100;
  */
 export const TELEPROMPTER_SCROLL_TOLERANCE_PX = 1;
 
+/**
+ * Voice-gated scrolling: below the threshold the microphone is treated as silence and
+ * the teleprompter holds still. Between the threshold and the full level the scroll
+ * speed ramps from `MIN_FACTOR` to `MAX_FACTOR` times the chosen speed, so a louder
+ * voice reads a little faster without ever running away.
+ */
+export const TELEPROMPTER_FOLLOW_THRESHOLD = 0.015;
+export const TELEPROMPTER_FOLLOW_FULL_LEVEL = 0.09;
+export const TELEPROMPTER_FOLLOW_MIN_FACTOR = 0.35;
+export const TELEPROMPTER_FOLLOW_MAX_FACTOR = 1.25;
+
+export type TeleprompterMode = "follow" | "constant" | "manual";
+export const TELEPROMPTER_MODES: readonly TeleprompterMode[] = ["follow", "constant", "manual"];
+export const DEFAULT_TELEPROMPTER_MODE: TeleprompterMode = "constant";
+
+export type TeleprompterFontFamily = "sans" | "serif" | "mono";
+export const TELEPROMPTER_FONT_FAMILIES: readonly TeleprompterFontFamily[] = [
+	"sans",
+	"serif",
+	"mono",
+];
+
+export type TeleprompterFontWeight = "normal" | "bold";
+
+export const TELEPROMPTER_FONT_STACKS: Record<TeleprompterFontFamily, string> = {
+	sans: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif',
+	serif: 'Georgia, "Times New Roman", "Songti SC", "SimSun", serif',
+	mono: '"SF Mono", ui-monospace, Menlo, Consolas, monospace',
+};
+
+export const DEFAULT_NOTES_BACKGROUND_COLOR = "#0b0d12";
+export const DEFAULT_NOTES_TEXT_COLOR = "#ffffff";
+export const DEFAULT_NOTES_BACKGROUND_OPACITY = 0.88;
+
 export type NotesTeleprompterSettings = {
+	mode: TeleprompterMode;
 	speed: number;
 	fontSize: number;
+	fontFamily: TeleprompterFontFamily;
+	fontWeight: TeleprompterFontWeight;
+	lineHeight: number;
+	backgroundColor: string;
+	backgroundOpacity: number;
+	textColor: string;
 	mirrored: boolean;
 };
 
 export const DEFAULT_NOTES_TELEPROMPTER_SETTINGS: NotesTeleprompterSettings = {
+	mode: DEFAULT_TELEPROMPTER_MODE,
 	speed: 40,
 	fontSize: 16,
+	fontFamily: "sans",
+	fontWeight: "normal",
+	lineHeight: 1.5,
+	backgroundColor: DEFAULT_NOTES_BACKGROUND_COLOR,
+	backgroundOpacity: DEFAULT_NOTES_BACKGROUND_OPACITY,
+	textColor: DEFAULT_NOTES_TEXT_COLOR,
 	mirrored: false,
 };
 
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "setItem">;
+
+const HEX_COLOR_PATTERN = /^#([0-9a-f]{6})$/i;
 
 function clampNumber(value: unknown, fallback: number, minimum: number, maximum: number): number {
 	if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -37,6 +91,15 @@ function clampNumber(value: unknown, fallback: number, minimum: number, maximum:
 	}
 
 	return Math.min(maximum, Math.max(minimum, value));
+}
+
+function normalizeHexColor(value: unknown, fallback: string): string {
+	if (typeof value !== "string") {
+		return fallback;
+	}
+
+	const trimmed = value.trim();
+	return HEX_COLOR_PATTERN.test(trimmed) ? trimmed.toLowerCase() : fallback;
 }
 
 export function clampTeleprompterSpeed(value: number): number {
@@ -57,6 +120,20 @@ export function clampNotesFontSize(value: number): number {
 	);
 }
 
+export function clampNotesLineHeight(value: number): number {
+	const clamped = clampNumber(
+		value,
+		DEFAULT_NOTES_TELEPROMPTER_SETTINGS.lineHeight,
+		MIN_NOTES_LINE_HEIGHT,
+		MAX_NOTES_LINE_HEIGHT,
+	);
+	return Math.round(clamped * 10) / 10;
+}
+
+export function clampNotesBackgroundOpacity(value: number): number {
+	return clampNumber(value, DEFAULT_NOTES_TELEPROMPTER_SETTINGS.backgroundOpacity, 0, 1);
+}
+
 export function normalizeNotesTeleprompterSettings(value: unknown): NotesTeleprompterSettings {
 	if (!value || typeof value !== "object") {
 		return { ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS };
@@ -64,8 +141,26 @@ export function normalizeNotesTeleprompterSettings(value: unknown): NotesTelepro
 
 	const candidate = value as Partial<NotesTeleprompterSettings>;
 	return {
+		mode: TELEPROMPTER_MODES.includes(candidate.mode as TeleprompterMode)
+			? (candidate.mode as TeleprompterMode)
+			: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.mode,
 		speed: clampTeleprompterSpeed(candidate.speed ?? Number.NaN),
 		fontSize: clampNotesFontSize(candidate.fontSize ?? Number.NaN),
+		fontFamily: TELEPROMPTER_FONT_FAMILIES.includes(candidate.fontFamily as TeleprompterFontFamily)
+			? (candidate.fontFamily as TeleprompterFontFamily)
+			: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.fontFamily,
+		fontWeight:
+			candidate.fontWeight === "bold" ? "bold" : DEFAULT_NOTES_TELEPROMPTER_SETTINGS.fontWeight,
+		lineHeight: clampNotesLineHeight(candidate.lineHeight ?? Number.NaN),
+		backgroundColor: normalizeHexColor(
+			candidate.backgroundColor,
+			DEFAULT_NOTES_TELEPROMPTER_SETTINGS.backgroundColor,
+		),
+		backgroundOpacity: clampNotesBackgroundOpacity(candidate.backgroundOpacity ?? Number.NaN),
+		textColor: normalizeHexColor(
+			candidate.textColor,
+			DEFAULT_NOTES_TELEPROMPTER_SETTINGS.textColor,
+		),
 		mirrored:
 			typeof candidate.mirrored === "boolean"
 				? candidate.mirrored
@@ -131,6 +226,100 @@ export function saveNotesContent(html: string, storage: WritableStorage = localS
 	}
 }
 
+export function getTeleprompterFontStack(family: TeleprompterFontFamily): string {
+	return TELEPROMPTER_FONT_STACKS[family] ?? TELEPROMPTER_FONT_STACKS.sans;
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+	const normalized = normalizeHexColor(hex, DEFAULT_NOTES_BACKGROUND_COLOR);
+	const red = Number.parseInt(normalized.slice(1, 3), 16);
+	const green = Number.parseInt(normalized.slice(3, 5), 16);
+	const blue = Number.parseInt(normalized.slice(5, 7), 16);
+	const safeAlpha = clampNotesBackgroundOpacity(alpha);
+	return `rgba(${red}, ${green}, ${blue}, ${safeAlpha})`;
+}
+
+export function getNextTeleprompterScrollTopForSpeed(
+	currentScrollTop: number,
+	pixelsPerSecond: number,
+	elapsedMs: number,
+	maxScrollTop: number,
+): number {
+	const safeCurrent = Number.isFinite(currentScrollTop) ? Math.max(0, currentScrollTop) : 0;
+	const safeMaximum = Number.isFinite(maxScrollTop) ? Math.max(0, maxScrollTop) : 0;
+	const safeElapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+	const safeSpeed = Number.isFinite(pixelsPerSecond) ? Math.max(0, pixelsPerSecond) : 0;
+	const distance = (safeSpeed * safeElapsed) / 1_000;
+
+	return Math.min(safeMaximum, safeCurrent + distance);
+}
+
+export function getNextTeleprompterScrollTop(
+	currentScrollTop: number,
+	speed: number,
+	elapsedMs: number,
+	maxScrollTop: number,
+): number {
+	return getNextTeleprompterScrollTopForSpeed(
+		currentScrollTop,
+		clampTeleprompterSpeed(speed),
+		elapsedMs,
+		maxScrollTop,
+	);
+}
+
+export function getRmsLevel(samples: ArrayLike<number>): number {
+	if (!samples || samples.length === 0) {
+		return 0;
+	}
+
+	let sum = 0;
+	for (let index = 0; index < samples.length; index++) {
+		const sample = samples[index];
+		if (typeof sample === "number" && Number.isFinite(sample)) {
+			sum += sample * sample;
+		}
+	}
+
+	return Math.sqrt(sum / samples.length);
+}
+
+export function getFollowSpeechFactor(level: number): number {
+	if (!Number.isFinite(level) || level <= TELEPROMPTER_FOLLOW_THRESHOLD) {
+		return 0;
+	}
+
+	const span = TELEPROMPTER_FOLLOW_FULL_LEVEL - TELEPROMPTER_FOLLOW_THRESHOLD;
+	const progress = Math.min(1, (level - TELEPROMPTER_FOLLOW_THRESHOLD) / span);
+	return (
+		TELEPROMPTER_FOLLOW_MIN_FACTOR +
+		progress * (TELEPROMPTER_FOLLOW_MAX_FACTOR - TELEPROMPTER_FOLLOW_MIN_FACTOR)
+	);
+}
+
+export function escapeNotesText(text: string): string {
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function plainTextToNotesHtml(text: string): string {
+	const lines = text
+		.replace(/\r\n?/g, "\n")
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => line.length > 0);
+
+	return lines.map((line) => `<p>${escapeNotesText(line)}</p>`).join("");
+}
+
+export function isEmptyNotesHtml(html: string): boolean {
+	return (
+		html
+			.replace(/<[^>]*>/g, "")
+			.replace(/&nbsp;/gi, " ")
+			.trim().length === 0
+	);
+}
+
 export type TeleprompterFrame = {
 	elapsedMs: number;
 	nextTimestamp: number | null;
@@ -156,20 +345,6 @@ export function getTeleprompterFrame(
 		elapsedMs: Math.min(currentTimestamp - previousTimestamp, MAX_TELEPROMPTER_FRAME_MS),
 		nextTimestamp: currentTimestamp,
 	};
-}
-
-export function getNextTeleprompterScrollTop(
-	currentScrollTop: number,
-	speed: number,
-	elapsedMs: number,
-	maxScrollTop: number,
-): number {
-	const safeCurrent = Number.isFinite(currentScrollTop) ? Math.max(0, currentScrollTop) : 0;
-	const safeMaximum = Number.isFinite(maxScrollTop) ? Math.max(0, maxScrollTop) : 0;
-	const safeElapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
-	const distance = (clampTeleprompterSpeed(speed) * safeElapsed) / 1_000;
-
-	return Math.min(safeMaximum, safeCurrent + distance);
 }
 
 /**

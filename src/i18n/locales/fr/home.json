@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Passer au thème clair",
-		"toDark": "Passer au thème sombre"
+		"toDark": "Passer au thème sombre",
+		"light": "Thème clair",
+		"dark": "Thème sombre"
 	},
 	"ai": {
 		"title": "Montage IA",

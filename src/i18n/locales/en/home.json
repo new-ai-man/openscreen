@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Switch to light theme",
-		"toDark": "Switch to dark theme"
+		"toDark": "Switch to dark theme",
+		"light": "Light theme",
+		"dark": "Dark theme"
 	},
 	"ai": {
 		"title": "AI editing",

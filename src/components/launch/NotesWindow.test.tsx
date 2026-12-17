@@ -2,13 +2,16 @@
 import "@testing-library/jest-dom";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Editor } from "@tiptap/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotesWindow } from "./NotesWindow";
-import { NOTES_TELEPROMPTER_STORAGE_KEY } from "./notesTeleprompter";
+import {
+	DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+	NOTES_TELEPROMPTER_STORAGE_KEY,
+} from "./notesTeleprompter";
 
 const tiptapState = vi.hoisted(() => ({
 	options: null as null | {
@@ -41,6 +44,12 @@ vi.mock("@/contexts/I18nContext", () => ({
 	useScopedT: () => (key: string, vars?: Record<string, string | number>) => {
 		const labels: Record<string, string> = {
 			"tooltips.notesToolbar.bold": "Bold",
+			"tooltips.notesToolbar.italic": "Italic",
+			"tooltips.notesToolbar.strikethrough": "Strikethrough",
+			"tooltips.notesToolbar.bulletList": "Bullet list",
+			"tooltips.notesToolbar.numberedList": "Numbered list",
+			"tooltips.notesToolbar.blockquote": "Blockquote",
+			"tooltips.notesToolbar.codeBlock": "Code block",
 			"tooltips.notesToolbar.play": "Play",
 			"tooltips.notesToolbar.pause": "Pause",
 			"tooltips.notesToolbar.speed": "Scroll speed",
@@ -50,6 +59,60 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.notesToolbar.decreaseFontSize": "Decrease font size",
 			"tooltips.notesToolbar.increaseFontSize": "Increase font size",
 			"tooltips.notesToolbar.mirror": "Mirror",
+			"tooltips.notesToolbar.mirrorTip": "Flip the text",
+			"tooltips.notesToolbar.modeGroup": "Teleprompter mode",
+			"tooltips.notesToolbar.modeFollow": "Follow",
+			"tooltips.notesToolbar.modeFollowTip": "Follow voice",
+			"tooltips.notesToolbar.modeConstant": "Constant",
+			"tooltips.notesToolbar.modeConstantTip": "Constant speed",
+			"tooltips.notesToolbar.modeManual": "Manual",
+			"tooltips.notesToolbar.modeManualTip": "Manual scroll",
+			"tooltips.notesToolbar.manualBackToTop": "Back to top",
+			"tooltips.notesToolbar.manualHint": "Manual mode hint",
+			"tooltips.notesToolbar.followMicError": "Microphone unavailable",
+			"tooltips.notesToolbar.aiGenerate": "Generate with AI",
+			"tooltips.notesToolbar.aiTitle": "Generate a script with AI",
+			"tooltips.notesToolbar.aiPromptLabel": "What is it about?",
+			"tooltips.notesToolbar.aiPromptPlaceholder": "e.g. intro",
+			"tooltips.notesToolbar.aiChecking": "Checking AI settings",
+			"tooltips.notesToolbar.aiModel": "Model: {{model}}",
+			"tooltips.notesToolbar.aiNotConfigured": "AI not configured",
+			"tooltips.notesToolbar.aiGenerating": "Generating",
+			"tooltips.notesToolbar.aiGenerateAction": "Generate script",
+			"tooltips.notesToolbar.aiInsertMode": "Placement",
+			"tooltips.notesToolbar.aiReplace": "Replace",
+			"tooltips.notesToolbar.aiAppend": "Append",
+			"tooltips.notesToolbar.aiError": "Couldn't generate: {{error}}",
+			"tooltips.notesToolbar.emptyTitle": "No script yet",
+			"tooltips.notesToolbar.emptyInput": "Start typing",
+			"tooltips.notesToolbar.settings": "Teleprompter settings",
+			"tooltips.notesToolbar.settingsAppearance": "Appearance",
+			"tooltips.notesToolbar.settingsTypography": "Typography",
+			"tooltips.notesToolbar.settingsDisplay": "Display",
+			"tooltips.notesToolbar.fontFamily": "Font",
+			"tooltips.notesToolbar.fontSans": "Sans",
+			"tooltips.notesToolbar.fontSerif": "Serif",
+			"tooltips.notesToolbar.fontMono": "Mono",
+			"tooltips.notesToolbar.lineHeight": "Line spacing",
+			"tooltips.notesToolbar.fontWeight": "Weight",
+			"tooltips.notesToolbar.weightNormal": "Regular",
+			"tooltips.notesToolbar.weightBold": "Bold",
+			"tooltips.notesToolbar.background": "Background",
+			"tooltips.notesToolbar.backgroundOpacity": "Background opacity",
+			"tooltips.notesToolbar.textColor": "Text color",
+			"tooltips.notesToolbar.customBackgroundColor": "Custom background color",
+			"tooltips.notesToolbar.customTextColor": "Custom text color",
+			"tooltips.notesToolbar.colorBlack": "Black",
+			"tooltips.notesToolbar.colorWhite": "White",
+			"tooltips.notesToolbar.colorNavy": "Navy",
+			"tooltips.notesToolbar.colorForest": "Forest",
+			"tooltips.notesToolbar.colorCream": "Cream",
+			"tooltips.notesToolbar.colorAmber": "Amber",
+			"actions.edit": "Edit",
+			"actions.done": "Done",
+			"actions.close": "Close",
+			"actions.cancel": "Cancel",
+			"actions.resetToDefault": "Reset to default",
 			"units.pixelsPerSecond": "{{value}} px/s",
 			"units.pixels": "{{value}} px",
 		};
@@ -74,6 +137,8 @@ function createStorage(): Storage {
 }
 
 const setEditable = vi.fn();
+const setContent = vi.fn();
+const getHTML = vi.fn(() => "<p></p>");
 
 function createEditor(scrollElement: HTMLElement): Editor {
 	const chain: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -98,6 +163,8 @@ function createEditor(scrollElement: HTMLElement): Editor {
 		on: vi.fn(),
 		off: vi.fn(),
 		setEditable,
+		getHTML,
+		commands: { setContent },
 		view: { dom: scrollElement },
 	} as unknown as Editor;
 }
@@ -114,7 +181,7 @@ function makeScrollTopRounding(element: HTMLElement): void {
 	});
 }
 
-describe("NotesWindow teleprompter mode", () => {
+describe("NotesWindow teleprompter behavior", () => {
 	let scrollElement: HTMLElement;
 	let frameCallbacks: Map<number, FrameRequestCallback>;
 	let nextFrameId: number;
@@ -136,6 +203,9 @@ describe("NotesWindow teleprompter mode", () => {
 			configurable: true,
 		});
 		setEditable.mockClear();
+		setContent.mockClear();
+		getHTML.mockClear();
+		getHTML.mockReturnValue("<p></p>");
 
 		scrollElement = document.createElement("div");
 		Object.defineProperties(scrollElement, {
@@ -166,6 +236,8 @@ describe("NotesWindow teleprompter mode", () => {
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
+		Reflect.deleteProperty(window, "electronAPI");
+		Reflect.deleteProperty(navigator, "mediaDevices");
 	});
 
 	it("starts paused, scrolls by elapsed time, resets timing on speed changes, and pauses", async () => {
@@ -191,7 +263,7 @@ describe("NotesWindow teleprompter mode", () => {
 		expect(frameCallbacks.size).toBe(0);
 	});
 
-	it("stops automatically at the bottom", async () => {
+	it("stops automatically at the bottom and replays from the top", async () => {
 		const user = userEvent.setup();
 		scrollElement.scrollTop = 96;
 		render(<NotesWindow />);
@@ -203,19 +275,11 @@ describe("NotesWindow teleprompter mode", () => {
 		expect(scrollElement.scrollTop).toBe(100);
 		expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
 		expect(frameCallbacks.size).toBe(0);
-	});
-
-	it("replays from the top when playback starts at the bottom", async () => {
-		const user = userEvent.setup();
-		scrollElement.scrollTop = 100;
-		render(<NotesWindow />);
 
 		await user.click(screen.getByRole("button", { name: "Play" }));
 		expect(scrollElement.scrollTop).toBe(0);
-
 		flushNextFrame(0);
 		flushNextFrame(100);
-
 		expect(scrollElement.scrollTop).toBe(4);
 		expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
 	});
@@ -232,7 +296,6 @@ describe("NotesWindow teleprompter mode", () => {
 		flushNextFrame(0);
 		flushNextFrame(100);
 
-		// Nothing to scroll, but the control must not snap back and look broken.
 		expect(scrollElement.scrollTop).toBe(0);
 		expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
 		expect(frameCallbacks.size).toBe(1);
@@ -245,8 +308,6 @@ describe("NotesWindow teleprompter mode", () => {
 
 		await user.click(screen.getByRole("button", { name: "Play" }));
 
-		// 40 px/s over 16 ms frames is 0.64 px each — every one of them rounds away on its
-		// own, so reading the position back from the DOM would stall the teleprompter.
 		let timestamp = 0;
 		for (let frame = 0; frame <= 5; frame++) {
 			flushNextFrame(timestamp);
@@ -255,134 +316,546 @@ describe("NotesWindow teleprompter mode", () => {
 
 		expect(scrollElement.scrollTop).toBe(3);
 	});
+});
 
-	it("makes the note read-only while playing", async () => {
-		const user = userEvent.setup();
-		render(<NotesWindow />);
-		expect(setEditable).toHaveBeenLastCalledWith(true, false);
+describe("NotesWindow modes and editing", () => {
+	let scrollElement: HTMLElement;
 
-		await user.click(screen.getByRole("button", { name: "Play" }));
-		expect(setEditable).toHaveBeenLastCalledWith(false, false);
-		expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+	beforeEach(() => {
+		Object.defineProperty(globalThis, "localStorage", {
+			value: createStorage(),
+			configurable: true,
+		});
+		setEditable.mockClear();
+		setContent.mockClear();
 
-		await user.click(screen.getByRole("button", { name: "Pause" }));
-		expect(setEditable).toHaveBeenLastCalledWith(true, false);
-		expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
+		scrollElement = document.createElement("div");
+		Object.defineProperties(scrollElement, {
+			scrollHeight: { value: 200, configurable: true },
+			clientHeight: { value: 100, configurable: true },
+		});
+		scrollElement.scrollTop = 0;
+		tiptapState.editor = createEditor(scrollElement);
+		tiptapState.options = null;
+		vi.stubGlobal(
+			"requestAnimationFrame",
+			vi.fn(() => 1),
+		);
+		vi.stubGlobal("cancelAnimationFrame", vi.fn());
 	});
 
-	it("locks the note in every mirrored or playing state and unlocks only when both end", async () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		Reflect.deleteProperty(window, "electronAPI");
+		Reflect.deleteProperty(navigator, "mediaDevices");
+	});
+
+	it("opens display-first on saved content, and unlocks only while editing", async () => {
 		const user = userEvent.setup();
+		localStorage.setItem("notes", "<p>Saved script</p>");
 		render(<NotesWindow />);
-		const bold = () => screen.getByRole("button", { name: "Bold" });
 
-		// Not playing, not mirrored: editable.
-		expect(setEditable).toHaveBeenLastCalledWith(true, false);
-		expect(bold()).toBeEnabled();
-
-		// Not playing, mirrored: locked.
-		await user.click(screen.getByRole("button", { name: "Mirror" }));
+		// Saved content opens in presentation mode: no formatting row, not editable.
+		expect(tiptapState.options?.editable).toBe(false);
 		expect(setEditable).toHaveBeenLastCalledWith(false, false);
-		expect(bold()).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "Bold" })).not.toBeInTheDocument();
 
-		// Playing, mirrored: locked.
+		await user.click(screen.getByRole("button", { name: "Edit" }));
+		expect(setEditable).toHaveBeenLastCalledWith(true, false);
+		expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
+
 		await user.click(screen.getByRole("button", { name: "Play" }));
 		expect(setEditable).toHaveBeenLastCalledWith(false, false);
-		expect(bold()).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "Bold" })).not.toBeInTheDocument();
 
-		// Paused again but still mirrored: stays locked.
 		await user.click(screen.getByRole("button", { name: "Pause" }));
 		expect(setEditable).toHaveBeenLastCalledWith(false, false);
-		expect(bold()).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "Bold" })).not.toBeInTheDocument();
 
-		// The teleprompter controls stay usable while the note is locked.
-		const content = screen.getByTestId("notes-teleprompter-content");
-		await user.click(screen.getByRole("button", { name: "Increase font size" }));
-		expect(content).toHaveStyle({ fontSize: "18px" });
-
-		// Unmirrored while paused: editable again.
-		await user.click(screen.getByRole("button", { name: "Mirror" }));
+		await user.click(screen.getByRole("button", { name: "Edit" }));
 		expect(setEditable).toHaveBeenLastCalledWith(true, false);
-		expect(bold()).toBeEnabled();
+		expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled();
+		expect(localStorage.getItem("notes")).toBe("<p>Saved script</p>");
+	});
 
-		// None of the state flips wrote note content.
-		expect(localStorage.getItem("notes")).toBeNull();
+	it("starts editing an empty note so the script can be typed straight away", () => {
+		render(<NotesWindow />);
+		expect(tiptapState.options?.editable).toBe(true);
+		expect(setEditable).toHaveBeenLastCalledWith(true, false);
+		expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 	});
 
 	it("locks the note from the first render when a mirrored setting is restored", () => {
 		localStorage.setItem(
 			NOTES_TELEPROMPTER_STORAGE_KEY,
-			JSON.stringify({ speed: 40, fontSize: 16, mirrored: true }),
+			JSON.stringify({ ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS, mirrored: true }),
 		);
 		render(<NotesWindow />);
 
-		// `useEditor` is stubbed here, so this pins the option we hand Tiptap rather than what
-		// Tiptap does with it: the editor must be CREATED read-only, because an effect-only lock
-		// would leave the first painted frame editable. That the real editor honours it — and
-		// keeps honouring the effect afterwards — is covered in NotesWindow.editable.test.tsx.
 		expect(tiptapState.options?.editable).toBe(false);
 		expect(setEditable).toHaveBeenLastCalledWith(false, false);
 		expect(setEditable).not.toHaveBeenCalledWith(true, false);
-		expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
-		// A restored mirror must not auto-start playback.
 		expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
 	});
 
-	it("creates the editor editable when nothing locks it at mount", () => {
-		render(<NotesWindow />);
-		expect(tiptapState.options?.editable).toBe(true);
-	});
-
-	it("keeps mirroring and playback independent", async () => {
+	it("mirrors the content from settings and stops editing when mirror turns on", async () => {
 		const user = userEvent.setup();
 		render(<NotesWindow />);
 		const content = screen.getByTestId("notes-teleprompter-content");
 
-		// Mirroring must not start playback.
-		await user.click(screen.getByRole("button", { name: "Mirror" }));
-		expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
+		await user.click(screen.getByRole("tab", { name: "Appearance" }));
+		await user.click(screen.getByRole("switch", { name: "Mirror" }));
+
 		expect(content).toHaveAttribute("data-mirrored", "true");
+		expect(setEditable).toHaveBeenLastCalledWith(false, false);
+		expect(screen.queryByTestId("notes-formatting-controls")).not.toBeInTheDocument();
 
-		// Pausing must not unmirror.
-		await user.click(screen.getByRole("button", { name: "Play" }));
-		await user.click(screen.getByRole("button", { name: "Pause" }));
-		expect(content).toHaveAttribute("data-mirrored", "true");
-	});
-
-	it("applies and persists font and mirror settings without persisting playback", async () => {
-		const user = userEvent.setup();
-		render(<NotesWindow />);
-		const content = screen.getByTestId("notes-teleprompter-content");
-
-		expect(content).toHaveStyle({ fontSize: "16px" });
+		await user.click(screen.getByRole("switch", { name: "Mirror" }));
 		expect(content).toHaveAttribute("data-mirrored", "false");
-		// Loading defaults is not a preference — nothing is stored until a control is used.
-		expect(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY)).toBeNull();
+		expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+	});
 
-		await user.click(screen.getByRole("button", { name: "Increase font size" }));
-		await user.click(screen.getByRole("button", { name: "Mirror" }));
+	it("gives manual mode keyboard scrolling and a back-to-top action", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Manual" }));
+		expect(screen.queryByRole("button", { name: "Play" })).not.toBeInTheDocument();
+		expect(screen.getByText("Manual mode hint")).toBeInTheDocument();
+
+		Object.defineProperty(scrollElement, "scrollHeight", { value: 400, configurable: true });
+		scrollElement.scrollTop = 50;
+		fireEvent.keyDown(window, { key: "ArrowDown" });
+		expect(scrollElement.scrollTop).toBe(130);
+		fireEvent.keyDown(window, { key: "PageDown" });
+		expect(scrollElement.scrollTop).toBe(210);
+		fireEvent.keyDown(window, { key: "ArrowUp" });
+		expect(scrollElement.scrollTop).toBe(130);
+		fireEvent.keyDown(window, { key: "Home" });
+		expect(scrollElement.scrollTop).toBe(0);
+		fireEvent.keyDown(window, { key: "End" });
+		expect(scrollElement.scrollTop).toBe(300);
+
+		scrollElement.scrollTop = 80;
+		await user.click(screen.getByRole("button", { name: "Back to top" }));
+		expect(scrollElement.scrollTop).toBe(0);
+	});
+
+	it("switching to manual mode while playing stops playback", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Play" }));
+		expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Manual" }));
+		expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Back to top" })).toBeInTheDocument();
+	});
+});
+
+describe("NotesWindow follow-voice mode", () => {
+	let scrollElement: HTMLElement;
+	let frameCallbacks: Map<number, FrameRequestCallback>;
+	let nextFrameId: number;
+	let sampleValue = 0;
+	let tracksStopped = 0;
+	let contextClosed = 0;
+	let analyserCreated = false;
+
+	function flushNextFrame(timestamp: number): void {
+		const entry = frameCallbacks.entries().next().value as
+			| [number, FrameRequestCallback]
+			| undefined;
+		if (!entry) {
+			throw new Error("No animation frame was scheduled");
+		}
+		frameCallbacks.delete(entry[0]);
+		act(() => entry[1](timestamp));
+	}
+
+	beforeEach(() => {
+		Object.defineProperty(globalThis, "localStorage", {
+			value: createStorage(),
+			configurable: true,
+		});
+		scrollElement = document.createElement("div");
+		Object.defineProperties(scrollElement, {
+			scrollHeight: { value: 200, configurable: true },
+			clientHeight: { value: 100, configurable: true },
+		});
+		scrollElement.scrollTop = 0;
+		tiptapState.editor = createEditor(scrollElement);
+		frameCallbacks = new Map();
+		nextFrameId = 1;
+		sampleValue = 0;
+		tracksStopped = 0;
+		contextClosed = 0;
+		analyserCreated = false;
+		vi.stubGlobal(
+			"requestAnimationFrame",
+			vi.fn((callback: FrameRequestCallback) => {
+				const id = nextFrameId++;
+				frameCallbacks.set(id, callback);
+				return id;
+			}),
+		);
+		vi.stubGlobal(
+			"cancelAnimationFrame",
+			vi.fn((id: number) => {
+				frameCallbacks.delete(id);
+			}),
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		Reflect.deleteProperty(navigator, "mediaDevices");
+	});
+
+	it("shows a hint when the microphone cannot be opened", async () => {
+		const user = userEvent.setup();
+		Object.defineProperty(navigator, "mediaDevices", {
+			configurable: true,
+			value: {
+				getUserMedia: vi.fn(() => Promise.reject(new Error("denied"))),
+			},
+		});
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Follow" }));
 		await user.click(screen.getByRole("button", { name: "Play" }));
 
-		expect(content).toHaveStyle({ fontSize: "18px" });
-		expect(content).toHaveAttribute("data-mirrored", "true");
+		expect(await screen.findByText("Microphone unavailable")).toBeInTheDocument();
+		expect(screen.getByTestId("notes-voice-meter")).toBeInTheDocument();
+	});
+
+	it("scrolls with the speed scaled by the microphone level and holds still in silence", async () => {
+		const user = userEvent.setup();
+		Object.defineProperty(navigator, "mediaDevices", {
+			configurable: true,
+			value: {
+				getUserMedia: vi.fn(() =>
+					Promise.resolve({
+						getTracks: () => [
+							{
+								stop: () => {
+									tracksStopped++;
+								},
+							},
+						],
+					}),
+				),
+			},
+		});
+		vi.stubGlobal(
+			"AudioContext",
+			class FakeAudioContext {
+				state = "running";
+				resume = vi.fn(() => Promise.resolve());
+				close = vi.fn(() => {
+					contextClosed++;
+					return Promise.resolve();
+				});
+				createAnalyser = () => {
+					analyserCreated = true;
+					return {
+						fftSize: 1024,
+						smoothingTimeConstant: 0.55,
+						getFloatTimeDomainData: (buffer: Float32Array) => {
+							buffer.fill(sampleValue);
+						},
+					};
+				};
+				createMediaStreamSource = () => ({ connect: vi.fn() });
+			},
+		);
+
+		render(<NotesWindow />);
+		await user.click(screen.getByRole("button", { name: "Follow" }));
+		await user.click(screen.getByRole("button", { name: "Play" }));
+		await waitFor(() => expect(analyserCreated).toBe(true));
+
+		// Voice above the threshold advances at speed * getFollowSpeechFactor(level).
+		sampleValue = 0.09;
+		flushNextFrame(0);
+		flushNextFrame(100);
+		// 0.09 is the full level → factor 1.25 → 40 * 1.25 * 0.1s = 5px.
+		expect(scrollElement.scrollTop).toBeCloseTo(5);
+
+		// Silence holds the scroll position.
+		sampleValue = 0;
+		flushNextFrame(200);
+		expect(scrollElement.scrollTop).toBeCloseTo(5);
+
+		await user.click(screen.getByRole("button", { name: "Pause" }));
+		expect(tracksStopped).toBeGreaterThan(0);
+		expect(contextClosed).toBeGreaterThan(0);
+	});
+});
+
+describe("NotesWindow settings panel", () => {
+	let scrollElement: HTMLElement;
+
+	beforeEach(() => {
+		Object.defineProperty(globalThis, "localStorage", {
+			value: createStorage(),
+			configurable: true,
+		});
+		scrollElement = document.createElement("div");
+		Object.defineProperties(scrollElement, {
+			scrollHeight: { value: 200, configurable: true },
+			clientHeight: { value: 100, configurable: true },
+		});
+		scrollElement.scrollTop = 0;
+		tiptapState.editor = createEditor(scrollElement);
+		tiptapState.options = null;
+		vi.stubGlobal(
+			"requestAnimationFrame",
+			vi.fn(() => 1),
+		);
+		vi.stubGlobal("cancelAnimationFrame", vi.fn());
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		Reflect.deleteProperty(window, "electronAPI");
+	});
+
+	it("applies and persists appearance, typography and mirror settings", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+		const content = screen.getByTestId("notes-teleprompter-content");
+		const shell = screen.getByTestId("notes-window-shell");
+
+		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
+		const panel = screen.getByTestId("notes-settings-panel");
+		const scoped = within(panel);
+
+		await user.click(scoped.getByRole("button", { name: "Serif" }));
+		await user.click(scoped.getByRole("button", { name: "Bold" }));
+		fireEvent.change(scoped.getByRole("slider", { name: "Font size" }), {
+			target: { value: "28" },
+		});
+		fireEvent.change(scoped.getByRole("slider", { name: "Line spacing" }), {
+			target: { value: "1.8" },
+		});
+		await user.click(scoped.getByRole("tab", { name: "Appearance" }));
+		await user.click(scoped.getByRole("button", { name: "Forest" }));
+		fireEvent.change(scoped.getByRole("slider", { name: "Background opacity" }), {
+			target: { value: "50" },
+		});
+		await user.click(scoped.getByRole("button", { name: "Amber" }));
+
+		expect(content).toHaveStyle({ fontSize: "28px", lineHeight: "1.8", fontWeight: "700" });
+		expect(shell.style.backgroundColor).toBe("rgba(5, 46, 22, 0.5)");
+		expect(shell.style.color).toBe("rgb(251, 191, 36)");
+		expect(shell.style.fontFamily).toContain("Georgia");
+
+		// Font size +/- in the dock stays wired to the same setting.
+		await user.click(screen.getByRole("button", { name: "Increase font size" }));
+		expect(content).toHaveStyle({ fontSize: "30px" });
+
 		await waitFor(() => {
 			expect(JSON.parse(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY) ?? "")).toEqual({
-				speed: 40,
-				fontSize: 18,
-				mirrored: true,
+				...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+				fontSize: 30,
+				fontFamily: "serif",
+				fontWeight: "bold",
+				lineHeight: 1.8,
+				backgroundColor: "#052e16",
+				backgroundOpacity: 0.5,
+				textColor: "#fbbf24",
 			});
 		});
 	});
 
-	it("still writes nothing on mount when StrictMode double-invokes effects", () => {
-		// The renderer really does mount under StrictMode (see src/main.tsx), so a
-		// "skip the first run" guard would persist defaults on the second invocation.
-		render(
-			<StrictMode>
-				<NotesWindow />
-			</StrictMode>,
-		);
+	it("supports custom colours and resetting back to defaults", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
+		const panel = screen.getByTestId("notes-settings-panel");
+		const scoped = within(panel);
+		const shell = screen.getByTestId("notes-window-shell");
+		await user.click(scoped.getByRole("tab", { name: "Appearance" }));
 
-		expect(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY)).toBeNull();
+		fireEvent.change(scoped.getByLabelText("Custom background color"), {
+			target: { value: "#123456" },
+		});
+		fireEvent.change(scoped.getByLabelText("Custom text color"), {
+			target: { value: "#abcdef" },
+		});
+		expect(shell.style.backgroundColor).toBe("rgba(18, 52, 86, 0.88)");
+		expect(shell.style.color).toBe("rgb(171, 205, 239)");
+
+		await user.click(scoped.getByRole("button", { name: "Reset to default" }));
+		expect(shell.style.backgroundColor).toBe("rgba(11, 13, 18, 0.88)");
+		expect(shell.style.color).toBe("rgb(255, 255, 255)");
+	});
+});
+
+describe("NotesWindow AI script generation", () => {
+	let scrollElement: HTMLElement;
+	const notesAiStatus = vi.fn();
+	const notesGenerateScript = vi.fn();
+
+	function stubElectronApi() {
+		Object.defineProperty(window, "electronAPI", {
+			configurable: true,
+			value: { notesAiStatus, notesGenerateScript },
+		});
+	}
+
+	beforeEach(() => {
+		Object.defineProperty(globalThis, "localStorage", {
+			value: createStorage(),
+			configurable: true,
+		});
+		notesAiStatus.mockReset();
+		notesGenerateScript.mockReset();
+		scrollElement = document.createElement("div");
+		Object.defineProperties(scrollElement, {
+			scrollHeight: { value: 200, configurable: true },
+			clientHeight: { value: 100, configurable: true },
+		});
+		scrollElement.scrollTop = 0;
+		tiptapState.editor = createEditor(scrollElement);
+		tiptapState.options = null;
+		vi.stubGlobal(
+			"requestAnimationFrame",
+			vi.fn(() => 1),
+		);
+		vi.stubGlobal("cancelAnimationFrame", vi.fn());
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		Reflect.deleteProperty(window, "electronAPI");
+	});
+
+	it("generates a script into the note and closes the panel", async () => {
+		const user = userEvent.setup();
+		stubElectronApi();
+		notesAiStatus.mockResolvedValue({
+			configured: true,
+			model: "gpt-4o",
+			providerLabel: "OpenAI API",
+		});
+		notesGenerateScript.mockResolvedValue({
+			success: true,
+			script: "First line\nSecond line & more",
+		});
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Generate with AI" }));
+		const dialog = screen.getByRole("dialog", { name: "Generate a script with AI" });
+		expect(await within(dialog).findByText("Model: OpenAI API · gpt-4o")).toBeInTheDocument();
+
+		await user.type(within(dialog).getByRole("textbox", { name: "What is it about?" }), "intro");
+		await user.click(within(dialog).getByRole("button", { name: "Generate script" }));
+
+		await waitFor(() => {
+			expect(notesGenerateScript).toHaveBeenCalledWith({ prompt: "intro", locale: "en" });
+		});
+		expect(setContent).toHaveBeenCalledWith("<p>First line</p><p>Second line &amp; more</p>");
+		expect(screen.queryByTestId("notes-ai-panel")).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+	});
+
+	it("appends to existing content when requested", async () => {
+		const user = userEvent.setup();
+		localStorage.setItem("notes", "<p>Old script</p>");
+		getHTML.mockReturnValue("<p>Old script</p>");
+		stubElectronApi();
+		notesAiStatus.mockResolvedValue({ configured: true, model: "gpt-4o" });
+		notesGenerateScript.mockResolvedValue({ success: true, script: "New ending" });
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Generate with AI" }));
+		const dialog = screen.getByRole("dialog", { name: "Generate a script with AI" });
+		await within(dialog).findByText("Model: gpt-4o");
+		await user.type(within(dialog).getByRole("textbox", { name: "What is it about?" }), "ending");
+		await user.click(within(dialog).getByRole("button", { name: "Append" }));
+		await user.click(within(dialog).getByRole("button", { name: "Generate script" }));
+
+		await waitFor(() =>
+			expect(setContent).toHaveBeenCalledWith("<p>Old script</p><p>New ending</p>"),
+		);
+	});
+
+	it("explains when AI is not configured and keeps generation disabled", async () => {
+		const user = userEvent.setup();
+		stubElectronApi();
+		notesAiStatus.mockResolvedValue({ configured: false });
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Generate with AI" }));
+		const dialog = screen.getByRole("dialog", { name: "Generate a script with AI" });
+		expect(await within(dialog).findByText("AI not configured")).toBeInTheDocument();
+		await user.type(within(dialog).getByRole("textbox", { name: "What is it about?" }), "intro");
+		expect(within(dialog).getByRole("button", { name: "Generate script" })).toBeDisabled();
+	});
+
+	it("surfaces generation errors in the panel", async () => {
+		const user = userEvent.setup();
+		stubElectronApi();
+		notesAiStatus.mockResolvedValue({ configured: true, model: "gpt-4o" });
+		notesGenerateScript.mockResolvedValue({ success: false, error: "rate limited" });
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Generate with AI" }));
+		const dialog = screen.getByRole("dialog", { name: "Generate a script with AI" });
+		await within(dialog).findByText("Model: gpt-4o");
+		await user.type(within(dialog).getByRole("textbox", { name: "What is it about?" }), "intro");
+		await user.click(within(dialog).getByRole("button", { name: "Generate script" }));
+
+		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+			"Couldn't generate: rate limited",
+		);
+		expect(screen.getByTestId("notes-ai-panel")).toBeInTheDocument();
+	});
+});
+
+describe("NotesWindow empty state and persistence", () => {
+	let scrollElement: HTMLElement;
+
+	beforeEach(() => {
+		Object.defineProperty(globalThis, "localStorage", {
+			value: createStorage(),
+			configurable: true,
+		});
+		scrollElement = document.createElement("div");
+		Object.defineProperties(scrollElement, {
+			scrollHeight: { value: 200, configurable: true },
+			clientHeight: { value: 100, configurable: true },
+		});
+		scrollElement.scrollTop = 0;
+		tiptapState.editor = createEditor(scrollElement);
+		tiptapState.options = null;
+		vi.stubGlobal(
+			"requestAnimationFrame",
+			vi.fn(() => 1),
+		);
+		vi.stubGlobal("cancelAnimationFrame", vi.fn());
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("offers to start typing or generate with AI when the note is empty", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Done" }));
+		expect(screen.getByText("No script yet")).toBeInTheDocument();
+		expect(screen.getByText("Start typing")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Start typing" }));
+		expect(screen.queryByText("No script yet")).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 	});
 
 	it("loads legacy note content and saves editor updates", () => {
@@ -397,14 +870,36 @@ describe("NotesWindow teleprompter mode", () => {
 		});
 		expect(localStorage.getItem("notes")).toBe("<p>Updated</p>");
 	});
+
+	it("still writes nothing on mount when StrictMode double-invokes effects", () => {
+		render(
+			<StrictMode>
+				<NotesWindow />
+			</StrictMode>,
+		);
+
+		expect(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY)).toBeNull();
+	});
+
+	it("persists mode and font changes without persisting playback", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Increase font size" }));
+		await user.click(screen.getByRole("button", { name: "Follow" }));
+		await user.click(screen.getByRole("button", { name: "Play" }));
+
+		await waitFor(() => {
+			expect(JSON.parse(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY) ?? "")).toEqual({
+				...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+				mode: "follow",
+				fontSize: 18,
+			});
+		});
+	});
 });
 
 describe("NotesWindow stylesheet", () => {
-	// The note body only scrolls because `.tiptap` carries `height: 100%` + `overflow-y: auto`.
-	// Those rules reach the app through a side-effect import, and a side-effect import of a
-	// *CSS module* is tree-shaken out of the production bundle — dev looked fine while the
-	// packaged app let a long note grow past its slot, scroll the whole shell out of view and
-	// take the toolbar with it. A plain `.css` import is always emitted.
 	const read = (file: string) =>
 		readFileSync(resolve(process.cwd(), "src/components/launch", file), "utf8");
 
@@ -421,5 +916,16 @@ describe("NotesWindow stylesheet", () => {
 
 		expect(body).toMatch(/height:\s*100%/);
 		expect(body).toMatch(/overflow-y:\s*auto/);
+	});
+
+	it("keeps a window drag region and a quiet settings scrollbar", () => {
+		const css = read("NotesWindow.css");
+		const toolbar = read("NotesToolbar.tsx");
+
+		expect(css).toMatch(/-webkit-app-region:\s*drag/);
+		expect(css).toMatch(/-webkit-app-region:\s*no-drag/);
+		expect(css).toMatch(/\.notes-settings-scroll::-webkit-scrollbar\s*\{[^}]*width:\s*4px/);
+		expect(toolbar).toContain('data-testid="notes-drag-handle"');
+		expect(toolbar).toContain("notes-drag-region");
 	});
 });

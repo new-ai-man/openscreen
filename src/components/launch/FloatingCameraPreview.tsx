@@ -61,7 +61,8 @@ export function FloatingCameraPreview() {
 				data-testid="floating-camera-preview-mirror"
 				onClick={() => setMirrored((value) => !value)}
 			>
-				<FlipHorizontal2 size={16} aria-hidden="true" />
+				<FlipHorizontal2 size={14} aria-hidden="true" />
+				<span>{t("floatingCamera.mirror")}</span>
 			</button>
 			<button
 				type="button"

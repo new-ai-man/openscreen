@@ -317,6 +317,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	const [systemAudioEnabled, setSystemAudioEnabled] = useState(false);
 	const [webcamEnabled, setWebcamEnabledState] = useState(false);
 	const [cursorCaptureMode, setCursorCaptureMode] = useState<CursorCaptureMode>("editable-overlay");
+	const [countdownSeconds, setCountdownSeconds] = useState(3);
 	const [softwareEncoderFallbackNoticeVisible, setSoftwareEncoderFallbackNoticeVisible] =
 		useState(false);
 	const [recordingPrefsLoaded, setRecordingPrefsLoaded] = useState(false);
@@ -344,6 +345,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			camQuality?: WebcamQualityId | null;
 			systemAudioEnabled: boolean;
 			cursorCaptureMode: CursorCaptureMode;
+			countdownSeconds?: number;
 		}) => {
 			if (cancelled) return;
 			// Not applied where a take cannot record the microphone (#700): it would ask
@@ -377,6 +379,12 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			setWebcamQuality(webcamQualityFrom(prefs.camQuality));
 			setSystemAudioEnabled(prefs.systemAudioEnabled);
 			setCursorCaptureMode(prefs.cursorCaptureMode);
+			const nextCountdown = prefs.countdownSeconds;
+			setCountdownSeconds(
+				typeof nextCountdown === "number" && Number.isFinite(nextCountdown)
+					? Math.min(10, Math.max(0, Math.round(nextCountdown)))
+					: 3,
+			);
 			setRecordingPrefsLoaded(true);
 		};
 		const stop = window.electronAPI?.onRecordingPrefsChanged?.((prefs) => {
@@ -1906,7 +1914,16 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 
 		let overlayHiddenBeforeStart = false;
 		try {
-			const values = [3, 2, 1];
+			if (countdownSeconds <= 0) {
+				setCountdownActive(false);
+				overlayHiddenBeforeStart = true;
+				await startRecording(runId, preparedRecordingId);
+				return;
+			}
+			const values = Array.from(
+				{ length: countdownSeconds },
+				(_, index) => countdownSeconds - index,
+			);
 			let overlayShown = await safeShowCountdownOverlay(values[0], runId);
 			if (countdownRunId.current !== runId) return;
 

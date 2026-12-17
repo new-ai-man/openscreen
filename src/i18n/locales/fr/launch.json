@@ -5,7 +5,7 @@
 		"hide": "Masquer l’aperçu de la caméra",
 		"smaller": "Réduire l’aperçu",
 		"larger": "Agrandir l’aperçu",
-		"mirror": "Mettre l’aperçu en miroir"
+		"mirror": "Miroir"
 	},
 	"tooltips": {
 		"hideHUD": "Masquer le HUD",
@@ -22,8 +22,8 @@
 		"microphone": "Microphone : enregistre votre voix",
 		"camera": "Caméra : vous enregistre sur un calque séparé, déplaçable dans l'éditeur",
 		"openStudio": "Ouvrir le Studio : l'éditeur de vos enregistrements",
-		"openNotes": "Ouvrir les notes : texte à lire pendant l'enregistrement",
-		"openNotesPlaceholder": "Prenez des notes ici...",
+		"openNotes": "Ouvrir le téléprompteur : texte à lire pendant l'enregistrement",
+		"openNotesPlaceholder": "Saisissez votre texte ici...",
 		"notesToolbar": {
 			"bold": "Gras",
 			"italic": "Italique",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Réduire la taille de police",
 			"increaseFontSize": "Augmenter la taille de police",
 			"mirror": "Miroir horizontal",
-			"mirrorTip": "Retourne le texte pour pouvoir le lire dans un miroir"
+			"mirrorTip": "Retourne le texte pour pouvoir le lire dans un miroir",
+			"modeGroup": "Mode du téléprompteur",
+			"modeFollow": "Suivre la voix",
+			"modeFollowTip": "Suivre la voix : défile automatiquement quand vous parlez",
+			"modeConstant": "Constant",
+			"modeConstantTip": "Constant : défile en continu à la vitesse choisie",
+			"modeManual": "Manuel",
+			"modeManualTip": "Manuel : contrôlez le défilement à la molette, en glissant ou avec les flèches",
+			"manualBackToTop": "Revenir en haut",
+			"manualHint": "Mode manuel · faites défiler à la molette, en glissant ou avec ↑ ↓",
+			"followMicError": "Microphone indisponible. Vérifiez l’autorisation du microphone dans Réglages Système.",
+			"aiGenerate": "Générer avec l’IA",
+			"aiTitle": "Générer un texte avec l’IA",
+			"aiPromptLabel": "De quoi parle-t-il ?",
+			"aiPromptPlaceholder": "ex. Présenter les trois principales améliorations de la nouvelle version",
+			"aiChecking": "Vérification des réglages IA…",
+			"aiModel": "Modèle : {{model}}",
+			"aiNotConfigured": "Aucun modèle IA n’est configuré. Configurez-en un dans Réglages → AI.",
+			"aiGenerating": "Génération…",
+			"aiGenerateAction": "Générer le texte",
+			"aiInsertMode": "Emplacement du texte",
+			"aiReplace": "Remplacer le texte actuel",
+			"aiAppend": "Ajouter à la fin",
+			"aiError": "Impossible de générer le texte : {{error}}",
+			"emptyTitle": "Aucun texte pour l’instant",
+			"emptyInput": "Commencer à écrire",
+			"settings": "Réglages du téléprompteur",
+			"settingsAppearance": "Apparence",
+			"fontFamily": "Police",
+			"fontSans": "Sans empattement",
+			"fontSerif": "Avec empattement",
+			"fontMono": "Monospace",
+			"lineHeight": "Interligne",
+			"fontWeight": "Graisse",
+			"weightNormal": "Normal",
+			"weightBold": "Gras",
+			"background": "Arrière-plan",
+			"backgroundOpacity": "Opacité de l’arrière-plan",
+			"textColor": "Couleur du texte",
+			"customBackgroundColor": "Couleur d’arrière-plan personnalisée",
+			"customTextColor": "Couleur du texte personnalisée",
+			"colorBlack": "Noir",
+			"colorWhite": "Blanc",
+			"colorNavy": "Bleu nuit",
+			"colorForest": "Vert forêt",
+			"colorCream": "Crème",
+			"colorAmber": "Ambre",
+			"settingsDisplay": "Affichage",
+			"settingsTypography": "Typographie"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "Curseur",
+		"editable": "Modifiable",
+		"system": "Système",
 		"name": "Curseur éditable",
 		"editableTip": "Curseur éditable : enregistré séparément, pour changer son style et utiliser le zoom automatique dans l'éditeur",
 		"systemTip": "Curseur système : votre vrai curseur, enregistré dans la vidéo. Sans changement de style ni zoom automatique."
@@ -81,6 +132,14 @@
 		"stop": "Arrêter et sauvegarder l'enregistrement",
 		"saving": "Sauvegarde..."
 	},
+	"recordingSettingsTitle": "Paramètres d'enregistrement",
+	"more": "Plus",
+	"moreMenu": {
+		"studio": "Ouvrir Studio",
+		"notes": "Téléprompteur",
+		"verticalBar": "Barre verticale",
+		"horizontalBar": "Barre horizontale"
+	},
 	"language": "Langue",
 	"languageWithName": "Langue : {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Ne plus afficher"
 	},
 	"deviceSettings": {
-		"title": "Paramètres des périphériques",
+		"title": "Paramètres",
 		"close": "Fermer",
 		"micLevel": "Niveau d'entrée",
 		"micHint": "Parlez pour tester votre microphone",

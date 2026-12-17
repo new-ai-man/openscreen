@@ -276,6 +276,25 @@ describe("what the recording import leaves on the undo stack", () => {
 	});
 
 	it.each([
+		{ camShape: "square", camRoundness: 0.35, expected: 0.35 },
+		{ camShape: "circle", camRoundness: 0.35, expected: 1 },
+	])("applies the camera shape chosen in recording settings ($camShape)", async ({
+		camShape,
+		camRoundness,
+		expected,
+	}) => {
+		stubRecordingPrefs({ camShape, camRoundness });
+
+		await importPendingRecording();
+
+		const imported = useProjectStore.getState().document as AxcutDocument;
+		expect(imported.legacyEditor).toMatchObject({
+			webcamMaskShape: "square",
+			webcamRoundness: expected,
+		});
+	});
+
+	it.each([
 		8.226667, 125.25,
 	])("seeds a %s-second native take without browser metadata", async (seconds) => {
 		stubElectronApi(SCREEN_PATH, "system", undefined, seconds * 1000);

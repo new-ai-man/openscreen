@@ -66,6 +66,7 @@ const recorderState = vi.hoisted(() => ({
 		setMicrophoneDeviceId: vi.fn(),
 		setMicrophoneDeviceName: vi.fn(),
 		webcamEnabled: false,
+		webcamPreviewStream: null as MediaStream | null,
 		setWebcamEnabled: vi.fn(async () => true),
 		webcamDeviceId: undefined,
 		setWebcamDeviceId: vi.fn(),
@@ -84,6 +85,7 @@ const recorderState = vi.hoisted(() => ({
 }));
 
 let hudCursorListeners: Array<(x: number, y: number) => void> = [];
+let cameraPreviewHiddenListeners: Array<() => void> = [];
 let selectedSourceChangedListeners: SelectedSourceChangedListener[] = [];
 let sourceSelectorClosedListeners: Array<() => void> = [];
 let lastPickedSourceName: string | null = null;
@@ -136,8 +138,27 @@ vi.mock("../../hooks/useAudioLevelMeter", () => ({
 	},
 }));
 
+const cameraPreviewState = vi.hoisted(() => ({ stream: null as MediaStream | null }));
 vi.mock("../../hooks/useCameraPreviewStream", () => ({
-	useCameraPreviewStream: () => ({ stream: null, error: null }),
+	useCameraPreviewStream: () => ({ stream: cameraPreviewState.stream, error: null }),
+}));
+
+const floatingCameraPreview = vi.hoisted(() => ({
+	calls: [] as unknown[][],
+	show: vi.fn(),
+	toggle: vi.fn(),
+}));
+vi.mock("../../hooks/useFloatingCameraPreview", () => ({
+	useFloatingCameraPreview: (...args: unknown[]) => {
+		floatingCameraPreview.calls.push(args);
+		return {
+			supported: true,
+			available: true,
+			visible: true,
+			show: floatingCameraPreview.show,
+			toggle: floatingCameraPreview.toggle,
+		};
+	},
 }));
 
 vi.mock("../../lib/requestCameraAccess", () => ({
@@ -190,7 +211,7 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.systemAudio": "System audio: records the sound your computer plays",
 			"tooltips.microphone": "Microphone: records your voice",
 			"tooltips.camera": "Camera: records you as a separate layer you can move in the editor",
-			"tooltips.openNotes": "Open Notes: text to read while you record",
+			"tooltips.openNotes": "Open teleprompter: text to read while you record",
 			"tooltips.hideHUDTip": "Hide the recording bar. Show it again from the tray icon.",
 			"audio.systemAudio": "System audio",
 			"audio.microphone": "Microphone",
@@ -198,7 +219,7 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"webcam.searching": "Searching...",
 			"webcam.noneFound": "No camera found",
 			"webcam.unavailable": "Camera unavailable",
-			"deviceSettings.title": "Device settings",
+			"deviceSettings.title": "Settings",
 			"deviceSettings.close": "Close",
 			"deviceSettings.micLevel": "Input level",
 			"deviceSettings.micHint": "Speak to check your microphone",
@@ -212,6 +233,9 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"audio.inputDevice": "Input device",
 			"webcam.cameraDevice": "Camera device",
 			"cursor.name": "Editable cursor",
+			"cursor.short": "Cursor",
+			"cursor.editable": "Editable",
+			"cursor.system": "System",
 			"cursor.editableTip":
 				"Editable cursor: recorded separately, so you can restyle it and auto-zoom in the editor",
 			"cursor.systemTip":
@@ -223,6 +247,11 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.cancelRecording": "Stop and delete this recording",
 			language: "Language",
 			languageWithName: "Language: {{language}}",
+			more: "More",
+			"moreMenu.studio": "Open Studio",
+			"moreMenu.notes": "Teleprompter",
+			"moreMenu.verticalBar": "Vertical bar",
+			"moreMenu.horizontalBar": "Horizontal bar",
 			"systemLanguagePrompt.title": "Use your system language?",
 			"systemLanguagePrompt.description":
 				"We detected English as your system language. Do you want to switch OpenScreen to English?",
@@ -276,6 +305,7 @@ function stubElectronAPI(getSelectedSource: Window["electronAPI"]["getSelectedSo
 		...window.electronAPI,
 		getSelectedSource,
 		openSourceSelector: vi.fn(async () => ({ opened: true })),
+		openRecSettings: vi.fn(async () => ({ success: true })),
 		getLastPickedSource: vi.fn(async () => lastPickedSourceName),
 		// Follows the platform under test. Pinned to "darwin" before, which was
 		// invisible while only `nativeBridgeClient` was consulted for it — and
@@ -305,6 +335,14 @@ function stubElectronAPI(getSelectedSource: Window["electronAPI"]["getSelectedSo
 		hudOverlayHide: vi.fn(),
 		hudOverlayClose: vi.fn(),
 		setRecordingPrefs: vi.fn(async (prefs) => prefs),
+		onCameraPreviewHidden: vi.fn((callback: () => void) => {
+			cameraPreviewHiddenListeners.push(callback);
+			return () => {
+				cameraPreviewHiddenListeners = cameraPreviewHiddenListeners.filter(
+					(listener) => listener !== callback,
+				);
+			};
+		}),
 		openNotes: vi.fn(),
 		switchToEditor: vi.fn(async () => undefined),
 		onSelectedSourceChanged: vi.fn((callback) => {
@@ -371,6 +409,8 @@ function resetLaunchMocks() {
 	recorderState.value.setMicrophoneEnabled.mockClear();
 	recorderState.value.setMicrophoneDeviceId.mockClear();
 	recorderState.value.webcamEnabled = false;
+	recorderState.value.webcamPreviewStream = null;
+	cameraPreviewState.stream = null;
 	recorderState.value.setWebcamEnabled.mockClear();
 	recorderState.value.recordingPrefsLoaded = true;
 	cameraDevicesState.isReady = true;
@@ -379,7 +419,11 @@ function resetLaunchMocks() {
 	micDevicesState.enabled = undefined;
 	systemVersionState.value = "15.5";
 	audioLevelMeter.call.mockClear();
+	floatingCameraPreview.calls = [];
+	floatingCameraPreview.show.mockClear();
+	floatingCameraPreview.toggle.mockClear();
 	hudCursorListeners = [];
+	cameraPreviewHiddenListeners = [];
 	selectedSourceChangedListeners = [];
 	sourceSelectorClosedListeners = [];
 	lastPickedSourceName = null;
@@ -522,9 +566,9 @@ describe("LaunchWindow record button", () => {
 			"aria-label",
 			"Editable cursor",
 		);
-		expect(screen.getByTestId("launch-open-studio-button")).toHaveAttribute(
+		expect(screen.getByTestId("launch-device-settings-button")).toHaveAttribute(
 			"aria-label",
-			"Open Studio: the editor for your recordings",
+			"Settings",
 		);
 		expect(screen.getByRole("button", { name: "Hide HUD" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Close App" })).toBeInTheDocument();
@@ -621,7 +665,6 @@ describe("LaunchWindow record button", () => {
 				"launch-device-settings-button",
 				"launch-cursor-mode-button",
 				"launch-record-button",
-				"launch-open-studio-button",
 			].map((testId) => screen.getByTestId(testId)),
 			screen.getByRole("button", { name: "Hide HUD" }),
 			screen.getByRole("button", { name: "Close App" }),
@@ -705,8 +748,8 @@ describe("LaunchWindow record button", () => {
 	it("opens a tooltip clear of the bar's edge, not just the trigger's", async () => {
 		recorderState.value.recording = true;
 		recorderState.value.canPauseRecording = true;
+		localStorage.setItem("openscreen_user_preferences", JSON.stringify({ trayLayout: "vertical" }));
 		renderLaunchWindow();
-		fireEvent.click(await screen.findByTestId("launch-tray-layout-button"));
 		const pause = await screen.findByTestId("launch-pause-button");
 		const bar = pause.closest("[data-tray-layout]") as HTMLElement;
 
@@ -769,14 +812,31 @@ describe("LaunchWindow record button", () => {
 		expect(await screen.findByTestId("launch-cursor-mode-button")).toBeInTheDocument();
 	});
 
-	it("offers Notes on Linux, which opens the Notes window", async () => {
+	it("opens the recording settings dialog from the settings button", async () => {
 		platformState.value = "linux";
 		renderLaunchWindow();
-		// The cursor toggle waits for the platform answer, so Notes is checked after it.
 		await screen.findByTestId("launch-cursor-mode-button");
 
-		const notes = screen.getByRole("button", { name: "Open Notes: text to read while you record" });
-		fireEvent.click(notes);
+		fireEvent.click(screen.getByTestId("launch-device-settings-button"));
+		expect(window.electronAPI.openRecSettings).toHaveBeenCalledTimes(1);
+	});
+
+	it("orders recorded inputs before Record and the teleprompter after it", async () => {
+		renderLaunchWindow();
+		const cursor = await screen.findByTestId("launch-cursor-mode-button");
+		const record = screen.getByTestId("launch-record-button");
+		const teleprompter = screen.getByTestId("launch-notes-button");
+		const language = screen.getByTestId("launch-language-button");
+
+		expect(cursor.compareDocumentPosition(record) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(
+			record.compareDocumentPosition(teleprompter) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(
+			teleprompter.compareDocumentPosition(language) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+
+		fireEvent.click(teleprompter);
 		expect(window.electronAPI.openNotes).toHaveBeenCalled();
 	});
 
@@ -1445,64 +1505,6 @@ describe("LaunchWindow overlay sizing", () => {
 		expect(window.electronAPI.setHudOverlaySize).not.toHaveBeenCalled();
 	});
 
-	it("does not resize the overlay when the device-settings panel opens", async () => {
-		renderLaunchWindow();
-
-		const bar = (await screen.findByTestId("hud-drag-handle")).closest(
-			"[data-tray-layout]",
-		) as HTMLElement;
-		stubBox(bar, 400, 56);
-		await flushResizeObservers();
-
-		const sizeMock = window.electronAPI.setHudOverlaySize as unknown as {
-			mockClear: () => void;
-		};
-		sizeMock.mockClear();
-
-		// The panel is the tallest floating surface, so the window reserves room for
-		// it up front. Growing on open would shift the bottom-anchored stack and
-		// show up as position judder — the exact thing the reserve model prevents.
-		fireEvent.click(screen.getByTestId("launch-device-settings-button"));
-		await screen.findByTestId("hud-device-settings");
-		await flushResizeObservers();
-
-		expect(window.electronAPI.setHudOverlaySize).not.toHaveBeenCalled();
-
-		fireEvent.click(screen.getByTestId("launch-device-settings-button"));
-		await waitFor(() => {
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-		});
-		await flushResizeObservers();
-
-		expect(window.electronAPI.setHudOverlaySize).not.toHaveBeenCalled();
-	});
-
-	it("opens device settings without enlarging the compact Wayland toolbar", async () => {
-		platformState.value = "linux";
-		const popup = document.body.appendChild(document.createElement("iframe"));
-		const open = vi.spyOn(window, "open").mockReturnValue(popup.contentWindow);
-		const hud = renderLaunchWindow(true);
-		try {
-			const bar = (await screen.findByTestId("hud-drag-handle")).closest(
-				"[data-tray-layout]",
-			) as HTMLElement;
-			stubBox(bar, 400, 56);
-			await flushResizeObservers();
-			const idleSize = lastRequestedHudSize();
-
-			fireEvent.click(screen.getByTestId("launch-device-settings-button"));
-			await within(popup.contentDocument?.body as HTMLElement).findByTestId("hud-device-settings");
-			await flushResizeObservers();
-
-			expect(lastRequestedHudSize()).toEqual(idleSize);
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-		} finally {
-			hud.unmount();
-			open.mockRestore();
-			popup.remove();
-		}
-	});
-
 	it("shows the next compact Wayland alert after the notification window closes", async () => {
 		platformState.value = "linux";
 		const first = document.body.appendChild(document.createElement("iframe"));
@@ -1702,6 +1704,38 @@ describe("LaunchWindow language menu", () => {
 			screen.getByTestId("hud-drag-handle"),
 		);
 	});
+
+	it("anchors the menu to the language button instead of the bar centre", async () => {
+		renderLaunchWindow();
+
+		const trigger = await screen.findByTestId("launch-language-button");
+		const bar = trigger.closest("[data-tray-layout]") as HTMLElement;
+		const anchor = bar.parentElement as HTMLElement;
+		stubBox(anchor, 1000, 320);
+		stubBox(bar, 1000, 60);
+		vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue({
+			top: 0,
+			left: 844,
+			right: 900,
+			bottom: 34,
+			width: 56,
+			height: 34,
+			x: 844,
+			y: 0,
+			toJSON: () => ({}),
+		});
+
+		fireEvent.click(trigger);
+
+		const menu = await screen.findByTestId("hud-language-menu");
+		// Anchor centre is 500; menu 220 wide anchored to the button's right edge at 900
+		// puts its centre at 790, so it shifts right by 290. `left` rather than
+		// `transform` keeps the mount animation's transform from overriding the offset
+		// and making the menu jump over from the bar centre.
+		expect(menu.style.left).toBe("290px");
+		expect(menu.style.position).toBe("relative");
+		expect(menu.style.transform).toBe("");
+	});
 });
 
 describe("LaunchWindow popover dismissal", () => {
@@ -1719,12 +1753,6 @@ describe("LaunchWindow popover dismissal", () => {
 	async function openLanguageMenu() {
 		fireEvent.click(await screen.findByRole("button", { name: "Language: English" }));
 		return await screen.findByTestId("hud-language-menu");
-	}
-
-	/** Same for the device-settings panel. */
-	async function openDeviceSettings() {
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		return await screen.findByTestId("hud-device-settings");
 	}
 
 	it("closes the language menu on Escape without changing the locale", async () => {
@@ -1835,53 +1863,6 @@ describe("LaunchWindow popover dismissal", () => {
 		});
 	});
 
-	it("closes the device-settings panel on Escape", async () => {
-		renderLaunchWindow();
-		await openDeviceSettings();
-
-		fireEvent.keyDown(window, { key: "Escape" });
-
-		await waitFor(() => {
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-		});
-	});
-
-	it("hands focus back to the gear when Escape closes the device-settings panel", async () => {
-		renderLaunchWindow();
-		const panel = await openDeviceSettings();
-		const close = within(panel).getByRole("button", { name: "Close" });
-		act(() => close.focus());
-
-		fireEvent.keyDown(close, { key: "Escape" });
-
-		await waitFor(() => {
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-		});
-		expect(screen.getByTestId("launch-device-settings-button")).toHaveFocus();
-	});
-
-	it("closes the device-settings panel on a pointerdown outside the trigger and the panel", async () => {
-		renderLaunchWindow();
-		await openDeviceSettings();
-
-		fireEvent.pointerDown(document.body);
-
-		await waitFor(() => {
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-		});
-	});
-
-	it("closes the device-settings panel when the HUD window loses focus", async () => {
-		renderLaunchWindow();
-		await openDeviceSettings();
-
-		fireEvent.blur(window);
-
-		await waitFor(() => {
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-		});
-	});
-
 	it("leaves a key that is not Escape alone", async () => {
 		renderLaunchWindow();
 		await openLanguageMenu();
@@ -1889,6 +1870,13 @@ describe("LaunchWindow popover dismissal", () => {
 		fireEvent.keyDown(window, { key: "a" });
 
 		expect(screen.getByTestId("hud-language-menu")).toBeInTheDocument();
+	});
+
+	it("opens the recording settings dialog from the gear instead of an inline panel", async () => {
+		renderLaunchWindow();
+		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
+		expect(window.electronAPI.openRecSettings).toHaveBeenCalledTimes(1);
+		expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
 	});
 });
 
@@ -2057,7 +2045,7 @@ describe("LaunchWindow device buttons", () => {
 				"launch-cursor-mode-button",
 				"Editable cursor: recorded separately, so you can restyle it and auto-zoom in the editor",
 			],
-			["launch-device-settings-button", "Device settings"],
+			["launch-device-settings-button", "Settings"],
 		] as const;
 		for (const [testId, sentence] of locked) {
 			expect(screen.getByTestId(testId)).not.toBeDisabled();
@@ -2119,6 +2107,57 @@ describe("LaunchWindow device buttons", () => {
 		});
 	});
 
+	it("shows a dimmed camera preview in the card even while the camera is off", async () => {
+		cameraPreviewState.stream = {} as MediaStream;
+
+		renderLaunchWindow();
+
+		const button = await screen.findByTestId("launch-webcam-button");
+		expect(button).toHaveAttribute("aria-pressed", "false");
+		const video = within(button).getByTestId("hud-camera-live-preview");
+		expect(video.className).toMatch(/hudCameraThumbIdle/);
+	});
+
+	it("shows the live camera stream in the camera card when enabled", async () => {
+		recorderState.value.webcamEnabled = true;
+		recorderState.value.webcamPreviewStream = {} as MediaStream;
+
+		renderLaunchWindow();
+
+		const button = await screen.findByTestId("launch-webcam-button");
+		expect(within(button).getByTestId("hud-camera-live-preview")).toBeInTheDocument();
+		expect(screen.queryByTestId("launch-camera-preview-button")).not.toBeInTheDocument();
+		const lastCall = floatingCameraPreview.calls.at(-1);
+		expect(lastCall?.[0]).toBe(recorderState.value.webcamPreviewStream);
+		expect(lastCall?.[1]).toBe(true);
+	});
+
+	it("shows the floating preview again when the camera is switched on", async () => {
+		const stream = {} as MediaStream;
+		const { rerender } = renderLaunchWindow();
+		expect(floatingCameraPreview.show).not.toHaveBeenCalled();
+
+		recorderState.value.webcamEnabled = true;
+		recorderState.value.webcamPreviewStream = stream;
+		rerender(
+			<TooltipProvider>
+				<LaunchWindow />
+			</TooltipProvider>,
+		);
+
+		await waitFor(() => expect(floatingCameraPreview.show).toHaveBeenCalledOnce());
+		expect(floatingCameraPreview.calls.at(-1)?.[0]).toBe(stream);
+		expect(floatingCameraPreview.calls.at(-1)?.[1]).toBe(true);
+	});
+
+	it("shows a label and mode on the cursor card", async () => {
+		renderLaunchWindow();
+
+		const button = await screen.findByTestId("launch-cursor-mode-button");
+		expect(button).toHaveTextContent("Cursor");
+		expect(button).toHaveTextContent("Editable");
+	});
+
 	it("turns the camera off with a single click when it is already on", async () => {
 		recorderState.value.webcamEnabled = true;
 
@@ -2130,175 +2169,21 @@ describe("LaunchWindow device buttons", () => {
 			expect(recorderState.value.setWebcamEnabled).toHaveBeenCalledWith(false);
 		});
 	});
-});
 
-describe("LaunchWindow device settings", () => {
-	beforeEach(() => {
-		platformState.value = "darwin";
-		resetLaunchMocks();
-	});
+	it("turns the camera off when the floating preview is closed", async () => {
+		recorderState.value.webcamEnabled = true;
 
-	afterEach(() => {
-		cleanup();
-		vi.unstubAllGlobals();
-	});
-
-	it("opens from the settings button and closes again from its own Close control", async () => {
 		renderLaunchWindow();
+		await screen.findByTestId("launch-webcam-button");
 
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-		expect(panel).toBeInTheDocument();
-
-		fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+		act(() => cameraPreviewHiddenListeners.forEach((listener) => listener()));
 
 		await waitFor(() => {
-			expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
+			expect(recorderState.value.setWebcamEnabled).toHaveBeenCalledWith(false);
 		});
-	});
-
-	it("selects a device without switching it on", async () => {
-		micDevicesState.value = [
-			{ deviceId: "mic-a", label: "Mic A", groupId: "g" },
-			{ deviceId: "mic-b", label: "Mic B", groupId: "g" },
-		];
-
-		renderLaunchWindow();
-
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-
-		fireEvent.click(within(panel).getByRole("menuitemradio", { name: /Mic B/ }));
-
-		// Selection is a preference, not an activation — that separation is the
-		// whole reason the picker moved out of the mic button.
-		expect(recorderState.value.setMicrophoneDeviceId).toHaveBeenCalledWith("mic-b");
-		expect(recorderState.value.setMicrophoneEnabled).not.toHaveBeenCalled();
-	});
-
-	it("uses an unconstrained meter request for the default microphone pseudo-device", async () => {
-		micDevicesState.value = [{ deviceId: "default", label: "System default", groupId: "g" }];
-		renderLaunchWindow();
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		await screen.findByTestId("hud-device-settings");
-		expect(audioLevelMeter.call).toHaveBeenLastCalledWith({
-			enabled: true,
-			deviceId: undefined,
-		});
-	});
-
-	// The gear is disabled while recording, but a panel that was already open stays mounted —
-	// and the main process refuses the check for the length of a take. Offering the button then
-	// would give the user a click that does nothing at all: no dialog, no error, no feedback.
-	it("withdraws the update check when a recording starts under an open panel", async () => {
-		const { rerender } = renderLaunchWindow();
-
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-		expect(await within(panel).findByTestId("hud-check-for-updates")).toBeInTheDocument();
-
-		recorderState.value.recording = true;
-		rerender(
-			<TooltipProvider>
-				<LaunchWindow />
-			</TooltipProvider>,
-		);
-
-		// The version stays: "what am I running" is exactly the question a take does not change.
-		expect(within(panel).queryByTestId("hud-check-for-updates")).not.toBeInTheDocument();
-		expect(within(panel).getByText("Version 1.9.6")).toBeInTheDocument();
-	});
-
-	// Changing the capture resolution re-runs the webcam acquisition effect, whose cleanup stops
-	// every track of the live stream — the same stream the browser, macOS and Linux paths hand to
-	// the webcam MediaRecorder. Mid-take that ends the camera partway through, without a word.
-	it("ignores a camera quality change made in a panel left open by a recording", async () => {
-		cameraDevicesState.devices = [{ deviceId: "cam-1", label: "Logitech BRIO" }];
-		const { rerender } = renderLaunchWindow();
-
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-
-		recorderState.value.recording = true;
-		rerender(
-			<TooltipProvider>
-				<LaunchWindow />
-			</TooltipProvider>,
-		);
-
-		fireEvent.click(within(panel).getByTestId("camera-quality-1080p"));
-
-		expect(recorderState.value.setWebcamQuality).not.toHaveBeenCalled();
-		expect(window.electronAPI.setRecordingPrefs).not.toHaveBeenCalled();
-	});
-
-	it("is unavailable while recording, when devices can't be changed anyway", async () => {
-		recorderState.value.recording = true;
-
-		renderLaunchWindow();
-
-		const gear = await screen.findByTestId("launch-device-settings-button");
-		expect(gear).toHaveAttribute("aria-disabled", "true");
-		fireEvent.click(gear);
-		expect(screen.queryByTestId("hud-device-settings")).not.toBeInTheDocument();
-	});
-
-	it("shows the running version and hands the update check to the main process", async () => {
-		renderLaunchWindow();
-
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-
-		expect(await within(panel).findByText("Version 1.9.6")).toBeInTheDocument();
-
-		fireEvent.click(within(panel).getByTestId("hud-check-for-updates"));
-
-		expect(updateCheckMock).toHaveBeenCalledTimes(1);
-	});
-
-	// A Microsoft Store, Flathub, Snap or Nix copy is kept current by its package manager, and
-	// pointing its user at a GitHub download starts a second, parallel install that then drifts
-	// forever. The version still shows — it is the answer to "what am I running?", not an offer.
-	it("offers no update check where a package manager owns the update", async () => {
-		appInfoState.value = { version: "1.9.6", canCheckForUpdates: false };
-
-		renderLaunchWindow();
-
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-
-		expect(await within(panel).findByText("Version 1.9.6")).toBeInTheDocument();
-		expect(within(panel).queryByTestId("hud-check-for-updates")).not.toBeInTheDocument();
-	});
-
-	it("reads as checking until the main process reports a verdict", async () => {
-		let settleCheck: (() => void) | undefined;
-		updateCheckMock.mockImplementation(
-			() =>
-				new Promise<undefined>((resolve) => {
-					settleCheck = () => resolve(undefined);
-				}),
-		);
-
-		renderLaunchWindow();
-
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		const panel = await screen.findByTestId("hud-device-settings");
-		const button = await within(panel).findByTestId("hud-check-for-updates");
-
-		fireEvent.click(button);
-
 		await waitFor(() => {
-			expect(button).toBeDisabled();
+			expect(window.electronAPI.setRecordingPrefs).toHaveBeenCalledWith({ camEnabled: false });
 		});
-		expect(button).toHaveTextContent("Checking…");
-
-		await act(async () => {
-			settleCheck?.();
-		});
-
-		expect(button).toBeEnabled();
-		expect(button).toHaveTextContent("Check for updates");
 	});
 });
 
@@ -2316,37 +2201,21 @@ describe("LaunchWindow microphone before macOS 15", () => {
 		vi.unstubAllGlobals();
 	});
 
-	async function openDeviceSettings() {
-		renderLaunchWindow();
-		fireEvent.click(await screen.findByTestId("launch-device-settings-button"));
-		return screen.findByTestId("hud-device-settings");
-	}
-
-	it("offers no microphone on macOS 14: no button, no picker, no meter", async () => {
+	it("offers no microphone on macOS 14: no button and no meter", async () => {
 		systemVersionState.value = "14.6.1";
-
-		const panel = await openDeviceSettings();
-
+		renderLaunchWindow();
+		await waitFor(() => expect(window.electronAPI.getSystemVersion).toHaveBeenCalled());
 		expect(screen.queryByTestId("launch-microphone-button")).toBeNull();
-		expect(within(panel).queryByText("Input device")).toBeNull();
-		expect(within(panel).queryByRole("menuitemradio", { name: /Mic A/ })).toBeNull();
-		// Nothing asks for the microphone: enumerating it is what raises the prompt.
 		expect(micDevicesState.enabled).toBe(false);
-		expect(audioLevelMeter.call).toHaveBeenLastCalledWith(
-			expect.objectContaining({ enabled: false }),
-		);
 		expect(screen.getByTestId("launch-webcam-button")).toBeInTheDocument();
 	});
 
 	it("offers it from macOS 15", async () => {
 		systemVersionState.value = "15.0";
-
-		const panel = await openDeviceSettings();
-
-		expect(screen.getByTestId("launch-microphone-button")).toBeInTheDocument();
-		expect(within(panel).getByText("Input device")).toBeInTheDocument();
-		expect(within(panel).getByRole("menuitemradio", { name: /Mic A/ })).toBeInTheDocument();
-		expect(micDevicesState.enabled).toBe(true);
+		recorderState.value.microphoneEnabled = true;
+		renderLaunchWindow();
+		expect(await screen.findByTestId("launch-microphone-button")).toBeInTheDocument();
+		await waitFor(() => expect(micDevicesState.enabled).toBe(true));
 	});
 });
 
@@ -2723,74 +2592,5 @@ describe("LaunchWindow toasts", () => {
 		recorderState.value.presenterOverlay = { active: false, cameraInterrupted: true };
 		renderLaunchWindow();
 		expect(screen.queryByTestId("presenter-overlay-notice")).not.toBeInTheDocument();
-	});
-});
-
-describe("floating camera preview control", () => {
-	beforeEach(() => {
-		platformState.value = "darwin";
-		resetLaunchMocks();
-	});
-
-	it("keeps hide/show available during recording without changing camera capture", () => {
-		recorderState.value.webcamEnabled = true;
-		recorderState.value.recording = true;
-		renderLaunchWindow();
-		const button = screen.getByTestId("launch-camera-preview-button");
-		expect(button).toHaveAttribute("aria-pressed", "true");
-		fireEvent.click(button);
-		expect(button).toHaveAttribute("aria-pressed", "false");
-		fireEvent.click(button);
-		expect(button).toHaveAttribute("aria-pressed", "true");
-		expect(recorderState.value.setWebcamEnabled).not.toHaveBeenCalled();
-	});
-
-	it("hides the preview control when the camera is off", () => {
-		const view = renderLaunchWindow();
-		expect(screen.queryByTestId("launch-camera-preview-button")).not.toBeInTheDocument();
-		recorderState.value.webcamEnabled = true;
-		view.rerender(
-			<TooltipProvider>
-				<LaunchWindow />
-			</TooltipProvider>,
-		);
-		expect(screen.getByTestId("launch-camera-preview-button")).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
-		recorderState.value.webcamEnabled = false;
-		view.rerender(
-			<TooltipProvider>
-				<LaunchWindow />
-			</TooltipProvider>,
-		);
-		expect(screen.queryByTestId("launch-camera-preview-button")).not.toBeInTheDocument();
-	});
-
-	it("hides the preview control while a take cannot exclude the preview", async () => {
-		platformState.value = "linux";
-		recorderState.value.webcamEnabled = true;
-		const original = window.electronAPI.onCameraPreviewAvailability;
-		window.electronAPI.onCameraPreviewAvailability = (callback) => {
-			callback(false);
-			return () => undefined;
-		};
-		try {
-			renderLaunchWindow();
-			await waitFor(() =>
-				expect(screen.queryByTestId("launch-camera-preview-button")).not.toBeInTheDocument(),
-			);
-		} finally {
-			window.electronAPI.onCameraPreviewAvailability = original;
-		}
-	});
-
-	it.each(["win32", "linux"] as const)("offers the preview on %s", async (platform) => {
-		platformState.value = platform;
-		recorderState.value.webcamEnabled = true;
-		renderLaunchWindow();
-		await waitFor(() =>
-			expect(screen.getByTestId("launch-camera-preview-button")).toBeInTheDocument(),
-		);
 	});
 });

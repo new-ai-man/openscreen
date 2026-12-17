@@ -5,7 +5,7 @@
 		"hide": "隐藏摄像头预览",
 		"smaller": "缩小预览",
 		"larger": "放大预览",
-		"mirror": "镜像摄像头预览"
+		"mirror": "镜像"
 	},
 	"tooltips": {
 		"hideHUD": "隐藏录制栏",
@@ -22,8 +22,8 @@
 		"microphone": "麦克风：录制语音",
 		"camera": "摄像头：单独录制摄像头画面，可在编辑器中调整位置",
 		"openStudio": "打开工作室，编辑录制内容",
-		"openNotes": "打开笔记，查看录制时需要阅读的文字",
-		"openNotesPlaceholder": "在此输入笔记...",
+		"openNotes": "打开提词器，查看录制时需要朗读的文字",
+		"openNotesPlaceholder": "在此输入提词内容...",
 		"notesToolbar": {
 			"bold": "加粗",
 			"italic": "斜体",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "减小字体",
 			"increaseFontSize": "增大字体",
 			"mirror": "水平镜像",
-			"mirrorTip": "左右翻转文字，便于通过镜面阅读"
+			"mirrorTip": "左右翻转文字，便于通过镜面阅读",
+			"modeGroup": "提词器模式",
+			"modeFollow": "跟随",
+			"modeFollowTip": "跟随说话：检测到你在说话时自动滚动",
+			"modeConstant": "匀速",
+			"modeConstantTip": "匀速：按设定速度持续滚动",
+			"modeManual": "手动",
+			"modeManualTip": "手动：用鼠标滚轮、拖动或方向键自己控制滚动",
+			"manualBackToTop": "回到顶部",
+			"manualHint": "手动模式 · 滚动鼠标、拖动或按 ↑ ↓ 移动",
+			"followMicError": "无法使用麦克风，请在系统设置中检查麦克风权限",
+			"aiGenerate": "用 AI 生成稿子",
+			"aiTitle": "用 AI 生成稿子",
+			"aiPromptLabel": "想讲什么？",
+			"aiPromptPlaceholder": "例如：介绍一下新版本的三项主要改进",
+			"aiChecking": "正在检查 AI 设置…",
+			"aiModel": "模型：{{model}}",
+			"aiNotConfigured": "还没有配置 AI 模型，请先到设置 → AI 中完成配置。",
+			"aiGenerating": "正在生成…",
+			"aiGenerateAction": "生成稿子",
+			"aiInsertMode": "稿子放置方式",
+			"aiReplace": "替换当前稿子",
+			"aiAppend": "追加到末尾",
+			"aiError": "生成失败：{{error}}",
+			"emptyTitle": "还没有提词稿",
+			"emptyInput": "开始输入",
+			"settings": "提词器设置",
+			"settingsAppearance": "外观",
+			"fontFamily": "字体",
+			"fontSans": "无衬线",
+			"fontSerif": "衬线",
+			"fontMono": "等宽",
+			"lineHeight": "行距",
+			"fontWeight": "字重",
+			"weightNormal": "常规",
+			"weightBold": "加粗",
+			"background": "背景",
+			"backgroundOpacity": "背景透明度",
+			"textColor": "文字颜色",
+			"customBackgroundColor": "自定义背景颜色",
+			"customTextColor": "自定义文字颜色",
+			"colorBlack": "黑色",
+			"colorWhite": "白色",
+			"colorNavy": "深蓝色",
+			"colorForest": "墨绿色",
+			"colorCream": "米白色",
+			"colorAmber": "琥珀色",
+			"settingsDisplay": "显示",
+			"settingsTypography": "文字"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "光标",
+		"editable": "可编辑",
+		"system": "系统",
 		"name": "可编辑光标",
 		"editableTip": "可编辑光标：单独记录光标，可在编辑器中修改样式并使用自动缩放",
 		"systemTip": "系统光标：直接录制到视频中，无法修改样式或使用自动缩放"
@@ -81,6 +132,14 @@
 		"stop": "停止录制并保存",
 		"saving": "正在保存..."
 	},
+	"recordingSettingsTitle": "录制设置",
+	"more": "更多",
+	"moreMenu": {
+		"studio": "打开 Studio",
+		"notes": "提词器",
+		"verticalBar": "竖向控制栏",
+		"horizontalBar": "横向控制栏"
+	},
 	"language": "语言",
 	"languageWithName": "语言：{{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "不再提示"
 	},
 	"deviceSettings": {
-		"title": "设备设置",
+		"title": "设置",
 		"close": "关闭",
 		"micLevel": "输入音量",
 		"micHint": "说话试试，检查麦克风是否正常",

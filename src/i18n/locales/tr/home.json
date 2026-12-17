@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Açık temaya geç",
-		"toDark": "Koyu temaya geç"
+		"toDark": "Koyu temaya geç",
+		"light": "Açık tema",
+		"dark": "Koyu tema"
 	},
 	"ai": {
 		"title": "Yapay zekâ ile düzenleme",

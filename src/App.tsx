@@ -5,6 +5,7 @@ import { installBrowserShims } from "./native/browserShim";
 
 installBrowserShims();
 
+import { RecSettingsWindow } from "./components/ai-edition/v4/RecSettingsWindow";
 import { CountdownOverlay } from "./components/launch/CountdownOverlay.tsx";
 import { FloatingCameraPreview } from "./components/launch/FloatingCameraPreview";
 import { HomeWindow } from "./components/launch/HomeWindow";
@@ -125,6 +126,8 @@ export default function App() {
 						<CliCaptionsRunner />
 					</Suspense>
 				);
+			case "rec-settings":
+				return <RecSettingsWindow />;
 			case "editor":
 				return (
 					<ShortcutsProvider>

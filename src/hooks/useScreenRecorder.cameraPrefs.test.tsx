@@ -30,6 +30,8 @@ const initial: Prefs = {
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
 	autoZoomEnabled: true,
+	autoStartRecording: false,
+	countdownSeconds: 3,
 };
 
 afterEach(() => {

@@ -5,7 +5,7 @@
 		"hide": "隱藏攝影機預覽",
 		"smaller": "縮小預覽",
 		"larger": "放大預覽",
-		"mirror": "鏡像攝影機預覽"
+		"mirror": "鏡像"
 	},
 	"tooltips": {
 		"hideHUD": "隱藏錄製欄",
@@ -22,8 +22,8 @@
 		"microphone": "麥克風：錄製語音",
 		"camera": "攝影機：單獨錄製攝影機畫面，可在編輯器中調整位置",
 		"openStudio": "開啟 Studio，編輯錄製內容",
-		"openNotes": "開啟筆記，查看錄製時需要閱讀的文字",
-		"openNotesPlaceholder": "在此輸入筆記...",
+		"openNotes": "開啟提詞器，查看錄製時需要朗讀的文字",
+		"openNotesPlaceholder": "在此輸入提詞內容...",
 		"notesToolbar": {
 			"bold": "粗體",
 			"italic": "斜體",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "縮小字體",
 			"increaseFontSize": "放大字體",
 			"mirror": "水平鏡像",
-			"mirrorTip": "水平翻轉文字，以便在鏡子中閱讀"
+			"mirrorTip": "水平翻轉文字，以便在鏡子中閱讀",
+			"modeGroup": "提詞器模式",
+			"modeFollow": "跟隨",
+			"modeFollowTip": "跟隨說話：偵測到你在說話時自動捲動",
+			"modeConstant": "等速",
+			"modeConstantTip": "等速：依設定速度持續捲動",
+			"modeManual": "手動",
+			"modeManualTip": "手動：用滑鼠滾輪、拖曳或方向鍵自行控制捲動",
+			"manualBackToTop": "回到頂端",
+			"manualHint": "手動模式 · 捲動滑鼠、拖曳或按 ↑ ↓ 移動",
+			"followMicError": "無法使用麥克風，請在系統設定中檢查麥克風權限",
+			"aiGenerate": "用 AI 產生稿子",
+			"aiTitle": "用 AI 產生稿子",
+			"aiPromptLabel": "想講什麼？",
+			"aiPromptPlaceholder": "例如：介紹新版本的三項主要改進",
+			"aiChecking": "正在檢查 AI 設定…",
+			"aiModel": "模型：{{model}}",
+			"aiNotConfigured": "尚未設定 AI 模型，請先到設定 → AI 完成設定。",
+			"aiGenerating": "正在產生…",
+			"aiGenerateAction": "產生稿子",
+			"aiInsertMode": "稿子放置方式",
+			"aiReplace": "取代目前稿子",
+			"aiAppend": "附加到結尾",
+			"aiError": "產生失敗：{{error}}",
+			"emptyTitle": "還沒有提詞稿",
+			"emptyInput": "開始輸入",
+			"settings": "提詞器設定",
+			"settingsAppearance": "外觀",
+			"fontFamily": "字型",
+			"fontSans": "無襯線",
+			"fontSerif": "襯線",
+			"fontMono": "等寬",
+			"lineHeight": "行距",
+			"fontWeight": "字重",
+			"weightNormal": "一般",
+			"weightBold": "粗體",
+			"background": "背景",
+			"backgroundOpacity": "背景透明度",
+			"textColor": "文字顏色",
+			"customBackgroundColor": "自訂背景顏色",
+			"customTextColor": "自訂文字顏色",
+			"colorBlack": "黑色",
+			"colorWhite": "白色",
+			"colorNavy": "深藍色",
+			"colorForest": "墨綠色",
+			"colorCream": "米白色",
+			"colorAmber": "琥珀色",
+			"settingsDisplay": "顯示",
+			"settingsTypography": "文字"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "游標",
+		"editable": "可編輯",
+		"system": "系統",
 		"name": "可編輯游標",
 		"editableTip": "可編輯游標：單獨記錄游標，可在編輯器中修改樣式並使用自動縮放",
 		"systemTip": "系統游標：直接錄製到影片中，無法修改樣式或使用自動縮放"
@@ -81,6 +132,14 @@
 		"stop": "停止錄製並儲存",
 		"saving": "正在儲存..."
 	},
+	"recordingSettingsTitle": "錄製設定",
+	"more": "更多",
+	"moreMenu": {
+		"studio": "開啟 Studio",
+		"notes": "提詞器",
+		"verticalBar": "直向控制列",
+		"horizontalBar": "橫向控制列"
+	},
 	"language": "語言",
 	"languageWithName": "語言：{{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "不再顯示"
 	},
 	"deviceSettings": {
-		"title": "裝置設定",
+		"title": "設定",
 		"close": "關閉",
 		"micLevel": "輸入音量",
 		"micHint": "說話以測試麥克風",

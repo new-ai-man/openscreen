@@ -30,6 +30,8 @@ function prefs(micEnabled: boolean): RecordingPrefs {
 		cursorCaptureMode: "editable-overlay",
 		hideDesktopIcons: false,
 		autoZoomEnabled: true,
+		autoStartRecording: false,
+		countdownSeconds: 3,
 	};
 }
 

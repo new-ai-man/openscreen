@@ -76,33 +76,155 @@ export function SourceIcon({ className }: { className?: string }) {
 	);
 }
 
-export function VolumeIcon({ muted, className }: { muted: boolean; className?: string }) {
+/**
+ * Maps a 0..100 meter reading (from `useAudioLevelMeter` or the system-audio helper) to a
+ * visual energy 0..1. Gated at the bottom so room hiss stays still, then curved so ordinary
+ * speech reaches the top of the range — the icon has to read at a glance in a 28px tile.
+ */
+export function getHudAudioEnergy(level: number): number {
+	if (!Number.isFinite(level) || level <= 3) {
+		return 0;
+	}
+	const normalized = Math.min(1, Math.max(0, (level - 3) / 42));
+	return Math.min(1, normalized ** 0.62);
+}
+
+export function VolumeIcon({
+	muted,
+	level = 0,
+	className,
+}: {
+	muted: boolean;
+	/** Live system-audio level 0..100; drives the equalizer bars while audio is on. */
+	level?: number;
+	className?: string;
+}) {
+	if (muted) {
+		return (
+			<svg {...HUD_SVG_PROPS} className={className} aria-hidden="true">
+				<path
+					d="M10.2 5.6 5.6 9H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.6l4.6 3.4a.6.6 0 0 0 1-.48V6.08a.6.6 0 0 0-1-.48Z"
+					fill="currentColor"
+					stroke="none"
+				/>
+				<path d="M15.2 9.3 19.4 14.7M19.4 9.3l-4.2 5.4" />
+			</svg>
+		);
+	}
+
+	const energy = getHudAudioEnergy(level);
+	const bars = [
+		{ x: 13.4, maxHeight: 9, rest: 0.3, curve: 0.9 },
+		{ x: 16.7, maxHeight: 15, rest: 0.46, curve: 1 },
+		{ x: 20, maxHeight: 11, rest: 0.26, curve: 1.15 },
+	];
+	const barOpacity = 0.45 + energy * 0.55;
+
 	return (
-		<svg {...HUD_SVG_PROPS} className={className} aria-hidden="true">
+		<svg
+			{...HUD_SVG_PROPS}
+			className={className}
+			aria-hidden="true"
+			style={{ overflow: "visible" }}
+		>
 			<path
 				d="M10.2 5.6 5.6 9H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.6l4.6 3.4a.6.6 0 0 0 1-.48V6.08a.6.6 0 0 0-1-.48Z"
 				fill="currentColor"
 				stroke="none"
 			/>
-			{muted ? (
-				<path d="M15.2 9.3 19.4 14.7M19.4 9.3l-4.2 5.4" />
-			) : (
-				<>
-					<path d="M15.5 8.5a5 5 0 0 1 0 7" />
-					<path d="M18 6a9 9 0 0 1 0 12" />
-				</>
-			)}
+			<g fill="currentColor" stroke="none" opacity={barOpacity}>
+				{bars.map((bar) => {
+					const scale = bar.rest + (1 - bar.rest) * Math.min(1, energy * bar.curve);
+					return (
+						<rect
+							key={bar.x}
+							x={bar.x}
+							y={12 - bar.maxHeight / 2}
+							width="2.2"
+							height={bar.maxHeight}
+							rx="1.1"
+							style={{
+								transform: `scaleY(${scale})`,
+								transformBox: "fill-box",
+								transformOrigin: "center",
+								transition: "transform 110ms linear",
+							}}
+						/>
+					);
+				})}
+			</g>
 		</svg>
 	);
 }
 
-export function MicIcon({ muted, className }: { muted: boolean; className?: string }) {
+export function MicIcon({
+	muted,
+	level = 0,
+	className,
+}: {
+	muted: boolean;
+	/** Live input level 0..100; drives the capsule fill and sound waves while the mic is on. */
+	level?: number;
+	className?: string;
+}) {
+	if (muted) {
+		return (
+			<svg {...HUD_SVG_PROPS} className={className} aria-hidden="true">
+				<rect x="9" y="3" width="6" height="11" rx="3" />
+				<path d="M18.5 11a6.5 6.5 0 0 1-13 0" />
+				<path d="M12 17.5v3" />
+				<path d="M4 4l16 16" />
+			</svg>
+		);
+	}
+
+	const energy = getHudAudioEnergy(level);
+	const fillScale = 0.12 + energy * 0.88;
+	const bodyScale = 1 + energy * 0.14;
+	const waveOpacity = 0.14 + energy * 0.86;
+	const waveScale = 1 + energy * 0.32;
+
 	return (
-		<svg {...HUD_SVG_PROPS} className={className} aria-hidden="true">
-			<rect x="9" y="3" width="6" height="11" rx="3" />
-			<path d="M18.5 11a6.5 6.5 0 0 1-13 0" />
-			<path d="M12 17.5v3" />
-			{muted ? <path d="M4 4l16 16" /> : null}
+		<svg
+			width={ICON_SIZE}
+			height={ICON_SIZE}
+			viewBox="0 0 24 24"
+			className={className}
+			aria-hidden="true"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2.1"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			style={{ overflow: "visible" }}
+		>
+			<g transform={`translate(12 11) scale(${bodyScale}) translate(-12 -11)`}>
+				{/* Level meter filling the microphone capsule from the bottom up. */}
+				<rect
+					x="10.15"
+					y="4.15"
+					width="3.7"
+					height="8.7"
+					rx="1.85"
+					fill="currentColor"
+					stroke="none"
+					transform={`translate(12 12.85) scale(1 ${fillScale}) translate(-12 -12.85)`}
+				/>
+				<rect x="9" y="3" width="6" height="11" rx="3" />
+				<path d="M18 11a6 6 0 0 1-12 0" />
+				<path d="M12 17v3.4" />
+				<path d="M8.4 20.4h7.2" strokeWidth="1.8" />
+			</g>
+			<g
+				opacity={waveOpacity}
+				strokeWidth={1.35 + energy * 0.65}
+				transform={`translate(12 10.5) scale(${waveScale}) translate(-12 -10.5)`}
+			>
+				<path d="M5.3 8.2a6.6 6.6 0 0 0 0 6.4" />
+				<path d="M18.7 8.2a6.6 6.6 0 0 1 0 6.4" />
+				<path d="M2.3 6.2a9.8 9.8 0 0 0 0 10.4" strokeWidth="1.1" opacity="0.7" />
+				<path d="M21.7 6.2a9.8 9.8 0 0 1 0 10.4" strokeWidth="1.1" opacity="0.7" />
+			</g>
 		</svg>
 	);
 }

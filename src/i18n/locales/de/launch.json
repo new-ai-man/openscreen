@@ -5,7 +5,7 @@
 		"hide": "Kameravorschau ausblenden",
 		"smaller": "Vorschau verkleinern",
 		"larger": "Vorschau vergrößern",
-		"mirror": "Kameravorschau spiegeln"
+		"mirror": "Spiegeln"
 	},
 	"tooltips": {
 		"hideHUD": "HUD ausblenden",
@@ -22,8 +22,8 @@
 		"microphone": "Mikrofon: nimmt deine Stimme auf",
 		"camera": "Kamera: nimmt dich als getrennte Ebene auf, die du im Editor verschieben kannst",
 		"openStudio": "Studio öffnen: der Editor für deine Aufnahmen",
-		"openNotes": "Notizen öffnen: Text zum Ablesen während der Aufnahme",
-		"openNotesPlaceholder": "Hier Notizen schreiben…",
+		"openNotes": "Teleprompter öffnen: Text zum Ablesen während der Aufnahme",
+		"openNotesPlaceholder": "Text für den Teleprompter hier eingeben…",
 		"notesToolbar": {
 			"bold": "Fett",
 			"italic": "Kursiv",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Schrift verkleinern",
 			"increaseFontSize": "Schrift vergrößern",
 			"mirror": "Horizontal spiegeln",
-			"mirrorTip": "Spiegelt den Text, damit er im Spiegel lesbar ist"
+			"mirrorTip": "Spiegelt den Text, damit er im Spiegel lesbar ist",
+			"modeGroup": "Teleprompter-Modus",
+			"modeFollow": "Stimme",
+			"modeFollowTip": "Stimme folgen: automatisch scrollen, während du sprichst",
+			"modeConstant": "Gleichmäßig",
+			"modeConstantTip": "Gleichmäßig: kontinuierlich mit der eingestellten Geschwindigkeit scrollen",
+			"modeManual": "Manuell",
+			"modeManualTip": "Manuell: Scrollen selbst mit Mausrad, Ziehen oder Pfeiltasten steuern",
+			"manualBackToTop": "Nach oben",
+			"manualHint": "Manueller Modus · mit Mausrad, Ziehen oder ↑ ↓ scrollen",
+			"followMicError": "Mikrofon nicht verfügbar. Prüfe die Mikrofonberechtigung in den Systemeinstellungen.",
+			"aiGenerate": "Mit KI erzeugen",
+			"aiTitle": "Skript mit KI erzeugen",
+			"aiPromptLabel": "Worum geht es?",
+			"aiPromptPlaceholder": "z. B. Die drei wichtigsten Neuerungen des Releases vorstellen",
+			"aiChecking": "KI-Einstellungen werden geprüft…",
+			"aiModel": "Modell: {{model}}",
+			"aiNotConfigured": "Es ist noch kein KI-Modell eingerichtet. Richte eines unter Einstellungen → AI ein.",
+			"aiGenerating": "Wird erzeugt…",
+			"aiGenerateAction": "Skript erzeugen",
+			"aiInsertMode": "Wohin das Skript eingefügt wird",
+			"aiReplace": "Aktuelles Skript ersetzen",
+			"aiAppend": "Am Ende anhängen",
+			"aiError": "Skript konnte nicht erzeugt werden: {{error}}",
+			"emptyTitle": "Noch kein Skript",
+			"emptyInput": "Mit dem Schreiben beginnen",
+			"settings": "Teleprompter-Einstellungen",
+			"settingsAppearance": "Darstellung",
+			"fontFamily": "Schriftart",
+			"fontSans": "Serifenlos",
+			"fontSerif": "Serif",
+			"fontMono": "Monospace",
+			"lineHeight": "Zeilenabstand",
+			"fontWeight": "Schriftstärke",
+			"weightNormal": "Normal",
+			"weightBold": "Fett",
+			"background": "Hintergrund",
+			"backgroundOpacity": "Hintergrund-Deckkraft",
+			"textColor": "Textfarbe",
+			"customBackgroundColor": "Benutzerdefinierte Hintergrundfarbe",
+			"customTextColor": "Benutzerdefinierte Textfarbe",
+			"colorBlack": "Schwarz",
+			"colorWhite": "Weiß",
+			"colorNavy": "Navy",
+			"colorForest": "Waldgrün",
+			"colorCream": "Creme",
+			"colorAmber": "Bernstein",
+			"settingsDisplay": "Anzeige",
+			"settingsTypography": "Typografie"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "Cursor",
+		"editable": "Bearbeitbar",
+		"system": "System",
 		"name": "Bearbeitbarer Cursor",
 		"editableTip": "Bearbeitbarer Cursor: wird getrennt aufgenommen, damit du im Editor sein Aussehen ändern und Auto-Zoom nutzen kannst",
 		"systemTip": "System-Cursor: dein echter Cursor, im Video aufgenommen. Aussehen nicht änderbar, kein Auto-Zoom."
@@ -81,6 +132,14 @@
 		"stop": "Aufnahme stoppen und speichern",
 		"saving": "Wird gespeichert…"
 	},
+	"recordingSettingsTitle": "Aufnahmeeinstellungen",
+	"more": "Mehr",
+	"moreMenu": {
+		"studio": "Studio öffnen",
+		"notes": "Teleprompter",
+		"verticalBar": "Vertikale Leiste",
+		"horizontalBar": "Horizontale Leiste"
+	},
 	"language": "Sprache",
 	"languageWithName": "Sprache: {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Nicht mehr anzeigen"
 	},
 	"deviceSettings": {
-		"title": "Geräteeinstellungen",
+		"title": "Einstellungen",
 		"close": "Schließen",
 		"micLevel": "Eingangspegel",
 		"micHint": "Sprich, um dein Mikrofon zu prüfen",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getPlatform } from "../utils/platformUtils";
 
 /** A small self-view from the recorder's stream; never acquires or stops the camera. */
@@ -70,5 +70,7 @@ export function useFloatingCameraPreview(
 		[supported],
 	);
 
-	return { supported, available, visible, toggle: () => setVisible((value) => !value) };
+	const show = useCallback(() => setVisible(true), []);
+	const toggle = useCallback(() => setVisible((value) => !value), []);
+	return { supported, available, visible, show, toggle };
 }

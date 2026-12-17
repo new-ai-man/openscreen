@@ -458,7 +458,34 @@ export async function importPendingRecording(
 				origin: "system",
 				reason: "Auto-imported recording",
 			});
-			const saved = await saveDocument(seeded, { history: false, protectLiveEdits: true });
+			// The camera pip shape/roundness picked in the recording settings is the
+			// starting look for this take; the editor can still change it afterwards.
+			const recordingPrefs = api.getRecordingPrefs
+				? await api.getRecordingPrefs().catch(() => null)
+				: null;
+			const cameraLook = recordingPrefs
+				? {
+						webcamMaskShape: "square",
+						webcamRoundness:
+							recordingPrefs.camShape === "circle"
+								? 1
+								: Math.min(1, Math.max(0, recordingPrefs.camRoundness ?? 0.7)),
+					}
+				: null;
+			const seededWithCameraLook =
+				cameraLook === null
+					? seeded
+					: {
+							...seeded,
+							legacyEditor: {
+								...((seeded.legacyEditor as Record<string, unknown> | null) ?? {}),
+								...cameraLook,
+							},
+						};
+			const saved = await saveDocument(seededWithCameraLook, {
+				history: false,
+				protectLiveEdits: true,
+			});
 			// A save superseded by an edit or project switch also returns false.
 			if (!saved && useProjectStore.getState().document === doc) {
 				throw new Error("Failed to save the recording timeline");

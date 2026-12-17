@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Mudar para tema claro",
-		"toDark": "Mudar para tema escuro"
+		"toDark": "Mudar para tema escuro",
+		"light": "Tema claro",
+		"dark": "Tema escuro"
 	},
 	"ai": {
 		"title": "Edição com IA",

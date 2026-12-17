@@ -3,23 +3,39 @@ import {
 	Camera,
 	CameraOff,
 	ChevronDown,
+	Circle,
 	FolderOpen,
+	Info,
 	LayoutGrid,
 	Loader2,
 	MicOff,
 	Mic as MicOn,
 	MonitorSmartphone,
 	MousePointer2,
+	Play,
 	ScanFace,
 	Sparkles,
+	Square,
+	Timer,
 	UserRound,
 	Volume2,
 	VolumeX,
 	ZoomIn,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	type CSSProperties,
+	forwardRef,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { toast } from "sonner";
+import { SourcePickerModal } from "@/components/launch/SourcePickerModal";
 import { AudioLevelMeter } from "@/components/ui/audio-level-meter";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useScopedT } from "@/contexts/I18nContext";
 import { useAudioLevelMeter } from "@/hooks/useAudioLevelMeter";
@@ -30,6 +46,7 @@ import { useMicrophoneDevices } from "@/hooks/useMicrophoneDevices";
 import { usePortalOwnsSource } from "@/hooks/usePortalOwnsSource";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
 import { beautyPreviewFilter } from "@/lib/cameraBeautyPreview";
+import { splitFolderPath } from "@/lib/folderPath";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
 import { canRecordMicrophone, getPlatform, isMac } from "@/utils/platformUtils";
 import styles from "./EditorShellV4.module.css";
@@ -42,6 +59,8 @@ interface RecordingPrefsState {
 	camDeviceId: string | null;
 	camDeviceName: string | null;
 	camBeautyEnabled: boolean;
+	camShape: "square" | "circle";
+	camRoundness: number;
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
 	micVoiceIsolation: boolean;
@@ -49,7 +68,11 @@ interface RecordingPrefsState {
 	cursorCaptureMode: "editable-overlay" | "system";
 	hideDesktopIcons: boolean;
 	autoZoomEnabled: boolean;
+	autoStartRecording: boolean;
+	countdownSeconds: number;
 }
+
+type ConfigSection = "source" | "systemAudio" | "microphone" | "camera";
 
 const DEFAULT_PREFS: RecordingPrefsState = {
 	micEnabled: false,
@@ -59,6 +82,8 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camBeautyEnabled: true,
+	camShape: "square",
+	camRoundness: 0.7,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -66,18 +91,92 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
 	autoZoomEnabled: true,
+	autoStartRecording: false,
+	countdownSeconds: 3,
 };
 
-/** The last segment of a Windows or POSIX path; a drive root keeps its letter. */
-function folderName(folderPath: string): string {
-	return folderPath.split(/[\\/]/).filter(Boolean).pop() ?? folderPath;
+/**
+ * Standard on/off switch. `forwardRef` + prop spreading keep it usable as a Radix
+ * Tooltip `asChild` trigger (the tooltip hands over its ref and event handlers).
+ */
+const RecSwitch = forwardRef<
+	HTMLButtonElement,
+	Omit<
+		ComponentProps<"button">,
+		"type" | "role" | "aria-checked" | "aria-labelledby" | "onClick"
+	> & {
+		checked: boolean;
+		onToggle: () => void;
+		labelledBy: string;
+		testId?: string;
+	}
+>(function RecSwitch({ checked, onToggle, labelledBy, testId, ...rest }, ref) {
+	return (
+		<button
+			{...rest}
+			ref={ref}
+			type="button"
+			role="switch"
+			data-testid={testId}
+			className={`${styles.recSwitch}${checked ? ` ${styles.on}` : ""}`}
+			aria-labelledby={labelledBy}
+			aria-checked={checked}
+			onClick={onToggle}
+		>
+			<span className={styles.recSwitchThumb} aria-hidden />
+		</button>
+	);
+});
+
+/** Clickable info icon explaining what a setting does, when to use it, and its effect. */
+function RecHelp({ title, helpKey }: { title: string; helpKey: string }) {
+	const t = useScopedT("editor");
+	return (
+		<Popover>
+			<PopoverTrigger asChild>
+				<button
+					type="button"
+					className={styles.recHelpBtn}
+					data-testid={`rec-help-${helpKey}`}
+					aria-label={`${title} · ${t("rec.help.button")}`}
+				>
+					<Info size={13} />
+				</button>
+			</PopoverTrigger>
+			<PopoverContent className={styles.recHelpContent} side="top" align="start" sideOffset={6}>
+				<div className={styles.recHelpTitle}>{title}</div>
+				<div className={styles.recHelpSection}>
+					<div className={styles.recHelpLabel}>{t("rec.help.what")}</div>
+					<div className={styles.recHelpText}>{t(`rec.help.${helpKey}.what`)}</div>
+				</div>
+				<div className={styles.recHelpSection}>
+					<div className={styles.recHelpLabel}>{t("rec.help.when")}</div>
+					<div className={styles.recHelpText}>{t(`rec.help.${helpKey}.when`)}</div>
+				</div>
+				<div className={styles.recHelpSection}>
+					<div className={styles.recHelpLabel}>{t("rec.help.effect")}</div>
+					<div className={styles.recHelpText}>{t(`rec.help.${helpKey}.effect`)}</div>
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
 }
 
 function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): RecordingPrefsState {
 	const next = { ...DEFAULT_PREFS, ...prefs };
 	// A saved microphone is not applied where a take cannot record it (#700): no
 	// meter holding the microphone open for a take that will not have it.
-	return { ...next, micEnabled: next.micEnabled && canRecordMicrophone() };
+	return {
+		...next,
+		micEnabled: next.micEnabled && canRecordMicrophone(),
+		camShape: next.camShape === "circle" ? "circle" : "square",
+		camRoundness: Number.isFinite(next.camRoundness)
+			? Math.min(1, Math.max(0, next.camRoundness))
+			: DEFAULT_PREFS.camRoundness,
+		countdownSeconds: Number.isFinite(next.countdownSeconds)
+			? Math.min(10, Math.max(0, Math.round(next.countdownSeconds)))
+			: DEFAULT_PREFS.countdownSeconds,
+	};
 }
 
 /**
@@ -96,15 +195,51 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 export function RecStage({
 	onStartRecording,
 	onClose,
+	onOpenStudio,
 }: {
 	onStartRecording: () => void;
 	onClose?: () => void;
+	/** Optional secondary action shown beside Start recording (the HUD settings dialog). */
+	onOpenStudio?: () => void;
 }) {
 	const t = useScopedT("editor");
 	const [prefs, setPrefsState] = useState<RecordingPrefsState>(DEFAULT_PREFS);
 	// Bumped by every local change and every pushed snapshot, so the re-read after a
 	// failed write can tell that something newer has landed since.
 	const prefsRevision = useRef(0);
+	// The preview block touched by a local edit breathes with an accent ring so the
+	// user can see which part of the "will record" preview the setting belongs to.
+	const [pulsingPreview, setPulsingPreview] = useState<ConfigSection | null>(null);
+	const previewPulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const pulsePreview = useCallback((target: ConfigSection) => {
+		setPulsingPreview(target);
+		if (previewPulseTimer.current) clearTimeout(previewPulseTimer.current);
+		previewPulseTimer.current = setTimeout(() => setPulsingPreview(null), 900);
+	}, []);
+	const previewTargetForPatch = (patch: Partial<RecordingPrefsState>): ConfigSection | null => {
+		if (
+			"camEnabled" in patch ||
+			"camDeviceId" in patch ||
+			"camDeviceName" in patch ||
+			"camBeautyEnabled" in patch ||
+			"camShape" in patch ||
+			"camRoundness" in patch ||
+			"camCenterStageEnabled" in patch ||
+			"camPortraitEnabled" in patch
+		) {
+			return "camera";
+		}
+		if (
+			"micEnabled" in patch ||
+			"micDeviceId" in patch ||
+			"micDeviceName" in patch ||
+			"micVoiceIsolation" in patch
+		) {
+			return "microphone";
+		}
+		if ("systemAudioEnabled" in patch) return "systemAudio";
+		return null;
+	};
 	useEffect(() => {
 		let cancelled = false;
 		let receivedNewerSnapshot = false;
@@ -136,6 +271,8 @@ export function RecStage({
 		// an updater is expected to be pure, and React re-invokes it under StrictMode,
 		// which sent every preference change twice.
 		setPrefsState((prev) => ({ ...prev, ...patch }));
+		const previewTarget = previewTargetForPatch(patch);
+		if (previewTarget) pulsePreview(previewTarget);
 		void window.electronAPI?.setRecordingPrefs?.(patch).catch(async (err) => {
 			console.warn("[rec-stage] failed to persist the recording prefs:", err);
 			// Optimistic, then reconciled. The durable value is what the fresh-recording
@@ -245,7 +382,10 @@ export function RecStage({
 		let receivedNewerSource = false;
 		const unsubscribe = window.electronAPI?.onSelectedSourceChanged?.((next) => {
 			receivedNewerSource = true;
-			if (!cancelled) setSource(next);
+			if (!cancelled) {
+				setSource(next);
+				pulsePreview("source");
+			}
 		});
 		void window.electronAPI
 			?.getSelectedSource?.()
@@ -259,43 +399,113 @@ export function RecStage({
 			cancelled = true;
 			unsubscribe?.();
 		};
-	}, []);
-	const [sourceModalOpen, setSourceModalOpen] = useState(false);
-	const [sourceTab, setSourceTab] = useState<"screen" | "window">("screen");
-	const [sources, setSources] = useState<ProcessedDesktopSource[]>([]);
-	const [loadingSources, setLoadingSources] = useState(false);
-	const [systemSourcePicker, setSystemSourcePicker] = useState(false);
+	}, [pulsePreview]);
+	// The "will record" preview shows the chosen screen/window, with the camera as a
+	// picture-in-picture layer. The main process answers the source metadata without a
+	// thumbnail, so ask the source list for a still of the same id whenever it changes.
+	const [sourcePreview, setSourcePreview] = useState<string | null>(null);
 	useEffect(() => {
-		let active = true;
-		void window.electronAPI
-			?.usesSystemSourcePicker?.()
-			.then((uses) => {
-				if (active) {
-					setSystemSourcePicker(uses === true);
-				}
-			})
-			.catch(() => undefined);
-		return () => {
-			active = false;
-		};
-	}, []);
-	const openSourceModal = async () => {
-		// With Apple's system picker (macOS 15.2+) the choice is made there, and the pick
-		// comes back through `onSelectedSourceChanged` like any other. Listing sources here
-		// would go through the Screen Recording grant the picker makes unnecessary.
-		if (systemSourcePicker) {
-			await window.electronAPI?.openSourceSelector?.();
+		let cancelled = false;
+		if (!source?.id || !window.electronAPI?.getSources) {
+			setSourcePreview(null);
 			return;
 		}
-		setSourceModalOpen(true);
+		void window.electronAPI
+			.getSources({
+				types: ["screen", "window"],
+				thumbnailSize: { width: 640, height: 360 },
+				fetchWindowIcons: false,
+			})
+			.then((list) => {
+				if (!cancelled) {
+					setSourcePreview(list.find((item) => item.id === source.id)?.thumbnail ?? null);
+				}
+			})
+			.catch((err) => {
+				console.warn("[rec-stage] failed to load the source preview:", err);
+				if (!cancelled) setSourcePreview(null);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [source?.id]);
+	const sourceRowRef = useRef<HTMLDivElement | null>(null);
+	const systemAudioRowRef = useRef<HTMLDivElement | null>(null);
+	const microphoneRowRef = useRef<HTMLDivElement | null>(null);
+	const cameraRowRef = useRef<HTMLDivElement | null>(null);
+	// The section the user picked from the preview stays selected in the settings list;
+	// a burst of flashes on selection draws the eye before the persistent accent remains.
+	const [selectedSection, setSelectedSection] = useState<ConfigSection | null>(null);
+	const [flashingSection, setFlashingSection] = useState<ConfigSection | null>(null);
+	const flashStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	useEffect(
+		() => () => {
+			if (flashStartTimer.current) clearTimeout(flashStartTimer.current);
+			if (flashTimer.current) clearTimeout(flashTimer.current);
+			if (previewPulseTimer.current) clearTimeout(previewPulseTimer.current);
+		},
+		[],
+	);
+	// Clicking a part of the preview is a shortcut to its settings: scroll the left panel
+	// to the matching row, select it, flash it a few times, and move focus into its control.
+	const focusConfig = (section: ConfigSection) => {
+		const ref =
+			section === "source"
+				? sourceRowRef
+				: section === "systemAudio"
+					? systemAudioRowRef
+					: section === "microphone"
+						? microphoneRowRef
+						: cameraRowRef;
+		const row = ref.current;
+		if (!row) return;
+		row.scrollIntoView?.({ behavior: "smooth", block: "center" });
+		row.querySelector<HTMLElement>("button, select")?.focus({ preventScroll: true });
+		setSelectedSection(section);
+		if (flashStartTimer.current) clearTimeout(flashStartTimer.current);
+		if (flashTimer.current) clearTimeout(flashTimer.current);
+		setFlashingSection(null);
+		flashStartTimer.current = setTimeout(() => {
+			setFlashingSection(section);
+			flashTimer.current = setTimeout(() => setFlashingSection(null), 1200);
+		}, 0);
+	};
+	const rowClass = (base: string, section: ConfigSection, extra?: string) =>
+		[
+			styles[base],
+			extra ? styles[extra] : "",
+			selectedSection === section ? styles.recRowSelected : "",
+			flashingSection === section ? styles.recRowHighlight : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+	const [sourceModalOpen, setSourceModalOpen] = useState(false);
+	const [sources, setSources] = useState<ProcessedDesktopSource[]>([]);
+	const [loadingSources, setLoadingSources] = useState(false);
+	const openSourceModal = async () => {
+		// Prefer the app's own picker on every platform: first card is the whole screen
+		// (selected by default), then the window thumbnails below. Fall back to the system
+		// selector only when this process cannot list sources (e.g. screen permission not
+		// granted yet), since the system picker owns that permission path.
 		setLoadingSources(true);
+		setSourceModalOpen(true);
 		try {
 			const list = await window.electronAPI?.getSources?.({
 				types: ["screen", "window"],
 				thumbnailSize: { width: 320, height: 180 },
 				fetchWindowIcons: true,
 			});
-			setSources(list ?? []);
+			if (!list || list.length === 0) {
+				setSourceModalOpen(false);
+				await window.electronAPI?.openSourceSelector?.();
+				return;
+			}
+			setSources(list);
+		} catch (err) {
+			console.warn("[rec-stage] failed to list recording sources; using system picker:", err);
+			setSourceModalOpen(false);
+			await window.electronAPI?.openSourceSelector?.();
 		} finally {
 			setLoadingSources(false);
 		}
@@ -304,6 +514,7 @@ export function RecStage({
 		const result = await window.electronAPI?.selectSource?.(candidate);
 		setSource(result ?? null);
 		setSourceModalOpen(false);
+		pulsePreview("source");
 	};
 	// ── recordings folder ───────────────────────────────────────────
 	// Unknown without a main process to ask (browser mode): the row is then left out.
@@ -343,15 +554,27 @@ export function RecStage({
 			setChangingRecordingsDir(false);
 		}
 	};
+	const openRecordingsDir = async () => {
+		try {
+			const result = await window.electronAPI?.openRecordingsDir?.();
+			if (!result?.success) {
+				toast.error(t("rec.recordingsFolderOpenFailed"));
+			}
+		} catch (err) {
+			console.warn("[rec-stage] failed to open the recordings folder:", err);
+			toast.error(t("rec.recordingsFolderOpenFailed"));
+		}
+	};
+
+	const recordingsFolderParts = recordingsDir ? splitFolderPath(recordingsDir.path) : null;
 
 	const screenSources = sources.filter((s) => s.id.startsWith("screen:"));
 	const windowSources = sources.filter((s) => s.id.startsWith("window:"));
-	const visibleSources = sourceTab === "screen" ? screenSources : windowSources;
 
 	const editableCursor = prefs.cursorCaptureMode === "editable-overlay";
 	const editableCursorAvailable = useEditableCursorAvailable();
-	// Names for the On/Off pills: the row label is the accessible name, and `aria-pressed` says
-	// which state it is in. A pill named "On" or "Off" says which control it is nowhere.
+	// Names for the switches: the row label is the accessible name, and `aria-checked` says
+	// which state it is in. A switch named "On" or "Off" says which control it is nowhere.
 	const rowLabels = useId();
 	const rowLabelId = (row: string) => `${rowLabels}-${row}`;
 	// macOS leaves the icons out of the capture; Windows covers them for the take. Linux
@@ -367,6 +590,9 @@ export function RecStage({
 	// itself and always showed a picker, so the same build hid the choice on the
 	// HUD and demanded it here.
 	const portalOwnsSource = usePortalOwnsSource();
+	const camRoundnessPercent = Math.round(
+		(prefs.camShape === "circle" ? 1 : prefs.camRoundness) * 100,
+	);
 	const sourceLabel = portalOwnsSource
 		? t("rec.systemPicker")
 		: (source?.name ?? t("rec.selectSource"));
@@ -374,57 +600,19 @@ export function RecStage({
 	return (
 		<div className={styles.recStage}>
 			<div className={styles.recCols}>
-				<div className={styles.recPreviewCol}>
-					<div className={styles.recPreviewFrame}>
-						{prefs.camEnabled ? (
-							cameraStream ? (
-								<video
-									ref={cameraVideoRef}
-									autoPlay
-									muted
-									playsInline
-									className={styles.recCameraVideo}
-									style={{ filter: beautyPreviewFilter(prefs.camBeautyEnabled) }}
-								/>
-							) : cameraError ? (
-								<div className={styles.recPreviewPlaceholder}>
-									<CameraOff size={28} />
-									<span>{t("rec.cameraAccessError")}</span>
-								</div>
-							) : (
-								<div className={styles.recPreviewPlaceholder}>
-									<Loader2 size={28} className="animate-spin" />
-									<span>{t("rec.startingCamera")}</span>
-								</div>
-							)
-						) : (
-							<div className={styles.recPreviewPlaceholder}>
-								<MonitorSmartphone size={28} />
-								<span>{sourceLabel}</span>
-								<span className={styles.recPreviewHint}>{t("rec.turnOnCameraHint")}</span>
-							</div>
-						)}
-						<div className={styles.recBadge}>
-							<span className={styles.recDot} aria-hidden />
-							<span>{sourceLabel}</span>
-						</div>
-						{prefs.micEnabled && (
-							<div className={styles.recMicMeter}>
-								<MicOn size={13} />
-								<AudioLevelMeter level={micLevel} className={styles.recLevelMeter} />
-							</div>
-						)}
-					</div>
-				</div>
-
 				<div className={styles.recPanel}>
+					<div className={styles.recGroupLabel}>{t("rec.groups.screen")}</div>
 					{/* No source row on Linux: `SelectSources` has no parameter naming
 					    a source, so this picker could not steer the capture — it only
 					    raised a second portal dialog, via `desktopCapturer.getSources()`,
 					    whose grant was discarded. The compositor's own picker decides,
 					    and it appears when recording starts. */}
 					{portalOwnsSource ? (
-						<div className={styles.recRow}>
+						<div
+							ref={sourceRowRef}
+							className={rowClass("recRow", "source")}
+							data-testid="rec-row-source"
+						>
 							<div className={styles.recRowLabel}>
 								<MonitorSmartphone size={15} />
 								{t("rec.source")}
@@ -437,7 +625,11 @@ export function RecStage({
 							<span className={styles.recRowMuted}>{sourceLabel}</span>
 						</div>
 					) : (
-						<div className={styles.recRow}>
+						<div
+							ref={sourceRowRef}
+							className={rowClass("recRow", "source")}
+							data-testid="rec-row-source"
+						>
 							<div className={styles.recRowLabel}>
 								<MonitorSmartphone size={15} />
 								{t("rec.source")}
@@ -453,33 +645,40 @@ export function RecStage({
 						</div>
 					)}
 
-					<div className={styles.recRow}>
+					<div className={styles.recGroupLabel}>{t("rec.groups.audio")}</div>
+					<div
+						ref={systemAudioRowRef}
+						className={rowClass("recRow", "systemAudio")}
+						data-testid="rec-row-system-audio"
+					>
 						<div id={rowLabelId("systemAudio")} className={styles.recRowLabel}>
 							{prefs.systemAudioEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
 							{t("rec.systemAudio")}
+							<RecHelp title={t("rec.systemAudio")} helpKey="systemAudio" />
 						</div>
 						{/* "System audio" is jargon for what the computer plays: the one row whose label
 						    alone does not say what it records. The row tooltips open above their pill: to
 						    the left they would sit on the label being read, and below the last row they
 						    would cover Start recording. */}
 						<Tooltip content={t("rec.systemAudioTip")} side="top">
-							<button
-								type="button"
-								className={`${styles.recToggleBtn}${prefs.systemAudioEnabled ? ` ${styles.on}` : ""}`}
-								aria-labelledby={rowLabelId("systemAudio")}
-								aria-pressed={prefs.systemAudioEnabled}
-								onClick={() => updatePrefs({ systemAudioEnabled: !prefs.systemAudioEnabled })}
-							>
-								{prefs.systemAudioEnabled ? t("rec.on") : t("rec.off")}
-							</button>
+							<RecSwitch
+								checked={prefs.systemAudioEnabled}
+								labelledBy={rowLabelId("systemAudio")}
+								onToggle={() => updatePrefs({ systemAudioEnabled: !prefs.systemAudioEnabled })}
+							/>
 						</Tooltip>
 					</div>
 
 					{canRecordMicrophone() ? (
-						<div className={styles.recRow}>
+						<div
+							ref={microphoneRowRef}
+							className={rowClass("recRow", "microphone")}
+							data-testid="rec-row-microphone"
+						>
 							<div id={rowLabelId("microphone")} className={styles.recRowLabel}>
 								{prefs.micEnabled ? <MicOn size={15} /> : <MicOff size={15} />}
 								{t("rec.microphone")}
+								<RecHelp title={t("rec.microphone")} helpKey="microphone" />
 							</div>
 							<div className={styles.recRowControl}>
 								{prefs.micEnabled ? (
@@ -519,39 +718,37 @@ export function RecStage({
 										</select>
 									)
 								) : null}
-								<button
-									type="button"
-									className={`${styles.recToggleBtn}${prefs.micEnabled ? ` ${styles.on}` : ""}`}
-									aria-labelledby={rowLabelId("microphone")}
-									aria-pressed={prefs.micEnabled}
-									onClick={toggleMicrophone}
-								>
-									{prefs.micEnabled ? t("rec.on") : t("rec.off")}
-								</button>
+								<RecSwitch
+									checked={prefs.micEnabled}
+									labelledBy={rowLabelId("microphone")}
+									onToggle={toggleMicrophone}
+								/>
 							</div>
 						</div>
 					) : null}
 
 					{prefs.micEnabled && isMac() ? (
-						<div className={styles.recRow}>
+						<div className={`${styles.recRow} ${styles.recSubRow}`}>
 							<div id={rowLabelId("voiceIsolation")} className={styles.recRowLabel}>
 								<AudioLines size={15} />
 								{t("rec.voiceIsolation")}
+								<RecHelp title={t("rec.voiceIsolation")} helpKey="voiceIsolation" />
 							</div>
-							<button
-								type="button"
-								data-testid="rec-voice-isolation-button"
-								className={`${styles.recToggleBtn}${prefs.micVoiceIsolation ? ` ${styles.on}` : ""}`}
-								aria-labelledby={rowLabelId("voiceIsolation")}
-								aria-pressed={prefs.micVoiceIsolation}
-								onClick={() => updatePrefs({ micVoiceIsolation: !prefs.micVoiceIsolation })}
-							>
-								{prefs.micVoiceIsolation ? t("rec.on") : t("rec.off")}
-							</button>
+							<RecSwitch
+								checked={prefs.micVoiceIsolation}
+								testId="rec-voice-isolation-button"
+								labelledBy={rowLabelId("voiceIsolation")}
+								onToggle={() => updatePrefs({ micVoiceIsolation: !prefs.micVoiceIsolation })}
+							/>
 						</div>
 					) : null}
 
-					<div className={styles.recRow}>
+					<div className={styles.recGroupLabel}>{t("rec.groups.camera")}</div>
+					<div
+						ref={cameraRowRef}
+						className={rowClass("recRow", "camera")}
+						data-testid="rec-row-camera"
+					>
 						<div id={rowLabelId("camera")} className={styles.recRowLabel}>
 							{prefs.camEnabled ? <Camera size={15} /> : <CameraOff size={15} />}
 							{t("rec.camera")}
@@ -587,76 +784,170 @@ export function RecStage({
 									</select>
 								)
 							) : null}
-							<button
-								type="button"
-								className={`${styles.recToggleBtn}${prefs.camEnabled ? ` ${styles.on}` : ""}`}
-								aria-labelledby={rowLabelId("camera")}
-								aria-pressed={prefs.camEnabled}
-								onClick={toggleCamera}
-							>
-								{prefs.camEnabled ? t("rec.on") : t("rec.off")}
-							</button>
+							<RecSwitch
+								checked={prefs.camEnabled}
+								labelledBy={rowLabelId("camera")}
+								onToggle={toggleCamera}
+							/>
 						</div>
 					</div>
 
 					{prefs.camEnabled ? (
-						<div className={styles.recRow}>
+						<div className={`${styles.recRow} ${styles.recSubRow}`}>
 							<div id={rowLabelId("beauty")} className={styles.recRowLabel}>
 								<Sparkles size={15} />
 								{t("rec.beauty")}
+								<RecHelp title={t("rec.beauty")} helpKey="beauty" />
 							</div>
-							<button
-								type="button"
-								data-testid="rec-beauty-button"
-								className={`${styles.recToggleBtn}${prefs.camBeautyEnabled ? ` ${styles.on}` : ""}`}
-								aria-labelledby={rowLabelId("beauty")}
-								aria-pressed={prefs.camBeautyEnabled}
-								onClick={() => updatePrefs({ camBeautyEnabled: !prefs.camBeautyEnabled })}
-							>
-								{prefs.camBeautyEnabled ? t("rec.on") : t("rec.off")}
-							</button>
+							<RecSwitch
+								checked={prefs.camBeautyEnabled}
+								testId="rec-beauty-button"
+								labelledBy={rowLabelId("beauty")}
+								onToggle={() => updatePrefs({ camBeautyEnabled: !prefs.camBeautyEnabled })}
+							/>
 						</div>
 					) : null}
 
-					{prefs.camEnabled && isMac() ? (
+					{prefs.camEnabled ? (
 						<>
-							<div className={styles.recRow}>
-								<div id={rowLabelId("centerStage")} className={styles.recRowLabel}>
-									<ScanFace size={15} />
-									{t("rec.centerStage")}
+							<div className={`${styles.recRow} ${styles.recSubRow}`}>
+								<div id={rowLabelId("camShape")} className={styles.recRowLabel}>
+									<Square size={15} />
+									{t("rec.cameraShape")}
 								</div>
-								<button
-									type="button"
-									data-testid="rec-center-stage-button"
-									className={`${styles.recToggleBtn}${prefs.camCenterStageEnabled ? ` ${styles.on}` : ""}`}
-									aria-labelledby={rowLabelId("centerStage")}
-									aria-pressed={prefs.camCenterStageEnabled}
-									onClick={() =>
-										updatePrefs({ camCenterStageEnabled: !prefs.camCenterStageEnabled })
-									}
+								<div
+									className={styles.recShapeGroup}
+									role="group"
+									aria-labelledby={rowLabelId("camShape")}
 								>
-									{prefs.camCenterStageEnabled ? t("rec.on") : t("rec.off")}
-								</button>
+									<button
+										type="button"
+										data-testid="rec-cam-shape-square"
+										className={`${styles.recToggleBtn}${prefs.camShape === "square" ? ` ${styles.on}` : ""}`}
+										aria-pressed={prefs.camShape === "square"}
+										onClick={() => updatePrefs({ camShape: "square" })}
+									>
+										{t("rec.square")}
+									</button>
+									<button
+										type="button"
+										data-testid="rec-cam-shape-circle"
+										className={`${styles.recToggleBtn}${prefs.camShape === "circle" ? ` ${styles.on}` : ""}`}
+										aria-pressed={prefs.camShape === "circle"}
+										onClick={() => updatePrefs({ camShape: "circle" })}
+									>
+										{t("rec.circle")}
+									</button>
+								</div>
 							</div>
-							<div className={styles.recRow}>
-								<div id={rowLabelId("portrait")} className={styles.recRowLabel}>
-									<UserRound size={15} />
-									{t("rec.portraitEffect")}
+							<div className={`${styles.recRow} ${styles.recSubRow}`}>
+								<div id={rowLabelId("camRoundness")} className={styles.recRowLabel}>
+									<Circle size={15} />
+									{t("rec.cameraRoundness")}
 								</div>
-								<button
-									type="button"
-									data-testid="rec-portrait-button"
-									className={`${styles.recToggleBtn}${prefs.camPortraitEnabled ? ` ${styles.on}` : ""}`}
-									aria-labelledby={rowLabelId("portrait")}
-									aria-pressed={prefs.camPortraitEnabled}
-									onClick={() => updatePrefs({ camPortraitEnabled: !prefs.camPortraitEnabled })}
-								>
-									{prefs.camPortraitEnabled ? t("rec.on") : t("rec.off")}
-								</button>
+								<div className={styles.recRowControl}>
+									<input
+										type="range"
+										min={0}
+										max={100}
+										step={1}
+										data-testid="rec-cam-roundness"
+										className={styles.recRange}
+										style={{ "--range-progress": `${camRoundnessPercent}%` } as CSSProperties}
+										aria-labelledby={rowLabelId("camRoundness")}
+										disabled={prefs.camShape === "circle"}
+										value={camRoundnessPercent}
+										onChange={(event) =>
+											updatePrefs({ camRoundness: Number(event.target.value) / 100 })
+										}
+									/>
+									<span className={styles.recRangeValue}>{camRoundnessPercent}%</span>
+								</div>
 							</div>
 						</>
 					) : null}
 
+					{prefs.camEnabled && isMac() ? (
+						<>
+							<div className={`${styles.recRow} ${styles.recSubRow}`}>
+								<div id={rowLabelId("centerStage")} className={styles.recRowLabel}>
+									<ScanFace size={15} />
+									{t("rec.centerStage")}
+									<RecHelp title={t("rec.centerStage")} helpKey="centerStage" />
+								</div>
+								<RecSwitch
+									checked={prefs.camCenterStageEnabled}
+									testId="rec-center-stage-button"
+									labelledBy={rowLabelId("centerStage")}
+									onToggle={() =>
+										updatePrefs({ camCenterStageEnabled: !prefs.camCenterStageEnabled })
+									}
+								/>
+							</div>
+							<div className={`${styles.recRow} ${styles.recSubRow}`}>
+								<div id={rowLabelId("portrait")} className={styles.recRowLabel}>
+									<UserRound size={15} />
+									{t("rec.portraitEffect")}
+									<RecHelp title={t("rec.portraitEffect")} helpKey="portraitEffect" />
+								</div>
+								<RecSwitch
+									checked={prefs.camPortraitEnabled}
+									testId="rec-portrait-button"
+									labelledBy={rowLabelId("portrait")}
+									onToggle={() => updatePrefs({ camPortraitEnabled: !prefs.camPortraitEnabled })}
+								/>
+							</div>
+						</>
+					) : null}
+
+					<div className={styles.recGroupLabel}>{t("rec.groups.other")}</div>
+					<div className={styles.recRow}>
+						<div id={rowLabelId("autoStartRecording")} className={styles.recRowLabel}>
+							<Play size={15} />
+							{t("rec.autoStartRecording")}
+							<RecHelp title={t("rec.autoStartRecording")} helpKey="autoStartRecording" />
+						</div>
+						<Tooltip content={t("rec.autoStartRecordingTip")} side="top">
+							<RecSwitch
+								checked={prefs.autoStartRecording}
+								testId="rec-auto-start-button"
+								labelledBy={rowLabelId("autoStartRecording")}
+								onToggle={() => updatePrefs({ autoStartRecording: !prefs.autoStartRecording })}
+							/>
+						</Tooltip>
+					</div>
+					<div className={styles.recRow}>
+						<div id={rowLabelId("countdown")} className={styles.recRowLabel}>
+							<Timer size={15} />
+							{t("rec.countdown")}
+							<RecHelp title={t("rec.countdown")} helpKey="countdown" />
+						</div>
+						<Tooltip content={t("rec.countdownTip")} side="top">
+							<div className={styles.recRowControl}>
+								<input
+									type="range"
+									min={0}
+									max={10}
+									step={1}
+									data-testid="rec-countdown-seconds"
+									className={styles.recRange}
+									style={
+										{
+											"--range-progress": `${(prefs.countdownSeconds / 10) * 100}%`,
+										} as CSSProperties
+									}
+									aria-labelledby={rowLabelId("countdown")}
+									value={prefs.countdownSeconds}
+									onChange={(event) =>
+										updatePrefs({ countdownSeconds: Number(event.target.value) })
+									}
+								/>
+								<span className={styles.recRangeValue}>
+									{t("rec.countdownValue", { count: prefs.countdownSeconds })}
+								</span>
+							</div>
+						</Tooltip>
+					</div>
 					{/* Without its native helper the browser records, and it always draws the system cursor
 					    into the video: there is nothing to switch, so neither this row nor Auto-zoom, which
 					    reads what the editable cursor records, is shown. Same rule as the HUD's button. */}
@@ -665,21 +956,18 @@ export function RecStage({
 							<div id={rowLabelId("cursor")} className={styles.recRowLabel}>
 								<MousePointer2 size={15} />
 								{t("rec.editableCursor")}
+								<RecHelp title={t("rec.editableCursor")} helpKey="editableCursor" />
 							</div>
 							<Tooltip content={t("rec.editableCursorTip")} side="top">
-								<button
-									type="button"
-									className={`${styles.recToggleBtn}${editableCursor ? ` ${styles.on}` : ""}`}
-									aria-labelledby={rowLabelId("cursor")}
-									aria-pressed={editableCursor}
-									onClick={() =>
+								<RecSwitch
+									checked={editableCursor}
+									labelledBy={rowLabelId("cursor")}
+									onToggle={() =>
 										updatePrefs({
 											cursorCaptureMode: editableCursor ? "system" : "editable-overlay",
 										})
 									}
-								>
-									{editableCursor ? t("rec.on") : t("rec.off")}
-								</button>
+								/>
 							</Tooltip>
 						</div>
 					) : null}
@@ -691,17 +979,14 @@ export function RecStage({
 							<div id={rowLabelId("autoZoom")} className={styles.recRowLabel}>
 								<ZoomIn size={15} />
 								{t("rec.autoZoom")}
+								<RecHelp title={t("rec.autoZoom")} helpKey="autoZoom" />
 							</div>
-							<button
-								type="button"
-								data-testid="rec-auto-zoom-button"
-								className={`${styles.recToggleBtn}${prefs.autoZoomEnabled ? ` ${styles.on}` : ""}`}
-								aria-labelledby={rowLabelId("autoZoom")}
-								aria-pressed={prefs.autoZoomEnabled}
-								onClick={() => updatePrefs({ autoZoomEnabled: !prefs.autoZoomEnabled })}
-							>
-								{prefs.autoZoomEnabled ? t("rec.on") : t("rec.off")}
-							</button>
+							<RecSwitch
+								checked={prefs.autoZoomEnabled}
+								testId="rec-auto-zoom-button"
+								labelledBy={rowLabelId("autoZoom")}
+								onToggle={() => updatePrefs({ autoZoomEnabled: !prefs.autoZoomEnabled })}
+							/>
 						</div>
 					) : null}
 
@@ -710,173 +995,216 @@ export function RecStage({
 							<div id={rowLabelId("hideDesktopIcons")} className={styles.recRowLabel}>
 								<LayoutGrid size={15} />
 								{t("rec.hideDesktopIcons")}
+								<RecHelp title={t("rec.hideDesktopIcons")} helpKey="hideDesktopIcons" />
 							</div>
 							<Tooltip content={desktopIconsHint} side="top">
-								<button
-									type="button"
-									className={`${styles.recToggleBtn}${prefs.hideDesktopIcons ? ` ${styles.on}` : ""}`}
-									aria-labelledby={rowLabelId("hideDesktopIcons")}
-									aria-pressed={prefs.hideDesktopIcons}
-									onClick={() => updatePrefs({ hideDesktopIcons: !prefs.hideDesktopIcons })}
-								>
-									{prefs.hideDesktopIcons ? t("rec.on") : t("rec.off")}
-								</button>
+								<RecSwitch
+									checked={prefs.hideDesktopIcons}
+									labelledBy={rowLabelId("hideDesktopIcons")}
+									onToggle={() => updatePrefs({ hideDesktopIcons: !prefs.hideDesktopIcons })}
+								/>
 							</Tooltip>
 						</div>
 					) : null}
 
-					{recordingsDir ? (
-						<div className={styles.recRow}>
-							<div className={styles.recRowLabel}>
-								<FolderOpen size={15} />
-								{t("rec.recordingsFolder")}
-							</div>
-							<div className={styles.recRowControl}>
-								{/* The folder's own name, which is what tells two folders apart; the
-								    full path is one hover away. */}
-								<button
-									type="button"
-									className={styles.recRowSourceBtn}
-									title={recordingsDir.path}
-									disabled={changingRecordingsDir}
-									onClick={() =>
-										void changeRecordingsDir(() => window.electronAPI.chooseRecordingsDir())
-									}
-								>
-									<span>{folderName(recordingsDir.path)}</span>
-									<ChevronDown size={13} style={{ opacity: 0.6 }} />
-								</button>
-								{recordingsDir.isDefault ? null : (
+					{recordingsDir && recordingsFolderParts ? (
+						<div className={`${styles.recRow} ${styles.recFolderRow}`}>
+							<div className={styles.recFolderTop}>
+								<div className={styles.recRowLabel}>
+									<FolderOpen size={15} />
+									{t("rec.recordingsFolder")}
+								</div>
+								<div className={styles.recFolderActions}>
+									{recordingsDir.isDefault ? null : (
+										<button
+											type="button"
+											className={styles.recFolderResetBtn}
+											disabled={changingRecordingsDir}
+											onClick={() =>
+												void changeRecordingsDir(() => window.electronAPI.resetRecordingsDir())
+											}
+										>
+											{t("rec.resetRecordingsFolder")}
+										</button>
+									)}
 									<button
 										type="button"
-										className={styles.recToggleBtn}
+										className={styles.recFolderActionBtn}
+										onClick={() => void openRecordingsDir()}
+									>
+										{t("rec.openRecordingsFolder")}
+									</button>
+									<button
+										type="button"
+										className={`${styles.recFolderActionBtn} ${styles.recFolderChooseBtn}`}
 										disabled={changingRecordingsDir}
 										onClick={() =>
-											void changeRecordingsDir(() => window.electronAPI.resetRecordingsDir())
+											void changeRecordingsDir(() => window.electronAPI.chooseRecordingsDir())
 										}
 									>
-										{t("rec.resetRecordingsFolder")}
+										{t("rec.chooseRecordingsFolder")}
 									</button>
-								)}
+								</div>
 							</div>
+							{/* The path itself is the picker trigger: head truncates with an ellipsis,
+							    while the separator and final folder name stay pinned and emphasised. */}
+							<button
+								type="button"
+								data-testid="rec-recordings-folder-path"
+								className={styles.recFolderPath}
+								title={recordingsDir.path}
+								aria-label={recordingsDir.path}
+								disabled={changingRecordingsDir}
+								onClick={() =>
+									void changeRecordingsDir(() => window.electronAPI.chooseRecordingsDir())
+								}
+							>
+								<span className={styles.recFolderPathHead}>{recordingsFolderParts.head}</span>
+								<span className={styles.recFolderPathSep}>{recordingsFolderParts.separator}</span>
+								<span data-testid="rec-recordings-folder-name" className={styles.recFolderPathTail}>
+									{recordingsFolderParts.tail}
+								</span>
+							</button>
 						</div>
 					) : null}
 				</div>
+				<div className={styles.recPreviewCol}>
+					<div className={styles.recPreviewTitle}>{t("rec.preview")}</div>
+					<div
+						className={`${styles.recPreviewFrame}${pulsingPreview === "source" ? ` ${styles.recPreviewPulse}` : ""}`}
+						data-testid="rec-preview-frame"
+						data-preview-active={pulsingPreview === "source" ? "true" : undefined}
+					>
+						<button
+							type="button"
+							className={styles.recSourcePreviewButton}
+							data-testid="rec-preview-source"
+							aria-label={`${t("rec.preview")} · ${t("rec.source")}`}
+							onClick={() => focusConfig("source")}
+						>
+							{sourcePreview ? (
+								<img src={sourcePreview} alt="" className={styles.recSourcePreviewImage} />
+							) : (
+								<div className={styles.recPreviewPlaceholder}>
+									<MonitorSmartphone size={28} />
+									<span>{sourceLabel}</span>
+								</div>
+							)}
+						</button>
+						<button
+							type="button"
+							className={styles.recBadge}
+							data-testid="rec-preview-source-badge"
+							aria-label={`${t("rec.preview")} · ${t("rec.source")}`}
+							onClick={() => focusConfig("source")}
+						>
+							<span className={styles.recDot} aria-hidden />
+							<span>{sourceLabel}</span>
+						</button>
+						{prefs.camEnabled ? (
+							<button
+								type="button"
+								className={`${styles.recCameraPip}${pulsingPreview === "camera" ? ` ${styles.recPreviewPulse}` : ""}`}
+								data-testid="rec-preview-camera"
+								data-preview-active={pulsingPreview === "camera" ? "true" : undefined}
+								aria-label={`${t("rec.preview")} · ${t("rec.camera")}`}
+								style={{
+									borderRadius: `${(prefs.camShape === "circle" ? 1 : prefs.camRoundness) * 50}%`,
+								}}
+								onClick={() => focusConfig("camera")}
+							>
+								{cameraStream ? (
+									<video
+										ref={cameraVideoRef}
+										autoPlay
+										muted
+										playsInline
+										className={styles.recCameraPipVideo}
+										style={{ filter: beautyPreviewFilter(prefs.camBeautyEnabled) }}
+									/>
+								) : cameraError ? (
+									<div className={styles.recCameraPipFallback} title={t("rec.cameraAccessError")}>
+										<CameraOff size={18} />
+									</div>
+								) : (
+									<div className={styles.recCameraPipFallback}>
+										<Loader2 size={18} className="animate-spin" />
+									</div>
+								)}
+							</button>
+						) : null}
+						<div className={styles.recPreviewStatus}>
+							{prefs.systemAudioEnabled ? (
+								<button
+									type="button"
+									className={`${styles.recStatusChip}${pulsingPreview === "systemAudio" ? ` ${styles.recPreviewPulse}` : ""}`}
+									data-testid="rec-preview-system-audio"
+									data-preview-active={pulsingPreview === "systemAudio" ? "true" : undefined}
+									aria-label={`${t("rec.preview")} · ${t("rec.systemAudio")}`}
+									onClick={() => focusConfig("systemAudio")}
+								>
+									<Volume2 size={13} />
+									<span>{t("rec.systemAudio")}</span>
+								</button>
+							) : null}
+							{prefs.micEnabled ? (
+								<button
+									type="button"
+									className={`${styles.recStatusChip}${pulsingPreview === "microphone" ? ` ${styles.recPreviewPulse}` : ""}`}
+									data-testid="rec-preview-mic"
+									data-preview-active={pulsingPreview === "microphone" ? "true" : undefined}
+									aria-label={`${t("rec.preview")} · ${t("rec.microphone")}`}
+									onClick={() => focusConfig("microphone")}
+								>
+									<MicOn size={13} />
+									<AudioLevelMeter level={micLevel} className={styles.recLevelMeter} />
+								</button>
+							) : null}
+						</div>
+					</div>
+					<div className={styles.recActions}>
+						<button
+							type="button"
+							className={styles.bigRecBtn}
+							onClick={() => {
+								// The take is decided now: a microphone check still running must not turn it on.
+								micTurningOn.current = false;
+								onStartRecording();
+							}}
+						>
+							<span className={styles.bigRecDot} aria-hidden />
+							{t("rec.startRecording")}
+						</button>
+						{onOpenStudio ? (
+							<button
+								type="button"
+								className={styles.recSecondaryBtn}
+								data-testid="rec-open-studio-button"
+								onClick={onOpenStudio}
+							>
+								{t("rec.openStudio")}
+							</button>
+						) : null}
+						{onClose ? (
+							<button type="button" className={styles.recCancelBtn} onClick={onClose}>
+								{t("rec.cancel")}
+							</button>
+						) : null}
+					</div>
+					<p className={styles.recActionsHint}>{t("rec.startRecordingHint")}</p>
+				</div>
 			</div>
-
-			<div className={styles.recActions}>
-				{onClose ? (
-					<button type="button" className={styles.recCancelBtn} onClick={onClose}>
-						{t("rec.cancel")}
-					</button>
-				) : null}
-				<button
-					type="button"
-					className={styles.bigRecBtn}
-					onClick={() => {
-						// The take is decided now: a microphone check still running must not turn it on.
-						micTurningOn.current = false;
-						onStartRecording();
-					}}
-				>
-					<span className={styles.bigRecDot} aria-hidden />
-					{t("rec.startRecording")}
-				</button>
-			</div>
-			<p className={styles.recActionsHint}>{t("rec.startRecordingHint")}</p>
 
 			{sourceModalOpen ? (
-				<SourceModal
+				<SourcePickerModal
 					loading={loadingSources}
-					tab={sourceTab}
-					onTabChange={setSourceTab}
-					screenCount={screenSources.length}
-					windowCount={windowSources.length}
-					sources={visibleSources}
+					screenSources={screenSources}
+					windowSources={windowSources}
 					selectedId={source?.id ?? null}
 					onSelect={(s) => void chooseSource(s)}
 					onClose={() => setSourceModalOpen(false)}
 				/>
 			) : null}
-		</div>
-	);
-}
-
-function SourceModal({
-	loading,
-	tab,
-	onTabChange,
-	screenCount,
-	windowCount,
-	sources,
-	selectedId,
-	onSelect,
-	onClose,
-}: {
-	loading: boolean;
-	tab: "screen" | "window";
-	onTabChange: (tab: "screen" | "window") => void;
-	screenCount: number;
-	windowCount: number;
-	sources: ProcessedDesktopSource[];
-	selectedId: string | null;
-	onSelect: (source: ProcessedDesktopSource) => void;
-	onClose: () => void;
-}) {
-	const t = useScopedT("editor");
-	return (
-		<div className={styles.sourceModalOverlay} onClick={onClose}>
-			<div className={styles.sourceModalCard} onClick={(e) => e.stopPropagation()}>
-				<div className={styles.sourceModalTabs}>
-					<button
-						type="button"
-						className={`${styles.sourceModalTab}${tab === "screen" ? ` ${styles.active}` : ""}`}
-						onClick={() => onTabChange("screen")}
-					>
-						{t("rec.sourceModal.screens", { count: screenCount })}
-					</button>
-					<button
-						type="button"
-						className={`${styles.sourceModalTab}${tab === "window" ? ` ${styles.active}` : ""}`}
-						onClick={() => onTabChange("window")}
-					>
-						{t("rec.sourceModal.windows", { count: windowCount })}
-					</button>
-				</div>
-				<div className={styles.sourceGrid}>
-					{loading ? (
-						<div className={styles.sourceModalEmpty}>
-							<Loader2 size={20} className="animate-spin" />
-							{t("rec.sourceModal.loadingSources")}
-						</div>
-					) : sources.length === 0 ? (
-						<div className={styles.sourceModalEmpty}>
-							{tab === "screen"
-								? t("rec.sourceModal.noScreensFound")
-								: t("rec.sourceModal.noWindowsFound")}
-						</div>
-					) : (
-						sources.map((s) => (
-							<button
-								key={s.id}
-								type="button"
-								className={`${styles.sourceCard}${s.id === selectedId ? ` ${styles.active}` : ""}`}
-								onClick={() => onSelect(s)}
-							>
-								<div className={styles.sourceCardThumb}>
-									{s.thumbnail ? <img src={s.thumbnail} alt="" /> : <MonitorSmartphone size={22} />}
-								</div>
-								<span className={styles.sourceCardName}>{s.name}</span>
-							</button>
-						))
-					)}
-				</div>
-				<div className={styles.sourceModalFooter}>
-					<button type="button" className={styles.sourceModalCancelBtn} onClick={onClose}>
-						{t("rec.sourceModal.cancel")}
-					</button>
-				</div>
-			</div>
 		</div>
 	);
 }

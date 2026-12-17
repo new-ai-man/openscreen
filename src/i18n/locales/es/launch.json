@@ -5,7 +5,7 @@
 		"hide": "Ocultar vista previa de cámara",
 		"smaller": "Reducir vista previa",
 		"larger": "Ampliar vista previa",
-		"mirror": "Reflejar vista previa de cámara"
+		"mirror": "Reflejar"
 	},
 	"tooltips": {
 		"hideHUD": "Ocultar HUD",
@@ -22,8 +22,8 @@
 		"microphone": "Micrófono: graba tu voz",
 		"camera": "Cámara: te graba en una capa aparte que puedes mover en el editor",
 		"openStudio": "Abrir Studio: el editor de tus grabaciones",
-		"openNotes": "Abrir notas: texto para leer mientras grabas",
-		"openNotesPlaceholder": "Escribe tus notas aquí...",
+		"openNotes": "Abrir teleprompter: texto para leer mientras grabas",
+		"openNotesPlaceholder": "Escribe tu guion aquí...",
 		"notesToolbar": {
 			"bold": "Negrita",
 			"italic": "Cursiva",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Reducir tamaño de fuente",
 			"increaseFontSize": "Aumentar tamaño de fuente",
 			"mirror": "Reflejar horizontalmente",
-			"mirrorTip": "Refleja el texto para poder leerlo en un espejo"
+			"mirrorTip": "Refleja el texto para poder leerlo en un espejo",
+			"modeGroup": "Modo del teleprompter",
+			"modeFollow": "Seguir voz",
+			"modeFollowTip": "Seguir voz: desplaza automáticamente mientras hablas",
+			"modeConstant": "Constante",
+			"modeConstantTip": "Constante: desplaza de forma continua a la velocidad configurada",
+			"modeManual": "Manual",
+			"modeManualTip": "Manual: controla el desplazamiento con la rueda del ratón, arrastrando o con las flechas",
+			"manualBackToTop": "Volver arriba",
+			"manualHint": "Modo manual · desplaza con la rueda, arrastrando o con ↑ ↓",
+			"followMicError": "Micrófono no disponible. Revisa el permiso del micrófono en Ajustes del Sistema.",
+			"aiGenerate": "Generar con IA",
+			"aiTitle": "Generar un guion con IA",
+			"aiPromptLabel": "¿De qué trata?",
+			"aiPromptPlaceholder": "p. ej. Presenta las tres mejoras principales de la nueva versión",
+			"aiChecking": "Comprobando la configuración de IA…",
+			"aiModel": "Modelo: {{model}}",
+			"aiNotConfigured": "Aún no hay ningún modelo de IA configurado. Configúralo en Ajustes → AI.",
+			"aiGenerating": "Generando…",
+			"aiGenerateAction": "Generar guion",
+			"aiInsertMode": "Dónde colocar el guion",
+			"aiReplace": "Reemplazar el guion actual",
+			"aiAppend": "Añadir al final",
+			"aiError": "No se pudo generar el guion: {{error}}",
+			"emptyTitle": "Aún no hay guion",
+			"emptyInput": "Empezar a escribir",
+			"settings": "Ajustes del teleprompter",
+			"settingsAppearance": "Apariencia",
+			"fontFamily": "Fuente",
+			"fontSans": "Sans",
+			"fontSerif": "Serif",
+			"fontMono": "Monoespaciada",
+			"lineHeight": "Interlineado",
+			"fontWeight": "Grosor",
+			"weightNormal": "Normal",
+			"weightBold": "Negrita",
+			"background": "Fondo",
+			"backgroundOpacity": "Opacidad del fondo",
+			"textColor": "Color del texto",
+			"customBackgroundColor": "Color de fondo personalizado",
+			"customTextColor": "Color de texto personalizado",
+			"colorBlack": "Negro",
+			"colorWhite": "Blanco",
+			"colorNavy": "Azul marino",
+			"colorForest": "Verde bosque",
+			"colorCream": "Crema",
+			"colorAmber": "Ámbar",
+			"settingsDisplay": "Pantalla",
+			"settingsTypography": "Tipografía"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "Cursor",
+		"editable": "Editable",
+		"system": "Sistema",
 		"name": "Cursor editable",
 		"editableTip": "Cursor editable: se graba por separado, así puedes cambiar su estilo y usar el zoom automático en el editor",
 		"systemTip": "Cursor del sistema: tu cursor real, grabado en el video. Sin cambios de estilo ni zoom automático."
@@ -81,6 +132,14 @@
 		"stop": "Detener y guardar la grabación",
 		"saving": "Guardando..."
 	},
+	"recordingSettingsTitle": "Ajustes de grabación",
+	"more": "Más",
+	"moreMenu": {
+		"studio": "Abrir Studio",
+		"notes": "Teleprompter",
+		"verticalBar": "Barra vertical",
+		"horizontalBar": "Barra horizontal"
+	},
 	"language": "Idioma",
 	"languageWithName": "Idioma: {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "No volver a mostrar"
 	},
 	"deviceSettings": {
-		"title": "Ajustes de dispositivos",
+		"title": "Ajustes",
 		"close": "Cerrar",
 		"micLevel": "Nivel de entrada",
 		"micHint": "Habla para probar tu micrófono",

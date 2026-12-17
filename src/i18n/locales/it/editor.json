@@ -119,6 +119,11 @@
 		"editableCursor": "Cursore modificabile",
 		"editableCursorTip": "Attivo: cursore modificabile, con cambio di stile e zoom automatico. Disattivo: cursore di sistema, registrato nel video.",
 		"autoZoom": "Zoom automatico dopo la registrazione",
+		"autoStartRecording": "Avvia automaticamente dopo il clic su Avvia",
+		"autoStartRecordingTip": "Attivo: apre la barra di registrazione e avvia il conto alla rovescia per iniziare. Disattivo: apre solo la barra e attende il clic su Registra.",
+		"countdown": "Conto alla rovescia",
+		"countdownTip": "Secondi di attesa dopo aver cliccato avvia prima che la registrazione inizi. 0 avvia subito.",
+		"countdownValue": "{{count}} s",
 		"hideDesktopIcons": "Nascondi icone della scrivania",
 		"hideDesktopIconsHintMac": "Esclude le icone della scrivania dalle registrazioni dello schermo. Restano sulla tua scrivania.",
 		"hideDesktopIconsHintWindows": "Copre le icone della scrivania durante la registrazione. Tornano alla fine.",
@@ -134,6 +139,7 @@
 		"entireScreen": "Schermo intero",
 		"cancel": "Annulla",
 		"startRecording": "Avvia registrazione",
+		"openStudio": "Apri Studio",
 		"startRecordingHint": "Apre il widget di registrazione e chiude questa finestra dell'editor.",
 		"sourceModal": {
 			"screens": "Schermi ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "Nessuna finestra trovata",
 			"cancel": "Annulla"
 		},
-		"recordingsFolder": "Cartella registrazioni",
+		"recordingsFolder": "Cartella di salvataggio",
 		"resetRecordingsFolder": "Ripristina predefinito",
 		"recordingsFolderFailed": "Impossibile passare a quella cartella",
+		"openRecordingsFolder": "Apri cartella",
+		"chooseRecordingsFolder": "Scegli cartella",
+		"recordingsFolderOpenFailed": "Impossibile aprire la cartella",
 		"beauty": "Bellezza",
 		"centerStage": "Center Stage",
 		"portraitEffect": "Ritratto",
-		"voiceIsolation": "Isolamento vocale"
+		"voiceIsolation": "Isolamento vocale",
+		"preview": "Anteprima",
+		"groups": {
+			"screen": "Cattura",
+			"audio": "Audio",
+			"camera": "Fotocamera",
+			"other": "Altro"
+		},
+		"cameraShape": "Forma",
+		"square": "Quadrato",
+		"circle": "Cerchio",
+		"cameraRoundness": "Raggio angoli",
+		"help": {
+			"what": "Cosa fa",
+			"when": "Quando usarlo",
+			"button": "Altro su questa impostazione",
+			"effect": "Effetto",
+			"systemAudio": {
+				"what": "Registra l'audio riprodotto dal computer, separato dal microfono.",
+				"when": "Video, musica, demo o chiamate in cui serve il suono dell'app.",
+				"effect": "Attivo: l'audio di sistema viene mixato nella registrazione. Disattivo: si registra solo il microfono."
+			},
+			"microphone": {
+				"what": "Registra la tua voce tramite il microfono selezionato.",
+				"when": "Tutorial, commenti o riunioni in cui parli sopra lo schermo.",
+				"effect": "Attivo: mostrano livello e impostazioni del microfono. Disattivo: nessuna voce registrata."
+			},
+			"voiceIsolation": {
+				"what": "Usa Voice Isolation di macOS per separare la voce dal rumore di fondo.",
+				"when": "Stanze con ventole, traffico o altre persone che parlano.",
+				"effect": "Attivo: il rumore di fondo si riduce. Disattivo: captazione normale del microfono."
+			},
+			"beauty": {
+				"what": "Levigia leggermente la pelle nell'anteprima e nella registrazione della fotocamera.",
+				"when": "Per un'immagine più pulita senza cambiare la fotocamera reale.",
+				"effect": "Attivo: applica un leggero levigato. Disattivo: immagine originale."
+			},
+			"centerStage": {
+				"what": "Lascia che Center Stage di macOS ti mantenga inquadrato mentre ti muovi.",
+				"when": "Quando parli muovendoti o la fotocamera non è centrata.",
+				"effect": "Attivo: la fotocamera ti segue. Disattivo: inquadratura fissa."
+			},
+			"portraitEffect": {
+				"what": "Sfoca lo sfondo con la modalità Ritratto.",
+				"when": "In una stanza che non vuoi mostrare chiaramente.",
+				"effect": "Attivo: lo sfondo è sfocato. Disattivo: si vede tutta la scena."
+			},
+			"autoStartRecording": {
+				"what": "Decide cosa accade dopo il clic su Avvia registrazione.",
+				"when": "Lascialo spento per controllare la barra; accendilo per partire con un clic.",
+				"effect": "Attivo: la barra si apre e parte il conto alla rovescia. Disattivo: si apre solo la barra e attende."
+			},
+			"countdown": {
+				"what": "Imposta quanti secondi attendere prima che la registrazione inizi davvero.",
+				"when": "Per sistemare le finestre o prepararti prima del via.",
+				"effect": "La barra fa il conto alla rovescia dei secondi scelti; 0 parte subito."
+			},
+			"editableCursor": {
+				"what": "Usa un cursore modificabile invece di incidere il puntatore di sistema nel video.",
+				"when": "Quando vuoi cambiare lo stile del cursore o usare lo zoom automatico.",
+				"effect": "Attivo: stile cursore e auto-zoom funzionano. Disattivo: il puntatore di sistema viene registrato."
+			},
+			"autoZoom": {
+				"what": "Aggiunge zoom automatici su clic e pause dopo la registrazione.",
+				"when": "Tutorial e walkthrough in cui i dettagli dell'interfaccia devono risaltare.",
+				"effect": "Attivo: gli zoom vengono posizionati all'importazione. Disattivo: li aggiungi a mano."
+			},
+			"hideDesktopIcons": {
+				"what": "Tiene le icone del desktop fuori dalla registrazione dello schermo.",
+				"when": "Per registrare un desktop pulito senza rimuovere le icone reali.",
+				"effect": "Attivo: icone nascoste solo nella cattura. Disattivo: appaiono come al solito."
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "Apri prima un progetto",

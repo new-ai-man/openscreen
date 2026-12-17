@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Schakelen naar licht thema",
-		"toDark": "Schakelen naar donker thema"
+		"toDark": "Schakelen naar donker thema",
+		"light": "Licht thema",
+		"dark": "Donker thema"
 	},
 	"ai": {
 		"title": "AI-bewerking",

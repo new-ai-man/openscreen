@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Zum hellen Design wechseln",
-		"toDark": "Zum dunklen Design wechseln"
+		"toDark": "Zum dunklen Design wechseln",
+		"light": "Helles Design",
+		"dark": "Dunkles Design"
 	},
 	"ai": {
 		"title": "KI-Bearbeitung",

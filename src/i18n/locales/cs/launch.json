@@ -5,7 +5,7 @@
 		"hide": "Skrýt náhled kamery",
 		"smaller": "Zmenšit náhled",
 		"larger": "Zvětšit náhled",
-		"mirror": "Zrcadlit náhled kamery"
+		"mirror": "Zrcadlit"
 	},
 	"tooltips": {
 		"hideHUD": "Skrýt HUD",
@@ -22,8 +22,8 @@
 		"microphone": "Mikrofon: nahrává váš hlas",
 		"camera": "Kamera: nahrává vás jako samostatnou vrstvu, kterou můžete v editoru přesouvat",
 		"openStudio": "Otevřít Studio: editor vašich nahrávek",
-		"openNotes": "Otevřít poznámky: text ke čtení během nahrávání",
-		"openNotesPlaceholder": "Pište poznámky zde...",
+		"openNotes": "Otevřít nápovědu: text ke čtení během nahrávání",
+		"openNotesPlaceholder": "Pište text nápovědy zde...",
 		"notesToolbar": {
 			"bold": "Tučně",
 			"italic": "Kurzíva",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Zmenšit písmo",
 			"increaseFontSize": "Zvětšit písmo",
 			"mirror": "Zrcadlit vodorovně",
-			"mirrorTip": "Otočí text zrcadlově, aby se dal číst v zrcadle"
+			"mirrorTip": "Otočí text zrcadlově, aby se dal číst v zrcadle",
+			"modeGroup": "Režim teleprompteru",
+			"modeFollow": "Podle hlasu",
+			"modeFollowTip": "Podle hlasu: automaticky posouvat, když mluvíte",
+			"modeConstant": "Rovnoměrně",
+			"modeConstantTip": "Rovnoměrně: nepřetržitě posouvat nastavenou rychlostí",
+			"modeManual": "Ručně",
+			"modeManualTip": "Ručně: ovládejte posun kolečkem myši, tažením nebo šipkami",
+			"manualBackToTop": "Nahoru",
+			"manualHint": "Ruční režim · posouvejte kolečkem, tažením nebo klávesami ↑ ↓",
+			"followMicError": "Mikrofon není dostupný. Zkontrolujte oprávnění v systémovém nastavení.",
+			"aiGenerate": "Generovat s AI",
+			"aiTitle": "Vygenerovat text s AI",
+			"aiPromptLabel": "O čem to má být?",
+			"aiPromptPlaceholder": "např. Představte tři hlavní vylepšení nové verze",
+			"aiChecking": "Kontrola nastavení AI…",
+			"aiModel": "Model: {{model}}",
+			"aiNotConfigured": "Zatím není nakonfigurován žádný model AI. Nastavte ho v Nastavení → AI.",
+			"aiGenerating": "Generuji…",
+			"aiGenerateAction": "Vygenerovat text",
+			"aiInsertMode": "Kam vložit text",
+			"aiReplace": "Nahradit stávající text",
+			"aiAppend": "Připojit na konec",
+			"aiError": "Text se nepodařilo vygenerovat: {{error}}",
+			"emptyTitle": "Zatím žádný text",
+			"emptyInput": "Začít psát",
+			"settings": "Nastavení teleprompteru",
+			"settingsAppearance": "Vzhled",
+			"fontFamily": "Písmo",
+			"fontSans": "Bez patky",
+			"fontSerif": "S patkou",
+			"fontMono": "Neproporcionální",
+			"lineHeight": "Řádkování",
+			"fontWeight": "Tučnost",
+			"weightNormal": "Normální",
+			"weightBold": "Tučné",
+			"background": "Pozadí",
+			"backgroundOpacity": "Průhlednost pozadí",
+			"textColor": "Barva textu",
+			"customBackgroundColor": "Vlastní barva pozadí",
+			"customTextColor": "Vlastní barva textu",
+			"colorBlack": "Černá",
+			"colorWhite": "Bílá",
+			"colorNavy": "Tmavě modrá",
+			"colorForest": "Tmavě zelená",
+			"colorCream": "Krémová",
+			"colorAmber": "Jantarová",
+			"settingsDisplay": "Zobrazení",
+			"settingsTypography": "Typografie"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "Kurzor",
+		"editable": "Upravitelný",
+		"system": "Systémový",
 		"name": "Upravitelný kurzor",
 		"editableTip": "Upravitelný kurzor: nahrává se zvlášť, takže v editoru můžete změnit jeho styl a použít automatické přiblížení",
 		"systemTip": "Systémový kurzor: váš skutečný kurzor, zaznamenaný ve videu. Bez změny stylu a bez automatického přiblížení."
@@ -81,6 +132,14 @@
 		"stop": "Zastavit a uložit nahrávku",
 		"saving": "Ukládání..."
 	},
+	"recordingSettingsTitle": "Nastavení nahrávání",
+	"more": "Více",
+	"moreMenu": {
+		"studio": "Otevřít Studio",
+		"notes": "Nápověda",
+		"verticalBar": "Svislá lišta",
+		"horizontalBar": "Vodorovná lišta"
+	},
 	"language": "Jazyk",
 	"languageWithName": "Jazyk: {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Již nezobrazovat"
 	},
 	"deviceSettings": {
-		"title": "Nastavení zařízení",
+		"title": "Nastavení",
 		"close": "Zavřít",
 		"micLevel": "Úroveň vstupu",
 		"micHint": "Mluvte pro kontrolu mikrofonu",

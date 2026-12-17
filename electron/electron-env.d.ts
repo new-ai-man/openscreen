@@ -58,6 +58,7 @@ interface Window {
 		}) => Promise<void>;
 		switchToHud: () => Promise<void>;
 		startNewRecording: () => Promise<{ success: boolean; error?: string }>;
+		openRecSettings: () => Promise<{ success: boolean }>;
 		openSourceSelector: () => Promise<{
 			opened: boolean;
 			reason?: string;
@@ -87,6 +88,12 @@ interface Window {
 			opened: boolean;
 			reason?: string;
 		}>;
+		notesAiStatus?: () => Promise<import("../src/lib/notesAi").NotesAiStatus>;
+		notesGenerateScript?: (
+			request: import("../src/lib/notesAi").NotesGenerateScriptRequest,
+		) => Promise<import("../src/lib/notesAi").NotesGenerateScriptResult>;
+		setSystemAudioMeter?: (enabled: boolean) => Promise<{ supported: boolean }>;
+		onSystemAudioLevel?: (callback: (level: number) => void) => () => void;
 		getProjectThumbnail: (projectId: string) => Promise<string | null>;
 		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
 		selectSource: (
@@ -522,6 +529,7 @@ interface Window {
 		chooseRecordingsDir: () => Promise<
 			{ success: true; path: string } | { success: false; canceled?: boolean; message?: string }
 		>;
+		openRecordingsDir: () => Promise<{ success: boolean; message?: string }>;
 		resetRecordingsDir: () => Promise<
 			{ success: true; path: string } | { success: false; message?: string }
 		>;

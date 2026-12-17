@@ -5,7 +5,7 @@
 		"hide": "Ukryj podgląd kamery",
 		"smaller": "Zmniejsz podgląd",
 		"larger": "Powiększ podgląd",
-		"mirror": "Odbij podgląd kamery w poziomie"
+		"mirror": "Odbij"
 	},
 	"tooltips": {
 		"hideHUD": "Ukryj pasek nagrywania",
@@ -22,8 +22,8 @@
 		"microphone": "Mikrofon: nagrywa Twój głos",
 		"camera": "Kamera: nagrywa Cię jako osobną warstwę, którą możesz przesuwać w edytorze",
 		"openStudio": "Otwórz Studio: edytor Twoich nagrań",
-		"openNotes": "Otwórz notatki: tekst do odczytania podczas nagrywania",
-		"openNotesPlaceholder": "Wpisz notatki tutaj...",
+		"openNotes": "Otwórz teleprompter: tekst do czytania podczas nagrywania",
+		"openNotesPlaceholder": "Wpisz tekst tutaj...",
 		"notesToolbar": {
 			"bold": "Pogrubienie",
 			"italic": "Kursywa",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Zmniejsz rozmiar czcionki",
 			"increaseFontSize": "Zwiększ rozmiar czcionki",
 			"mirror": "Odbicie poziome",
-			"mirrorTip": "Odwróć tekst w poziomie, aby czytać go w lustrze"
+			"mirrorTip": "Odwróć tekst w poziomie, aby czytać go w lustrze",
+			"modeGroup": "Tryb promptera",
+			"modeFollow": "Podążaj za głosem",
+			"modeFollowTip": "Podążaj za głosem: przewijaj automatycznie, gdy mówisz",
+			"modeConstant": "Stała prędkość",
+			"modeConstantTip": "Stała prędkość: przewijaj ciągle z ustawioną prędkością",
+			"modeManual": "Ręczny",
+			"modeManualTip": "Ręczny: przewijaj kółkiem myszy, przeciąganiem lub strzałkami",
+			"manualBackToTop": "Na górę",
+			"manualHint": "Tryb ręczny · przewijaj kółkiem, przeciąganiem lub ↑ ↓",
+			"followMicError": "Mikrofon niedostępny. Sprawdź uprawnienie mikrofonu w ustawieniach systemu.",
+			"aiGenerate": "Generuj przez AI",
+			"aiTitle": "Wygeneruj scenariusz przez AI",
+			"aiPromptLabel": "O czym ma być?",
+			"aiPromptPlaceholder": "np. Przedstaw trzy główne ulepszenia nowej wersji",
+			"aiChecking": "Sprawdzanie ustawień AI…",
+			"aiModel": "Model: {{model}}",
+			"aiNotConfigured": "Nie skonfigurowano jeszcze modelu AI. Skonfiguruj go w Ustawienia → AI.",
+			"aiGenerating": "Generowanie…",
+			"aiGenerateAction": "Wygeneruj scenariusz",
+			"aiInsertMode": "Gdzie wstawić scenariusz",
+			"aiReplace": "Zastąp bieżący scenariusz",
+			"aiAppend": "Dopisz na końcu",
+			"aiError": "Nie udało się wygenerować scenariusza: {{error}}",
+			"emptyTitle": "Brak scenariusza",
+			"emptyInput": "Zacznij pisać",
+			"settings": "Ustawienia promptera",
+			"settingsAppearance": "Wygląd",
+			"fontFamily": "Czcionka",
+			"fontSans": "Bezszeryfowa",
+			"fontSerif": "Szeryfowa",
+			"fontMono": "Stała szerokość",
+			"lineHeight": "Odstęp między wierszami",
+			"fontWeight": "Grubość",
+			"weightNormal": "Zwykła",
+			"weightBold": "Pogrubiona",
+			"background": "Tło",
+			"backgroundOpacity": "Przezroczystość tła",
+			"textColor": "Kolor tekstu",
+			"customBackgroundColor": "Niestandardowy kolor tła",
+			"customTextColor": "Niestandardowy kolor tekstu",
+			"colorBlack": "Czarny",
+			"colorWhite": "Biały",
+			"colorNavy": "Granatowy",
+			"colorForest": "Ciemnozielony",
+			"colorCream": "Kremowy",
+			"colorAmber": "Bursztynowy",
+			"settingsDisplay": "Wyświetlanie",
+			"settingsTypography": "Typografia"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "Kursor",
+		"editable": "Edytowalny",
+		"system": "Systemowy",
 		"name": "Edytowalny kursor",
 		"editableTip": "Edytowalny kursor: nagrywany osobno, dzięki czemu możesz zmienić jego wygląd i powiększanie w edytorze",
 		"systemTip": "Kursor systemowy: Twój prawdziwy kursor, nagrany w wideo. Bez zmiany wyglądu i bez automatycznego powiększania."
@@ -81,6 +132,14 @@
 		"stop": "Zatrzymaj i zapisz nagranie",
 		"saving": "Zapisywanie..."
 	},
+	"recordingSettingsTitle": "Ustawienia nagrywania",
+	"more": "Więcej",
+	"moreMenu": {
+		"studio": "Otwórz Studio",
+		"notes": "Teleprompter",
+		"verticalBar": "Pasek pionowy",
+		"horizontalBar": "Pasek poziomy"
+	},
 	"language": "Język",
 	"languageWithName": "Język: {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Nie pokazuj ponownie"
 	},
 	"deviceSettings": {
-		"title": "Ustawienia urządzeń",
+		"title": "Ustawienia",
 		"close": "Zamknij",
 		"micLevel": "Poziom wejścia",
 		"micHint": "Mów, aby sprawdzić mikrofon",

@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "切换到浅色主题",
-		"toDark": "切换到深色主题"
+		"toDark": "切换到深色主题",
+		"light": "浅色主题",
+		"dark": "深色主题"
 	},
 	"ai": {
 		"title": "AI 剪辑",

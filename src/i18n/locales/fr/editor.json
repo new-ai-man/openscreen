@@ -119,6 +119,11 @@
 		"editableCursor": "Curseur éditable",
 		"editableCursorTip": "Activé : curseur éditable, avec changement de style et zoom automatique. Désactivé : curseur système, enregistré dans la vidéo.",
 		"autoZoom": "Zoom automatique après l'enregistrement",
+		"autoStartRecording": "Démarrer automatiquement après avoir cliqué sur Démarrer",
+		"autoStartRecordingTip": "Activé : ouvre la barre d'enregistrement et lance le compte à rebours pour démarrer. Désactivé : ouvre seulement la barre et attend que vous cliquiez sur Enregistrer.",
+		"countdown": "Compte à rebours",
+		"countdownTip": "Nombre de secondes d'attente après avoir cliqué sur démarrer avant le début de l'enregistrement. 0 démarre immédiatement.",
+		"countdownValue": "{{count}} s",
 		"hideDesktopIcons": "Masquer les icônes du bureau",
 		"hideDesktopIconsHintMac": "Retire les icônes du bureau des enregistrements d'écran. Elles restent sur votre bureau.",
 		"hideDesktopIconsHintWindows": "Recouvre les icônes du bureau pendant l'enregistrement. Elles reviennent à la fin.",
@@ -134,6 +139,7 @@
 		"entireScreen": "Écran entier",
 		"cancel": "Annuler",
 		"startRecording": "Démarrer l'enregistrement",
+		"openStudio": "Ouvrir Studio",
 		"startRecordingHint": "Ouvre le widget d'enregistrement et ferme cette fenêtre de l'éditeur.",
 		"sourceModal": {
 			"screens": "Écrans ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "Aucune fenêtre trouvée",
 			"cancel": "Annuler"
 		},
-		"recordingsFolder": "Dossier des enregistrements",
+		"recordingsFolder": "Dossier de sauvegarde",
 		"resetRecordingsFolder": "Réinitialiser par défaut",
 		"recordingsFolderFailed": "Impossible de passer à ce dossier",
+		"openRecordingsFolder": "Ouvrir le dossier",
+		"chooseRecordingsFolder": "Choisir un dossier",
+		"recordingsFolderOpenFailed": "Impossible d’ouvrir ce dossier",
 		"beauty": "Beauté",
 		"centerStage": "Cadre automatique",
 		"portraitEffect": "Portrait",
-		"voiceIsolation": "Isolement de la voix"
+		"voiceIsolation": "Isolement de la voix",
+		"preview": "Aperçu",
+		"groups": {
+			"screen": "Capture",
+			"audio": "Audio",
+			"camera": "Caméra",
+			"other": "Autres"
+		},
+		"cameraShape": "Forme",
+		"square": "Carré",
+		"circle": "Cercle",
+		"cameraRoundness": "Rayon des coins",
+		"help": {
+			"what": "Rôle",
+			"when": "Quand l'utiliser",
+			"button": "En savoir plus sur ce réglage",
+			"effect": "Effet",
+			"systemAudio": {
+				"what": "Enregistre le son lu par l'ordinateur, séparément du microphone.",
+				"when": "Vidéos, musique, démos ou appels où le son de l'application compte.",
+				"effect": "Activé : le son système est ajouté à l'enregistrement. Désactivé : seul le microphone est capté."
+			},
+			"microphone": {
+				"what": "Enregistre votre voix via le microphone sélectionné.",
+				"when": "Tutoriels, commentaires ou réunions où vous parlez par-dessus l'écran.",
+				"effect": "Activé : le niveau et les réglages du micro s'affichent. Désactivé : aucune voix n'est enregistrée."
+			},
+			"voiceIsolation": {
+				"what": "Utilise Voice Isolation de macOS pour séparer votre voix du bruit ambiant.",
+				"when": "Dans une pièce avec ventilateur, circulation ou d'autres personnes.",
+				"effect": "Activé : le bruit de fond est réduit. Désactivé : captation normale du micro."
+			},
+			"beauty": {
+				"what": "Lisse légèrement la peau dans l'aperçu et l'enregistrement caméra.",
+				"when": "Pour une image de soi plus nette sans modifier la vraie caméra.",
+				"effect": "Activé : léger lissage appliqué. Désactivé : image brute."
+			},
+			"centerStage": {
+				"what": "Laisse Center Stage de macOS vous garder cadré quand vous bougez.",
+				"when": "Quand vous parlez en vous déplaçant ou si la caméra n'est pas centrée.",
+				"effect": "Activé : la caméra vous suit. Désactivé : cadrage fixe."
+			},
+			"portraitEffect": {
+				"what": "Floute l'arrière-plan avec le mode Portrait.",
+				"when": "Dans une pièce que vous ne voulez pas montrer clairement.",
+				"effect": "Activé : l'arrière-plan devient flou. Désactivé : toute la scène est visible."
+			},
+			"autoStartRecording": {
+				"what": "Choisit ce qui se passe après un clic sur Démarrer l'enregistrement.",
+				"when": "Laissez désactivé pour vérifier la barre ; activez pour démarrer en un clic.",
+				"effect": "Activé : la barre s'ouvre puis le compte à rebours démarre. Désactivé : seule la barre s'ouvre."
+			},
+			"countdown": {
+				"what": "Définit le délai en secondes entre le démarrage et l'enregistrement réel.",
+				"when": "Pour organiser vos fenêtres ou vous préparer avant le début.",
+				"effect": "La barre décompte les secondes choisies ; 0 démarre tout de suite."
+			},
+			"editableCursor": {
+				"what": "Utilise un curseur modifiable au lieu d'incruster le pointeur système dans la vidéo.",
+				"when": "Pour restyler le curseur ou utiliser le zoom automatique plus tard.",
+				"effect": "Activé : style du curseur et zoom auto disponibles. Désactivé : le pointeur système est filmé."
+			},
+			"autoZoom": {
+				"what": "Ajoute automatiquement des zooms sur les clics et pauses après l'enregistrement.",
+				"when": "Tutoriels et démonstrations où les petits détails d'interface doivent ressortir.",
+				"effect": "Activé : les zooms sont placés à l'import. Désactivé : à ajouter à la main."
+			},
+			"hideDesktopIcons": {
+				"what": "Retire les icônes du bureau de l'enregistrement d'écran.",
+				"when": "Pour un bureau propre sans supprimer vos vraies icônes.",
+				"effect": "Activé : icônes masquées uniquement dans la capture. Désactivé : affichées normalement."
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "Ouvrez d'abord un projet",

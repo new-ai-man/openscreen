@@ -17,7 +17,9 @@ import { nativeBridgeClient } from "@/native";
 import { canRecordMicrophone, getPlatform } from "@/utils/platformUtils";
 import { type CameraDevice } from "../../hooks/useCameraDevices";
 import { useCameraHudSync } from "../../hooks/useCameraHudSync";
+import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
 import { useFloatingCameraPreview } from "../../hooks/useFloatingCameraPreview";
+
 import {
 	isPlaceholderMicrophoneLabel,
 	type MicrophoneDevice,
@@ -32,7 +34,6 @@ import { requestCameraAccess } from "../../lib/requestCameraAccess";
 import { Toaster } from "../ui/sonner";
 import {
 	HudCameraButton,
-	HudCameraPreviewButton,
 	HudCursorButton,
 	HudDivider,
 	HudDragHandle,
@@ -46,7 +47,6 @@ import {
 	HudRecordingControls,
 	HudSettingsButton,
 	HudSourceButton,
-	HudStudioButton,
 	HudSystemAudioButton,
 	HudTrayLayoutButton,
 	HudUpdateButton,
@@ -64,6 +64,7 @@ import {
 	computeHudWindowSize,
 	HUD_BAR_BOTTOM,
 	HUD_POPOVER_GAP,
+	HUD_POPOVER_WIDTH,
 	HUD_STACK_GAP,
 	HUD_TOOLTIP_STACK_HEIGHT,
 	hudGrowthReserve,
@@ -158,14 +159,24 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		recordingPrefsLoaded,
 	} = useScreenRecorder();
 
-	// Choosing a device and switching one on are deliberately separate concerns.
-	const cameraPreview = useFloatingCameraPreview(
+	// The camera card keeps a live preview at all times; the separate circular preview
+	// window is the "what the camera actually sees" companion and only appears while the
+	// camera is switched on. Re-show it whenever the camera is turned on, so hiding it once
+	// never strands the user with no way back now that the card is a pure on/off toggle.
+	const floatingCameraPreview = useFloatingCameraPreview(
 		webcamPreviewStream,
 		webcamEnabled && !saving,
 		recording && getPlatform() === "win32",
 	);
-	const cameraPreviewShown =
-		webcamEnabled && !saving && cameraPreview.available && cameraPreview.visible;
+	const showFloatingCameraPreview = floatingCameraPreview.show;
+	const previousWebcamEnabledRef = useRef(webcamEnabled);
+	useEffect(() => {
+		const wasEnabled = previousWebcamEnabledRef.current;
+		previousWebcamEnabledRef.current = webcamEnabled;
+		if (webcamEnabled && !wasEnabled) {
+			showFloatingCameraPreview();
+		}
+	}, [showFloatingCameraPreview, webcamEnabled]);
 
 	// The mic and camera buttons are plain on/off toggles that use whatever device
 	// is currently selected (the system default until the user says otherwise);
@@ -174,6 +185,7 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	// camera on take two clicks.
 	const [deviceSettingsHost, setDeviceSettingsHost] = useState<Window | "inline" | null>(null);
 	const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
+	const [languageMenuOffset, setLanguageMenuOffset] = useState(0);
 	const [nativeLanguageMenuOpen, setNativeLanguageMenuOpen] = useState(false);
 	const [notificationWindow, setNotificationWindow] = useState<Window | null>(null);
 	const detachedNotificationsRef = useRef<HTMLDivElement | null>(null);
@@ -215,6 +227,32 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	const hudBarRef = useRef<HTMLDivElement | null>(null);
 	const popoverRef = useRef<HTMLDivElement | null>(null);
 	const hudNoticesRef = useRef<HTMLDivElement | null>(null);
+	/** Aligns the language menu to its trigger on a horizontal bar instead of bar centre. */
+	const computeLanguageMenuOffset = useCallback(() => {
+		const trigger = languageTriggerRef.current;
+		const bar = hudBarRef.current;
+		const anchor = hudAnchorRef.current;
+		if (isVertical || !trigger || !bar || !anchor) {
+			setLanguageMenuOffset(0);
+			return;
+		}
+		const triggerRect = trigger.getBoundingClientRect();
+		const barRect = bar.getBoundingClientRect();
+		const anchorRect = anchor.getBoundingClientRect();
+		if (!triggerRect.width || !barRect.width) {
+			setLanguageMenuOffset(0);
+			return;
+		}
+		const anchorCenter = anchorRect.left + anchorRect.width / 2;
+		const desiredCenter = triggerRect.right - HUD_POPOVER_WIDTH / 2;
+		const minCenter = barRect.left + HUD_POPOVER_WIDTH / 2 + 4;
+		const maxCenter = barRect.right - HUD_POPOVER_WIDTH / 2 - 4;
+		const clamped =
+			minCenter <= maxCenter
+				? Math.min(Math.max(desiredCenter, minCenter), maxCenter)
+				: desiredCenter;
+		setLanguageMenuOffset(clamped - anchorCenter);
+	}, [isVertical]);
 	const hudToasterRef = useRef<HTMLDivElement | null>(null);
 	// Height of the toasts on screen (0 when none), and where they sit: see the toaster at the
 	// end of the render.
@@ -246,6 +284,15 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		setWebcamDeviceId,
 		setWebcamDeviceName,
 	});
+	// The camera card shows a live preview even before the camera is switched on, so
+	// the user can see roughly what the shot looks like. While the camera is on (or
+	// recording), the recorder's own stream is reused instead of opening a second one.
+	const { stream: idleCameraPreviewStream } = useCameraPreviewStream({
+		enabled: !saving && !recording && (!webcamEnabled || !webcamPreviewStream),
+		deviceId: selectedCameraId || webcamDeviceId,
+	});
+	const cameraCardStream =
+		webcamEnabled && webcamPreviewStream ? webcamPreviewStream : idleCameraPreviewStream;
 	// macOS 13 and 14 cannot record the microphone (#700): no button, no picker, no meter.
 	const microphoneOffered = canRecordMicrophone();
 	// The microphone list stays lazy: enumerating it asks for mic permission,
@@ -465,8 +512,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 
 		const availableHeight = getAvailableScreenHeight();
 		const barRect = barEl.getBoundingClientRect();
-		const barWidth = barRect.width || barEl.scrollWidth;
-		const barHeight = barRect.height || barEl.scrollHeight;
+		// scrollWidth/Height catch controls overflowing the painted box; using the
+		// box size alone would size the window to the clipped bar and never grow.
+		const barWidth = Math.max(barRect.width, barEl.scrollWidth);
+		const barHeight = Math.max(barRect.height, barEl.scrollHeight);
 		const noticeEl = hudNoticesRef.current;
 		const noticeHeight = noticeEl
 			? noticeEl.getBoundingClientRect().height || noticeEl.scrollHeight
@@ -758,6 +807,22 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	// Names the last pick in Apple's picker until a new one is made. It is only a name:
 	// `hasSelectedSource` stays false, so Record still opens the picker first.
 	const rememberedSourceName = useRememberedSourceName(hasSelectedSource);
+	const micDisplayName =
+		microphoneDeviceName ??
+		(selectedMicId && selectedMicId !== "default"
+			? micDevices.find((device) => device.deviceId === selectedMicId)?.label
+			: undefined) ??
+		(microphoneDeviceId
+			? micDevices.find((device) => device.deviceId === microphoneDeviceId)?.label
+			: undefined);
+	const cameraDisplayName =
+		webcamDeviceName ??
+		(selectedCameraId
+			? cameraDevices.find((device) => device.deviceId === selectedCameraId)?.label
+			: undefined) ??
+		(webcamDeviceId
+			? cameraDevices.find((device) => device.deviceId === webcamDeviceId)?.label
+			: undefined);
 	const recordAfterSourceSelectionRef = useRef(false);
 
 	const applySelectedSource = useCallback(
@@ -1075,6 +1140,19 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		});
 	}, [controlsLocked, persistRecordingPrefs, setWebcamEnabled, webcamEnabled]);
 
+	// Closing the floating preview (its X or the window's close button) means "stop the
+	// camera", not merely "hide the window": the HUD toggle and persisted pref follow it.
+	// Mid-take the camera is locked, so there it still only conceals the preview.
+	useEffect(() => {
+		const unsubscribe = window.electronAPI?.onCameraPreviewHidden?.(() => {
+			if (controlsLocked || !webcamEnabled) return;
+			void setWebcamEnabled(false).then((ok) => {
+				if (ok) persistRecordingPrefs({ camEnabled: false });
+			});
+		});
+		return () => unsubscribe?.();
+	}, [controlsLocked, persistRecordingPrefs, setWebcamEnabled, webcamEnabled]);
+
 	// Selecting a device never switches it on. If the device is already live the
 	// recorder re-acquires on the id change; if it isn't, this just records which
 	// one the next toggle should use.
@@ -1116,17 +1194,12 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 
 	const toggleDeviceSettings = useCallback(() => {
 		if (controlsLocked) return;
-		if (isDeviceSettingsOpen) {
-			closeDeviceSettings();
-			return;
-		}
-		const host = isCompactHud
-			? window.open("about:blank", "openscreen-hud-settings", "popup")
-			: "inline";
-		if (!host) return;
+		closeDeviceSettings();
 		setIsLanguageMenuOpen(false);
-		setDeviceSettingsHost(host);
-	}, [closeDeviceSettings, controlsLocked, isCompactHud, isDeviceSettingsOpen]);
+		void window.electronAPI?.openRecSettings?.().catch((error: unknown) => {
+			console.warn("Failed to open recording settings:", error);
+		});
+	}, [closeDeviceSettings, controlsLocked]);
 
 	const handleSelectLocale = useCallback(
 		(nextLocale: string) => {
@@ -1157,8 +1230,17 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 				.finally(() => setNativeLanguageMenuOpen(false));
 			return;
 		}
+		if (!isLanguageMenuOpen) computeLanguageMenuOffset();
 		setIsLanguageMenuOpen((open) => !open);
-	}, [closeDeviceSettings, handleSelectLocale, isCompactHud, locale, saving]);
+	}, [
+		closeDeviceSettings,
+		computeLanguageMenuOffset,
+		handleSelectLocale,
+		isCompactHud,
+		isLanguageMenuOpen,
+		locale,
+		saving,
+	]);
 
 	const enableHudMouseEvents = useCallback(() => {
 		setHudMouseEventsEnabled(true);
@@ -1374,6 +1456,37 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			onCheckForUpdates={handleCheckForUpdates}
 			onClose={closeDeviceSettings}
 			panelRef={setPopoverEl}
+			quickActionsLabel={t("more")}
+			quickActionsDisabled={saving}
+			studioAction={
+				recording
+					? null
+					: {
+							label: t("tooltips.openStudio"),
+							text: t("moreMenu.studio"),
+							onClick: () => {
+								closeDeviceSettings();
+								openStudio();
+							},
+						}
+			}
+			notesAction={{
+				label: t("tooltips.openNotes"),
+				text: t("moreMenu.notes"),
+				onClick: () => {
+					closeDeviceSettings();
+					openNotes();
+				},
+			}}
+			layoutAction={{
+				label: isVertical ? t("tooltips.useHorizontalTray") : t("tooltips.useVerticalTray"),
+				text: isVertical ? t("moreMenu.horizontalBar") : t("moreMenu.verticalBar"),
+				vertical: isVertical,
+				onClick: () => {
+					closeDeviceSettings();
+					toggleTrayLayout();
+				},
+			}}
 		/>
 	) : null;
 
@@ -1467,9 +1580,6 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 							tooltip={t("tooltips.systemAudio")}
 							onClick={toggleSystemAudio}
 						/>
-						{/* The gear configures the two toggles beside it, so the three sit
-					    closer together than the bar's normal control spacing — proximity
-					    is the design's own grouping device, no extra furniture needed. */}
 						<div
 							className={`${styles.hudControlGroup} ${isVertical ? styles.hudControlGroupVertical : ""}`}
 						>
@@ -1478,6 +1588,12 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 									enabled={microphoneEnabled}
 									locked={controlsLocked}
 									name={t("audio.microphone")}
+									deviceName={micDisplayName}
+									deviceId={
+										microphoneDeviceId && microphoneDeviceId !== "default"
+											? microphoneDeviceId
+											: undefined
+									}
 									tooltip={t("tooltips.microphone")}
 									onClick={toggleMicrophone}
 								/>
@@ -1486,24 +1602,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 								enabled={webcamEnabled}
 								locked={controlsLocked}
 								name={t("webcam.camera")}
+								deviceName={cameraDisplayName}
+								stream={cameraCardStream}
 								tooltip={t("tooltips.camera")}
 								onClick={toggleWebcam}
-							/>
-							{/* A Linux monitor take cannot exclude the preview: hide the control, not grey it out. */}
-							{cameraPreview.supported && webcamEnabled && cameraPreview.available && (
-								<HudCameraPreviewButton
-									visible={cameraPreviewShown}
-									disabled={saving}
-									label={t(cameraPreviewShown ? "floatingCamera.hide" : "floatingCamera.show")}
-									onClick={cameraPreview.toggle}
-								/>
-							)}
-							<HudSettingsButton
-								buttonRef={settingsTriggerRef}
-								locked={controlsLocked}
-								expanded={isDeviceSettingsOpen}
-								label={t("deviceSettings.title")}
-								onClick={toggleDeviceSettings}
 							/>
 						</div>
 						{supportsCursorModeToggle && (
@@ -1511,6 +1613,12 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 								editableOverlay={cursorCaptureMode === "editable-overlay"}
 								locked={controlsLocked}
 								name={t("cursor.name")}
+								label={t("cursor.short")}
+								modeLabel={
+									cursorCaptureMode === "editable-overlay"
+										? t("cursor.editable")
+										: t("cursor.system")
+								}
 								tooltip={
 									cursorCaptureMode === "editable-overlay"
 										? t("cursor.editableTip")
@@ -1532,14 +1640,6 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 							onClick={handleRecordClick}
 						/>
 
-						{!recording && (
-							<HudStudioButton
-								disabled={saving}
-								label={t("tooltips.openStudio")}
-								onClick={openStudio}
-							/>
-						)}
-
 						{recording && (
 							<HudRecordingControls
 								vertical={isVertical}
@@ -1555,8 +1655,6 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 							/>
 						)}
 
-						<HudNotesButton disabled={saving} label={t("tooltips.openNotes")} onClick={openNotes} />
-
 						<HudDivider vertical={isVertical} />
 
 						{/* Right sidebar controls */}
@@ -1571,6 +1669,14 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 								/>
 							)}
 
+							<HudNotesButton
+								vertical={isVertical}
+								disabled={saving}
+								label={t("tooltips.openNotes")}
+								text={t("moreMenu.notes")}
+								onClick={openNotes}
+							/>
+
 							<HudLanguageButton
 								buttonRef={languageTriggerRef}
 								vertical={isVertical}
@@ -1579,6 +1685,14 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 								disabled={saving}
 								expanded={isLanguageMenuOpen || nativeLanguageMenuOpen}
 								onClick={toggleLanguageMenu}
+							/>
+
+							<HudSettingsButton
+								buttonRef={settingsTriggerRef}
+								locked={controlsLocked}
+								expanded={isDeviceSettingsOpen}
+								label={t("deviceSettings.title")}
+								onClick={toggleDeviceSettings}
 							/>
 
 							<HudDivider vertical={isVertical} />
@@ -1609,6 +1723,11 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 								onSelect={handleSelectLocale}
 								panelRef={setPopoverEl}
 								onEnsureInteractive={enableHudMouseEvents}
+								style={
+									languageMenuOffset
+										? { position: "relative", left: `${languageMenuOffset}px` }
+										: undefined
+								}
 							/>
 						)}
 

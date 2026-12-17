@@ -21,6 +21,8 @@ const defaults: RecordingPrefs = {
 	camDeviceName: null,
 	camQuality: "2160p",
 	camBeautyEnabled: true,
+	camShape: "square",
+	camRoundness: 0.7,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -28,6 +30,8 @@ const defaults: RecordingPrefs = {
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
 	autoZoomEnabled: true,
+	autoStartRecording: false,
+	countdownSeconds: 3,
 };
 let dir: string;
 beforeEach(() => {

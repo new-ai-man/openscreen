@@ -141,9 +141,9 @@ function renderRecStage() {
 	return { onStartRecording, ...view };
 }
 
-/** A row's On/Off pill: it is named by the row's label, and `aria-pressed` says On or Off. */
+/** A row's switch: it is named by the row's label, and `aria-checked` says on or off. */
 function pill(rowLabelKey: string) {
-	return screen.getByRole("button", { name: rowLabelKey });
+	return screen.getByRole("switch", { name: rowLabelKey });
 }
 
 /** Opens a pill's tooltip the way the keyboard does (focus opens it at once) and returns what
@@ -187,23 +187,59 @@ describe("RecStage controls", () => {
 		(window as unknown as { electronAPI?: unknown }).electronAPI = undefined;
 	});
 
-	it("hands the choice to Apple's picker instead of listing sources itself", async () => {
+	it("opens the in-app source picker with the whole screen first and lists windows below", async () => {
 		stubRecordingPrefs({ micEnabled: false });
 		const api = window.electronAPI as unknown as Record<string, unknown>;
-		const getSources = vi.fn(async () => []);
+		const screenSource = {
+			id: "screen:1:0",
+			name: "整个屏幕",
+			display_id: "1",
+			thumbnail: null,
+			appIcon: null,
+		};
+		const windowSource = {
+			id: "window:42",
+			name: "Figma",
+			display_id: "",
+			thumbnail: null,
+			appIcon: null,
+		};
+		const getSources = vi.fn(async () => [screenSource, windowSource]);
 		const openSourceSelector = vi.fn(async () => ({ opened: true }));
-		const usesSystemSourcePicker = vi.fn(async () => true);
-		Object.assign(api, { getSources, openSourceSelector, usesSystemSourcePicker });
+		const selectSource = vi.fn(async (source: unknown) => source);
+		Object.assign(api, { getSources, openSourceSelector, selectSource });
 		renderRecStage();
-		await waitFor(() => expect(usesSystemSourcePicker).toHaveBeenCalled());
 
 		await act(async () => {
 			screen.getByRole("button", { name: "rec.selectSource" }).click();
 		});
 
-		// Enumerating would go through the Screen Recording grant the picker makes unnecessary.
+		await waitFor(() => expect(getSources).toHaveBeenCalled());
+		expect(openSourceSelector).not.toHaveBeenCalled();
+		expect(screen.getByText("rec.sourceModal.screens")).toBeInTheDocument();
+		expect(screen.getByText("rec.sourceModal.windows")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /整个屏幕/ })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Figma/ })).toBeInTheDocument();
+
+		await act(async () => {
+			screen.getByRole("button", { name: /Figma/ }).click();
+		});
+		expect(selectSource).toHaveBeenCalledWith(windowSource);
+	});
+
+	it("falls back to the system picker when no source can be listed", async () => {
+		stubRecordingPrefs({ micEnabled: false });
+		const api = window.electronAPI as unknown as Record<string, unknown>;
+		const getSources = vi.fn(async () => []);
+		const openSourceSelector = vi.fn(async () => ({ opened: true }));
+		Object.assign(api, { getSources, openSourceSelector });
+		renderRecStage();
+
+		await act(async () => {
+			screen.getByRole("button", { name: "rec.selectSource" }).click();
+		});
+
 		await waitFor(() => expect(openSourceSelector).toHaveBeenCalled());
-		expect(getSources).not.toHaveBeenCalled();
 	});
 
 	// The HUD names the last pick in Apple's picker after a relaunch; this row does not. Beside
@@ -220,6 +256,27 @@ describe("RecStage controls", () => {
 		expect(screen.getAllByText("rec.selectSource")).toHaveLength(3);
 	});
 
+	it("focuses the matching settings row when a preview area is clicked", async () => {
+		stubRecordingPrefs({
+			micEnabled: true,
+			camEnabled: true,
+			systemAudioEnabled: true,
+		});
+		renderRecStage();
+		const cameraPreview = await screen.findByTestId("rec-preview-camera");
+		fireEvent.click(cameraPreview);
+		expect(screen.getByTestId("rec-row-camera").querySelector("button")).toHaveFocus();
+
+		fireEvent.click(screen.getByTestId("rec-preview-mic"));
+		expect(screen.getByTestId("rec-row-microphone").querySelector("button")).toHaveFocus();
+
+		fireEvent.click(screen.getByTestId("rec-preview-system-audio"));
+		expect(screen.getByTestId("rec-row-system-audio").querySelector("button")).toHaveFocus();
+
+		fireEvent.click(screen.getByTestId("rec-preview-source-badge"));
+		expect(screen.getByTestId("rec-row-source").querySelector("button")).toBeTruthy();
+	});
+
 	it("shows a live source in the source row", async () => {
 		stubRecordingPrefs(
 			{ micEnabled: false },
@@ -229,6 +286,50 @@ describe("RecStage controls", () => {
 
 		await screen.findByRole("button", { name: "Display 1" });
 		expect(screen.queryByText("rec.selectSource")).toBeNull();
+	});
+
+	it("keeps auto-start off by default and writes autoStartRecording on click", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			micEnabled: false,
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const button = screen.getByTestId("rec-auto-start-button");
+		await waitFor(() => expect(button).toHaveAttribute("aria-checked", "false"));
+		await act(async () => {
+			button.click();
+		});
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ autoStartRecording: true });
+		expect(button).toHaveAttribute("aria-checked", "true");
+	});
+
+	it("defaults the start countdown to 3 seconds and persists changes", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			micEnabled: false,
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const slider = screen.getByTestId("rec-countdown-seconds") as HTMLInputElement;
+		await waitFor(() => expect(slider.value).toBe("3"));
+		fireEvent.change(slider, { target: { value: "5" } });
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ countdownSeconds: 5 });
+		expect(slider.value).toBe("5");
+	});
+
+	it("explains a setting from its info icon", async () => {
+		stubRecordingPrefs({ micEnabled: false });
+		renderRecStage();
+
+		fireEvent.click(await screen.findByTestId("rec-help-countdown"));
+
+		expect(await screen.findByText("rec.help.what")).toBeTruthy();
+		expect(screen.getByText("rec.help.when")).toBeTruthy();
+		expect(screen.getByText("rec.help.effect")).toBeTruthy();
+		expect(screen.getByText("rec.help.countdown.what")).toBeTruthy();
+		expect(screen.getByText("rec.help.countdown.when")).toBeTruthy();
+		expect(screen.getByText("rec.help.countdown.effect")).toBeTruthy();
 	});
 
 	it("writes autoZoomEnabled through setRecordingPrefs on click", async () => {
@@ -241,12 +342,12 @@ describe("RecStage controls", () => {
 		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
 
 		const button = screen.getByTestId("rec-auto-zoom-button");
-		await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+		await waitFor(() => expect(button).toHaveAttribute("aria-checked", "true"));
 		await act(async () => {
 			button.click();
 		});
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ autoZoomEnabled: false });
-		expect(button).toHaveAttribute("aria-pressed", "false");
+		expect(button).toHaveAttribute("aria-checked", "false");
 	});
 
 	// The HUD toggle refuses a camera the OS does not list (#967). This row stored it as on
@@ -260,7 +361,7 @@ describe("RecStage controls", () => {
 		fireEvent.click(pill("rec.camera"));
 
 		await waitFor(() => expect(toast.error).toHaveBeenCalledWith("recording.cameraNotFound"));
-		expect(pill("rec.camera")).toHaveAttribute("aria-pressed", "false");
+		expect(pill("rec.camera")).toHaveAttribute("aria-checked", "false");
 		expect(setRecordingPrefs).not.toHaveBeenCalledWith({ camEnabled: true });
 	});
 
@@ -272,7 +373,7 @@ describe("RecStage controls", () => {
 
 		fireEvent.click(pill("rec.camera"));
 
-		await waitFor(() => expect(pill("rec.camera")).toHaveAttribute("aria-pressed", "true"));
+		await waitFor(() => expect(pill("rec.camera")).toHaveAttribute("aria-checked", "true"));
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ camEnabled: true });
 		expect(toast.error).not.toHaveBeenCalled();
 	});
@@ -290,7 +391,7 @@ describe("RecStage controls", () => {
 
 		await waitFor(() => expect(toast.error).toHaveBeenCalledWith("rec.noMicrophoneFound"));
 		expect(toast.error).toHaveBeenCalledTimes(1);
-		expect(pill("rec.microphone")).toHaveAttribute("aria-pressed", "false");
+		expect(pill("rec.microphone")).toHaveAttribute("aria-checked", "false");
 		expect(setRecordingPrefs).not.toHaveBeenCalledWith({ micEnabled: true });
 	});
 
@@ -302,7 +403,7 @@ describe("RecStage controls", () => {
 
 		fireEvent.click(pill("rec.microphone"));
 
-		await waitFor(() => expect(pill("rec.microphone")).toHaveAttribute("aria-pressed", "true"));
+		await waitFor(() => expect(pill("rec.microphone")).toHaveAttribute("aria-checked", "true"));
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ micEnabled: true });
 		expect(toast.error).not.toHaveBeenCalled();
 	});
@@ -331,7 +432,7 @@ describe("RecStage controls", () => {
 		fireEvent.click(pill("rec.microphone"));
 
 		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(pill("rec.microphone")).toHaveAttribute("aria-pressed", "false");
+		expect(pill("rec.microphone")).toHaveAttribute("aria-checked", "false");
 		expect(setRecordingPrefs).not.toHaveBeenCalledWith({ micEnabled: true });
 	});
 
@@ -359,7 +460,7 @@ describe("RecStage controls", () => {
 		});
 		renderRecStage();
 		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
-		expect(screen.getByTestId("rec-auto-zoom-button")).toHaveAttribute("aria-pressed", "true");
+		expect(screen.getByTestId("rec-auto-zoom-button")).toHaveAttribute("aria-checked", "true");
 	});
 
 	it("offers the macOS system effects on by default and persists toggles", async () => {
@@ -379,13 +480,70 @@ describe("RecStage controls", () => {
 			"rec-center-stage-button",
 			"rec-portrait-button",
 		]) {
-			expect(screen.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+			expect(screen.getByTestId(id)).toHaveAttribute("aria-checked", "true");
 		}
 
 		fireEvent.click(screen.getByTestId("rec-center-stage-button"));
 		fireEvent.click(screen.getByTestId("rec-voice-isolation-button"));
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ camCenterStageEnabled: false });
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ micVoiceIsolation: false });
+	});
+
+	it("configures the camera shape and corner radius, reflected in the preview", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			camShape: "square",
+			camRoundness: 0.5,
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		expect(screen.getByTestId("rec-cam-shape-square")).toHaveAttribute("aria-pressed", "true");
+		await waitFor(() =>
+			expect(screen.getByTestId("rec-preview-camera").getAttribute("style")).toContain("25%"),
+		);
+
+		fireEvent.click(screen.getByTestId("rec-cam-shape-circle"));
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camShape: "circle" });
+		expect(screen.getByTestId("rec-preview-camera").getAttribute("style")).toContain("50%");
+		expect(screen.getByTestId("rec-cam-roundness")).toBeDisabled();
+
+		fireEvent.click(screen.getByTestId("rec-cam-shape-square"));
+		fireEvent.change(screen.getByTestId("rec-cam-roundness"), { target: { value: "80" } });
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camShape: "square" });
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camRoundness: 0.8 });
+	});
+
+	it("pulses the matching preview block when a setting changes on the left", async () => {
+		const { getRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			micEnabled: true,
+			systemAudioEnabled: true,
+			camShape: "square",
+		});
+		Object.assign(window.electronAPI as object, {
+			getPlatform: () => "darwin",
+			getSystemVersion: () => "15.0",
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(screen.getByTestId("rec-cam-shape-square")).toHaveAttribute("aria-pressed", "true"),
+		);
+
+		fireEvent.click(screen.getByTestId("rec-cam-shape-circle"));
+		expect(screen.getByTestId("rec-preview-camera")).toHaveAttribute("data-preview-active", "true");
+
+		fireEvent.click(screen.getByTestId("rec-voice-isolation-button"));
+		expect(screen.getByTestId("rec-preview-mic")).toHaveAttribute("data-preview-active", "true");
+
+		fireEvent.click(pill("rec.systemAudio"));
+		expect(screen.queryByTestId("rec-preview-system-audio")).toBeNull();
+		fireEvent.click(pill("rec.systemAudio"));
+		expect(screen.getByTestId("rec-preview-system-audio")).toHaveAttribute(
+			"data-preview-active",
+			"true",
+		);
 	});
 
 	it("hides the macOS system effect rows elsewhere", async () => {
@@ -414,10 +572,10 @@ describe("RecStage controls", () => {
 		await waitFor(() => expect(screen.queryByTestId("rec-auto-zoom-button")).toBeNull());
 		expect(screen.queryByText("rec.autoZoom")).toBeNull();
 
-		expect(pill("rec.editableCursor")).toHaveAttribute("aria-pressed", "false");
+		expect(pill("rec.editableCursor")).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(pill("rec.editableCursor"));
 		expect(await screen.findByTestId("rec-auto-zoom-button")).toHaveAttribute(
-			"aria-pressed",
+			"aria-checked",
 			"true",
 		);
 		expect(setRecordingPrefs).toHaveBeenCalledTimes(1);
@@ -445,7 +603,7 @@ describe("RecStage controls", () => {
 			button.click();
 		});
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ autoZoomEnabled: false });
-		await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+		await waitFor(() => expect(button).toHaveAttribute("aria-checked", "true"));
 	});
 
 	// Another window can land a change while this panel's write is failing. Its pushed
@@ -463,6 +621,8 @@ describe("RecStage controls", () => {
 			cursorCaptureMode: "editable-overlay",
 			hideDesktopIcons: false,
 			autoZoomEnabled: true,
+			autoStartRecording: false,
+			countdownSeconds: 3,
 		};
 		stubRecordingPrefs();
 		let answerReread: ((prefs: RecordingPrefs) => void) | undefined;
@@ -495,7 +655,7 @@ describe("RecStage controls", () => {
 		await act(async () => {
 			answerReread?.(stored);
 		});
-		expect(button).toHaveAttribute("aria-pressed", "false");
+		expect(button).toHaveAttribute("aria-checked", "false");
 	});
 
 	it("waits for microphone discovery before starting the meter and normalizes default", async () => {
@@ -559,13 +719,13 @@ describe("RecStage controls", () => {
 		renderRecStage();
 		await screen.findByText("rec.noMicrophoneFound");
 		const toggle = pill("rec.microphone");
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 		microphoneHook.call.mockClear();
 		fireEvent.click(toggle);
 		await waitFor(() =>
 			expect(microphoneHook.call).toHaveBeenLastCalledWith(false, undefined, undefined),
 		);
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(toggle);
 		await waitFor(() =>
 			expect(microphoneHook.call).toHaveBeenLastCalledWith(true, undefined, undefined),
@@ -607,7 +767,7 @@ describe("RecStage controls", () => {
 		renderRecStage();
 		// The saved prefs have landed once system audio reads on.
 		await screen.findByText("rec.systemAudio");
-		await waitFor(() => expect(pill("rec.systemAudio")).toHaveAttribute("aria-pressed", "true"));
+		await waitFor(() => expect(pill("rec.systemAudio")).toHaveAttribute("aria-checked", "true"));
 
 		expect(screen.queryByText("rec.microphone")).toBeNull();
 		expect(microphoneHook.call).toHaveBeenLastCalledWith(false, undefined, undefined);
@@ -675,6 +835,8 @@ describe("RecStage controls", () => {
 			cursorCaptureMode: "editable-overlay",
 			hideDesktopIcons: false,
 			autoZoomEnabled: true,
+			autoStartRecording: false,
+			countdownSeconds: 3,
 		};
 		act(() => {
 			recordingPrefsListeners.forEach((listener) => listener(resetPrefs));
@@ -722,6 +884,9 @@ describe("RecStage controls", () => {
 					current = { path: CUSTOM_DIR, isDefault: false };
 					return { success: true, path: CUSTOM_DIR };
 				}),
+				openRecordingsDir: vi.fn(
+					async (): Promise<{ success: boolean; message?: string }> => ({ success: true }),
+				),
 				resetRecordingsDir: vi.fn(async (): Promise<FolderReset> => {
 					current = { path: DEFAULT_DIR, isDefault: true };
 					return { success: true, path: DEFAULT_DIR };
@@ -731,43 +896,59 @@ describe("RecStage controls", () => {
 			return api;
 		}
 
-		it("names the folder, with its full path on hover, and offers no reset on the default", async () => {
+		it("shows the full path with the folder name pinned, and offers no reset on the default", async () => {
 			stubRecordingsDir({ path: DEFAULT_DIR, isDefault: true });
 			renderRecStage();
 
-			const button = await screen.findByRole("button", { name: "recordings" });
-			expect(button).toHaveAttribute("title", DEFAULT_DIR);
+			const path = await screen.findByRole("button", { name: DEFAULT_DIR });
+			expect(path).toHaveAttribute("title", DEFAULT_DIR);
+			expect(path).toHaveTextContent(DEFAULT_DIR);
+			expect(screen.getByTestId("rec-recordings-folder-name")).toHaveTextContent("recordings");
+			expect(screen.getByRole("button", { name: "rec.openRecordingsFolder" })).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "rec.chooseRecordingsFolder" }),
+			).toBeInTheDocument();
 			expect(screen.queryByRole("button", { name: "rec.resetRecordingsFolder" })).toBeNull();
 		});
 
-		it("switches to the folder picked in the native picker, then back to the default", async () => {
+		it("opens the folder, switches via the path trigger, and resets to the default", async () => {
 			const api = stubRecordingsDir({ path: DEFAULT_DIR, isDefault: true });
 			renderRecStage();
 
-			fireEvent.click(await screen.findByRole("button", { name: "recordings" }));
-			const picked = await screen.findByRole("button", { name: "Takes" });
+			fireEvent.click(await screen.findByRole("button", { name: "rec.openRecordingsFolder" }));
+			expect(api.openRecordingsDir).toHaveBeenCalledOnce();
+
+			fireEvent.click(screen.getByRole("button", { name: DEFAULT_DIR }));
+			const picked = await screen.findByRole("button", { name: CUSTOM_DIR });
 			expect(api.chooseRecordingsDir).toHaveBeenCalledOnce();
 			expect(picked).toHaveAttribute("title", CUSTOM_DIR);
+			expect(screen.getByTestId("rec-recordings-folder-name")).toHaveTextContent("Takes");
 
 			fireEvent.click(screen.getByRole("button", { name: "rec.resetRecordingsFolder" }));
-			await screen.findByRole("button", { name: "recordings" });
+			await screen.findByRole("button", { name: DEFAULT_DIR });
 			expect(api.resetRecordingsDir).toHaveBeenCalledOnce();
 			expect(screen.queryByRole("button", { name: "rec.resetRecordingsFolder" })).toBeNull();
 		});
 
-		it("says nothing when the picker is cancelled, and says so when the switch fails", async () => {
+		it("says nothing when the picker is cancelled, and says so when switching or opening fails", async () => {
 			const api = stubRecordingsDir({ path: CUSTOM_DIR, isDefault: false });
 			api.chooseRecordingsDir.mockResolvedValueOnce({ success: false, canceled: true });
 			api.resetRecordingsDir.mockResolvedValueOnce({ success: false });
+			api.openRecordingsDir.mockResolvedValueOnce({ success: false, message: "boom" });
 			renderRecStage();
 
-			fireEvent.click(await screen.findByRole("button", { name: "Takes" }));
+			fireEvent.click(await screen.findByRole("button", { name: "rec.chooseRecordingsFolder" }));
 			await waitFor(() => expect(api.chooseRecordingsDir).toHaveBeenCalled());
 			expect(toast.error).not.toHaveBeenCalled();
 
+			fireEvent.click(screen.getByRole("button", { name: "rec.openRecordingsFolder" }));
+			await waitFor(() =>
+				expect(toast.error).toHaveBeenCalledWith("rec.recordingsFolderOpenFailed"),
+			);
+
 			fireEvent.click(screen.getByRole("button", { name: "rec.resetRecordingsFolder" }));
 			await waitFor(() => expect(toast.error).toHaveBeenCalledWith("rec.recordingsFolderFailed"));
-			expect(screen.getByRole("button", { name: "Takes" })).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: CUSTOM_DIR })).toBeInTheDocument();
 		});
 
 		it("leaves the row out when there is no main process to ask", async () => {
@@ -819,9 +1000,9 @@ describe("RecStage names and tooltips", () => {
 		expect(screen.queryByText("rec.cursorHighlight")).toBeNull();
 	});
 
-	// A pill that reads "On" or "Off" names no control: the row's label is its name, and
-	// aria-pressed carries the state, so a screen reader never hears "Off, pressed".
-	it("names every On/Off pill by its row, and says which state with aria-pressed", async () => {
+	// A switch carries its row label as its accessible name; aria-checked carries the
+	// state, so a screen reader hears e.g. "System audio, switch, on".
+	it("names every switch by its row, and says which state with aria-checked", async () => {
 		await renderReady({ systemAudioEnabled: true, hideDesktopIcons: false });
 		Object.assign(window.electronAPI as object, { getPlatform: () => "win32" });
 		for (const row of [
@@ -832,12 +1013,12 @@ describe("RecStage names and tooltips", () => {
 			"rec.autoZoom",
 		]) {
 			const control = pill(row);
-			expect(control).toHaveAttribute("aria-pressed");
+			expect(control).toHaveAttribute("aria-checked");
 			expect(control).not.toHaveAttribute("title");
-			expect(control).toHaveTextContent(/^rec\.(on|off)$/);
+			expect(control).not.toHaveTextContent(/rec\.(on|off)/);
 		}
-		expect(pill("rec.systemAudio")).toHaveAttribute("aria-pressed", "true");
-		expect(pill("rec.camera")).toHaveAttribute("aria-pressed", "false");
+		expect(pill("rec.systemAudio")).toHaveAttribute("aria-checked", "true");
+		expect(pill("rec.camera")).toHaveAttribute("aria-checked", "false");
 	});
 
 	it("explains system audio and the editable cursor, in a tooltip on the pill", async () => {

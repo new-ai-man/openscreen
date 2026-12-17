@@ -5,7 +5,7 @@
 		"hide": "Kamera önizlemesini gizle",
 		"smaller": "Önizlemeyi küçült",
 		"larger": "Önizlemeyi büyüt",
-		"mirror": "Kamera önizlemesini aynala"
+		"mirror": "Aynala"
 	},
 	"tooltips": {
 		"hideHUD": "Kayıt çubuğunu gizle",
@@ -22,8 +22,8 @@
 		"microphone": "Mikrofon: sesinizi kaydeder",
 		"camera": "Kamera: görüntünüzü, düzenleyicide taşıyabileceğiniz ayrı bir katmana kaydeder",
 		"openStudio": "Stüdyo'yu aç: kayıtlarınızı düzenlediğiniz yer",
-		"openNotes": "Notları aç: kayıt sırasında okuyacağınız metin",
-		"openNotesPlaceholder": "Notlarınızı buraya yazın...",
+		"openNotes": "Promteri aç: kayıt sırasında okuyacağınız metin",
+		"openNotesPlaceholder": "Metninizi buraya yazın...",
 		"notesToolbar": {
 			"bold": "Kalın",
 			"italic": "İtalik",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Yazıyı küçült",
 			"increaseFontSize": "Yazıyı büyüt",
 			"mirror": "Yatay çevir",
-			"mirrorTip": "Metni aynada düz okunacak şekilde yatay çevir"
+			"mirrorTip": "Metni aynada düz okunacak şekilde yatay çevir",
+			"modeGroup": "Prompter modu",
+			"modeFollow": "Sesi takip et",
+			"modeFollowTip": "Sesi takip et: konuşurken otomatik kaydır",
+			"modeConstant": "Sabit",
+			"modeConstantTip": "Sabit: ayarlanan hızda sürekli kaydır",
+			"modeManual": "Manuel",
+			"modeManualTip": "Manuel: kaydırmayı fare tekerleği, sürükleme veya ok tuşlarıyla kontrol et",
+			"manualBackToTop": "Başa dön",
+			"manualHint": "Manuel mod · tekerlekle, sürükleyerek veya ↑ ↓ ile kaydır",
+			"followMicError": "Mikrofon kullanılamıyor. Sistem Ayarları'ndan mikrofon iznini kontrol edin.",
+			"aiGenerate": "AI ile oluştur",
+			"aiTitle": "AI ile metin oluştur",
+			"aiPromptLabel": "Konu ne?",
+			"aiPromptPlaceholder": "ör. Yeni sürümün üç ana geliştirmesini tanıt",
+			"aiChecking": "AI ayarları denetleniyor…",
+			"aiModel": "Model: {{model}}",
+			"aiNotConfigured": "Henüz bir AI modeli yapılandırılmadı. Ayarlar → AI bölümünden ayarlayın.",
+			"aiGenerating": "Oluşturuluyor…",
+			"aiGenerateAction": "Metin oluştur",
+			"aiInsertMode": "Metnin ekleneceği yer",
+			"aiReplace": "Mevcut metni değiştir",
+			"aiAppend": "Sonuna ekle",
+			"aiError": "Metin oluşturulamadı: {{error}}",
+			"emptyTitle": "Henüz metin yok",
+			"emptyInput": "Yazmaya başla",
+			"settings": "Prompter ayarları",
+			"settingsAppearance": "Görünüm",
+			"fontFamily": "Yazı tipi",
+			"fontSans": "Serifsiz",
+			"fontSerif": "Serifli",
+			"fontMono": "Tek aralıklı",
+			"lineHeight": "Satır aralığı",
+			"fontWeight": "Kalınlık",
+			"weightNormal": "Normal",
+			"weightBold": "Kalın",
+			"background": "Arka plan",
+			"backgroundOpacity": "Arka plan opaklığı",
+			"textColor": "Metin rengi",
+			"customBackgroundColor": "Özel arka plan rengi",
+			"customTextColor": "Özel metin rengi",
+			"colorBlack": "Siyah",
+			"colorWhite": "Beyaz",
+			"colorNavy": "Lacivert",
+			"colorForest": "Koyu yeşil",
+			"colorCream": "Krem",
+			"colorAmber": "Kehribar",
+			"settingsDisplay": "Görünüm",
+			"settingsTypography": "Tipografi"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "İmleç",
+		"editable": "Düzenlenebilir",
+		"system": "Sistem",
 		"name": "Düzenlenebilir imleç",
 		"editableTip": "Düzenlenebilir imleç: ayrı kaydedilir; düzenleyicide görünümünü değiştirebilir ve otomatik yakınlaştırma kullanabilirsiniz",
 		"systemTip": "Sistem imleci: gerçek imleciniz videoya işlenir. Görünümü değiştirilemez, otomatik yakınlaştırma yapılamaz."
@@ -81,6 +132,14 @@
 		"stop": "Kaydı durdur ve dosyaya kaydet",
 		"saving": "Kaydediliyor..."
 	},
+	"recordingSettingsTitle": "Kayıt ayarları",
+	"more": "Diğer",
+	"moreMenu": {
+		"studio": "Studio'yu aç",
+		"notes": "Promter",
+		"verticalBar": "Dikey çubuk",
+		"horizontalBar": "Yatay çubuk"
+	},
 	"language": "Dil",
 	"languageWithName": "Dil: {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Bir daha gösterme"
 	},
 	"deviceSettings": {
-		"title": "Cihaz ayarları",
+		"title": "Ayarlar",
 		"close": "Kapat",
 		"micLevel": "Giriş seviyesi",
 		"micHint": "Mikrofonunuzu test etmek için konuşun",

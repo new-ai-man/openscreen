@@ -119,6 +119,11 @@
 		"editableCursor": "Bearbeitbarer Cursor",
 		"editableCursorTip": "An: bearbeitbarer Cursor, mit Stiländerung und Auto-Zoom. Aus: System-Cursor, im Video aufgenommen.",
 		"autoZoom": "Auto-Zoom nach der Aufnahme",
+		"autoStartRecording": "Nach Klick auf Start automatisch aufnehmen",
+		"autoStartRecordingTip": "Ein: öffnet die Aufnahmeleiste und startet nach dem Countdown die Aufnahme. Aus: öffnet nur die Aufnahmeleiste und wartet auf deinen Klick auf Aufnehmen.",
+		"countdown": "Countdown vor Aufnahme",
+		"countdownTip": "Sekunden, die nach dem Klick auf Start gewartet wird, bevor die Aufnahme beginnt. 0 startet sofort.",
+		"countdownValue": "{{count}} s",
 		"hideDesktopIcons": "Schreibtischsymbole ausblenden",
 		"hideDesktopIconsHintMac": "Lässt die Schreibtischsymbole in Bildschirmaufnahmen weg. Auf deinem Schreibtisch bleiben sie.",
 		"hideDesktopIconsHintWindows": "Deckt die Schreibtischsymbole während der Aufnahme ab. Danach sind sie wieder da.",
@@ -134,6 +139,7 @@
 		"entireScreen": "Ganzer Bildschirm",
 		"cancel": "Abbrechen",
 		"startRecording": "Aufnahme starten",
+		"openStudio": "Studio öffnen",
 		"startRecordingHint": "Öffnet das Aufnahme-Widget und schließt dieses Editorfenster.",
 		"sourceModal": {
 			"screens": "Bildschirme ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "Keine Fenster gefunden",
 			"cancel": "Abbrechen"
 		},
-		"recordingsFolder": "Ordner für Aufnahmen",
+		"recordingsFolder": "Speicherordner",
 		"resetRecordingsFolder": "Auf Standard zurücksetzen",
 		"recordingsFolderFailed": "Wechsel zu diesem Ordner fehlgeschlagen",
+		"openRecordingsFolder": "Ordner öffnen",
+		"chooseRecordingsFolder": "Ordner auswählen",
+		"recordingsFolderOpenFailed": "Ordner konnte nicht geöffnet werden",
 		"beauty": "Schönheit",
 		"centerStage": "Center Stage",
 		"portraitEffect": "Porträt",
-		"voiceIsolation": "Stimmisolierung"
+		"voiceIsolation": "Stimmisolierung",
+		"preview": "Vorschau",
+		"groups": {
+			"screen": "Aufnahme",
+			"audio": "Audio",
+			"camera": "Kamera",
+			"other": "Sonstiges"
+		},
+		"cameraShape": "Form",
+		"square": "Quadrat",
+		"circle": "Kreis",
+		"cameraRoundness": "Eckenradius",
+		"help": {
+			"what": "Funktion",
+			"when": "Einsatzfall",
+			"button": "Mehr zu dieser Einstellung",
+			"effect": "Wirkung",
+			"systemAudio": {
+				"what": "Nimmt den Ton auf, den der Computer abspielt – getrennt vom Mikrofon.",
+				"when": "Videos, Musik, Demos oder Anrufe, bei denen der App-Ton wichtig ist.",
+				"effect": "Ein: Systemton wird in die Aufnahme gemischt. Aus: nur das Mikrofon wird aufgenommen."
+			},
+			"microphone": {
+				"what": "Nimmt deine Stimme über das gewählte Mikrofon auf.",
+				"when": "Tutorials, Kommentare oder Meetings, bei denen du über den Bildschirm sprichst.",
+				"effect": "Ein: Pegel und Einstellungen des Mikrofons erscheinen. Aus: es wird keine Stimme aufgenommen."
+			},
+			"voiceIsolation": {
+				"what": "Nutzt die macOS-Funktion „Voice Isolation“, um deine Stimme von Hintergrundgeräuschen zu trennen.",
+				"when": "In Räumen mit Lüfter, Verkehr oder anderen sprechenden Personen.",
+				"effect": "Ein: Hintergrundgeräusche werden reduziert. Aus: normale Mikrofonaufnahme."
+			},
+			"beauty": {
+				"what": "Glättet die Haut in Kameravorschau und Aufnahme leicht.",
+				"when": "Wenn dein Selbstbild sauberer wirken soll, ohne die Kamera zu verändern.",
+				"effect": "Ein: leichte Hautglättung wird angewendet. Aus: rohes Kamerabild."
+			},
+			"centerStage": {
+				"what": "Lässt „Center Stage“ von macOS dich in Bewegung im Bild halten.",
+				"when": "Wenn du beim Sprechen herumgehst oder die Kamera nicht mittig steht.",
+				"effect": "Ein: Die Kamera folgt dir. Aus: Der Ausschnitt bleibt fest."
+			},
+			"portraitEffect": {
+				"what": "Weichzeichnet den Hintergrund mit dem Porträtmodus.",
+				"when": "In einem Raum, den du nicht deutlich zeigen möchtest.",
+				"effect": "Ein: Hintergrund wird unscharf. Aus: die ganze Szene ist sichtbar."
+			},
+			"autoStartRecording": {
+				"what": "Legt fest, was nach dem Klick auf Aufnahme starten passiert.",
+				"when": "Aus lassen, um die Aufnahmeleiste erst zu prüfen; ein für Start mit einem Klick.",
+				"effect": "Ein: Leiste öffnet und Countdown startet automatisch. Aus: nur die Leiste öffnet und wartet."
+			},
+			"countdown": {
+				"what": "Bestimmt, wie viele Sekunden nach dem Start bis zur Aufnahme vergehen.",
+				"when": "Wenn du Fenster ordnen oder dich vorbereiten möchtest.",
+				"effect": "Die Leiste zählt die gewählten Sekunden herunter; 0 startet sofort."
+			},
+			"editableCursor": {
+				"what": "Verwendet einen bearbeitbaren Cursor, statt den Systemzeiger ins Video zu brennen.",
+				"when": "Wenn du den Cursor umgestalten oder später Auto-Zoom nutzen willst.",
+				"effect": "Ein: Cursorstil und Auto-Zoom funktionieren. Aus: Systemzeiger wird mitaufgenommen."
+			},
+			"autoZoom": {
+				"what": "Fügt nach der Aufnahme automatisch Zooms bei Klicks und Pausen ein.",
+				"when": "Tutorials und Walkthroughs, bei denen kleine UI-Details auffallen sollen.",
+				"effect": "Ein: Zooms werden beim Import gesetzt. Aus: du setzt sie manuell."
+			},
+			"hideDesktopIcons": {
+				"what": "Lässt Desktop-Symbole aus der Bildschirmaufnahme weg.",
+				"when": "Wenn der Desktop sauber aussehen soll, ohne echte Symbole zu löschen.",
+				"effect": "Ein: Symbole werden nur in der Aufnahme ausgeblendet. Aus: wie gewohnt sichtbar."
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "Öffne zuerst ein Projekt",

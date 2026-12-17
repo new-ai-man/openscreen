@@ -172,6 +172,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	startNewRecording: () => {
 		return ipcRenderer.invoke("start-new-recording");
 	},
+	openRecSettings: () => {
+		return ipcRenderer.invoke("open-rec-settings");
+	},
 	openSourceSelector: () => {
 		return ipcRenderer.invoke("open-source-selector");
 	},
@@ -216,6 +219,20 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	},
 	openNotes: () => {
 		return ipcRenderer.invoke("open-notes");
+	},
+	notesAiStatus: () =>
+		ipcRenderer.invoke("notes:ai-status") as Promise<import("../src/lib/notesAi").NotesAiStatus>,
+	notesGenerateScript: (request: import("../src/lib/notesAi").NotesGenerateScriptRequest) =>
+		ipcRenderer.invoke("notes:generate-script", request) as Promise<
+			import("../src/lib/notesAi").NotesGenerateScriptResult
+		>,
+	setSystemAudioMeter: (enabled: boolean) =>
+		ipcRenderer.invoke("system-audio-meter:set", enabled) as Promise<{ supported: boolean }>,
+	onSystemAudioLevel: (callback: (level: number) => void) => {
+		const listener = (_event: unknown, level: unknown) =>
+			callback(typeof level === "number" && Number.isFinite(level) ? level : 0);
+		ipcRenderer.on("system-audio-level", listener);
+		return () => ipcRenderer.removeListener("system-audio-level", listener);
 	},
 	getProjectThumbnail: (projectId: string): Promise<string | null> => {
 		return ipcRenderer.invoke("project-thumbnails:get", projectId);
@@ -590,6 +607,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
 			{ success: true; path: string } | { success: false; canceled?: boolean; message?: string }
 		>;
 	},
+	openRecordingsDir: () =>
+		ipcRenderer.invoke("open-recordings-dir") as Promise<{
+			success: boolean;
+			message?: string;
+		}>,
 	resetRecordingsDir: () => {
 		return ipcRenderer.invoke("reset-recordings-dir") as Promise<
 			{ success: true; path: string } | { success: false; message?: string }

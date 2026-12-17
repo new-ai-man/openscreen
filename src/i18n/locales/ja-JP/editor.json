@@ -119,6 +119,11 @@
 		"editableCursor": "編集可能なカーソル",
 		"editableCursorTip": "オン：スタイルを変更でき、自動ズームも使える編集可能なカーソル。オフ：動画にそのまま記録されるシステムカーソル。",
 		"autoZoom": "録画後に自動ズーム",
+		"autoStartRecording": "開始クリック後に自動で録画開始",
+		"autoStartRecordingTip": "オン：録画バーを開き、カウントダウン後に録画を開始します。オフ：録画バーのみを開き、録画ボタンを押すまで待機します。",
+		"countdown": "開始前のカウントダウン",
+		"countdownTip": "録画開始を押してから実際に録画が始まるまでの待ち時間（秒）。0 ですぐに開始します。",
+		"countdownValue": "{{count}}秒",
 		"hideDesktopIcons": "デスクトップアイコンを隠す",
 		"hideDesktopIconsHintMac": "画面収録からデスクトップアイコンを除外します。デスクトップ上には残ります。",
 		"hideDesktopIconsHintWindows": "録画中はデスクトップアイコンを覆い隠します。録画が終わるとアイコンは元に戻ります。",
@@ -134,6 +139,7 @@
 		"entireScreen": "画面全体",
 		"cancel": "キャンセル",
 		"startRecording": "録画を開始",
+		"openStudio": "Studio を開く",
 		"startRecordingHint": "録画ウィジェットを開き、このエディターウィンドウを閉じます。",
 		"sourceModal": {
 			"screens": "画面 ({{count}})",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "ウィンドウが見つかりません",
 			"cancel": "キャンセル"
 		},
-		"recordingsFolder": "録画フォルダー",
+		"recordingsFolder": "保存先フォルダー",
 		"resetRecordingsFolder": "デフォルトに戻す",
 		"recordingsFolderFailed": "そのフォルダーに切り替えられませんでした",
+		"openRecordingsFolder": "フォルダを開く",
+		"chooseRecordingsFolder": "フォルダを選択",
+		"recordingsFolderOpenFailed": "フォルダを開けませんでした",
 		"beauty": "美肌",
 		"centerStage": "センターステージ",
 		"portraitEffect": "ポートレート",
-		"voiceIsolation": "音声を分離"
+		"voiceIsolation": "音声を分離",
+		"preview": "プレビュー",
+		"groups": {
+			"screen": "録画画面",
+			"audio": "音声",
+			"camera": "カメラ",
+			"other": "その他"
+		},
+		"cameraShape": "形状",
+		"square": "正方形",
+		"circle": "円形",
+		"cameraRoundness": "角丸",
+		"help": {
+			"what": "できること",
+			"when": "使う場面",
+			"button": "この設定の説明",
+			"effect": "設定後",
+			"systemAudio": {
+				"what": "コンピュータが再生する音をマイクとは別に録音します。",
+				"when": "アプリの音を残したい動画・音楽・デモ・通話のとき。",
+				"effect": "オン：システム音が録画に混ざります。オフ：マイクのみ録音します。"
+			},
+			"microphone": {
+				"what": "選択したマイクであなたの声を録音します。",
+				"when": "画面を見せながら説明するチュートリアルや通話のとき。",
+				"effect": "オン：マイクの音量と設定が表示されます。オフ：音声は録音されません。"
+			},
+			"voiceIsolation": {
+				"what": "macOS のボイスアイソレーションで声と周囲の騒音を分けます。",
+				"when": "ファンや交通音、他の人の話し声がある場所のとき。",
+				"effect": "オン：周囲の騒音を抑えます。オフ：通常のマイク収音になります。"
+			},
+			"beauty": {
+				"what": "カメラのプレビューと録画の肌を軽くなめらかにします。",
+				"when": "実際のカメラ設定は変えずに自分をきれいに見せたいとき。",
+				"effect": "オン：軽い肌補正がかかります。オフ：元の映像のままです。"
+			},
+			"centerStage": {
+				"what": "macOS のセンターステージで動いても人物を画面内に保ちます。",
+				"when": "話しながら動くときや、カメラが正面を向いていないとき。",
+				"effect": "オン：カメラがあなたを追従します。オフ：構図は固定です。"
+			},
+			"portraitEffect": {
+				"what": "ポートレートモードで背後の背景をぼかします。",
+				"when": "部屋の背景をはっきり見せたくないとき。",
+				"effect": "オン：背景がぼけます。オフ：カメラの全景が見えます。"
+			},
+			"autoStartRecording": {
+				"what": "「録画開始」を押した後の動作を決めます。",
+				"when": "録画バーを先に確認したいときはオフ、すぐ始めたいときはオン。",
+				"effect": "オン：バーを開きカウントダウンで自動開始。オフ：バーだけ開いて手動操作を待ちます。"
+			},
+			"countdown": {
+				"what": "開始してから実際に録画が始まるまでの待ち秒数です。",
+				"when": "ウィンドウを整えたり準備したりする余裕が欲しいとき。",
+				"effect": "設定した秒数をバーでカウントダウンします。0 ですぐ開始。"
+			},
+			"editableCursor": {
+				"what": "システムのポインタを動画に焼き込まず、編集可能なカーソルを使います。",
+				"when": "カーソルの見た目を変えたい、自動ズームを使いたいとき。",
+				"effect": "オン：カーソルスタイルと自動ズームが使えます。オフ：システムのカーソルが動画に残ります。"
+			},
+			"autoZoom": {
+				"what": "録画後にクリックや一時停止の箇所へ自動でズームを追加します。",
+				"when": "小さな UI の詳細を強調したいチュートリアルのとき。",
+				"effect": "オン：インポート時にズームが配置されます。オフ：手動で追加します。"
+			},
+			"hideDesktopIcons": {
+				"what": "デスクトップのアイコンを画面録画に映さないようにします。",
+				"when": "実際のアイコンを消さずにきれいなデスクトップを録りたいとき。",
+				"effect": "オン：録画からだけ隠します。オフ：通常どおり表示されます。"
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "先にプロジェクトを開いてください",

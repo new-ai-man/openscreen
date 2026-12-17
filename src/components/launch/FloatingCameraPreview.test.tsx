@@ -27,6 +27,7 @@ it("displays incoming frames and offers three bounded preview sizes", async () =
 	// Self-view starts mirrored, like the device settings preview.
 	const mirror = screen.getByTestId("floating-camera-preview-mirror");
 	expect(mirror.getAttribute("aria-label")).toBe("floatingCamera.mirror");
+	expect(mirror.textContent).toContain("floatingCamera.mirror");
 	expect(mirror.getAttribute("aria-pressed")).toBe("true");
 	expect(image.className).toBe(styles.mirrored);
 	fireEvent.click(mirror);

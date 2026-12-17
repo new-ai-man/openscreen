@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Check, NotepadText, X } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { useAudioLevelMeter } from "../../hooks/useAudioLevelMeter";
 import type { CameraDevice } from "../../hooks/useCameraDevices";
@@ -8,6 +8,7 @@ import { WEBCAM_QUALITY_IDS, type WebcamQualityId } from "../../hooks/webcamCapt
 import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
 import { isMac } from "../../utils/platformUtils";
 import { Tooltip } from "../ui/tooltip";
+import { OpenInEditorIcon, OrientationIcon } from "./HudIcons";
 import styles from "./LaunchWindow.module.css";
 
 const LEVEL_SEGMENTS = 12;
@@ -141,6 +142,11 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 	onCheckForUpdates,
 	onClose,
 	panelRef,
+	quickActionsLabel,
+	quickActionsDisabled = false,
+	studioAction,
+	notesAction,
+	layoutAction,
 }: {
 	detached?: boolean;
 	/** False where a take cannot record the microphone (see `canRecordMicrophone`). */
@@ -164,6 +170,17 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 	onCheckForUpdates: () => void;
 	onClose: () => void;
 	panelRef: (el: HTMLDivElement | null) => void;
+	/** Low-frequency actions folded into the settings panel instead of a second menu. */
+	quickActionsLabel?: string;
+	quickActionsDisabled?: boolean;
+	studioAction?: { label: string; text: string; onClick: () => void } | null;
+	notesAction?: { label: string; text: string; onClick: () => void } | null;
+	layoutAction?: {
+		label: string;
+		text: string;
+		vertical: boolean;
+		onClick: () => void;
+	} | null;
 }) {
 	// Only reach for hardware that is actually there — otherwise opening the panel
 	// on a machine with no webcam fires a getUserMedia that can only fail.
@@ -363,6 +380,51 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 						unavailableLabel={labels.previewUnavailable}
 						beautyEnabled={effects.camBeautyEnabled}
 					/>
+				</>
+			) : null}
+
+			{quickActionsLabel && (studioAction || notesAction || layoutAction) ? (
+				<>
+					<div className={styles.hudMenuSectionLabel}>{quickActionsLabel}</div>
+					{studioAction ? (
+						<button
+							type="button"
+							data-testid="launch-open-studio-button"
+							aria-label={studioAction.label}
+							disabled={quickActionsDisabled}
+							className={styles.hudModalActionItem}
+							onClick={studioAction.onClick}
+						>
+							<OpenInEditorIcon />
+							<span>{studioAction.text}</span>
+						</button>
+					) : null}
+					{notesAction ? (
+						<button
+							type="button"
+							data-testid="launch-notes-button"
+							aria-label={notesAction.label}
+							disabled={quickActionsDisabled}
+							className={styles.hudModalActionItem}
+							onClick={notesAction.onClick}
+						>
+							<NotepadText size={16} />
+							<span>{notesAction.text}</span>
+						</button>
+					) : null}
+					{layoutAction ? (
+						<button
+							type="button"
+							data-testid="launch-tray-layout-button"
+							aria-label={layoutAction.label}
+							disabled={quickActionsDisabled}
+							className={styles.hudModalActionItem}
+							onClick={layoutAction.onClick}
+						>
+							<OrientationIcon vertical={layoutAction.vertical} />
+							<span>{layoutAction.text}</span>
+						</button>
+					) : null}
 				</>
 			) : null}
 

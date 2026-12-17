@@ -22,12 +22,43 @@ import OpenScreenCaptureCore
 final class SystemAudioTap {
 	private let queue = DispatchQueue(label: "app.openscreen.sck-helper.system-audio-tap")
 	private let onBuffer: (CMSampleBuffer) -> Void
+	private let onLevel: ((Float) -> Void)?
 	private var tapID = AudioObjectID(kAudioObjectUnknown)
 	private var aggregateID = AudioObjectID(kAudioObjectUnknown)
 	private var procID: AudioDeviceIOProcID?
 
-	init(onBuffer: @escaping (CMSampleBuffer) -> Void) {
+	init(onBuffer: @escaping (CMSampleBuffer) -> Void, onLevel: ((Float) -> Void)? = nil) {
 		self.onBuffer = onBuffer
+		self.onLevel = onLevel
+	}
+
+	/// RMS of one tap IO cycle, 0..1, for a live level meter. Float32 is what a process tap
+	/// delivers on every macOS that has taps; anything else reads as silence.
+	private static func rmsLevel(
+		_ bufferList: UnsafePointer<AudioBufferList>,
+		format: CMAudioFormatDescription
+	) -> Float {
+		guard let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
+			(asbd.mFormatFlags & kAudioFormatFlagIsFloat) != 0,
+			asbd.mBitsPerChannel == 32
+		else {
+			return 0
+		}
+		let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: bufferList))
+		var sum: Double = 0
+		var count = 0
+		for buffer in buffers {
+			guard let data = buffer.mData else { continue }
+			let samples = data.assumingMemoryBound(to: Float.self)
+			let sampleCount = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
+			for index in 0..<sampleCount {
+				let value = Double(samples[index])
+				sum += value * value
+			}
+			count += sampleCount
+		}
+		guard count > 0 else { return 0 }
+		return Float(sqrt(sum / Double(count)))
 	}
 
 	struct TapError: Error, CustomStringConvertible {
@@ -77,12 +108,16 @@ final class SystemAudioTap {
 		)
 
 		let onBuffer = self.onBuffer
+		let onLevel = self.onLevel
 		try Self.check(
 			AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { _, input, inputTime, _, _ in
 				let timestamp = inputTime.pointee
 				let hostTime = timestamp.mFlags.contains(.hostTimeValid)
 					? timestamp.mHostTime
 					: mach_absolute_time()
+				if let onLevel {
+					onLevel(Self.rmsLevel(input, format: format))
+				}
 				if let sampleBuffer = makeAudioSampleBuffer(copying: input, format: format, hostTime: hostTime) {
 					onBuffer(sampleBuffer)
 				}

@@ -9,7 +9,7 @@ import { NotesWindow } from "./NotesWindow";
 // The sibling suite stubs `@tiptap/react`, so nothing in it can show that the real note ever
 // stops accepting edits. `useEditor` honours `editable` only when it CREATES the editor and
 // pins every later option pass to the editor's own `isEditable`, which makes `setEditable` the
-// one path that carries a mirror toggle — and losing it, to a refactor or a Tiptap upgrade,
+// one path that carries the edit lock — and losing it, to a refactor or a Tiptap upgrade,
 // leaves every mocked assertion green. So this one drives the real editor and reads
 // `contenteditable` back off the DOM. (The constructor option stays pinned at the mocked
 // boundary: React flushes the effect before a test can observe the first paint.)
@@ -31,21 +31,29 @@ function noteBody(): HTMLElement {
 }
 
 describe("NotesWindow read-only wiring against the real editor", () => {
-	it("stops and resumes accepting edits with the mirror", async () => {
+	it("stops accepting edits while mirrored or in presentation mode, and resumes when editing", async () => {
 		const user = userEvent.setup();
 		render(
 			<I18nProvider>
 				<NotesWindow />
 			</I18nProvider>,
 		);
-		const mirror = screen.getByRole("button", { name: "Mirror horizontally" });
 
+		// An empty note opens ready to type.
 		expect(noteBody()).toHaveAttribute("contenteditable", "true");
+
+		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
+		await user.click(screen.getByRole("tab", { name: "Appearance" }));
+		const mirror = screen.getByRole("switch", { name: "Mirror horizontally" });
 
 		await user.click(mirror);
 		expect(noteBody()).toHaveAttribute("contenteditable", "false");
 
+		// Turning the mirror back off returns to presentation mode, not to editing.
 		await user.click(mirror);
+		expect(noteBody()).toHaveAttribute("contenteditable", "false");
+
+		await user.click(screen.getByRole("button", { name: "Edit" }));
 		expect(noteBody()).toHaveAttribute("contenteditable", "true");
 	});
 });

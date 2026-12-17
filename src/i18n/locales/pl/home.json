@@ -42,7 +42,9 @@
 	},
 	"theme": {
 		"toLight": "Przełącz na jasny motyw",
-		"toDark": "Przełącz na ciemny motyw"
+		"toDark": "Przełącz na ciemny motyw",
+		"light": "Jasny motyw",
+		"dark": "Ciemny motyw"
 	},
 	"ai": {
 		"title": "Edycja z AI",

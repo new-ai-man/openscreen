@@ -5,7 +5,7 @@
 		"hide": "Hide camera preview",
 		"smaller": "Decrease preview size",
 		"larger": "Increase preview size",
-		"mirror": "Mirror camera preview"
+		"mirror": "Mirror"
 	},
 	"tooltips": {
 		"hideHUD": "Hide recording bar",
@@ -22,8 +22,8 @@
 		"microphone": "Microphone: records your voice",
 		"camera": "Camera: records you as a separate layer you can move in the editor",
 		"openStudio": "Open Studio: the editor for your recordings",
-		"openNotes": "Open Notes: text to read while you record",
-		"openNotesPlaceholder": "Take notes here...",
+		"openNotes": "Open teleprompter: text to read while you record",
+		"openNotesPlaceholder": "Type your script here...",
 		"notesToolbar": {
 			"bold": "Bold",
 			"italic": "Italic",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "Decrease font size",
 			"increaseFontSize": "Increase font size",
 			"mirror": "Mirror horizontally",
-			"mirrorTip": "Flip the text left to right, to read it in a mirror"
+			"mirrorTip": "Flip the text left to right, to read it in a mirror",
+			"modeGroup": "Teleprompter mode",
+			"modeFollow": "Follow",
+			"modeFollowTip": "Follow voice: scroll automatically while you speak",
+			"modeConstant": "Constant",
+			"modeConstantTip": "Constant: scroll continuously at the set speed",
+			"modeManual": "Manual",
+			"modeManualTip": "Manual: control the scroll yourself with the mouse wheel, drag or arrow keys",
+			"manualBackToTop": "Back to top",
+			"manualHint": "Manual mode · scroll with the mouse wheel, drag, or ↑ ↓ keys",
+			"followMicError": "Microphone unavailable. Check microphone access in System Settings.",
+			"aiGenerate": "Generate with AI",
+			"aiTitle": "Generate a script with AI",
+			"aiPromptLabel": "What is it about?",
+			"aiPromptPlaceholder": "e.g. Introduce the three main improvements in our new release",
+			"aiChecking": "Checking AI settings…",
+			"aiModel": "Model: {{model}}",
+			"aiNotConfigured": "No AI model is configured yet. Set one up in Settings → AI.",
+			"aiGenerating": "Generating…",
+			"aiGenerateAction": "Generate script",
+			"aiInsertMode": "Where to put the script",
+			"aiReplace": "Replace current script",
+			"aiAppend": "Append to the end",
+			"aiError": "Couldn't generate the script: {{error}}",
+			"emptyTitle": "No script yet",
+			"emptyInput": "Start typing",
+			"settings": "Teleprompter settings",
+			"settingsAppearance": "Appearance",
+			"fontFamily": "Font",
+			"fontSans": "Sans",
+			"fontSerif": "Serif",
+			"fontMono": "Mono",
+			"lineHeight": "Line spacing",
+			"fontWeight": "Weight",
+			"weightNormal": "Regular",
+			"weightBold": "Bold",
+			"background": "Background",
+			"backgroundOpacity": "Background opacity",
+			"textColor": "Text color",
+			"customBackgroundColor": "Custom background color",
+			"customTextColor": "Custom text color",
+			"colorBlack": "Black",
+			"colorWhite": "White",
+			"colorNavy": "Navy",
+			"colorForest": "Forest",
+			"colorCream": "Cream",
+			"colorAmber": "Amber",
+			"settingsDisplay": "Display",
+			"settingsTypography": "Typography"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "Cursor",
+		"editable": "Editable",
+		"system": "System",
 		"name": "Editable cursor",
 		"editableTip": "Editable cursor: recorded separately, so you can restyle it and auto-zoom in the editor",
 		"systemTip": "System cursor: your real cursor, recorded in the video. No restyling, no auto-zoom."
@@ -81,6 +132,14 @@
 		"stop": "Stop and save the recording",
 		"saving": "Saving..."
 	},
+	"recordingSettingsTitle": "Recording settings",
+	"more": "More",
+	"moreMenu": {
+		"studio": "Open Studio",
+		"notes": "Teleprompter",
+		"verticalBar": "Vertical bar",
+		"horizontalBar": "Horizontal bar"
+	},
 	"language": "Language",
 	"languageWithName": "Language: {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "Don't show again"
 	},
 	"deviceSettings": {
-		"title": "Device settings",
+		"title": "Settings",
 		"close": "Close",
 		"micLevel": "Input level",
 		"micHint": "Speak to check your microphone",

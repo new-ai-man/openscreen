@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The Notes toolbar keeps its names as the tooltips. Two buttons say more than a name:
-// Mirror explains what the teleprompter mirror is for, and Play/Pause is one action button whose
-// name and tooltip change together (no `aria-pressed`, see technical-documentation/engineering/tooltips.md).
+// The teleprompter controls keep their names as the tooltips. Mode buttons expose a short
+// visible name and explain what the mode does in the tooltip; Play/Pause is one action button
+// whose name and tooltip change together (no `aria-pressed`, see
+// technical-documentation/engineering/tooltips.md).
 
 import "@testing-library/jest-dom";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -10,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/contexts/I18nContext";
 import { LOCALE_STORAGE_KEY } from "@/i18n/config";
-import { NotesToolbar, type NotesToolbarProps } from "./NotesToolbar";
+import { NotesControlDock, NotesToolbar, type NotesToolbarProps } from "./NotesToolbar";
 
 // jsdom has none, and a Radix tooltip measures its trigger when it opens.
 class StubResizeObserver {
@@ -37,8 +38,6 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-// Enough of an editor for the toolbar to render and enable the teleprompter controls. The
-// formatting buttons are disabled by `formattingDisabled`, so `can()` is never asked.
 const editor = {
 	isActive: () => false,
 	on: vi.fn(),
@@ -50,19 +49,36 @@ function renderToolbar(overrides: Partial<NotesToolbarProps> = {}) {
 		<I18nProvider>
 			<TooltipProvider>
 				<NotesToolbar
+					mode="constant"
+					isEditing={false}
+					settingsOpen={false}
+					onSelectMode={vi.fn()}
+					onToggleEditing={vi.fn()}
+					onToggleSettings={vi.fn()}
+					onOpenAi={vi.fn()}
+					{...overrides}
+				/>
+			</TooltipProvider>
+		</I18nProvider>,
+	);
+}
+
+function renderDock(isPlaying = false) {
+	render(
+		<I18nProvider>
+			<TooltipProvider>
+				<NotesControlDock
 					editor={editor}
-					isPlaying={false}
-					formattingDisabled
+					mode="constant"
+					isPlaying={isPlaying}
 					speed={40}
 					fontSize={16}
-					mirrored={false}
 					onTogglePlaying={vi.fn()}
+					onBackToTop={vi.fn()}
 					onDecreaseSpeed={vi.fn()}
 					onIncreaseSpeed={vi.fn()}
 					onDecreaseFontSize={vi.fn()}
 					onIncreaseFontSize={vi.fn()}
-					onToggleMirror={vi.fn()}
-					{...overrides}
 				/>
 			</TooltipProvider>
 		</I18nProvider>,
@@ -74,21 +90,21 @@ function renderToolbar(overrides: Partial<NotesToolbarProps> = {}) {
 const visibleTooltip = () => document.querySelector('[data-slot="tooltip-content"]');
 
 describe("NotesToolbar tooltips", () => {
-	it("explains what Mirror is for and keeps its name", () => {
+	it("explains what follow-voice mode does while keeping its short name", () => {
 		renderToolbar();
-		const mirror = screen.getByRole("button", { name: "Mirror horizontally" });
-		act(() => mirror.focus());
+		const follow = screen.getByRole("button", { name: "Follow" });
+		act(() => follow.focus());
 
 		expect(visibleTooltip()).toHaveTextContent(
-			"Flip the text left to right, to read it in a mirror",
+			"Follow voice: scroll automatically while you speak",
 		);
-		expect(mirror).toHaveAccessibleDescription(
-			"Flip the text left to right, to read it in a mirror",
+		expect(follow).toHaveAccessibleDescription(
+			"Follow voice: scroll automatically while you speak",
 		);
 	});
 
 	it("names Play by its action, in the name and the tooltip together, with no pressed state", () => {
-		renderToolbar();
+		renderDock();
 		const play = screen.getByRole("button", { name: "Start auto-scroll" });
 		act(() => play.focus());
 
@@ -97,7 +113,7 @@ describe("NotesToolbar tooltips", () => {
 	});
 
 	it("names Pause by its action while it scrolls", () => {
-		renderToolbar({ isPlaying: true });
+		renderDock(true);
 		const pause = screen.getByRole("button", { name: "Pause auto-scroll" });
 		act(() => pause.focus());
 
@@ -106,8 +122,7 @@ describe("NotesToolbar tooltips", () => {
 	});
 
 	it("keeps the plain name as the tooltip of a clear button", () => {
-		renderToolbar();
-		// The bold button is disabled while formatting is; the teleprompter size buttons are not.
+		renderDock();
 		const bigger = screen.getByRole("button", { name: "Increase font size" });
 		act(() => bigger.focus());
 

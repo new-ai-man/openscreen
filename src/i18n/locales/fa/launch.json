@@ -5,7 +5,7 @@
 		"hide": "پنهان کردن پیش‌نمایش دوربین",
 		"smaller": "کوچک کردن پیش‌نمایش",
 		"larger": "بزرگ کردن پیش‌نمایش",
-		"mirror": "آینه‌ای کردن پیش‌نمایش دوربین"
+		"mirror": "آینه"
 	},
 	"tooltips": {
 		"hideHUD": "پنهان کردن نوار ضبط",
@@ -22,8 +22,8 @@
 		"microphone": "صدای شما را از میکروفون ضبط می‌کند",
 		"camera": "تصویر دوربین را در لایه‌ای جدا ضبط می‌کند که در ویرایشگر می‌توانید جابه‌جایش کنید",
 		"openStudio": "باز کردن استودیو برای ویرایش ضبط‌ها",
-		"openNotes": "باز کردن یادداشت‌ها برای خواندن هنگام ضبط",
-		"openNotesPlaceholder": "یادداشت خود را اینجا بنویسید…",
+		"openNotes": "باز کردن تلقین‌گر: متن برای خواندن هنگام ضبط",
+		"openNotesPlaceholder": "متن خود را اینجا بنویسید…",
 		"notesToolbar": {
 			"bold": "پررنگ",
 			"italic": "مورب",
@@ -41,7 +41,55 @@
 			"decreaseFontSize": "کوچک کردن قلم",
 			"increaseFontSize": "بزرگ کردن قلم",
 			"mirror": "قرینهٔ افقی",
-			"mirrorTip": "متن را از چپ به راست قرینه کنید تا در آینه خوانا باشد"
+			"mirrorTip": "متن را از چپ به راست قرینه کنید تا در آینه خوانا باشد",
+			"modeGroup": "حالت تلقین‌گر",
+			"modeFollow": "دنبال صدا",
+			"modeFollowTip": "دنبال صدا: هنگام صحبت خودکار اسکرول کن",
+			"modeConstant": "ثابت",
+			"modeConstantTip": "ثابت: با سرعت تنظیم‌شده پیوسته اسکرول کن",
+			"modeManual": "دستی",
+			"modeManualTip": "دستی: اسکرول را خودت با چرخ ماوس، کشیدن یا کلیدهای جهت کنترل کن",
+			"manualBackToTop": "بازگشت به بالا",
+			"manualHint": "حالت دستی · با چرخ ماوس، کشیدن یا ↑ ↓ حرکت کن",
+			"followMicError": "میکروفون در دسترس نیست. دسترسی میکروفون را در تنظیمات سیستم بررسی کن.",
+			"aiGenerate": "تولید با AI",
+			"aiTitle": "تولید متن با AI",
+			"aiPromptLabel": "دربارهٔ چه چیزی است؟",
+			"aiPromptPlaceholder": "مثلاً معرفی سه بهبود اصلی نسخهٔ جدید",
+			"aiChecking": "بررسی تنظیمات AI…",
+			"aiModel": "مدل: {{model}}",
+			"aiNotConfigured": "هنوز مدل AI تنظیم نشده است. آن را در تنظیمات → AI راه‌اندازی کن.",
+			"aiGenerating": "در حال تولید…",
+			"aiGenerateAction": "تولید متن",
+			"aiInsertMode": "محل درج متن",
+			"aiReplace": "جایگزینی متن فعلی",
+			"aiAppend": "افزودن به انتها",
+			"aiError": "تولید متن ناموفق بود: {{error}}",
+			"emptyTitle": "هنوز متنی نیست",
+			"emptyInput": "شروع به نوشتن",
+			"settings": "تنظیمات تلقین‌گر",
+			"settingsAppearance": "ظاهر",
+			"fontFamily": "قلم",
+			"fontSans": "بدون دندانه",
+			"fontSerif": "با دندانه",
+			"fontMono": "تک‌فاصله",
+			"lineHeight": "فاصلهٔ خطوط",
+			"fontWeight": "ضخامت قلم",
+			"weightNormal": "عادی",
+			"weightBold": "پررنگ",
+			"background": "پس‌زمینه",
+			"backgroundOpacity": "شفافیت پس‌زمینه",
+			"textColor": "رنگ متن",
+			"customBackgroundColor": "رنگ سفارشی پس‌زمینه",
+			"customTextColor": "رنگ سفارشی متن",
+			"colorBlack": "سیاه",
+			"colorWhite": "سفید",
+			"colorNavy": "سرمه‌ای",
+			"colorForest": "سبز تیره",
+			"colorCream": "کرم",
+			"colorAmber": "کهربایی",
+			"settingsDisplay": "نمایش",
+			"settingsTypography": "تایپوگرافی"
 		}
 	},
 	"audio": {
@@ -61,6 +109,9 @@
 		"quality2160p": "4K"
 	},
 	"cursor": {
+		"short": "نشانگر",
+		"editable": "قابل ویرایش",
+		"system": "سیستم",
 		"name": "نشانگر قابل ویرایش",
 		"editableTip": "نشانگر جداگانه ضبط می‌شود و در ویرایشگر می‌توانید ظاهرش را عوض کنید یا بزرگ‌نمایی خودکار داشته باشید",
 		"systemTip": "نشانگر سیستم در خود ویدیو ضبط می‌شود و ظاهر آن و بزرگ‌نمایی خودکار قابل تنظیم نیست"
@@ -81,6 +132,14 @@
 		"stop": "توقف ضبط و ذخیرهٔ آن",
 		"saving": "در حال ذخیره…"
 	},
+	"recordingSettingsTitle": "تنظیمات ضبط",
+	"more": "بیشتر",
+	"moreMenu": {
+		"studio": "باز کردن Studio",
+		"notes": "تلقین‌گر",
+		"verticalBar": "نوار عمودی",
+		"horizontalBar": "نوار افقی"
+	},
 	"language": "زبان",
 	"languageWithName": "زبان فعلی {{language}}",
 	"systemLanguagePrompt": {
@@ -96,7 +155,7 @@
 		"dontShowAgain": "دیگر نمایش نده"
 	},
 	"deviceSettings": {
-		"title": "تنظیمات دستگاه‌ها",
+		"title": "تنظیمات",
 		"close": "بستن",
 		"micLevel": "سطح ورودی",
 		"micHint": "برای آزمایش میکروفون صحبت کنید",

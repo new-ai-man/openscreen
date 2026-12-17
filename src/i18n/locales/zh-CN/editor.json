@@ -119,6 +119,11 @@
 		"editableCursor": "可编辑光标",
 		"editableCursorTip": "开启后可修改光标样式并使用自动缩放；关闭后，系统光标将直接录制到视频中",
 		"autoZoom": "录制后自动缩放",
+		"autoStartRecording": "点击开始后直接录制",
+		"autoStartRecordingTip": "开启时：点击开始录制后打开录制控制栏，并按倒计时自动开始。关闭时：只打开录制控制栏，等你手动点击录制。",
+		"countdown": "开始倒计时",
+		"countdownTip": "点击开始录制后等待多少秒再真正开始录制；0 表示立即开始。",
+		"countdownValue": "{{count}} 秒",
 		"hideDesktopIcons": "隐藏桌面图标",
 		"hideDesktopIconsHintMac": "录制画面中不显示桌面图标，桌面上的图标不受影响",
 		"hideDesktopIconsHintWindows": "录制时遮住桌面图标，录制结束后恢复",
@@ -134,6 +139,7 @@
 		"entireScreen": "整个屏幕",
 		"cancel": "取消",
 		"startRecording": "开始录制",
+		"openStudio": "打开 Studio",
 		"startRecordingHint": "打开录制小组件并关闭此编辑器窗口。",
 		"sourceModal": {
 			"screens": "屏幕（{{count}}）",
@@ -143,13 +149,88 @@
 			"noWindowsFound": "未找到窗口",
 			"cancel": "取消"
 		},
-		"recordingsFolder": "录制文件夹",
+		"recordingsFolder": "保存文件夹",
 		"resetRecordingsFolder": "恢复默认设置",
 		"recordingsFolderFailed": "无法切换到该文件夹",
+		"openRecordingsFolder": "打开文件夹",
+		"chooseRecordingsFolder": "选择文件夹",
+		"recordingsFolderOpenFailed": "无法打开该文件夹",
 		"beauty": "美颜",
 		"centerStage": "人像居中",
 		"portraitEffect": "人像",
-		"voiceIsolation": "语音突出"
+		"voiceIsolation": "语音突出",
+		"preview": "预览",
+		"groups": {
+			"screen": "录制画面",
+			"audio": "声音",
+			"camera": "摄像头",
+			"other": "其他"
+		},
+		"cameraShape": "形状",
+		"square": "方形",
+		"circle": "圆形",
+		"cameraRoundness": "圆角",
+		"help": {
+			"what": "作用",
+			"when": "适用场景",
+			"button": "查看这项配置的说明",
+			"effect": "效果",
+			"systemAudio": {
+				"what": "录制电脑播放的声音，与麦克风分开处理。",
+				"when": "录视频、音乐、演示或会议，需要保留软件本身的声音时。",
+				"effect": "开启：系统声音会混入录像。关闭：只录麦克风。"
+			},
+			"microphone": {
+				"what": "通过所选麦克风录制你的声音。",
+				"when": "录教程、解说或会议，需要一边录屏一边说话时。",
+				"effect": "开启：显示麦克风和音量设置。关闭：不录制人声。"
+			},
+			"voiceIsolation": {
+				"what": "使用 macOS 的语音突出功能，把人声和背景噪音分开。",
+				"when": "环境有风扇、车流或其他人在说话时。",
+				"effect": "开启：降低背景噪音。关闭：使用麦克风原始收音。"
+			},
+			"beauty": {
+				"what": "对摄像头画面中的人像做轻度磨皮。",
+				"when": "希望自拍画面更干净，但不想改变真实摄像头设置时。",
+				"effect": "开启：应用轻度美颜。关闭：使用原始画面。"
+			},
+			"centerStage": {
+				"what": "使用 macOS 的人像居中，在你移动时自动保持人物在画面中。",
+				"when": "边讲边移动，或者摄像头位置没有正对你时。",
+				"effect": "开启：镜头会跟随你。关闭：画面保持固定。"
+			},
+			"portraitEffect": {
+				"what": "使用人像模式虚化你身后的背景。",
+				"when": "房间背景比较乱，不希望被清楚拍进去时。",
+				"effect": "开启：背景会虚化。关闭：完整拍下摄像头画面。"
+			},
+			"autoStartRecording": {
+				"what": "决定点击「开始录制」之后是否自动进入录制。",
+				"when": "想先检查录制控制栏时保持关闭；想一键开始就打开。",
+				"effect": "开启：打开控制栏并按倒计时自动开始。关闭：只打开控制栏，等你手动点击录制。"
+			},
+			"countdown": {
+				"what": "设置开始后等待多少秒才真正录制。",
+				"when": "需要时间整理窗口或准备状态，让录制开始前留出缓冲。",
+				"effect": "控制栏会按设置的秒数倒计时；0 秒表示立即开始。"
+			},
+			"editableCursor": {
+				"what": "使用可编辑光标，而不是把系统指针直接录进画面。",
+				"when": "后期想修改光标样式或使用自动缩放时。",
+				"effect": "开启：支持光标样式和自动缩放。关闭：系统光标会直接录进视频。"
+			},
+			"autoZoom": {
+				"what": "录制结束后自动在点击和停顿处添加缩放。",
+				"when": "录教程或操作演示，需要突出界面细节时。",
+				"effect": "开启：导入时自动放置缩放。关闭：需要手动添加。"
+			},
+			"hideDesktopIcons": {
+				"what": "让桌面图标不出现在录制画面中。",
+				"when": "想录出干净的桌面，又不想真的删除桌面图标时。",
+				"effect": "开启：只从录制画面隐藏图标。关闭：图标正常显示。"
+			}
+		}
 	},
 	"mediaStage": {
 		"openProjectFirst": "请先打开一个项目",
