@@ -1,0 +1,19 @@
+{
+	"kitVersion": "0.2.1",
+	"clients": [{ "dir": ".claude/skills", "label": "Claude Code" }],
+	"entryPointers": [
+		{
+			"file": "AGENTS.md",
+			"note": "本地 AI 机制指针（铁律与入口）",
+			"needle": ".agents/README.md"
+		},
+		{ "file": "CLAUDE.md", "needle": "@AGENTS.md" },
+		{ "file": ".agents/README.md", "note": "本地机制说明" }
+	],
+	"machineCheckScripts": [],
+	"gateScripts": [
+		{ "script": "scripts/sync-agent-entry.mjs", "args": ["--check"], "label": "stub 与入口指针" },
+		{ "script": "scripts/handoff.mjs", "args": ["check"], "label": "交接包体检" },
+		{ "script": "scripts/check-docs.mjs", "args": [], "label": "项目文档引用（docs:check）" }
+	]
+}

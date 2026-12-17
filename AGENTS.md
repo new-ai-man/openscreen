@@ -2,6 +2,8 @@
 
 OpenScreen is a free, open-source screen recorder and video editor (Electron + React + TypeScript, with a native Rust compositor) maintained as a continuation of the original v1.5.0 release. This file is the canonical guide for any AI coding agent working in this repo.
 
+> **Local AI workflow layer:** see [`.agents/README.md`](.agents/README.md) (single source for local rules/skills), the current handoff at `.agents/handoff/CURRENT.md` (`node scripts/handoff.mjs start`), and run `node scripts/check.mjs` after changes. The rest of this file is the upstream project guide, kept verbatim.
+
 ## Setup commands
 
 - Install deps: `npm install` (Node 22.22.1, npm 10.9.4 — see `package.json#engines`)

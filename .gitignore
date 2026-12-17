@@ -42,7 +42,8 @@ xcuserdata/
 *.sw?
 release/**
 *.kiro/
-.claude/
+.claude/*
+!.claude/rules/
 .worktrees/
 # npx electron-builder --mac --win
 
