@@ -91,7 +91,7 @@ async function runOne(ver, c, rep) {
 	fs.rmSync(out, { force: true });
 	const t0 = performance.now();
 	const p = spawn(
-		path.join(app, "Openscreen.exe"),
+		path.join(app, "bluer-screen.exe"),
 		[
 			`--user-data-dir=${path.join(scratch, "profiles", `export-${ver}`)}`,
 			"export",

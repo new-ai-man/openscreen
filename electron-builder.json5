@@ -1,9 +1,12 @@
 // @see - https://www.electron.build/configuration/configuration
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "com.etiennelescot.openscreen",
+  "appId": "com.bluerscreen.app",
   "asar": true,
-  "productName": "Openscreen",
+  "productName": "Bluer Screen",
+  // Explicit executable/file stem so installers, workflows and Appx paths do not depend on
+  // how the display name is sanitised.
+  "executableName": "bluer-screen",
   // There is deliberately no `electronVersion` here. electron-builder needs an EXACT
   // version because it downloads the binaries for one release, and it takes that from
   // package.json's `electron` devDependency, which is pinned without a caret for this
@@ -20,7 +23,7 @@
   // Windows LegalCopyright, so leaving it implicit put an attribution on the binary that the
   // LICENSE it ships alongside does not make. Any other surface that renders this line must
   // repeat it byte-for-byte.
-  "copyright": "© 2025-2026 OpenScreen contributors — MIT License",
+  "copyright": "© 2025-2026 OpenScreen contributors; 2026 Bluer Screen contributors — MIT License",
   // Declared explicitly, NOT to start publishing from CI — every build still passes
   // `--publish never`, which suppresses uploading only. What this turns on is the update
   // METADATA: `latest.yml` / `latest-mac.yml` / `latest-linux.yml`, the `.blockmap` used for
@@ -38,7 +41,7 @@
   "publish": [
     {
       "provider": "github",
-      "owner": "getopenscreen",
+      "owner": "LawyerCH",
       "repo": "openscreen"
     }
   ],
@@ -152,6 +155,10 @@
       "to": "LICENSE"
     },
     {
+      "from": "NOTICE.md",
+      "to": "NOTICE.md"
+    },
+    {
       "from": "public/wallpapers",
       "to": "wallpapers"
     },
@@ -214,7 +221,7 @@
       }
     ],
     "icon": "icons/icons/mac/icon.icns",
-    "artifactName": "${productName}-Mac-${arch}-${version}-Installer.${ext}",
+    "artifactName": "Bluer-Screen-Mac-${arch}-${version}-Installer.${ext}",
     "extraResources": [
       {
         "from": "electron/native/bin",
@@ -223,10 +230,10 @@
       }
     ],
     "extendInfo": {
-      "NSAudioCaptureUsageDescription": "OpenScreen needs audio capture permission to record system audio.",
-      "NSMicrophoneUsageDescription": "OpenScreen needs microphone access to record voice audio.",
-      "NSCameraUsageDescription": "OpenScreen needs camera access to record webcam video.",
-      "NSScreenCaptureUsageDescription": "OpenScreen needs screen recording permission to detect and capture windows.",
+      "NSAudioCaptureUsageDescription": "Bluer Screen needs audio capture permission to record system audio.",
+      "NSMicrophoneUsageDescription": "Bluer Screen needs microphone access to record voice audio.",
+      "NSCameraUsageDescription": "Bluer Screen needs camera access to record webcam video.",
+      "NSScreenCaptureUsageDescription": "Bluer Screen needs screen recording permission to detect and capture windows.",
       "NSCameraUseContinuityCameraDeviceType": true
     }
   },
@@ -243,8 +250,8 @@
       "rpm"
     ],
     "icon": "icons/icons/png",
-    "artifactName": "${productName}-Linux-${version}.${ext}",
-    "maintainer": "Etienne Lescot <etiennelescot@gmail.com>",
+    "artifactName": "Bluer-Screen-Linux-${version}.${ext}",
+    "maintainer": "Bluer Screen contributors <maintainers@bluerscreen.example>",
     "category": "AudioVideo",
     "extraResources": [
       {
@@ -421,7 +428,7 @@
       "nsis"
     ],
     "icon": "icons/icons/win/icon.ico",
-    "artifactName": "${productName}.Setup.${version}-${arch}.${ext}",
+    "artifactName": "Bluer-Screen-Setup.${version}-${arch}.${ext}",
     "extraResources": [
       {
         "from": "electron/native/bin",
@@ -459,11 +466,13 @@
   // Microsoft Store packaging identity, from Partner Center's "Product identity" page
   // (Applications et jeux > OpenScreen > Product identity).
   "appx": {
-    "identityName": "EtienneLescot.OpenScreen",
-    "publisher": "CN=03B0FC8C-2067-45D9-BE82-9F15CE264B4A",
-    "publisherDisplayName": "Etienne Lescot",
-    "applicationId": "Openscreen",
-    "displayName": "OpenScreen",
+    "identityName": "BluerScreen.BluerScreen",
+    // Replace with your own Partner Center publisher CN before building a Store appx.
+    "publisher": "CN=REPLACE-WITH-YOUR-PARTNER-CENTER-PUBLISHER-ID",
+    "publisherDisplayName": "Bluer Screen",
+    "applicationId": "BluerScreen",
+    "artifactName": "Bluer-Screen-Setup.${version}.${ext}",
+    "displayName": "Bluer Screen",
     "backgroundColor": "transparent",
     "capabilities": ["runFullTrust", "microphone", "webcam"],
     // `openscreen` on the PATH (%LOCALAPPDATA%\Microsoft\WindowsApps), so the CLI and

@@ -52,7 +52,7 @@
 		"statusReady": "جاهز",
 		"statusUnconfigured": "لم يُضبط أي نموذج",
 		"howToTitle": "طريقة الاستخدام",
-		"howToHint": "اطلب مباشرة في دردشة الذكاء الاصطناعي داخل المحرر، أو دع وكيلًا خارجيًا يدير OpenScreen عبر MCP:",
+		"howToHint": "اطلب مباشرة في دردشة الذكاء الاصطناعي داخل المحرر، أو دع وكيلًا خارجيًا يدير Bluer Screen عبر MCP:",
 		"start": "بدء التحرير بالذكاء الاصطناعي",
 		"startHint": "يفتح أحدث مشروع مع فتح دردشة الذكاء الاصطناعي.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "ذكاء اصطناعي خارجي"
 		},
 		"builtinHint": "تحدّث مع الذكاء الاصطناعي المضمّن لتحرير الفيديو — قل ما تريد تغييره وسيطبَّق على الخط الزمني.",
-		"externalHint": "انسخ مثالًا أدناه إلى وكيل خارجي مثل Claude Code أو Codex أو Cursor ودعه يدير OpenScreen عبر MCP.",
+		"externalHint": "انسخ مثالًا أدناه إلى وكيل خارجي مثل Claude Code أو Codex أو Cursor ودعه يدير Bluer Screen عبر MCP.",
 		"modelSection": "النموذج والسلوك",
 		"mcpSection": "اتصال MCP"
 	}

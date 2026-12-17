@@ -52,7 +52,7 @@
 		"statusReady": "準備完了",
 		"statusUnconfigured": "モデル未設定",
 		"howToTitle": "使い方",
-		"howToHint": "エディターの AI チャットで直接指示するか、外部エージェントから MCP で OpenScreen を操作させます：",
+		"howToHint": "エディターの AI チャットで直接指示するか、外部エージェントから MCP で Bluer Screen を操作させます：",
 		"start": "AI 編集を開始",
 		"startHint": "最新のプロジェクトを開き、AI チャットを展開します。",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "外部 AI"
 		},
 		"builtinHint": "内蔵 AI とチャットして動画を編集 — 変更したいことを伝えるとタイムラインに反映されます。",
-		"externalHint": "下の例文を Claude Code、Codex、Cursor などの外部エージェントにコピーし、MCP 経由で OpenScreen を操作させます。",
+		"externalHint": "下の例文を Claude Code、Codex、Cursor などの外部エージェントにコピーし、MCP 経由で Bluer Screen を操作させます。",
 		"modelSection": "モデルと動作",
 		"mcpSection": "MCP 接続設定"
 	}

@@ -10,8 +10,8 @@ Format:
 
 ---
 
-## i18n: 13 locales must stay in sync (2026-06-22)
-Any new user-facing string needs a key in all 13 locale folders under `src/i18n/locales/` (each locale is a subfolder, e.g. `src/i18n/locales/en/settings.json`). The `npm run i18n:check` script validates structural consistency. Don't ship translation gaps; either translate them or use a placeholder strategy that's consistent across locales.
+## i18n: 18 locales must stay in sync (updated 2026-12-17; count lives in `src/i18n/config.ts`)
+Any new user-facing string needs a key in all 18 locale folders under `src/i18n/locales/` (each locale is a subfolder, e.g. `src/i18n/locales/en/settings.json`). The `npm run i18n:check` script validates structural consistency. Don't ship translation gaps; either translate them or use a placeholder strategy that's consistent across locales.
 
 ## Native helpers need manual smoke tests (2026-06-22)
 CI runs on Linux only. The macOS (Swift/ScreenCaptureKit, in `electron/native/screencapturekit/`) and Windows (C++/WGC, in `electron/native/wgc-capture/`) native helpers cannot be auto-verified. Any change in those directories must include a manual smoke-test note in the PR description (recorded on a real host).

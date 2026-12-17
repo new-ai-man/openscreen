@@ -52,7 +52,7 @@
 		"statusReady": "준비 완료",
 		"statusUnconfigured": "모델 미설정",
 		"howToTitle": "사용 방법",
-		"howToHint": "편집기의 AI 채팅에서 바로 말하거나 외부 에이전트가 MCP로 OpenScreen을 조작하게 하세요:",
+		"howToHint": "편집기의 AI 채팅에서 바로 말하거나 외부 에이전트가 MCP로 Bluer Screen을 조작하게 하세요:",
 		"start": "AI 편집 시작",
 		"startHint": "최근 프로젝트를 열고 AI 채팅을 펼칩니다.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "외부 AI"
 		},
 		"builtinHint": "내장 AI와 대화하며 영상을 편집하세요. 바꿀 부분을 말하면 타임라인에 적용됩니다.",
-		"externalHint": "아래 예시를 Claude Code, Codex, Cursor 같은 외부 에이전트에 복사하고 MCP로 OpenScreen을 조작하게 하세요.",
+		"externalHint": "아래 예시를 Claude Code, Codex, Cursor 같은 외부 에이전트에 복사하고 MCP로 Bluer Screen을 조작하게 하세요.",
 		"modelSection": "모델 및 동작",
 		"mcpSection": "MCP 연결 설정"
 	}

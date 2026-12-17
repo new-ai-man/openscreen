@@ -52,7 +52,7 @@
 		"statusReady": "Připraveno",
 		"statusUnconfigured": "Není nastaven žádný model",
 		"howToTitle": "Jak na to",
-		"howToHint": "Řekněte to přímo v AI chatu editoru nebo nechte externího agenta ovládat OpenScreen přes MCP:",
+		"howToHint": "Řekněte to přímo v AI chatu editoru nebo nechte externího agenta ovládat Bluer Screen přes MCP:",
 		"start": "Začít AI editaci",
 		"startHint": "Otevře poslední projekt s otevřeným AI chatem.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "Externí AI"
 		},
 		"builtinHint": "Chatujte s vestavěnou AI a upravujte video — řekněte, co změnit, a použije se na časové ose.",
-		"externalHint": "Zkopírujte příklad níže externímu agentovi, např. Claude Code, Codex nebo Cursor, a nechte ho ovládat OpenScreen přes MCP.",
+		"externalHint": "Zkopírujte příklad níže externímu agentovi, např. Claude Code, Codex nebo Cursor, a nechte ho ovládat Bluer Screen přes MCP.",
 		"modelSection": "Model a chování",
 		"mcpSection": "Připojení MCP"
 	}

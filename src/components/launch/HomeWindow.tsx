@@ -672,7 +672,7 @@ export function HomeWindow() {
 						<div className={styles.logoWrap}>
 							<img src="./openscreen.png" alt="" aria-hidden="true" className={styles.logo} />
 						</div>
-						<h1 className={styles.title}>OpenScreen</h1>
+						<h1 className={styles.title}>Bluer Screen</h1>
 						<p className={styles.subtitle}>{t("brand.subtitle")}</p>
 
 						<div className={styles.actions}>

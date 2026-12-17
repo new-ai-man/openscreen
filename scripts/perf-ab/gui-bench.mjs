@@ -35,7 +35,7 @@ const { values: a } = parseArgs({
 	},
 });
 const HERE = path.dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
-const exe = path.join(a.app, "Openscreen.exe");
+const exe = path.join(a.app, "bluer-screen.exe");
 const tag = `${a.scenario}-${a.ver}-r${a.run}${a.hz ? `-${a.hz}hz` : ""}`;
 fs.mkdirSync(a.out, { recursive: true });
 const outFile = (s) => path.join(a.out, `${tag}${s}`);

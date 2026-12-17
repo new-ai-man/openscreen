@@ -285,7 +285,7 @@ function setupApplicationMenu() {
 			submenu: [
 				{
 					role: "about",
-					label: mainT("common", "actions.about") || "About OpenScreen",
+					label: mainT("common", "actions.about") || "About Bluer Screen",
 				},
 				{
 					label: mainT("common", "actions.permissions") || "Permissions…",
@@ -322,7 +322,7 @@ function setupApplicationMenu() {
 				{ type: "separator" },
 				{
 					role: "hide",
-					label: mainT("common", "actions.hide") || "Hide OpenScreen",
+					label: mainT("common", "actions.hide") || "Hide Bluer Screen",
 				},
 				{
 					role: "hideOthers",
@@ -458,7 +458,7 @@ function setupApplicationMenu() {
 						]
 					: []),
 				{
-					label: mainT("common", "actions.about") || "About OpenScreen",
+					label: mainT("common", "actions.about") || "About Bluer Screen",
 					click: runAboutDialog,
 				},
 				{ type: "separator" as const },
@@ -597,7 +597,7 @@ async function presentAboutDialog() {
 	const heading = `${PRODUCT_NAME} ${facts.version}`;
 	const choice = await showMessageBox({
 		type: "info",
-		title: mainT("common", "actions.about") || "About OpenScreen",
+		title: mainT("common", "actions.about") || "About Bluer Screen",
 		message: heading,
 		detail,
 		buttons: [
@@ -754,7 +754,7 @@ async function persistUsagePingEnabled(enabled: boolean) {
 			title: PRODUCT_NAME,
 			message:
 				mainT("common", "usagePing.notSaved") ||
-				"OpenScreen could not save this choice, so it is unchanged.",
+				"Bluer Screen could not save this choice, so it is unchanged.",
 			buttons: [
 				mainT("common", "actions.tryAgain") || "Try Again",
 				mainT("common", "actions.cancel") || "Cancel",
@@ -1088,10 +1088,10 @@ function updateTrayMenu(recording: boolean = false) {
 				isMac
 					? {
 							role: "about" as const,
-							label: mainT("common", "actions.about") || "About OpenScreen",
+							label: mainT("common", "actions.about") || "About Bluer Screen",
 						}
 					: {
-							label: mainT("common", "actions.about") || "About OpenScreen",
+							label: mainT("common", "actions.about") || "About Bluer Screen",
 							click: runAboutDialog,
 						},
 				// Right next to About, and reachable without opening any window: this is the

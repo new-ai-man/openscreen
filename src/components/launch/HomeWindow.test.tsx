@@ -213,7 +213,7 @@ async function renderHome() {
 describe("HomeWindow", () => {
 	it("shows the landing actions, entry cards and recent section", async () => {
 		await renderHome();
-		expect(screen.getByRole("heading", { name: "OpenScreen" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Bluer Screen" })).toBeInTheDocument();
 		expect(screen.getByText("brand.subtitle")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "actions.startRecording" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "actions.newProject" })).toBeInTheDocument();

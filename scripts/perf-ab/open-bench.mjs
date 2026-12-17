@@ -58,7 +58,7 @@ const pageTimes = (c) =>
 			scripts: performance.getEntriesByType("resource").filter((r) => r.initiatorType === "script" || /\\.js$/.test(r.name)).map((r) => [r.name.split("/").pop(), Math.round(r.startTime), Math.round(r.duration), r.transferSize || r.decodedBodySize]) }; })()`);
 
 const HERE = path.dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
-const exePath = path.resolve(a.app, "Openscreen.exe");
+const exePath = path.resolve(a.app, "bluer-screen.exe");
 const pin = a.nopin
 	? null
 	: spawn(
@@ -84,7 +84,7 @@ const port = 9400 + Math.floor(Math.random() * 500);
 const log = fs.openSync(path.join(a.out, `${tag}.app.log`), "w");
 const t0 = Date.now();
 const app = spawn(
-	path.join(a.app, "Openscreen.exe"),
+	path.join(a.app, "bluer-screen.exe"),
 	[`--user-data-dir=${a.profile}`, `--remote-debugging-port=${port}`],
 	{ stdio: ["ignore", log, log] },
 );

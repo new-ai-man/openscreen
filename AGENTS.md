@@ -1,8 +1,8 @@
 # AGENTS.md
 
-OpenScreen is a free, open-source screen recorder and video editor (Electron + React + TypeScript, with a native Rust compositor) maintained as a continuation of the original v1.5.0 release. This file is the canonical guide for any AI coding agent working in this repo.
+**Bluer Screen** is a free, open-source screen recorder and video editor (Electron + React + TypeScript, with a native Rust compositor), independently maintained as an MIT-compliant fork of OpenScreen. Upstream (`getopenscreen/openscreen`) is consulted selectively for important fixes, not merged routinely; see [`NOTICE.md`](NOTICE.md) for attribution and the rename boundary.
 
-> **Local AI workflow layer:** see [`.agents/README.md`](.agents/README.md) (single source for local rules/skills), the current handoff at `.agents/handoff/CURRENT.md` (`node scripts/handoff.mjs start`), and run `node scripts/check.mjs` after changes. The rest of this file is the upstream project guide, kept verbatim.
+> **Local AI workflow layer:** see [`.agents/README.md`](.agents/README.md) (single source for local rules/skills/root map), the current handoff at `.agents/handoff/CURRENT.md` (`node scripts/handoff.mjs start`), and run `node scripts/check.mjs` after changes (docs links, i18n, Biome, TypeScript app + tests; `npm run check:full` adds unit and plugin tests). Everything below the setup facts is the inherited upstream technical guide, kept for accurate commands and architecture; where it says "OpenScreen" for product links/store identities, treat those as upstream references unless updated in `NOTICE.md`.
 
 ## Setup commands
 

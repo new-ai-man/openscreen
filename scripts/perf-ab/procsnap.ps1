@@ -4,7 +4,7 @@ $rootFull = [System.IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
 $procs = Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase) }
 $out = foreach ($p in $procs) {
 	$cl = [string]$p.CommandLine
-	$role = if ($cl -match '--type=([a-z-]+)') { $Matches[1] } elseif ($p.Name -ne 'Openscreen.exe') { $p.Name } else { 'main' }
+	$role = if ($cl -match '--type=([a-z-]+)') { $Matches[1] } elseif ($p.Name -ne 'bluer-screen.exe') { $p.Name } else { 'main' }
 	if ($role -eq 'utility' -and $cl -match '--utility-sub-type=([A-Za-z.]+)') { $role = "utility:$($Matches[1])" }
 	[pscustomobject]@{
 		pid = [int]$p.ProcessId

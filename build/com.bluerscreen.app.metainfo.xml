@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Bluer Screen (fork of OpenScreen, MIT). -->
+<component type="desktop-application">
+  <id>com.bluerscreen.app</id>
+
+  <name>Bluer Screen</name>
+  <summary>Record your screen and polish the demo</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="com.bluerscreen">
+    <name>Bluer Screen contributors</name>
+  </developer>
+
+  <description>
+    <p>
+      Bluer Screen records your screen, webcam and audio, then hands you an editor
+      built for the thing you actually wanted: a demo worth watching. No
+      watermark, no subscription, no upload step.
+    </p>
+    <p>
+      Recordings open straight into a timeline where the polish is the point:
+    </p>
+    <ul>
+      <li>Automatic zoom that follows the cursor, adjustable per region</li>
+      <li>Backgrounds, padding, rounded corners and shadows on the frame</li>
+      <li>Trim, cut and per-region playback speed</li>
+      <li>Webcam picture-in-picture, cursor smoothing and custom cursor themes</li>
+      <li>Local speech-to-text for captions — the model runs on your machine</li>
+      <li>Export to MP4 or GIF, rendered on the GPU</li>
+    </ul>
+    <p>
+      Screen capture goes through the desktop portal, so it works on Wayland and
+      X11 alike and asks for permission the way the rest of your desktop does.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">bluer-screen.desktop</launchable>
+
+  <url type="homepage">https://github.com/LawyerCH/openscreen</url>
+  <url type="bugtracker">https://github.com/LawyerCH/openscreen/issues</url>
+  <url type="vcs-browser">https://github.com/LawyerCH/openscreen</url>
+  <url type="contribute">https://github.com/LawyerCH/openscreen/blob/main/CONTRIBUTING.md</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/LawyerCH/openscreen/main/docs/assets/preview4.png</image>
+      <caption>Editing a recording: zoom regions, video effects and export settings</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/LawyerCH/openscreen/main/docs/assets/preview3.png</image>
+      <caption>The timeline, with trim, speed and zoom regions on separate tracks</caption>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Recorder</category>
+  </categories>
+
+  <keywords>
+    <keyword>screen recorder</keyword>
+    <keyword>screencast</keyword>
+    <keyword>screen capture</keyword>
+    <keyword>video editor</keyword>
+    <keyword>demo</keyword>
+    <keyword>webcam</keyword>
+  </keywords>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <content_rating type="oars-1.1" />
+</component>

@@ -52,7 +52,7 @@
 		"statusReady": "Hazır",
 		"statusUnconfigured": "Model yapılandırılmadı",
 		"howToTitle": "Nasıl kullanılır",
-		"howToHint": "Doğrudan düzenleyicinin yapay zekâ sohbetinde söyleyin veya harici bir ajanın MCP üzerinden OpenScreen'i yönetmesine izin verin:",
+		"howToHint": "Doğrudan düzenleyicinin yapay zekâ sohbetinde söyleyin veya harici bir ajanın MCP üzerinden Bluer Screen'i yönetmesine izin verin:",
 		"start": "Yapay zekâ ile düzenlemeye başla",
 		"startHint": "En son projenizi yapay zekâ sohbeti açık olarak açar.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "Harici yapay zekâ"
 		},
 		"builtinHint": "Videonuzu düzenlemek için yerleşik yapay zekâ ile sohbet edin — neyin değişeceğini söyleyin, zaman çizelgesine uygulansın.",
-		"externalHint": "Aşağıdaki örneği Claude Code, Codex veya Cursor gibi harici bir ajana kopyalayın ve MCP üzerinden OpenScreen'i yönetmesine izin verin.",
+		"externalHint": "Aşağıdaki örneği Claude Code, Codex veya Cursor gibi harici bir ajana kopyalayın ve MCP üzerinden Bluer Screen'i yönetmesine izin verin.",
 		"modelSection": "Model ve davranış",
 		"mcpSection": "MCP bağlantısı"
 	}

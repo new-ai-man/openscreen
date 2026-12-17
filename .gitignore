@@ -104,7 +104,6 @@ result-*
 /tools/stt-eval/word-timing/data/
 
 opencode.json
-opencode.json
 
 # Frames dumped by `npm run bench:export -- --dumpFrame=N`, for eyes only.
 bench-frame-*.png

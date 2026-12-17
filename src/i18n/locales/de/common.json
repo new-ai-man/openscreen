@@ -41,9 +41,9 @@
 		"zoomOut": "Verkleinern",
 		"toggleFullScreen": "Vollbild ein-/ausschalten",
 		"recordingStatus": "Aufnahme: {{source}}",
-		"about": "Über OpenScreen",
+		"about": "Über Bluer Screen",
 		"services": "Dienste",
-		"hide": "OpenScreen ausblenden",
+		"hide": "Bluer Screen ausblenden",
 		"hideOthers": "Andere ausblenden",
 		"unhide": "Alle einblenden",
 		"saveDiagnostics": "Diagnosedaten speichern",
@@ -52,16 +52,16 @@
 		"closeNotification": "Benachrichtigung schließen"
 	},
 	"updates": {
-		"available": "OpenScreen {{latestVersion}} ist verfügbar. Du verwendest {{currentVersion}}.",
-		"current": "OpenScreen ist auf dem neuesten Stand ({{currentVersion}}).",
-		"readyToInstall": "OpenScreen {{latestVersion}} wurde heruntergeladen. Starte neu, um die Installation abzuschließen.",
+		"available": "Bluer Screen {{latestVersion}} ist verfügbar. Du verwendest {{currentVersion}}.",
+		"current": "Bluer Screen ist auf dem neuesten Stand ({{currentVersion}}).",
+		"readyToInstall": "Bluer Screen {{latestVersion}} wurde heruntergeladen. Starte neu, um die Installation abzuschließen.",
 		"blockedRecording": "Beende deine Aufnahme, bevor du das Update installierst.",
-		"blockedLocation": "Verschiebe OpenScreen in deinen Programme-Ordner, bevor du aktualisierst.",
+		"blockedLocation": "Verschiebe Bluer Screen in deinen Programme-Ordner, bevor du aktualisierst.",
 		"failed": "Nach Updates konnte nicht gesucht werden.",
 		"downloadFailed": "Das Update konnte nicht heruntergeladen werden."
 	},
 	"usagePing": {
-		"notSaved": "OpenScreen konnte diese Auswahl nicht speichern, sie bleibt unverändert."
+		"notSaved": "Bluer Screen konnte diese Auswahl nicht speichern, sie bleibt unverändert."
 	},
 	"units": {
 		"pixelsPerSecond": "{{value}} px/s",

@@ -1,0 +1,20 @@
+# `docs/` 索引
+
+这里不是技术参考的主入口（见 [`../technical-documentation/README.md`](../technical-documentation/README.md)），
+而是**跨领域资料、设计/方案文档与本地补充**的存放处。文件按状态标注，避免把历史方案当成现行规范。
+
+| 文件 / 目录 | 状态 | 说明 |
+|---|---|---|
+| [`cli.md`](cli.md) | 重定向（保留） | 刻意只放一行指针，指向 `website/docs/cli.md`；被外部与文档引用，不要删除。 |
+| [`assets/`](assets/README.md) | 现行（热链兼容） | README 截图源文件；`public/` 下有打包副本，供外部页面热链，二者刻意保留。 |
+| [`3d-effects-v2.md`](3d-effects-v2.md) | 设计草案（法文） | 3D 效果 v2 方案记录，无代码入口依赖；文内引用的 `spec-3d.md` 从未提交。现行效果实现以源码与 `technical-documentation/` 为准。 |
+| [`shader-effects.md`](shader-effects.md) | 设计草案（法文） | Shader 效果方案记录；现行实现见 `src/lib/ai-edition/` 与 `crates/`。 |
+| [`oil-studio-gap.zh.md`](oil-studio-gap.zh.md) | 本地方案（中文） | 二次开发期记录的 Oil Studio 差距分析与规划，不代表已实现功能。 |
+| [`demos/`](demos) | 素材 | 演示用素材目录。 |
+
+## 归属约定
+
+- **现行技术参考**：`technical-documentation/`（架构、工程、测试），新文档优先放那里并登记到它的 README。
+- **设计草案与历史方案**：留在 `docs/`，必须在本表标注状态；不要链接它们作为“现行规范”。
+- **官网用户文档**：`website/docs/`（英文）；本地化由网站自己的 i18n 流程维护。
+- **AI 协作机制**：`.agents/README.md`（唯一权威源与根目录地图）。

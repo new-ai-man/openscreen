@@ -24,7 +24,7 @@ const tag = `prof-${a.ver}-r${a.run}`;
 const port = 9400 + Math.floor(Math.random() * 500);
 const inspect = port + 600;
 const app = spawn(
-	path.join(a.app, "Openscreen.exe"),
+	path.join(a.app, "bluer-screen.exe"),
 	[`--inspect-brk=${inspect}`, `--user-data-dir=${a.profile}`, `--remote-debugging-port=${port}`],
 	{ stdio: "ignore" },
 );

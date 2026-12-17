@@ -1,18 +1,53 @@
 # `.agents/` — 本项目本地 AI 机制唯一权威源
 
-> 上游项目指南仍在根目录 `AGENTS.md`（正文原样保留，上游持续维护）；
-> 本目录只放**本地新增**的规则、技能、交接与机制配置，不复制上游内容。
+> 本项目是 **Bluer Screen**，基于 MIT 协议的 OpenScreen 二次开发、由本地团队独立维护；
+> 上游仅作为参考与可选的安全/重要修复来源，不例行同步。根目录 `AGENTS.md` 的技术正文沿袭自上游，
+> 本地新增规则、技能、交接与机制配置只放本目录，不把上游内容复制进来。
 > 各 AI 客户端（Claude Code 等）只放 stub 指针，由 `scripts/sync-agent-entry.mjs` 生成，不手改。
 
-## 与上游层的关系
+## 规则层归属
 
-| 载体 | 归属 | 处理 |
+| 载体 | 归属与状态 | 处理 |
 |---|---|---|
-| `AGENTS.md` 正文（186 行） | 上游（`getopenscreen/openscreen`） | 只读，仅顶部有本地指针行 |
-| `.harness/`、`.rusuban/`、`.opencode/`、`design/` | 上游 | 只读，不并入本目录 |
+| `AGENTS.md` | 上游正文 + 本地 fork 头部说明 | 技术栈/命令/流程以它为准；本地补充放本目录 |
+| `.harness/`、`.rusuban/`、`.opencode/`、`design/` | 上游遗留 | 仅供参考；不再作为权威，不与本地规则冲突时并存，过期事实就地做过最小修正 |
 | `.agents/`、`CLAUDE.md`、`scripts/sync-agent-entry.mjs`、`scripts/check.mjs`、`scripts/handoff.mjs` | 本地 fork 机制 | 在这里维护 |
+| `technical-documentation/` | 项目现行技术参考 | 改代码导致事实变化时同次更新 |
 
-冲突时：技术栈/命令/流程以上游 `AGENTS.md` 为准，本地规则只补充和指向它。
+冲突时：技术栈/命令/流程以 `AGENTS.md` 与 `technical-documentation/` 为准；本地规则只补充和指向它们。
+
+## 根目录地图（本地补充）
+
+| 路径 | 职责 | 归属/说明 |
+|---|---|---|
+| `src/` | React 界面、编辑器、时间线、i18n、AI 编辑功能 | 核心代码 |
+| `electron/` | Electron 主进程、IPC、录制编排、MCP、CLI | 核心代码 |
+| `electron/native/` | 原生采集与合成辅助：Swift `screencapturekit/`、C++ `wgc-capture/`、Linux `pipewire-capture/` | 构建后二进制在 `electron/native/bin/`（gitignored） |
+| `crates/` | Rust compositor 与原生渲染 | 核心代码 |
+| `plugin/` | AI 客户端插件（skills/scripts/evals/tests） | 插件独立交付；测试用 `npm run test:plugin` |
+| `workbench/` | 独立工作台应用（自有 tsconfig/vitest） | 独立子应用，文档以法语为主 |
+| `website/` | Docusaurus 官网与英文用户文档 | 独立站点，自有部署配置 |
+| `site/` | 营销站点（独立 Vite 应用，自有 lockfile，当前未跟踪） | 与 `website/` 职责待收敛；**不纳入本轮改名/提交**，由站点负责人决定去留与域名 |
+| `design/` | 设计系统、设计稿与品牌技能 | 被 Biome 忽略 |
+| `docs/` | 设计草案、本地方案与素材索引 | 见 `docs/README.md`，不等于现行规范 |
+| `technical-documentation/` | 架构 / 工程 / 测试现行参考 | 见其 `README.md` |
+| `scripts/` | 构建、打包、校验脚本（大量被 CI/electron-builder 引用） | 平铺存放，不批量搬迁 |
+| `build/` | 打包所需资源（AppStream/Flatpak/Appx 素材） | 非构建产物 |
+| `icons/`、`public/` | 图标与静态资源；`public/` 含外部热链截图副本 | 热链副本不要删 |
+| `tests/` | Playwright E2E 规格与 fixture | 单元测试与源码同目录 |
+| `.github/`、`nix/`、`flake.nix` | CI 与 Linux/Nix 打包 | 改名时注意工作流硬编码的产物名 |
+| `.agents/`、`.claude/`、`.handoff` 旧位 | 本地 AI 机制与交接 | `.handoff/` 已迁入 `.agents/handoff/` |
+
+## 改名边界（Bluer Screen）
+
+- **品牌层（对外可改名）**：包名、应用 productName/appId、窗口与 i18n 文案、README/本地文档、许可版权行。
+- **技术兼容层（暂不改，避免破坏用户文件与既有安装）**：`.openscreen` 项目扩展名、
+  `openscreen_*` 存储键、`OPENSCREEN_*` 环境变量、`openscreen` CLI/管道名、MCP 服务器名、
+  用户数据目录名。要改必须配套迁移与兼容代码，不在纯品牌调整里顺手做。
+- **协议**：MIT 要求保留 `LICENSE` 原版权行并随分发附带；第三方许可继续由
+  `scripts/generate-third-party-licenses.mjs` 生成并随包分发。详见根目录 `NOTICE.md`。
+- **未完成项**：应用图标/截图等视觉资产、`website/`、`site/`、`.github` 发布签名身份与商店 ID、
+  STT 模型托管地址，需新品牌素材、自有域名/仓库/签名后再替换。
 
 ## 结构
 
@@ -38,15 +73,33 @@
 - 项目级客户端当前只登记 Claude Code（`.claude/`）。OpenCode 直接读 `AGENTS.md`，不生成 stub。
 - 交接：`node scripts/handoff.mjs new --title "..."` / `start` / `check` / `done` / `log "..."`；
   本机有全局骨架 `~/.config/opencode/handoff/` 时自动优先使用。
+- 交接节奏：`CURRENT.md` 只放当前任务；任务收尾先 `log "一句话"` 再 `done`（自动归档为
+  `archive/YYYY-MM-DD-标题.md` 并在 `LOG.md` 记 `[done]`）；切换下一个任务用 `new --title "标题"`，
+  旧包自动归档，不要只改 `CURRENT.md` 不留历史。
+
+## 脚本门禁分层
+
+| 何时 | 跑什么 | 覆盖范围 |
+|---|---|---|
+| 改完代码（默认） | `node scripts/check.mjs`（= `npm run check`） | kit 入口 / 交接 / 文档引用 + `i18n:check` + Biome lint + TypeScript（app 与 tests），约 15s |
+| 收尾 / 提 PR 前 | `npm run check:full` | 默认门禁 + 全量 Vitest（`npm run test`）+ 插件测试（`npm run test:plugin`） |
+| 提交瞬间（husky） | `.husky/pre-commit` → lint-staged → Biome | 仅暂存区 `ts/tsx/js/jsx/mjs/cjs/mts/cts/json` |
+| CI（`.github/workflows/ci.yml`） | GitHub Actions | 仅 push / PR 到 `main`、`feat/ai-edition`、`release/**`、`integration/**` 触发；覆盖 lint、两套 typecheck、docs、AppStream、全量 test + plugin test、Vite build、Rust/Swift 与平台打包检查。当前 `feat/glb-virtual-avatar` 这类功能分支 push 不触发，提 PR 到 `main` 才跑，所以本地先过 `check.mjs` / `check:full` |
+| 发版 / 平台构建 / 手动检查 | `build.yml`、`nix-*.yml`、`docs.yml`、手动 E2E 清单 | 产物打包、签名、发布、跨平台原生采集与手动清单；不在本地默认门禁里重复实现 |
+
+- 门禁项统一登记在 `.agents/kit.json` 的 `gateScripts`，`scripts/check.mjs` 只按顺序执行，不内嵌具体检查。
+- `npm run lint` / `typecheck` / `typecheck:tests` 与门禁共用 `scripts/check-lint.mjs`、`scripts/check-types.mjs`；CI 的两个 typecheck job 也调用同名 npm 脚本，避免命令漂移。
+- 慢检查（全量单测、Playwright E2E、native 构建、Rust/Swift 测试）不进默认门禁：按 `AGENTS.md` 收尾跑 `check:full`，平台/原生风险由 CI 与 `technical-documentation/testing/manual-e2e-checklist.md` 兜底。
 
 ## 文档地图（本地补充）
 
 | 要什么 | 去哪 |
 |---|---|
-| 上游命令、测试、PR/release、安全 | `AGENTS.md` |
+| 命令、测试、PR/release、安全 | `AGENTS.md` |
 | 架构与各子系统 | `technical-documentation/README.md` |
 | 测试写法 | `technical-documentation/testing/writing-tests.md` |
 | 手动 E2E / 校验清单 | `technical-documentation/testing/manual-e2e-checklist.md` |
 | Electron 约束（本地裁剪） | `.agents/rules/electron.md` |
 | 设计系统与品牌技能 | `design/DESIGN.md`、`design/SKILL.md` |
 | 当前交接 | `.agents/handoff/CURRENT.md`（`node scripts/handoff.mjs start`） |
+| 开源归属与改名边界 | `NOTICE.md`、本文件「改名边界」 |

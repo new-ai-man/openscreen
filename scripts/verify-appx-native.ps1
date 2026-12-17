@@ -203,7 +203,7 @@ try {
 		throw "Add-AppxPackage -Register failed: $($_.Exception.Message)`n`nLoose registration needs Developer Mode (Settings > System > For developers)."
 	}
 
-	$pkg = Get-AppxPackage -Name "EtienneLescot.OpenScreen"
+	$pkg = Get-AppxPackage -Name "BluerScreen.BluerScreen"
 	if (-not $pkg) { throw "the package registered but cannot be found by name" }
 	$registered = $pkg.PackageFullName
 	Write-Host "Registered $($pkg.PackageFullName)"
@@ -214,7 +214,7 @@ try {
 	$childArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -InPackage -PackageRoot `"$extracted`" -ReportPath `"$report`""
 	Invoke-CommandInDesktopPackage `
 		-PackageFamilyName $pkg.PackageFamilyName `
-		-AppId "Openscreen" `
+		-AppId "BluerScreen" `
 		-Command "powershell.exe" `
 		-Args $childArgs `
 		-ErrorAction Stop

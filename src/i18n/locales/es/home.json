@@ -52,7 +52,7 @@
 		"statusReady": "Listo",
 		"statusUnconfigured": "Sin modelo configurado",
 		"howToTitle": "Cómo usarlo",
-		"howToHint": "Dilo directamente en el chat de IA del editor o deja que un agente externo controle OpenScreen por MCP:",
+		"howToHint": "Dilo directamente en el chat de IA del editor o deja que un agente externo controle Bluer Screen por MCP:",
 		"start": "Empezar edición con IA",
 		"startHint": "Abre tu proyecto más reciente con el chat de IA desplegado.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "IA externa"
 		},
 		"builtinHint": "Chatea con la IA integrada para editar tu vídeo: di qué cambiar y lo aplica a la línea de tiempo.",
-		"externalHint": "Copia un ejemplo de abajo a un agente externo como Claude Code, Codex o Cursor y deja que controle OpenScreen por MCP.",
+		"externalHint": "Copia un ejemplo de abajo a un agente externo como Claude Code, Codex o Cursor y deja que controle Bluer Screen por MCP.",
 		"modelSection": "Modelo y comportamiento",
 		"mcpSection": "Conexión MCP"
 	}

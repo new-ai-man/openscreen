@@ -52,7 +52,7 @@
 		"statusReady": "已就绪",
 		"statusUnconfigured": "未配置模型",
 		"howToTitle": "怎么用",
-		"howToHint": "在编辑器的 AI 对话里直接说，或让外部 Agent 通过 MCP 操作 OpenScreen：",
+		"howToHint": "在编辑器的 AI 对话里直接说，或让外部 Agent 通过 MCP 操作 Bluer Screen：",
 		"start": "开始 AI 剪辑",
 		"startHint": "打开最近的工程并展开 AI 对话。",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "外部 AI"
 		},
 		"builtinHint": "直接和内置 AI 对话剪辑：说出想改的地方，AI 会修改时间线。",
-		"externalHint": "复制下面的示例提示词给 Claude Code、Codex、Cursor 等外部 AI，通过 MCP 操作 OpenScreen。",
+		"externalHint": "复制下面的示例提示词给 Claude Code、Codex、Cursor 等外部 AI，通过 MCP 操作 Bluer Screen。",
 		"modelSection": "模型与行为",
 		"mcpSection": "MCP 连接设置"
 	}

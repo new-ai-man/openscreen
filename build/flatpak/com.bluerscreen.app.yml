@@ -4,12 +4,12 @@
 # FAIL INFORMATIVELY. Flathub forbids the shortcut every other channel in this repo
 # takes: "All source available submissions must be built entirely from source code.
 # This requirement applies to the main application component defined in the manifest,
-# as well as any runtime dependencies included in the manifest." OpenScreen is MIT,
+# as well as any runtime dependencies included in the manifest." Bluer Screen is a fork of OpenScreen (MIT),
 # so it is source-available, so no repackaged .deb and no extra-data escape hatch.
 #
 # Every value marked SPIKE below is a guess the CI run is supposed to confirm or
 # refute. Do not treat this as a reviewed manifest.
-app-id: com.getopenscreen.OpenScreen
+app-id: com.bluerscreen.app
 runtime: org.freedesktop.Platform
 # SPIKE: 24.08 is the runtime the Electron2 BaseApp is known to publish against.
 # If the spike reports the base is missing for this version, bump both together —
@@ -25,7 +25,7 @@ sdk-extensions:
   - org.freedesktop.Sdk.Extension.node22
   # The two Rust crates (crates/, electron/native/pipewire-capture/) need cargo.
   - org.freedesktop.Sdk.Extension.rust-stable
-command: openscreen
+command: bluer-screen
 
 finish-args:
   - --share=ipc
@@ -49,8 +49,8 @@ build-options:
   append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
   env:
     # Keep npm and cargo inside the build dir; the sandbox has no HOME to speak of.
-    npm_config_cache: /run/build/openscreen/npm-cache
-    CARGO_HOME: /run/build/openscreen/cargo
+    npm_config_cache: /run/build/bluer-screen/npm-cache
+    CARGO_HOME: /run/build/bluer-screen/cargo
 
 modules:
   # ---------------------------------------------------------------------------
@@ -97,7 +97,7 @@ modules:
   # package-lock.json and it is large and entirely derived. The spike workflow writes
   # it next to this file before building. If it is absent, that is the first thing to
   # check — not a manifest bug.
-  - name: openscreen
+  - name: bluer-screen
     buildsystem: simple
     build-options:
       env:
@@ -117,9 +117,9 @@ modules:
       # the app tree directly. `--dir` is the closest thing; whether it cooperates
       # with the BaseApp's electron is unknown and is a question for the run.
       - npx electron-builder --linux dir --config.npmRebuild=false
-      - cp -r dist/linux-unpacked /app/openscreen
+      - cp -r dist/linux-unpacked /app/bluer-screen
     sources:
       - type: git
-        url: https://github.com/getopenscreen/openscreen.git
-        tag: v1.9.2
+        url: https://github.com/LawyerCH/openscreen.git
+        branch: main
       - generated-sources.json

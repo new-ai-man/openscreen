@@ -52,7 +52,7 @@
 		"statusReady": "Klaar",
 		"statusUnconfigured": "Geen model geconfigureerd",
 		"howToTitle": "Hoe het werkt",
-		"howToHint": "Zeg het direct in de AI-chat van de editor, of laat een externe agent OpenScreen via MCP besturen:",
+		"howToHint": "Zeg het direct in de AI-chat van de editor, of laat een externe agent Bluer Screen via MCP besturen:",
 		"start": "AI-bewerking starten",
 		"startHint": "Opent je laatste project met de AI-chat open.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "Externe AI"
 		},
 		"builtinHint": "Chat met de ingebouwde AI om je video te bewerken — zeg wat er moet veranderen en het wordt op de tijdlijn toegepast.",
-		"externalHint": "Kopieer een voorbeeld hieronder naar een externe agent zoals Claude Code, Codex of Cursor en laat die OpenScreen via MCP besturen.",
+		"externalHint": "Kopieer een voorbeeld hieronder naar een externe agent zoals Claude Code, Codex of Cursor en laat die Bluer Screen via MCP besturen.",
 		"modelSection": "Model en gedrag",
 		"mcpSection": "MCP-verbinding"
 	}

@@ -52,7 +52,7 @@
 		"statusReady": "Gotowe",
 		"statusUnconfigured": "Nie skonfigurowano modelu",
 		"howToTitle": "Jak używać",
-		"howToHint": "Powiedz to bezpośrednio w czacie AI edytora lub pozwól zewnętrznemu agentowi sterować OpenScreen przez MCP:",
+		"howToHint": "Powiedz to bezpośrednio w czacie AI edytora lub pozwól zewnętrznemu agentowi sterować Bluer Screen przez MCP:",
 		"start": "Rozpocznij edycję z AI",
 		"startHint": "Otwiera ostatni projekt z rozwiniętym czatem AI.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "Zewnętrzne AI"
 		},
 		"builtinHint": "Rozmawiaj z wbudowanym AI, aby edytować wideo — powiedz, co zmienić, a zostanie zastosowane na osi czasu.",
-		"externalHint": "Skopiuj przykład poniżej do zewnętrznego agenta, np. Claude Code, Codex lub Cursor, i pozwól mu sterować OpenScreen przez MCP.",
+		"externalHint": "Skopiuj przykład poniżej do zewnętrznego agenta, np. Claude Code, Codex lub Cursor, i pozwól mu sterować Bluer Screen przez MCP.",
 		"modelSection": "Model i zachowanie",
 		"mcpSection": "Połączenie MCP"
 	}

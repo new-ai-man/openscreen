@@ -121,8 +121,8 @@
 		"screens": "Pantallas ({{count}})",
 		"windows": "Ventanas ({{count}})",
 		"emptyTitle": "No se encontraron pantallas ni ventanas",
-		"emptyDescription": "Si acabas de conceder permiso de grabación de pantalla, recarga este selector. En macOS puede que debas volver a abrir OpenScreen.",
-		"loadFailedDescription": "OpenScreen no pudo cargar las fuentes de captura. Recarga este selector e inténtalo de nuevo.",
+		"emptyDescription": "Si acabas de conceder permiso de grabación de pantalla, recarga este selector. En macOS puede que debas volver a abrir Bluer Screen.",
+		"loadFailedDescription": "Bluer Screen no pudo cargar las fuentes de captura. Recarga este selector e inténtalo de nuevo.",
 		"defaultSourceName": "Pantalla"
 	},
 	"recording": {
@@ -144,13 +144,13 @@
 	"languageWithName": "Idioma: {{language}}",
 	"systemLanguagePrompt": {
 		"title": "¿Usar el idioma del sistema?",
-		"description": "Detectamos {{language}} como idioma de tu sistema. ¿Quieres cambiar OpenScreen a {{language}}?",
+		"description": "Detectamos {{language}} como idioma de tu sistema. ¿Quieres cambiar Bluer Screen a {{language}}?",
 		"switch": "Cambiar a {{language}}",
 		"keepDefault": "Mantener idioma actual"
 	},
 	"softwareEncoderFallback": {
 		"title": "Se cambió a codificación por software",
-		"description": "El codificador GPU predeterminado no pudo iniciarse, por lo que OpenScreen pasó a la codificación H.264 por software. La grabación debería continuar con normalidad, pero el uso de CPU puede ser mayor.",
+		"description": "El codificador GPU predeterminado no pudo iniciarse, por lo que Bluer Screen pasó a la codificación H.264 por software. La grabación debería continuar con normalidad, pero el uso de CPU puede ser mayor.",
 		"dismiss": "Entendido",
 		"dontShowAgain": "No volver a mostrar"
 	},
@@ -171,7 +171,7 @@
 		"voiceIsolation": "Aislamiento de voz"
 	},
 	"permissions": {
-		"title": "OpenScreen necesita algunos permisos",
+		"title": "Bluer Screen necesita algunos permisos",
 		"subtitle": "macOS te pide concederlos una sola vez. Puedes cambiarlos en cualquier momento en Ajustes del Sistema.",
 		"level": {
 			"required": "Obligatorio",
@@ -208,17 +208,17 @@
 			"continue": "Continuar",
 			"allow": "Permitir",
 			"openSettings": "Abrir Ajustes",
-			"restart": "Reiniciar OpenScreen",
+			"restart": "Reiniciar Bluer Screen",
 			"start": "Empezar"
 		},
 		"help": {
-			"screenPrompt": "Después, macOS te pedirá que actives OpenScreen en Ajustes del Sistema.",
-			"screenSettings": "En Ajustes del Sistema, activa OpenScreen. Si macOS ofrece cerrarlo y volver a abrirlo, acepta: esta ventana volverá.",
-			"screenNotListed": "¿OpenScreen no aparece en la lista? Haz clic en + y elige OpenScreen en Aplicaciones.",
-			"screenRestart": "Permitido. OpenScreen debe reiniciarse para poder usarlo.",
-			"screenRecurring": "En tu primera grabación, macOS te preguntará si OpenScreen puede acceder directamente a tu pantalla, sin el selector del sistema. Haz clic en Permitir. macOS vuelve a preguntar de vez en cuando; es normal.",
-			"systemAudioPrompt": "macOS te pedirá que permitas a OpenScreen grabar el sonido de tu Mac.",
-			"systemAudioRequested": "Si lo rechazaste, activa OpenScreen en «Solo grabación del audio del sistema» en Ajustes del Sistema."
+			"screenPrompt": "Después, macOS te pedirá que actives Bluer Screen en Ajustes del Sistema.",
+			"screenSettings": "En Ajustes del Sistema, activa Bluer Screen. Si macOS ofrece cerrarlo y volver a abrirlo, acepta: esta ventana volverá.",
+			"screenNotListed": "¿Bluer Screen no aparece en la lista? Haz clic en + y elige Bluer Screen en Aplicaciones.",
+			"screenRestart": "Permitido. Bluer Screen debe reiniciarse para poder usarlo.",
+			"screenRecurring": "En tu primera grabación, macOS te preguntará si Bluer Screen puede acceder directamente a tu pantalla, sin el selector del sistema. Haz clic en Permitir. macOS vuelve a preguntar de vez en cuando; es normal.",
+			"systemAudioPrompt": "macOS te pedirá que permitas a Bluer Screen grabar el sonido de tu Mac.",
+			"systemAudioRequested": "Si lo rechazaste, activa Bluer Screen en «Solo grabación del audio del sistema» en Ajustes del Sistema."
 		},
 		"footer": {
 			"screenRequired": "Se necesita la grabación de pantalla para grabar.",

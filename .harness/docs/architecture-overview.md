@@ -9,9 +9,9 @@ OpenScreen is a three-process Electron app:
 1. **Main process** (`electron/main.ts` + siblings) — owns window lifecycle, IPC handlers, the recording orchestrator, and child-process management for the native helpers.
 2. **Renderer** (`src/`) — React 18 + Vite app. The UI, the editor, the timeline, and the i18n layer. Runs with `contextIsolation: true`.
 3. **Native capture helpers** — small, privileged child processes that own the platform-specific screen/audio/webcam capture APIs:
-   - macOS: Swift binary using ScreenCaptureKit (`electron/macos-helper/`)
-   - Windows: C++/Win32 binary using Windows Graphics Capture (`electron/windows-helper/`)
-   - Linux: falls back to a browser MediaStream pipeline (no native helper)
+   - macOS: Swift binary using ScreenCaptureKit (`electron/native/screencapturekit/`)
+   - Windows: C++/Win32 binary using Windows Graphics Capture (`electron/native/wgc-capture/`)
+   - Linux: native PipeWire portal helper (`electron/native/pipewire-capture/`)
 
 ## Data flow during a recording
 

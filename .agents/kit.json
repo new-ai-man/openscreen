@@ -14,6 +14,13 @@
 	"gateScripts": [
 		{ "script": "scripts/sync-agent-entry.mjs", "args": ["--check"], "label": "stub 与入口指针" },
 		{ "script": "scripts/handoff.mjs", "args": ["check"], "label": "交接包体检" },
-		{ "script": "scripts/check-docs.mjs", "args": [], "label": "项目文档引用（docs:check）" }
+		{ "script": "scripts/check-docs.mjs", "args": [], "label": "项目文档引用（docs:check）" },
+		{ "script": "scripts/i18n-check.mjs", "args": [], "label": "i18n 语言包（i18n:check）" },
+		{ "script": "scripts/check-lint.mjs", "args": ["check", "."], "label": "Biome 检查（lint）" },
+		{
+			"script": "scripts/check-types.mjs",
+			"args": ["all"],
+			"label": "TypeScript 类型检查（app + tests）"
+		}
 	]
 }

@@ -52,7 +52,7 @@
 		"statusReady": "Bereit",
 		"statusUnconfigured": "Kein Modell konfiguriert",
 		"howToTitle": "So funktioniert's",
-		"howToHint": "Sag es direkt im KI-Chat des Editors oder lass einen externen Agenten OpenScreen über MCP steuern:",
+		"howToHint": "Sag es direkt im KI-Chat des Editors oder lass einen externen Agenten Bluer Screen über MCP steuern:",
 		"start": "KI-Bearbeitung starten",
 		"startHint": "Öffnet dein letztes Projekt mit geöffnetem KI-Chat.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "Externe KI"
 		},
 		"builtinHint": "Bearbeite dein Video im Chat mit der integrierten KI – sag, was geändert werden soll, und es landet auf der Zeitleiste.",
-		"externalHint": "Kopiere ein Beispiel unten in einen externen Agenten wie Claude Code, Codex oder Cursor und lass ihn OpenScreen über MCP steuern.",
+		"externalHint": "Kopiere ein Beispiel unten in einen externen Agenten wie Claude Code, Codex oder Cursor und lass ihn Bluer Screen über MCP steuern.",
 		"modelSection": "Modell & Verhalten",
 		"mcpSection": "MCP-Verbindung"
 	}

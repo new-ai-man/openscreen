@@ -127,7 +127,7 @@ if (!result0.patternTopmost) {
 const port = 9300 + Math.floor(Math.random() * 500);
 const log = fs.openSync(outFile(".app.log"), "w");
 const app = spawn(
-	path.join(a.app, "Openscreen.exe"),
+	path.join(a.app, "bluer-screen.exe"),
 	[`--user-data-dir=${a.profile}`, `--remote-debugging-port=${port}`],
 	{ stdio: ["ignore", log, log] },
 );

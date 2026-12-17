@@ -52,7 +52,7 @@
 		"statusReady": "Sẵn sàng",
 		"statusUnconfigured": "Chưa cấu hình mô hình",
 		"howToTitle": "Cách dùng",
-		"howToHint": "Nói trực tiếp trong khung chat AI của trình biên tập, hoặc để tác nhân bên ngoài điều khiển OpenScreen qua MCP:",
+		"howToHint": "Nói trực tiếp trong khung chat AI của trình biên tập, hoặc để tác nhân bên ngoài điều khiển Bluer Screen qua MCP:",
 		"start": "Bắt đầu biên tập AI",
 		"startHint": "Mở dự án gần đây nhất với khung chat AI đã mở.",
 		"tabs": {
@@ -60,7 +60,7 @@
 			"external": "AI bên ngoài"
 		},
 		"builtinHint": "Trò chuyện với AI tích hợp để dựng video — nói điều cần sửa và nó sẽ áp dụng lên dòng thời gian.",
-		"externalHint": "Sao chép ví dụ bên dưới cho tác nhân bên ngoài như Claude Code, Codex hoặc Cursor và để nó điều khiển OpenScreen qua MCP.",
+		"externalHint": "Sao chép ví dụ bên dưới cho tác nhân bên ngoài như Claude Code, Codex hoặc Cursor và để nó điều khiển Bluer Screen qua MCP.",
 		"modelSection": "Mô hình và hành vi",
 		"mcpSection": "Kết nối MCP"
 	}
