@@ -125,6 +125,8 @@ import {
 } from "@/lib/cursor/cursorThemes";
 import { gradientSeedColor, oneColorGradient } from "@/lib/gradientBuilder";
 import {
+	DEFAULT_WEBCAM_AVATAR,
+	DEFAULT_WEBCAM_BEAUTY,
 	DEFAULT_WEBCAM_ROUNDNESS,
 	FRAME_THEMES,
 	type FrameTheme,
@@ -2938,6 +2940,104 @@ export function LayoutPane() {
 						tooltip={ts("layout.reactiveWebcamTip")}
 						disabled={layoutControlsDisabled}
 						onChange={(v) => void set({ webcamReactiveZoom: v })}
+					/>
+				</div>
+			) : null}
+			<div className={styles.sectionLabel}>{ts("layout.webcamBeauty")}</div>
+			<div className={styles.paneRow}>
+				<span className={styles.label}>{ts("layout.webcamBeauty")}</span>
+				<Toggle
+					checked={settings.webcamBeauty.enabled}
+					disabled={layoutControlsDisabled}
+					onChange={(v) => void set({ webcamBeauty: { enabled: v } })}
+				/>
+			</div>
+			{settings.webcamBeauty.enabled ? (
+				<div className={styles.sliderGrid}>
+					<SliderCell
+						label={ts("layout.webcamBeautySmooth")}
+						value={Math.round(settings.webcamBeauty.smooth * 100)}
+						min={0}
+						max={100}
+						defaultValue={Math.round(DEFAULT_WEBCAM_BEAUTY.smooth * 100)}
+						suffix="%"
+						disabled={layoutControlsDisabled}
+						onChange={(next) => setLive({ webcamBeauty: { smooth: next / 100 } })}
+						onCommit={() => void commit()}
+					/>
+					<SliderCell
+						label={ts("layout.webcamBeautyBrighten")}
+						value={Math.round(settings.webcamBeauty.brighten * 100)}
+						min={0}
+						max={100}
+						defaultValue={Math.round(DEFAULT_WEBCAM_BEAUTY.brighten * 100)}
+						suffix="%"
+						disabled={layoutControlsDisabled}
+						onChange={(next) => setLive({ webcamBeauty: { brighten: next / 100 } })}
+						onCommit={() => void commit()}
+					/>
+					<SliderCell
+						label={ts("layout.webcamBeautyTone")}
+						value={Math.round(settings.webcamBeauty.tone * 100)}
+						min={0}
+						max={100}
+						defaultValue={Math.round(DEFAULT_WEBCAM_BEAUTY.tone * 100)}
+						suffix="%"
+						disabled={layoutControlsDisabled}
+						onChange={(next) => setLive({ webcamBeauty: { tone: next / 100 } })}
+						onCommit={() => void commit()}
+					/>
+					<SliderCell
+						label={ts("layout.webcamBeautySlim")}
+						value={Math.round(settings.webcamBeauty.slim * 100)}
+						min={0}
+						max={100}
+						defaultValue={Math.round(DEFAULT_WEBCAM_BEAUTY.slim * 100)}
+						suffix="%"
+						disabled={layoutControlsDisabled}
+						onChange={(next) => setLive({ webcamBeauty: { slim: next / 100 } })}
+						onCommit={() => void commit()}
+					/>
+					<SliderCell
+						label={ts("layout.webcamBeautyClarity")}
+						value={Math.round(settings.webcamBeauty.clarity * 100)}
+						min={0}
+						max={100}
+						defaultValue={Math.round(DEFAULT_WEBCAM_BEAUTY.clarity * 100)}
+						suffix="%"
+						disabled={layoutControlsDisabled}
+						onChange={(next) => setLive({ webcamBeauty: { clarity: next / 100 } })}
+						onCommit={() => void commit()}
+					/>
+				</div>
+			) : null}
+			<div className={styles.sectionLabel}>{ts("layout.webcamAvatar")}</div>
+			<div className={styles.paneRow}>
+				<span className={styles.label}>{ts("layout.webcamAvatar")}</span>
+				<Toggle
+					checked={settings.webcamAvatar.enabled}
+					disabled={layoutControlsDisabled}
+					onChange={(v) => {
+						void set({ webcamAvatar: { enabled: v } });
+						if (isNativeCompositorActive()) setNativeParam("webcamAvatarEnabled", v);
+					}}
+				/>
+			</div>
+			{settings.webcamAvatar.enabled ? (
+				<div className={styles.sliderGrid}>
+					<SliderCell
+						label={ts("layout.webcamAvatarSize")}
+						value={Math.round(settings.webcamAvatar.size * 100)}
+						min={Math.round(SETTING_BOUNDS.webcamAvatarSize[0] * 100)}
+						max={Math.round(SETTING_BOUNDS.webcamAvatarSize[1] * 100)}
+						defaultValue={Math.round(DEFAULT_WEBCAM_AVATAR.size * 100)}
+						suffix="%"
+						disabled={layoutControlsDisabled}
+						onChange={(next) => {
+							setLive({ webcamAvatar: { size: next / 100 } });
+							if (isNativeCompositorActive()) setNativeParam("webcamAvatarSize", next / 100);
+						}}
+						onCommit={() => void commit()}
 					/>
 				</div>
 			) : null}

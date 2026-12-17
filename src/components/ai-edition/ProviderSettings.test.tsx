@@ -45,7 +45,7 @@ vi.mock("@/native/client", () => ({
 	},
 }));
 
-import { ProviderSettingsDialog } from "./ProviderSettings";
+import { ProviderSettingsDialog } from "./AiSettingsPanel";
 
 const noop = () => {};
 

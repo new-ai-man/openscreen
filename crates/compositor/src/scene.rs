@@ -948,6 +948,60 @@ impl SceneWebcamEffect {
     }
 }
 
+/// GPU beauty pass for the camera layer. Every amount is 0..1; absent in older payloads,
+/// which leaves the camera untouched. `enabled = false` switches the whole pass off.
+#[derive(Debug, Clone, Copy, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SceneWebcamBeauty {
+    pub enabled: bool,
+    pub smooth: f32,
+    pub brighten: f32,
+    pub tone: f32,
+    pub slim: f32,
+    pub clarity: f32,
+}
+
+impl SceneWebcamBeauty {
+    /// Clamped amounts in shader order, or `None` when the pass is off or all amounts are zero.
+    pub(crate) fn active_params(&self) -> Option<[f32; 5]> {
+        let clamp = |v: f32| {
+            if v.is_finite() {
+                v.clamp(0.0, 1.0)
+            } else {
+                0.0
+            }
+        };
+        let p = [
+            clamp(self.smooth),
+            clamp(self.brighten),
+            clamp(self.tone),
+            clamp(self.slim),
+            clamp(self.clarity),
+        ];
+        if self.enabled && p.iter().any(|v| *v > 0.001) {
+            Some(p)
+        } else {
+            None
+        }
+    }
+}
+
+/// Virtual camera avatar: replaces the camera picture with the original stylised character
+/// driven by Vision face tracking. `enabled = false` leaves the camera untouched.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SceneWebcamAvatar {
+    pub enabled: bool,
+    /// 0.6..1.8, scales the avatar's head and shoulders inside the camera bubble.
+    pub size: f32,
+}
+
+impl Default for SceneWebcamAvatar {
+    fn default() -> Self {
+        Self { enabled: false, size: 1.0 }
+    }
+}
+
 /// Tout ce dont le natif a besoin pour composer la scène, sérialisé depuis un document.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -991,6 +1045,12 @@ pub struct Scene {
     /// Effet d'arrière-plan de la webcam. Absent = aucun effet.
     #[serde(default)]
     pub webcam_effect: Option<SceneWebcamEffect>,
+    /// GPU beauty pass for the camera layer. Absent = camera untouched.
+    #[serde(default)]
+    pub webcam_beauty: Option<SceneWebcamBeauty>,
+    /// Virtual camera avatar. Absent = real camera picture.
+    #[serde(default)]
+    pub webcam_avatar: Option<SceneWebcamAvatar>,
     /// Effets shader écrits par un agent (`shader_fx`). Absent = aucun.
     #[serde(default)]
     pub shader_effects: Vec<SceneShaderEffect>,

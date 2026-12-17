@@ -39,6 +39,8 @@ struct RecordingRequest: Decodable {
 			let deviceId: String?
 			let deviceName: String?
 			let gain: Double
+			/// Voice-focused cleanup in the mixer: on by default, off when the user disables it.
+			let voiceIsolation: Bool?
 		}
 
 		let system: SystemAudio
@@ -157,10 +159,16 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	/// `recording-stopped` so a macOS drop rate can be measured at all (#937).
 	private var droppedVideoFrames = 0
 	private var nativeMicrophoneEnabled = false
+	/// The microphone runs through AVCaptureSession, not ScreenCaptureKit, so the system
+	/// applies its voice DSP and Control Center mic mode (Voice Isolation). See
+	/// `MicrophoneCaptureSession`.
+	private var microphoneCapture: MicrophoneCaptureSession?
+	/// Sample queue only. Cleared before teardown so a buffer still in flight cannot reach
+	/// a writer input that was already marked finished.
+	private var acceptsMicrophoneAudio = true
 	private var outputWidth = 1920
 	private var outputHeight = 1080
 	private var captureFrame = CGRect.zero
-	private let microphoneOutputTypeRawValue = 2
 	private let hostClock = CMClockGetHostTimeClock()
 	private let picked: PickedSource?
 	/// A `SystemAudioTap` (macOS 14.2+), held untyped so this class keeps its macOS 13 floor.
@@ -239,19 +247,13 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		outputHeight = target.height
 		captureFrame = target.captureFrame
 		let configuration = makeStreamConfiguration()
+		let microphoneCapture = makeMicrophoneCaptureSession()
+		self.microphoneCapture = microphoneCapture
 		let stream = SCStream(filter: target.filter, configuration: configuration, delegate: self)
 
 		try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: sampleQueue)
 		if request.audio.system.enabled && !tapsSystemAudio && !recordsSystemAudioFromDisplay {
 			try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: sampleQueue)
-		}
-		if nativeMicrophoneEnabled {
-			guard let microphoneOutputType = SCStreamOutputType(rawValue: microphoneOutputTypeRawValue) else {
-				throw HelperError.unsupportedFeature(
-					"Native microphone capture requires a macOS version with ScreenCaptureKit microphone output."
-				)
-			}
-			try stream.addStreamOutput(self, type: microphoneOutputType, sampleHandlerQueue: sampleQueue)
 		}
 		try setupWriter()
 
@@ -262,6 +264,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			"schemaVersion": 1,
 		])
 		try await stream.startCapture()
+		await microphoneCapture?.start()
 		// On an idle Mac the tap's device does not run until something plays, and a tap
 		// started before the stream's microphone held the microphone back with it until then
 		// (#1173). So a take with a microphone starts its tap on the first microphone buffer;
@@ -308,6 +311,13 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 	private func performStop() async {
 		exclusionRefreshTask?.cancel()
+		// Stop accepting microphone buffers before stopping the session: a buffer already
+		// queued on the sample queue must not land in the writer after finishWriter() runs.
+		sampleQueue.sync {
+			acceptsMicrophoneAudio = false
+		}
+		await microphoneCapture?.stop()
+		microphoneCapture = nil
 		do {
 			try await stream?.stopCapture()
 		} catch {
@@ -479,10 +489,28 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 	}
 
-	func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-		if type.rawValue == microphoneOutputTypeRawValue {
-			startSystemAudioTapIfNeeded()
+	/// Sample queue. AVCapture delivers the microphone on the shared sample queue; it takes
+	/// the same pause and retime path ScreenCaptureKit's streams use, and starts the system
+	/// audio tap on its first buffer (see the `tapsSystemAudio` comment in `start()`).
+	private func ingestMicrophoneAudio(_ sampleBuffer: CMSampleBuffer) {
+		guard acceptsMicrophoneAudio else {
+			return
 		}
+		startSystemAudioTapIfNeeded()
+		guard CMSampleBufferDataIsReady(sampleBuffer) else {
+			return
+		}
+		let pauseState = currentPauseState()
+		if pauseState.paused {
+			return
+		}
+		guard let sampleBuffer = retimedSampleBuffer(sampleBuffer, subtracting: pauseState.offset) else {
+			return
+		}
+		audioMixer?.ingest(sampleBuffer, from: .microphone)
+	}
+
+	func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
 		guard CMSampleBufferDataIsReady(sampleBuffer) else {
 			return
 		}
@@ -496,11 +524,6 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 		if type == .audio {
 			audioMixer?.ingest(sampleBuffer, from: .system)
-			return
-		}
-
-		if type.rawValue == microphoneOutputTypeRawValue {
-			audioMixer?.ingest(sampleBuffer, from: .microphone)
 			return
 		}
 
@@ -850,38 +873,43 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		configuration.capturesAudio =
 			request.audio.system.enabled && !tapsSystemAudio && !recordsSystemAudioFromDisplay
 
+		return configuration
+	}
+
+	/// Builds the AVCapture microphone session for this take, or nil when the request has no
+	/// microphone, no input exists, or the device could not be opened. The session is
+	/// configured here and started after the screen stream in `start()`.
+	private func makeMicrophoneCaptureSession() -> MicrophoneCaptureSession? {
 		nativeMicrophoneEnabled = false
 		guard request.audio.microphone.enabled else {
-			return configuration
+			return nil
 		}
-		let microphone = resolveMicrophoneCapture(
-			supported: supportsNativeMicrophoneCapture(streamConfig: configuration),
+		let devices = AVCaptureDevice.devices(for: .audio)
+		let resolution = resolveMicrophoneCapture(
+			supported: true,
 			deviceID: request.audio.microphone.deviceId,
 			deviceName: request.audio.microphone.deviceName,
-			devices: AVCaptureDevice.devices(for: .audio).map {
-				(id: $0.uniqueID, name: $0.localizedName)
-			}
+			devices: devices.map { (id: $0.uniqueID, name: $0.localizedName) }
 		)
-		switch microphone {
+		let device: AVCaptureDevice?
+		switch resolution {
 		case .unsupported:
-			emit([
-				"event": "warning",
-				"code": "microphone-unavailable",
-				"message": "Native microphone capture requires ScreenCaptureKit microphone support on this macOS version.",
-			])
+			device = nil
 		case .noInput:
 			emit([
 				"event": "warning",
 				"code": "microphone-not-found",
 				"message": "No audio input is connected; recording without the microphone.",
 			])
+			return nil
 		case .device(let deviceId):
-			nativeMicrophoneEnabled = true
-			configuration.capturesAudio = true
-			configuration.setValue(true, forKey: "captureMicrophone")
 			if let deviceId {
-				configuration.setValue(deviceId, forKey: "microphoneCaptureDeviceID")
-			} else if requestedASpecificMicrophone {
+				device = devices.first(where: { $0.uniqueID == deviceId })
+					?? AVCaptureDevice.default(for: .audio)
+			} else {
+				device = AVCaptureDevice.default(for: .audio)
+			}
+			if deviceId == nil, requestedASpecificMicrophone {
 				emit([
 					"event": "warning",
 					"code": "microphone-defaulted",
@@ -889,8 +917,31 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				])
 			}
 		}
-
-		return configuration
+		guard let device else {
+			emit([
+				"event": "warning",
+				"code": "microphone-unavailable",
+				"message": "No usable microphone is available; recording without the microphone.",
+			])
+			return nil
+		}
+		do {
+			let capture = try MicrophoneCaptureSession(
+				device: device,
+				sampleQueue: sampleQueue
+			) { [weak self] sampleBuffer in
+				self?.ingestMicrophoneAudio(sampleBuffer)
+			}
+			nativeMicrophoneEnabled = true
+			return capture
+		} catch {
+			emit([
+				"event": "warning",
+				"code": "microphone-unavailable",
+				"message": "The microphone could not be opened: \(error)",
+			])
+			return nil
+		}
 	}
 
 	private func setupWriter() throws {
@@ -973,6 +1024,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				includesSystemAudio: request.audio.system.enabled,
 				includesMicrophone: nativeMicrophoneEnabled,
 				microphoneGain: request.audio.microphone.gain,
+				microphoneCleanup: request.audio.microphone.voiceIsolation ?? true,
 				clock: { [weak self] in self?.timelineNow() ?? .invalid }
 			)
 		}
@@ -1273,12 +1325,6 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 
 		return max(1, mode.pixelWidth / max(1, mode.width))
-	}
-
-	private func supportsNativeMicrophoneCapture(streamConfig: SCStreamConfiguration) -> Bool {
-		streamConfig.responds(to: Selector(("setCaptureMicrophone:"))) &&
-			streamConfig.responds(to: Selector(("setMicrophoneCaptureDeviceID:"))) &&
-			SCStreamOutputType(rawValue: microphoneOutputTypeRawValue) != nil
 	}
 
 	/// Did the user actually ask for a particular microphone?

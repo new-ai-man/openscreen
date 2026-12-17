@@ -7,7 +7,6 @@
 
 import { useScopedT } from "@/contexts/I18nContext";
 import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
-import { ToggleField } from "./McpServerSettings";
 import styles from "./NewEditorShell.module.css";
 
 export function TranscriptionSettings() {
@@ -21,20 +20,27 @@ export function TranscriptionSettings() {
 			style={{
 				marginTop: 20,
 				paddingTop: 16,
-				borderTop: "1px solid var(--line, rgba(127,127,127,0.2))",
+				borderTop: "1px solid var(--border-soft)",
 			}}
 		>
-			<div className={styles.providerForm} style={{ padding: 0 }}>
-				<div className={styles.title}>
-					<h3>{te("transcriptionSettings.title")}</h3>
-				</div>
-				<ToggleField
-					label={te("transcriptionSettings.autoLabel")}
-					text={te("transcriptionSettings.auto")}
-					testId="auto-transcribe-toggle"
-					on={autoTranscribe}
-					disabled={false}
-					onToggle={() => setAutoTranscribe(!autoTranscribe)}
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "space-between",
+					gap: 16,
+				}}
+			>
+				<h3 style={{ margin: 0, font: "600 14px var(--font-display)", color: "var(--fg)" }}>
+					{te("transcriptionSettings.auto")}
+				</h3>
+				<button
+					type="button"
+					aria-pressed={autoTranscribe}
+					aria-label={te("transcriptionSettings.auto")}
+					data-testid="auto-transcribe-toggle"
+					className={`${styles.toggle} ${autoTranscribe ? styles.isOn : ""}`}
+					onClick={() => setAutoTranscribe(!autoTranscribe)}
 				/>
 			</div>
 		</section>

@@ -4,7 +4,8 @@
 		"show": "Mostrar vista previa de cámara",
 		"hide": "Ocultar vista previa de cámara",
 		"smaller": "Reducir vista previa",
-		"larger": "Ampliar vista previa"
+		"larger": "Ampliar vista previa",
+		"mirror": "Reflejar vista previa de cámara"
 	},
 	"tooltips": {
 		"hideHUD": "Ocultar HUD",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Vista previa no disponible",
 		"about": "Acerca de",
 		"version": "Versión {{version}}",
-		"checkingForUpdates": "Buscando…"
+		"checkingForUpdates": "Buscando…",
+		"cameraBeauty": "Belleza",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Retrato",
+		"voiceIsolation": "Aislamiento de voz"
 	},
 	"permissions": {
 		"title": "OpenScreen necesita algunos permisos",

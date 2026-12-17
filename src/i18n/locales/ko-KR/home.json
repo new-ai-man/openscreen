@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "녹화 시작",
 		"newProject": "새 빈 프로젝트",
-		"openProject": "프로젝트 열기..."
+		"openProject": "프로젝트 열기...",
+		"recordingSetup": "녹화 설정"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "프로젝트가 없습니다. 녹화 시작을 눌러 첫 영상을 만들어 보세요.",
 		"openProject": "프로젝트 열기: {title}"
 	},
+	"projects": {
+		"title": "모든 프로젝트",
+		"back": "뒤로",
+		"empty": "아직 프로젝트가 없습니다. 녹화를 시작하거나 새 빈 프로젝트를 만드세요.",
+		"assets": "소재 {count}개",
+		"more": "{title}의 기타 작업",
+		"renameFailed": "프로젝트 이름을 바꿀 수 없습니다",
+		"deleteFailed": "프로젝트를 삭제할 수 없습니다",
+		"createFailed": "프로젝트를 만들 수 없습니다",
+		"openFileFailed": "프로젝트 파일을 열 수 없습니다"
+	},
 	"setup": {
 		"back": "뒤로",
 		"title": "녹화 준비",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "라이트 테마로 전환",
 		"toDark": "다크 테마로 전환"
+	},
+	"ai": {
+		"title": "AI 편집",
+		"subtitle": "AI 사용 방법 두 가지: 내장 AI로 직접 편집하거나, 프롬프트를 복사해 외부 에이전트가 MCP로 조작하게 하세요.",
+		"statusReady": "준비 완료",
+		"statusUnconfigured": "모델 미설정",
+		"howToTitle": "사용 방법",
+		"howToHint": "편집기의 AI 채팅에서 바로 말하거나 외부 에이전트가 MCP로 OpenScreen을 조작하게 하세요:",
+		"start": "AI 편집 시작",
+		"startHint": "최근 프로젝트를 열고 AI 채팅을 펼칩니다.",
+		"tabs": {
+			"builtin": "내장 AI",
+			"external": "외부 AI"
+		},
+		"builtinHint": "내장 AI와 대화하며 영상을 편집하세요. 바꿀 부분을 말하면 타임라인에 적용됩니다.",
+		"externalHint": "아래 예시를 Claude Code, Codex, Cursor 같은 외부 에이전트에 복사하고 MCP로 OpenScreen을 조작하게 하세요.",
+		"modelSection": "모델 및 동작",
+		"mcpSection": "MCP 연결 설정"
 	}
 }

@@ -35,6 +35,17 @@ describe("webcamVideoConstraints", () => {
 		expect(constraints.height).not.toHaveProperty("min");
 	});
 
+	it("asks for 16:9 so a camera without the requested size keeps a landscape format", () => {
+		// The built-in MacBook camera tops out at 1920x1080 and also exposes a
+		// portrait 1080x1920 format. With only width/height ideal, 2160p chose the
+		// portrait format and 1440p chose 1760x1328; the 16:9 preference fixes both.
+		for (const quality of WEBCAM_QUALITY_IDS) {
+			expect(webcamVideoConstraints(undefined, quality).aspectRatio).toEqual({
+				ideal: 16 / 9,
+			});
+		}
+	});
+
 	it("still pins the chosen device and caps the frame rate", () => {
 		const constraints = webcamVideoConstraints("camera-7", "1440p");
 

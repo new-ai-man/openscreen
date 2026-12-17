@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "開始錄製",
 		"newProject": "新增空白專案",
-		"openProject": "開啟專案..."
+		"openProject": "開啟專案...",
+		"recordingSetup": "錄製設定"
 	},
 	"cards": {
 		"prompter": {
@@ -19,9 +20,20 @@
 	},
 	"recent": {
 		"title": "最近開啟",
-		"all": "全部專案",
+		"all": "全部工程",
 		"empty": "還沒有專案，點擊「開始錄製」錄製第一段影片。",
 		"openProject": "開啟專案：{title}"
+	},
+	"projects": {
+		"title": "全部工程",
+		"back": "返回",
+		"empty": "還沒有工程。點擊「新增空白專案」或返回開始錄製。",
+		"assets": "{count} 個素材",
+		"more": "更多操作：{title}",
+		"renameFailed": "重新命名失敗",
+		"deleteFailed": "刪除工程失敗",
+		"createFailed": "建立工程失敗",
+		"openFileFailed": "開啟工程檔案失敗"
 	},
 	"setup": {
 		"back": "返回",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "切換到淺色主題",
 		"toDark": "切換到深色主題"
+	},
+	"ai": {
+		"title": "AI 剪輯",
+		"subtitle": "兩種使用方式：用內建 AI 直接剪輯，或複製提示詞給外部 AI 透過 MCP 操作。",
+		"statusReady": "已就緒",
+		"statusUnconfigured": "尚未設定模型",
+		"howToTitle": "怎麼用",
+		"howToHint": "在編輯器的 AI 對話中直接說，或讓外部 Agent 透過 MCP 操作 OpenScreen：",
+		"start": "開始 AI 剪輯",
+		"startHint": "開啟最近的專案並展開 AI 對話。",
+		"tabs": {
+			"builtin": "內建 AI",
+			"external": "外部 AI"
+		},
+		"builtinHint": "直接和內建 AI 對話剪輯：說出想改的地方，AI 會修改時間軸。",
+		"externalHint": "複製下面的範例提示詞給 Claude Code、Codex、Cursor 等外部 AI，透過 MCP 操作 OpenScreen。",
+		"modelSection": "模型與行為",
+		"mcpSection": "MCP 連線設定"
 	}
 }

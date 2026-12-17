@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Rozpocznij nagrywanie",
 		"newProject": "Nowy pusty projekt",
-		"openProject": "Otwórz projekt..."
+		"openProject": "Otwórz projekt...",
+		"recordingSetup": "Ustawienia nagrywania"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Brak projektów — kliknij Rozpocznij nagrywanie, aby nagrać pierwszy film.",
 		"openProject": "Otwórz projekt: {title}"
 	},
+	"projects": {
+		"title": "Wszystkie projekty",
+		"back": "Wstecz",
+		"empty": "Brak projektów. Rozpocznij nagrywanie lub utwórz pusty projekt.",
+		"assets": "{count} elementów",
+		"more": "Więcej działań dla {title}",
+		"renameFailed": "Nie udało się zmienić nazwy projektu",
+		"deleteFailed": "Nie udało się usunąć projektu",
+		"createFailed": "Nie udało się utworzyć projektu",
+		"openFileFailed": "Nie udało się otworzyć pliku projektu"
+	},
 	"setup": {
 		"back": "Wstecz",
 		"title": "Przygotuj nagranie",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Przełącz na jasny motyw",
 		"toDark": "Przełącz na ciemny motyw"
+	},
+	"ai": {
+		"title": "Edycja z AI",
+		"subtitle": "Dwa sposoby: edytuj bezpośrednio z wbudowanym AI lub kopiuj prompty do zewnętrznego agenta przez MCP.",
+		"statusReady": "Gotowe",
+		"statusUnconfigured": "Nie skonfigurowano modelu",
+		"howToTitle": "Jak używać",
+		"howToHint": "Powiedz to bezpośrednio w czacie AI edytora lub pozwól zewnętrznemu agentowi sterować OpenScreen przez MCP:",
+		"start": "Rozpocznij edycję z AI",
+		"startHint": "Otwiera ostatni projekt z rozwiniętym czatem AI.",
+		"tabs": {
+			"builtin": "Wbudowane AI",
+			"external": "Zewnętrzne AI"
+		},
+		"builtinHint": "Rozmawiaj z wbudowanym AI, aby edytować wideo — powiedz, co zmienić, a zostanie zastosowane na osi czasu.",
+		"externalHint": "Skopiuj przykład poniżej do zewnętrznego agenta, np. Claude Code, Codex lub Cursor, i pozwól mu sterować OpenScreen przez MCP.",
+		"modelSection": "Model i zachowanie",
+		"mcpSection": "Połączenie MCP"
 	}
 }

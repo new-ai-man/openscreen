@@ -18,6 +18,13 @@ export interface RecordingPreferences {
 	camDeviceName: string | null;
 	/** Capture resolution for the camera. See WEBCAM_QUALITY_PRESETS. */
 	camQuality: WebcamQualityId;
+	/** Built-in camera beauty for the live self-view. Defaults on for new and old settings. */
+	camBeautyEnabled: boolean;
+	/** macOS system video effects applied as defaults by OpenScreen. */
+	camCenterStageEnabled: boolean;
+	camPortraitEnabled: boolean;
+	/** macOS microphone mode: Voice Isolation by default. */
+	micVoiceIsolation: boolean;
 	systemAudioEnabled: boolean;
 	cursorCaptureMode: CursorCaptureMode;
 	/** Display captures on macOS and Windows. Opt-in: on Windows the icons also leave the real desktop while recording. */
@@ -40,6 +47,10 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
+	camBeautyEnabled: true,
+	camCenterStageEnabled: true,
+	camPortraitEnabled: true,
+	micVoiceIsolation: true,
 	systemAudioEnabled: false,
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
@@ -113,6 +124,16 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 		// Unset in every settings file written before the camera had a quality
 		// setting, and `webcamQualityFrom` answers those with the default.
 		camQuality: webcamQualityFrom(raw.camQuality),
+		camBeautyEnabled: bool(raw.camBeautyEnabled, DEFAULT_RECORDING_PREFERENCES.camBeautyEnabled),
+		camCenterStageEnabled: bool(
+			raw.camCenterStageEnabled,
+			DEFAULT_RECORDING_PREFERENCES.camCenterStageEnabled,
+		),
+		camPortraitEnabled: bool(
+			raw.camPortraitEnabled,
+			DEFAULT_RECORDING_PREFERENCES.camPortraitEnabled,
+		),
+		micVoiceIsolation: bool(raw.micVoiceIsolation, DEFAULT_RECORDING_PREFERENCES.micVoiceIsolation),
 		systemAudioEnabled: bool(
 			raw.systemAudioEnabled,
 			DEFAULT_RECORDING_PREFERENCES.systemAudioEnabled,

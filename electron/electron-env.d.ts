@@ -51,7 +51,11 @@ interface Window {
 		) => Promise<{ success: boolean }>;
 
 		getSources: (opts: Electron.SourcesOptions) => Promise<ProcessedDesktopSource[]>;
-		switchToEditor: (options?: { projectId?: string; intent?: "new" | "open" }) => Promise<void>;
+		switchToEditor: (options?: {
+			projectId?: string;
+			chat?: boolean;
+			prompt?: string;
+		}) => Promise<void>;
 		switchToHud: () => Promise<void>;
 		startNewRecording: () => Promise<{ success: boolean; error?: string }>;
 		openSourceSelector: () => Promise<{
@@ -69,12 +73,22 @@ interface Window {
 		sendCameraPreviewFrame?: (jpeg: string, aspectRatio: number) => Promise<void>;
 		resizeCameraPreview?: (width: number) => Promise<void>;
 		hideCameraPreview?: () => Promise<void>;
+		/** Presents the macOS Control Center "Video Effects" panel. Optional: shim/web
+		 *  contexts have no bridge. */
+		showSystemVideoEffects?: () => Promise<{
+			shown: boolean;
+			supported: boolean;
+			reason?: "not-macos" | "addon-missing" | "system-unavailable";
+		}>;
+		getSystemVideoEffectsState?: () => Promise<Record<string, boolean> | null>;
 		onCameraPreviewFrame?: (callback: (jpeg: string) => void) => () => void;
 		onCameraPreviewHidden?: (callback: () => void) => () => void;
 		openNotes: () => Promise<{
 			opened: boolean;
 			reason?: string;
 		}>;
+		getProjectThumbnail: (projectId: string) => Promise<string | null>;
+		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
 		selectSource: (
 			source: ProcessedDesktopSource,
 			options?: { persist?: boolean },

@@ -163,7 +163,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	getSources: async (opts: Electron.SourcesOptions) => {
 		return await ipcRenderer.invoke("get-sources", opts);
 	},
-	switchToEditor: (options?: { projectId?: string; intent?: "new" | "open" }) => {
+	switchToEditor: (options?: { projectId?: string; chat?: boolean; prompt?: string }) => {
 		return ipcRenderer.invoke("switch-to-editor", options);
 	},
 	switchToHud: () => {
@@ -197,6 +197,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	resizeCameraPreview: (width: number): Promise<void> =>
 		ipcRenderer.invoke("camera-preview:resize", width),
 	hideCameraPreview: (): Promise<void> => ipcRenderer.invoke("camera-preview:hide"),
+	showSystemVideoEffects: (): Promise<{
+		shown: boolean;
+		supported: boolean;
+		reason?: "not-macos" | "addon-missing" | "system-unavailable";
+	}> => ipcRenderer.invoke("system-video-effects:show"),
+	getSystemVideoEffectsState: (): Promise<Record<string, boolean> | null> =>
+		ipcRenderer.invoke("system-video-effects:state"),
 	onCameraPreviewFrame: (callback: (jpeg: string) => void) => {
 		const listener = (_event: Electron.IpcRendererEvent, jpeg: string) => callback(jpeg);
 		ipcRenderer.on("camera-preview:frame", listener);
@@ -209,6 +216,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	},
 	openNotes: () => {
 		return ipcRenderer.invoke("open-notes");
+	},
+	getProjectThumbnail: (projectId: string): Promise<string | null> => {
+		return ipcRenderer.invoke("project-thumbnails:get", projectId);
+	},
+	revealProjectFile: (projectId: string): Promise<{ success: boolean; error?: string }> => {
+		return ipcRenderer.invoke("projects:reveal-file", projectId);
 	},
 	selectSource: (source: ProcessedDesktopSource, options?: { persist?: boolean }) => {
 		return ipcRenderer.invoke("select-source", source, options);

@@ -4,7 +4,8 @@
 		"show": "카메라 미리보기 표시",
 		"hide": "카메라 미리보기 숨기기",
 		"smaller": "미리보기 축소",
-		"larger": "미리보기 확대"
+		"larger": "미리보기 확대",
+		"mirror": "카메라 미리보기 좌우 반전"
 	},
 	"tooltips": {
 		"hideHUD": "HUD 숨기기",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "미리 보기를 사용할 수 없습니다",
 		"about": "정보",
 		"version": "버전 {{version}}",
-		"checkingForUpdates": "확인 중…"
+		"checkingForUpdates": "확인 중…",
+		"cameraBeauty": "뷰티",
+		"centerStage": "센터 스테이지",
+		"portraitEffect": "인물 모드",
+		"voiceIsolation": "음성 격리"
 	},
 	"permissions": {
 		"title": "OpenScreen에 몇 가지 권한이 필요합니다",

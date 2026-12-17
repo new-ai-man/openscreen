@@ -4,7 +4,8 @@
 		"show": "カメラプレビューを表示",
 		"hide": "カメラプレビューを非表示",
 		"smaller": "プレビューを縮小",
-		"larger": "プレビューを拡大"
+		"larger": "プレビューを拡大",
+		"mirror": "カメラプレビューを左右反転"
 	},
 	"tooltips": {
 		"hideHUD": "HUDを隠す",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "プレビューを利用できません",
 		"about": "情報",
 		"version": "バージョン {{version}}",
-		"checkingForUpdates": "確認中…"
+		"checkingForUpdates": "確認中…",
+		"cameraBeauty": "美肌",
+		"centerStage": "センターステージ",
+		"portraitEffect": "ポートレート",
+		"voiceIsolation": "音声を分離"
 	},
 	"permissions": {
 		"title": "OpenScreen にはいくつかの許可が必要です",

@@ -24,6 +24,8 @@ import {
 import { normalizeCursorThemeId, readCursorAsArrow } from "@/lib/cursor/cursorThemes";
 import {
 	DEFAULT_PROJECT_APPEARANCE,
+	DEFAULT_WEBCAM_AVATAR,
+	DEFAULT_WEBCAM_BEAUTY,
 	type FrameTheme,
 	isFrameTheme,
 	type RecordingFrame,
@@ -33,6 +35,8 @@ import {
 	readWebcamAnchor,
 	readWebcamMask,
 	type WebcamAnchor,
+	type WebcamAvatarSettings,
+	type WebcamBeautySettings,
 	type WebcamMask,
 } from "@/lib/projectDefaults";
 import type { AspectRatio } from "@/utils/aspectRatioUtils";
@@ -129,6 +133,10 @@ export interface EditorSettingsSnapshot {
 	webcamBackgroundMode: WebcamBackgroundMode;
 	webcamWallpaper: string;
 	webcamBlurIntensity: number;
+	/** Beauty pass on the camera image, rendered by the compositor's GPU shader. */
+	webcamBeauty: WebcamBeautySettings;
+	/** Virtual avatar replacing the camera image, rendered by the compositor's GPU shader. */
+	webcamAvatar: WebcamAvatarSettings;
 	cursor: CursorVisualSettings;
 	cursorShow: boolean;
 	cursorAutoHide: boolean;
@@ -185,6 +193,9 @@ interface LegacyShape {
 	webcamBackgroundMode?: WebcamBackgroundMode;
 	webcamWallpaper?: string;
 	webcamBlurIntensity?: number;
+	/** Stored as one nested object; partial objects are merged over the defaults. */
+	webcamBeauty?: Partial<WebcamBeautySettings>;
+	webcamAvatar?: Partial<WebcamAvatarSettings>;
 	cursorSize?: number;
 	cursorSmoothing?: number;
 	cursorMotionBlur?: number;
@@ -261,6 +272,25 @@ export function getEditorSettings(doc: AxcutDocument | null | undefined): Editor
 	// frame, which is why nothing here clamps it.
 	// `circle` and `rounded` were a proportion and a rounding in one value; they split here.
 	const webcamMask = readWebcamMask(legacy?.webcamMaskShape, legacy?.webcamRoundness);
+
+	const beautyStored =
+		legacy?.webcamBeauty && typeof legacy.webcamBeauty === "object" ? legacy.webcamBeauty : null;
+	const beautyFallback = DEFAULT_WEBCAM_BEAUTY;
+	const webcamBeauty: WebcamBeautySettings = {
+		enabled: bool(beautyStored?.enabled, beautyFallback.enabled),
+		smooth: readBounded(beautyStored?.smooth, "webcamBeautySmooth", beautyFallback.smooth),
+		brighten: readBounded(beautyStored?.brighten, "webcamBeautyBrighten", beautyFallback.brighten),
+		tone: readBounded(beautyStored?.tone, "webcamBeautyTone", beautyFallback.tone),
+		slim: readBounded(beautyStored?.slim, "webcamBeautySlim", beautyFallback.slim),
+		clarity: readBounded(beautyStored?.clarity, "webcamBeautyClarity", beautyFallback.clarity),
+	};
+
+	const avatarStored =
+		legacy?.webcamAvatar && typeof legacy.webcamAvatar === "object" ? legacy.webcamAvatar : null;
+	const webcamAvatar: WebcamAvatarSettings = {
+		enabled: bool(avatarStored?.enabled, DEFAULT_WEBCAM_AVATAR.enabled),
+		size: readBounded(avatarStored?.size, "webcamAvatarSize", DEFAULT_WEBCAM_AVATAR.size),
+	};
 
 	const storedCrop = normaliseCropRegion(legacy?.webcamCropRegion);
 	const webcamCropPan = normaliseCropPan(legacy?.webcamCropPan, storedCrop);
@@ -342,6 +372,8 @@ export function getEditorSettings(doc: AxcutDocument | null | undefined): Editor
 			"webcamBlurIntensity",
 			defaults.webcamBlurIntensity,
 		),
+		webcamBeauty,
+		webcamAvatar,
 		cursor,
 		cursorShow: bool(legacy?.cursorShow, DEFAULT_EDITOR_SETTINGS.cursorShow),
 		cursorAutoHide: bool(legacy?.cursorAutoHide, DEFAULT_EDITOR_SETTINGS.cursorAutoHide),
@@ -381,6 +413,8 @@ export interface EditorSettingsPatch {
 	webcamBackgroundMode?: WebcamBackgroundMode;
 	webcamWallpaper?: string;
 	webcamBlurIntensity?: number;
+	webcamBeauty?: Partial<WebcamBeautySettings>;
+	webcamAvatar?: Partial<WebcamAvatarSettings>;
 	cursor?: Partial<CursorVisualSettings> & { theme?: string; show?: boolean; autoHide?: boolean };
 	cursorAutoHide?: boolean;
 	autoFocusAll?: boolean;
@@ -395,11 +429,33 @@ function nextLegacy(current: LegacyShape | null, patch: EditorSettingsPatch): Le
 	// The Pick keeps what the 16 `if`s used to check: a patch key with no
 	// LegacyShape counterpart fails to compile instead of leaking into the
 	// persisted blob.
-	const { cursor: _cursor, ...rest } = patch;
+	const { cursor: _cursor, webcamBeauty, webcamAvatar, ...rest } = patch;
 	const defined = Object.fromEntries(
 		Object.entries(rest).filter(([, v]) => v !== undefined),
-	) as Partial<Pick<LegacyShape, keyof Omit<EditorSettingsPatch, "cursor">>>;
+	) as Partial<
+		Pick<LegacyShape, keyof Omit<EditorSettingsPatch, "cursor" | "webcamBeauty" | "webcamAvatar">>
+	>;
 	const next: LegacyShape = { ...base, ...defined };
+	if (webcamBeauty) {
+		const currentBeauty =
+			base.webcamBeauty && typeof base.webcamBeauty === "object" ? base.webcamBeauty : {};
+		const merged: Partial<WebcamBeautySettings> = { ...currentBeauty };
+		if (webcamBeauty.enabled !== undefined) merged.enabled = webcamBeauty.enabled;
+		if (webcamBeauty.smooth !== undefined) merged.smooth = webcamBeauty.smooth;
+		if (webcamBeauty.brighten !== undefined) merged.brighten = webcamBeauty.brighten;
+		if (webcamBeauty.tone !== undefined) merged.tone = webcamBeauty.tone;
+		if (webcamBeauty.slim !== undefined) merged.slim = webcamBeauty.slim;
+		if (webcamBeauty.clarity !== undefined) merged.clarity = webcamBeauty.clarity;
+		next.webcamBeauty = merged;
+	}
+	if (webcamAvatar) {
+		const currentAvatar =
+			base.webcamAvatar && typeof base.webcamAvatar === "object" ? base.webcamAvatar : {};
+		const merged: Partial<WebcamAvatarSettings> = { ...currentAvatar };
+		if (webcamAvatar.enabled !== undefined) merged.enabled = webcamAvatar.enabled;
+		if (webcamAvatar.size !== undefined) merged.size = webcamAvatar.size;
+		next.webcamAvatar = merged;
+	}
 	if (patch.cursor) {
 		const c = patch.cursor;
 		if (c.size !== undefined) next.cursorSize = c.size;

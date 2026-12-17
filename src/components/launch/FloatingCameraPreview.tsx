@@ -1,6 +1,7 @@
-import { Minus, Plus, X } from "lucide-react";
+import { FlipHorizontal2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useScopedT } from "../../contexts/I18nContext";
+import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
 import { CAMERA_PREVIEW_SIZES } from "../../lib/cameraPreview";
 import styles from "./FloatingCameraPreview.module.css";
 
@@ -9,6 +10,23 @@ export function FloatingCameraPreview() {
 	const image = useRef<HTMLImageElement>(null);
 	const [ready, setReady] = useState(false);
 	const [sizeIndex, setSizeIndex] = useState(1);
+	const [mirrored, setMirrored] = useState(true);
+	const [beautyEnabled, setBeautyEnabled] = useState(true);
+	useEffect(() => {
+		let cancelled = false;
+		const apply = (prefs: { camBeautyEnabled?: boolean } | null | undefined) => {
+			if (!cancelled && prefs) setBeautyEnabled(prefs.camBeautyEnabled !== false);
+		};
+		void window.electronAPI
+			?.getRecordingPrefs?.()
+			.then(apply)
+			.catch(() => undefined);
+		const unsubscribe = window.electronAPI?.onRecordingPrefsChanged?.((prefs) => apply(prefs));
+		return () => {
+			cancelled = true;
+			unsubscribe?.();
+		};
+	}, []);
 	const resize = (next: number) => {
 		void window.electronAPI
 			?.resizeCameraPreview?.(CAMERA_PREVIEW_SIZES[next])
@@ -26,8 +44,25 @@ export function FloatingCameraPreview() {
 
 	return (
 		<div className={styles.preview} data-testid="floating-camera-preview">
-			<img ref={image} alt={t("floatingCamera.title")} hidden={!ready} draggable={false} />
+			<img
+				ref={image}
+				className={mirrored ? styles.mirrored : undefined}
+				style={{ filter: beautyPreviewFilter(beautyEnabled) }}
+				alt={t("floatingCamera.title")}
+				hidden={!ready}
+				draggable={false}
+			/>
 			{!ready && <span>{t("deviceSettings.previewUnavailable")}</span>}
+			<button
+				type="button"
+				className={styles.mirror}
+				aria-label={t("floatingCamera.mirror")}
+				aria-pressed={mirrored}
+				data-testid="floating-camera-preview-mirror"
+				onClick={() => setMirrored((value) => !value)}
+			>
+				<FlipHorizontal2 size={16} aria-hidden="true" />
+			</button>
 			<button
 				type="button"
 				className={styles.hide}

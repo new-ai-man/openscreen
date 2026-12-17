@@ -4,7 +4,8 @@
 		"show": "显示摄像头预览",
 		"hide": "隐藏摄像头预览",
 		"smaller": "缩小预览",
-		"larger": "放大预览"
+		"larger": "放大预览",
+		"mirror": "镜像摄像头预览"
 	},
 	"tooltips": {
 		"hideHUD": "隐藏录制栏",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "预览不可用",
 		"about": "关于",
 		"version": "版本 {{version}}",
-		"checkingForUpdates": "正在检查…"
+		"checkingForUpdates": "正在检查…",
+		"cameraBeauty": "美颜",
+		"centerStage": "人像居中",
+		"portraitEffect": "人像",
+		"voiceIsolation": "语音突出"
 	},
 	"permissions": {
 		"title": "OpenScreen 需要一些权限",

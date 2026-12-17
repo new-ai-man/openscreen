@@ -101,6 +101,24 @@ fn main() {
         .include(&include_dir)
         .compile("sn_shim");
 
+    // Suivi de visage macOS (Vision) pour l'avatar virtuel : lit directement le
+    // CVPixelBuffer de la caméra, sans copie. Lié dans l'addon avec les frameworks système.
+    if target_is_macos {
+        println!("cargo:rerun-if-changed=src/face_tracker_macos.mm");
+        cc::Build::new()
+            .file("src/face_tracker_macos.mm")
+            .flag("-fobjc-arc")
+            .flag("-std=c++17")
+            .compile("os_face_tracker");
+        println!("cargo:rustc-link-lib=framework=Vision");
+        println!("cargo:rustc-link-lib=framework=CoreMedia");
+        println!("cargo:rustc-link-lib=framework=CoreVideo");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+        // La translation Vision est compilée en Objective-C++ (cc détecte `.mm`) :
+        // elle a besoin du runtime C++ à l'édition de liens.
+        println!("cargo:rustc-link-lib=dylib=c++");
+    }
+
     // --- bindings générés sur les VRAIS headers 8.x (immunisé contre la version) ---
     // Cible clang explicite pour que les layouts matchent le runtime de prod (FFmpeg
     // pinne ses enums/structs pour clang sur macOS, MSVC sur Windows).

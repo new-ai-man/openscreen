@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Démarrer l'enregistrement",
 		"newProject": "Nouveau projet vierge",
-		"openProject": "Ouvrir un projet..."
+		"openProject": "Ouvrir un projet...",
+		"recordingSetup": "Réglages d’enregistrement"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Aucun projet — cliquez sur Démarrer l'enregistrement pour créer votre première vidéo.",
 		"openProject": "Ouvrir le projet : {title}"
 	},
+	"projects": {
+		"title": "Tous les projets",
+		"back": "Retour",
+		"empty": "Aucun projet pour l'instant. Lancez un enregistrement ou créez un projet vierge.",
+		"assets": "{count} médias",
+		"more": "Plus d'actions pour {title}",
+		"renameFailed": "Impossible de renommer le projet",
+		"deleteFailed": "Impossible de supprimer le projet",
+		"createFailed": "Impossible de créer le projet",
+		"openFileFailed": "Impossible d'ouvrir le fichier projet"
+	},
 	"setup": {
 		"back": "Retour",
 		"title": "Préparer l'enregistrement",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Passer au thème clair",
 		"toDark": "Passer au thème sombre"
+	},
+	"ai": {
+		"title": "Montage IA",
+		"subtitle": "Deux façons : monter directement avec l'IA intégrée, ou copier des prompts vers un agent externe via MCP.",
+		"statusReady": "Prêt",
+		"statusUnconfigured": "Aucun modèle configuré",
+		"howToTitle": "Comment utiliser",
+		"howToHint": "Dites-le directement dans le chat IA de l'éditeur, ou laissez un agent externe piloter OpenScreen via MCP :",
+		"start": "Commencer le montage IA",
+		"startHint": "Ouvre votre dernier projet avec le chat IA déployé.",
+		"tabs": {
+			"builtin": "IA intégrée",
+			"external": "IA externe"
+		},
+		"builtinHint": "Discutez avec l'IA intégrée pour monter votre vidéo — dites ce qu'il faut changer, elle l'applique à la timeline.",
+		"externalHint": "Copiez un exemple ci-dessous vers un agent externe comme Claude Code, Codex ou Cursor, puis laissez-le piloter OpenScreen via MCP.",
+		"modelSection": "Modèle et comportement",
+		"mcpSection": "Connexion MCP"
 	}
 }

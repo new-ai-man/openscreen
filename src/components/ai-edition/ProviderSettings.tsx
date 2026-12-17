@@ -17,9 +17,8 @@
 // `open` / `onClose` component above it. Internal state is local-only.
 
 import { AlertCircle, ArrowLeft, Check, Loader2, Unplug } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useEditorDialogActions, useEditorDialogSection } from "@/contexts/EditorDialogsContext";
 import { useScopedT } from "@/contexts/I18nContext";
 import { nativeBridgeClient } from "@/native/client";
 import type { AiEditionLlmConfig, AiEditionLlmSnapshot } from "@/native/contracts";
@@ -39,9 +38,21 @@ type Mode = "list" | "form";
 interface ProviderSettingsProps {
 	open: boolean;
 	onClose: () => void;
+	/** Renders the same panels without the modal shell, for the launch page's AI view. */
+	embedded?: boolean;
+	/** Hide the MCP server block when the embedding page renders it in its own section. */
+	showMcp?: boolean;
+	/** Called whenever the provider snapshot changes so an embedding page can mirror the status. */
+	onSnapshot?: (snapshot: AiEditionLlmSnapshot) => void;
 }
 
-function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
+function ProviderSettings({
+	open,
+	onClose,
+	embedded = false,
+	showMcp = true,
+	onSnapshot,
+}: ProviderSettingsProps) {
 	const te = useScopedT("editor");
 	const [snapshot, setSnapshot] = useState<AiEditionLlmSnapshot | null>(null);
 	const [mode, setMode] = useState<Mode>("list");
@@ -50,11 +61,16 @@ function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
 	const [apiKey, setApiKey] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const onSnapshotRef = useRef(onSnapshot);
+	useEffect(() => {
+		onSnapshotRef.current = onSnapshot;
+	}, [onSnapshot]);
 
 	const refreshSnapshot = useCallback(async (): Promise<AiEditionLlmSnapshot> => {
 		try {
 			const snap = await nativeBridgeClient.aiEdition.llmGetSnapshot();
 			setSnapshot(snap);
+			onSnapshotRef.current?.(snap);
 			if (snap.config) setConfig(snap.config);
 			return snap;
 		} catch (err) {
@@ -92,7 +108,7 @@ function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
 	// so Escape in the connect form left the dialog entirely (discarding a half-typed key)
 	// instead of stepping back to the grid, and the branch below was dead.
 	useEffect(() => {
-		if (!open) return;
+		if (!open || embedded) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key === "Escape" && !busy) {
 				if (mode === "form") goBackToList();
@@ -101,7 +117,7 @@ function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
 		};
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
-	}, [open, busy, mode, onClose, goBackToList]);
+	}, [open, embedded, busy, mode, onClose, goBackToList]);
 
 	const openForm = (def: ProviderDefinition) => {
 		setActive(def);
@@ -161,6 +177,7 @@ function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
 			// form and the grid behind it went on showing the provider as CONNECTED until the
 			// dialog was closed and reopened.
 			setSnapshot(result.snapshot);
+			onSnapshotRef.current?.(result.snapshot);
 			toast.success(te("providerSettings.disconnected", { provider: active.label }));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
@@ -168,6 +185,42 @@ function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
 			setBusy(false);
 		}
 	};
+
+	const content =
+		mode === "list" ? (
+			<>
+				<ProviderList
+					connected={new Set(snapshot?.connectedProviders ?? [])}
+					activeProvider={snapshot?.config?.provider ?? null}
+					onPick={openForm}
+				/>
+				<TranscriptionSettings />
+				{showMcp ? <McpServerSettings open={open} /> : null}
+			</>
+		) : active ? (
+			<ProviderForm
+				def={active}
+				isConnected={(snapshot?.connectedProviders ?? []).includes(active.id)}
+				credentialKind={
+					snapshot?.credentialSummary.find((c) => c.providerId === active.id)?.credentialKind ??
+					null
+				}
+				apiKey={apiKey}
+				setApiKey={setApiKey}
+				config={config}
+				setConfig={setConfig}
+				busy={busy}
+				error={error}
+				onBack={goBackToList}
+				onSave={saveApiKey}
+				onDisconnect={disconnect}
+				listProviderModels={nativeBridgeClient.aiEdition.llmListProviderModels}
+			/>
+		) : null;
+
+	if (embedded) {
+		return <div data-testid="provider-settings-panel">{content}</div>;
+	}
 
 	return (
 		<ModalShell
@@ -178,53 +231,28 @@ function ProviderSettings({ open, onClose }: ProviderSettingsProps) {
 			subtitle={te("providerSettings.subtitle")}
 			wide
 		>
-			{mode === "list" ? (
-				<>
-					<ProviderList
-						connected={new Set(snapshot?.connectedProviders ?? [])}
-						activeProvider={snapshot?.config?.provider ?? null}
-						onPick={openForm}
-					/>
-					<TranscriptionSettings />
-					<McpServerSettings open={open} />
-				</>
-			) : active ? (
-				<ProviderForm
-					def={active}
-					isConnected={(snapshot?.connectedProviders ?? []).includes(active.id)}
-					credentialKind={
-						snapshot?.credentialSummary.find((c) => c.providerId === active.id)?.credentialKind ??
-						null
-					}
-					apiKey={apiKey}
-					setApiKey={setApiKey}
-					config={config}
-					setConfig={setConfig}
-					busy={busy}
-					error={error}
-					onBack={goBackToList}
-					onSave={saveApiKey}
-					onDisconnect={disconnect}
-					listProviderModels={nativeBridgeClient.aiEdition.llmListProviderModels}
-				/>
-			) : null}
+			{content}
 		</ModalShell>
 	);
 }
 
-/**
- * The one mount of {@link ProviderSettings} in the editor window, bound to the context that
- * carries which editor dialog is open.
- *
- * It sits beside `ShortcutsConfigDialog` in `App.tsx` rather than inside the chat panel, so the
- * app menu can offer it in every mode (issue #420). The dialog above stays a plain
- * `open` / `onClose` component: the settings unification this is the first step of will render
- * it as a section of a larger dialog, which is not a thing that can mount itself.
- */
-export function ProviderSettingsDialog() {
-	const section = useEditorDialogSection();
-	const { closeDialog } = useEditorDialogActions();
-	return <ProviderSettings open={section === "providers"} onClose={closeDialog} />;
+/** Provider, transcription and (optionally) MCP settings as a page section, for the launch panel. */
+export function ProviderSettingsPanel({
+	onSnapshot,
+	showMcp = true,
+}: {
+	onSnapshot?: (snapshot: AiEditionLlmSnapshot) => void;
+	showMcp?: boolean;
+}) {
+	return (
+		<ProviderSettings
+			open
+			embedded
+			showMcp={showMcp}
+			onClose={() => undefined}
+			onSnapshot={onSnapshot}
+		/>
+	);
 }
 
 function ProviderList({

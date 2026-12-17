@@ -4,7 +4,8 @@
 		"show": "Cameravoorbeeld tonen",
 		"hide": "Cameravoorbeeld verbergen",
 		"smaller": "Voorbeeld verkleinen",
-		"larger": "Voorbeeld vergroten"
+		"larger": "Voorbeeld vergroten",
+		"mirror": "Cameravoorbeeld spiegelen"
 	},
 	"tooltips": {
 		"hideHUD": "Opnamebalk verbergen",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Voorbeeld niet beschikbaar",
 		"about": "Over",
 		"version": "Versie {{version}}",
-		"checkingForUpdates": "Controleren…"
+		"checkingForUpdates": "Controleren…",
+		"cameraBeauty": "Schoonheid",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portret",
+		"voiceIsolation": "Stemisolatie"
 	},
 	"permissions": {
 		"title": "OpenScreen heeft enkele machtigingen nodig",

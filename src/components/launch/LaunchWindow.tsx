@@ -1284,6 +1284,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 				"1440p": t("webcam.quality1440p"),
 				"2160p": t("webcam.quality2160p"),
 			},
+			cameraBeauty: t("deviceSettings.cameraBeauty"),
+			centerStage: t("deviceSettings.centerStage"),
+			portraitEffect: t("deviceSettings.portraitEffect"),
+			voiceIsolation: t("deviceSettings.voiceIsolation"),
 		}),
 		[t, tCommon],
 	);

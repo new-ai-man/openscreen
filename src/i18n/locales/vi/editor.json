@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Thư mục bản ghi",
 		"resetRecordingsFolder": "Đặt lại về mặc định",
-		"recordingsFolderFailed": "Không thể chuyển sang thư mục đó"
+		"recordingsFolderFailed": "Không thể chuyển sang thư mục đó",
+		"beauty": "Làm đẹp",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Chân dung",
+		"voiceIsolation": "Tách giọng nói"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Hãy mở một dự án trước",

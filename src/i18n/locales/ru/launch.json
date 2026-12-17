@@ -4,7 +4,8 @@
 		"show": "Показать предпросмотр камеры",
 		"hide": "Скрыть предпросмотр камеры",
 		"smaller": "Уменьшить предпросмотр",
-		"larger": "Увеличить предпросмотр"
+		"larger": "Увеличить предпросмотр",
+		"mirror": "Отразить предпросмотр камеры"
 	},
 	"tooltips": {
 		"hideHUD": "Скрыть HUD",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Предпросмотр недоступен",
 		"about": "О программе",
 		"version": "Версия {{version}}",
-		"checkingForUpdates": "Проверка…"
+		"checkingForUpdates": "Проверка…",
+		"cameraBeauty": "Красота",
+		"centerStage": "В центре внимания",
+		"portraitEffect": "Портрет",
+		"voiceIsolation": "Изоляция голоса"
 	},
 	"permissions": {
 		"title": "OpenScreen нужны некоторые разрешения",

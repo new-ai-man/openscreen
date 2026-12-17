@@ -1,4 +1,5 @@
 import {
+	AudioLines,
 	Camera,
 	CameraOff,
 	ChevronDown,
@@ -9,6 +10,9 @@ import {
 	Mic as MicOn,
 	MonitorSmartphone,
 	MousePointer2,
+	ScanFace,
+	Sparkles,
+	UserRound,
 	Volume2,
 	VolumeX,
 	ZoomIn,
@@ -25,8 +29,9 @@ import { useEditableCursorAvailable } from "@/hooks/useEditableCursorAvailable";
 import { useMicrophoneDevices } from "@/hooks/useMicrophoneDevices";
 import { usePortalOwnsSource } from "@/hooks/usePortalOwnsSource";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
+import { beautyPreviewFilter } from "@/lib/cameraBeautyPreview";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
-import { canRecordMicrophone, getPlatform } from "@/utils/platformUtils";
+import { canRecordMicrophone, getPlatform, isMac } from "@/utils/platformUtils";
 import styles from "./EditorShellV4.module.css";
 
 interface RecordingPrefsState {
@@ -36,6 +41,10 @@ interface RecordingPrefsState {
 	camEnabled: boolean;
 	camDeviceId: string | null;
 	camDeviceName: string | null;
+	camBeautyEnabled: boolean;
+	camCenterStageEnabled: boolean;
+	camPortraitEnabled: boolean;
+	micVoiceIsolation: boolean;
 	systemAudioEnabled: boolean;
 	cursorCaptureMode: "editable-overlay" | "system";
 	hideDesktopIcons: boolean;
@@ -49,6 +58,10 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camEnabled: false,
 	camDeviceId: null,
 	camDeviceName: null,
+	camBeautyEnabled: true,
+	camCenterStageEnabled: true,
+	camPortraitEnabled: true,
+	micVoiceIsolation: true,
 	systemAudioEnabled: false,
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
@@ -371,6 +384,7 @@ export function RecStage({
 									muted
 									playsInline
 									className={styles.recCameraVideo}
+									style={{ filter: beautyPreviewFilter(prefs.camBeautyEnabled) }}
 								/>
 							) : cameraError ? (
 								<div className={styles.recPreviewPlaceholder}>
@@ -518,6 +532,25 @@ export function RecStage({
 						</div>
 					) : null}
 
+					{prefs.micEnabled && isMac() ? (
+						<div className={styles.recRow}>
+							<div id={rowLabelId("voiceIsolation")} className={styles.recRowLabel}>
+								<AudioLines size={15} />
+								{t("rec.voiceIsolation")}
+							</div>
+							<button
+								type="button"
+								data-testid="rec-voice-isolation-button"
+								className={`${styles.recToggleBtn}${prefs.micVoiceIsolation ? ` ${styles.on}` : ""}`}
+								aria-labelledby={rowLabelId("voiceIsolation")}
+								aria-pressed={prefs.micVoiceIsolation}
+								onClick={() => updatePrefs({ micVoiceIsolation: !prefs.micVoiceIsolation })}
+							>
+								{prefs.micVoiceIsolation ? t("rec.on") : t("rec.off")}
+							</button>
+						</div>
+					) : null}
+
 					<div className={styles.recRow}>
 						<div id={rowLabelId("camera")} className={styles.recRowLabel}>
 							{prefs.camEnabled ? <Camera size={15} /> : <CameraOff size={15} />}
@@ -565,6 +598,64 @@ export function RecStage({
 							</button>
 						</div>
 					</div>
+
+					{prefs.camEnabled ? (
+						<div className={styles.recRow}>
+							<div id={rowLabelId("beauty")} className={styles.recRowLabel}>
+								<Sparkles size={15} />
+								{t("rec.beauty")}
+							</div>
+							<button
+								type="button"
+								data-testid="rec-beauty-button"
+								className={`${styles.recToggleBtn}${prefs.camBeautyEnabled ? ` ${styles.on}` : ""}`}
+								aria-labelledby={rowLabelId("beauty")}
+								aria-pressed={prefs.camBeautyEnabled}
+								onClick={() => updatePrefs({ camBeautyEnabled: !prefs.camBeautyEnabled })}
+							>
+								{prefs.camBeautyEnabled ? t("rec.on") : t("rec.off")}
+							</button>
+						</div>
+					) : null}
+
+					{prefs.camEnabled && isMac() ? (
+						<>
+							<div className={styles.recRow}>
+								<div id={rowLabelId("centerStage")} className={styles.recRowLabel}>
+									<ScanFace size={15} />
+									{t("rec.centerStage")}
+								</div>
+								<button
+									type="button"
+									data-testid="rec-center-stage-button"
+									className={`${styles.recToggleBtn}${prefs.camCenterStageEnabled ? ` ${styles.on}` : ""}`}
+									aria-labelledby={rowLabelId("centerStage")}
+									aria-pressed={prefs.camCenterStageEnabled}
+									onClick={() =>
+										updatePrefs({ camCenterStageEnabled: !prefs.camCenterStageEnabled })
+									}
+								>
+									{prefs.camCenterStageEnabled ? t("rec.on") : t("rec.off")}
+								</button>
+							</div>
+							<div className={styles.recRow}>
+								<div id={rowLabelId("portrait")} className={styles.recRowLabel}>
+									<UserRound size={15} />
+									{t("rec.portraitEffect")}
+								</div>
+								<button
+									type="button"
+									data-testid="rec-portrait-button"
+									className={`${styles.recToggleBtn}${prefs.camPortraitEnabled ? ` ${styles.on}` : ""}`}
+									aria-labelledby={rowLabelId("portrait")}
+									aria-pressed={prefs.camPortraitEnabled}
+									onClick={() => updatePrefs({ camPortraitEnabled: !prefs.camPortraitEnabled })}
+								>
+									{prefs.camPortraitEnabled ? t("rec.on") : t("rec.off")}
+								</button>
+							</div>
+						</>
+					) : null}
 
 					{/* Without its native helper the browser records, and it always draws the system cursor
 					    into the video: there is nothing to switch, so neither this row nor Auto-zoom, which

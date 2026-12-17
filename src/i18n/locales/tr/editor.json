@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Kayıt klasörü",
 		"resetRecordingsFolder": "Varsayılana sıfırla",
-		"recordingsFolderFailed": "O klasöre geçilemedi"
+		"recordingsFolderFailed": "O klasöre geçilemedi",
+		"beauty": "Güzellik",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portre",
+		"voiceIsolation": "Ses İzolasyonu"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Önce bir proje açın",

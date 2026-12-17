@@ -29,19 +29,21 @@ export function useFloatingCameraPreview(
 		video.srcObject = stream;
 		void video.play().catch(() => undefined);
 		const canvas = document.createElement("canvas");
-		canvas.width = 320;
-		canvas.height = 180;
+		// 800px wide gives a 450px-tall 16:9 frame, so the centre square crop covers a
+		// 224px circle at 2x DPR (448px) without upscaling; 320px was 180px tall.
+		canvas.width = 800;
+		canvas.height = 450;
 		const context = canvas.getContext("2d");
 		let cancelled = false;
 		let timer: ReturnType<typeof setTimeout>;
 		const draw = async () => {
 			try {
 				if (context && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-					canvas.height = Math.max(1, Math.round((320 * video.videoHeight) / video.videoWidth));
+					canvas.height = Math.max(1, Math.round((800 * video.videoHeight) / video.videoWidth));
 					context.drawImage(video, 0, 0, canvas.width, canvas.height);
 					// Await delivery: a slow renderer must not build a queue of stale frames.
 					await window.electronAPI?.sendCameraPreviewFrame?.(
-						canvas.toDataURL("image/jpeg", 0.7),
+						canvas.toDataURL("image/jpeg", 0.85),
 						video.videoWidth / video.videoHeight,
 					);
 				}

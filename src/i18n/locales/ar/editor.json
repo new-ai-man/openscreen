@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "مجلد التسجيلات",
 		"resetRecordingsFolder": "إعادة التعيين إلى الافتراضي",
-		"recordingsFolderFailed": "تعذّر التبديل إلى هذا المجلد"
+		"recordingsFolderFailed": "تعذّر التبديل إلى هذا المجلد",
+		"beauty": "الجمال",
+		"centerStage": "Center Stage",
+		"portraitEffect": "بورتريه",
+		"voiceIsolation": "عزل الصوت"
 	},
 	"mediaStage": {
 		"openProjectFirst": "افتح مشروعًا أولاً",

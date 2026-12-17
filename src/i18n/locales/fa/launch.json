@@ -4,7 +4,8 @@
 		"show": "نمایش پیش‌نمایش دوربین",
 		"hide": "پنهان کردن پیش‌نمایش دوربین",
 		"smaller": "کوچک کردن پیش‌نمایش",
-		"larger": "بزرگ کردن پیش‌نمایش"
+		"larger": "بزرگ کردن پیش‌نمایش",
+		"mirror": "آینه‌ای کردن پیش‌نمایش دوربین"
 	},
 	"tooltips": {
 		"hideHUD": "پنهان کردن نوار ضبط",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "پیش‌نمایش در دسترس نیست",
 		"about": "درباره",
 		"version": "نسخهٔ {{version}}",
-		"checkingForUpdates": "در حال بررسی…"
+		"checkingForUpdates": "در حال بررسی…",
+		"cameraBeauty": "زیبایی",
+		"centerStage": "Center Stage",
+		"portraitEffect": "پرتره",
+		"voiceIsolation": "جداسازی صدا"
 	},
 	"permissions": {
 		"title": "OpenScreen به چند مجوز نیاز دارد",

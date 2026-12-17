@@ -239,7 +239,9 @@ export function NewEditorShell() {
 	// v4 shell: three modes (Media / Edit / Rec), a collapsible agent (chat)
 	// column, and a floating facet inspector over the stage.
 	const [mode, setMode] = useState<EditorMode>("edit");
-	const [chatOpen, setChatOpen] = useState(false);
+	const [chatOpen, setChatOpen] = useState(
+		() => new URLSearchParams(window.location.search).get("chat") === "1",
+	);
 	const pendingChatPrompt = useChatPromptBus((s) => s.pending);
 	useEffect(() => {
 		if (pendingChatPrompt && !chatOpen) {
@@ -454,19 +456,9 @@ export function NewEditorShell() {
 				});
 				return;
 			}
-			// The launch panel can ask for a specific entry action: a blank project
-			// dialog, the open-project dialog, or a particular recent project.
-			const params = new URLSearchParams(window.location.search);
-			const intent = params.get("intent");
-			if (intent === "new") {
-				setNewProjectOpen(true);
-				return;
-			}
-			if (intent === "open") {
-				setOpenProjectOpen(true);
-				return;
-			}
-			const requestedProjectId = params.get("projectId");
+			// The launch panel can ask for a particular recent project to be opened.
+			const requestedProjectId = new URLSearchParams(window.location.search).get("projectId");
+			const requestedPrompt = new URLSearchParams(window.location.search).get("prompt");
 			// ponytail: no recording waiting — restore the user's most recent
 			// project. The browser-shim's listProjects returns the seeded
 			// `browser-shim-projects` entries, so e2e tests can land directly in a
@@ -484,6 +476,9 @@ export function NewEditorShell() {
 				if (target) {
 					console.info("[editor] auto-loading project", target.id);
 					await loadProject(target.id);
+					if (requestedPrompt) {
+						useChatPromptBus.getState().submit(requestedPrompt, target.id);
+					}
 					const state = useProjectStore.getState();
 					console.info(
 						"[editor] post-loadProject status=",

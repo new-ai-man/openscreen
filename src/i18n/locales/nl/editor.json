@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Map voor opnames",
 		"resetRecordingsFolder": "Standaard herstellen",
-		"recordingsFolderFailed": "Kon niet overschakelen naar die map"
+		"recordingsFolderFailed": "Kon niet overschakelen naar die map",
+		"beauty": "Schoonheid",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portret",
+		"voiceIsolation": "Stemisolatie"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Open eerst een project",

@@ -4,7 +4,8 @@
 		"show": "Kameravorschau anzeigen",
 		"hide": "Kameravorschau ausblenden",
 		"smaller": "Vorschau verkleinern",
-		"larger": "Vorschau vergrößern"
+		"larger": "Vorschau vergrößern",
+		"mirror": "Kameravorschau spiegeln"
 	},
 	"tooltips": {
 		"hideHUD": "HUD ausblenden",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Vorschau nicht verfügbar",
 		"about": "Über",
 		"version": "Version {{version}}",
-		"checkingForUpdates": "Wird geprüft…"
+		"checkingForUpdates": "Wird geprüft…",
+		"cameraBeauty": "Schönheit",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Porträt",
+		"voiceIsolation": "Stimmisolierung"
 	},
 	"permissions": {
 		"title": "OpenScreen benötigt einige Berechtigungen",

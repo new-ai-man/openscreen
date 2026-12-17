@@ -1,10 +1,12 @@
 import { Check, X } from "lucide-react";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useAudioLevelMeter } from "../../hooks/useAudioLevelMeter";
 import type { CameraDevice } from "../../hooks/useCameraDevices";
 import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
 import type { MicrophoneDevice } from "../../hooks/useMicrophoneDevices";
 import { WEBCAM_QUALITY_IDS, type WebcamQualityId } from "../../hooks/webcamCaptureTarget";
+import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
+import { isMac } from "../../utils/platformUtils";
 import { Tooltip } from "../ui/tooltip";
 import styles from "./LaunchWindow.module.css";
 
@@ -29,7 +31,27 @@ export interface HudDeviceSettingsLabels {
 	checkingForUpdates: string;
 	cameraQuality: string;
 	cameraQualityOptions: Record<WebcamQualityId, string>;
+	cameraBeauty: string;
+	centerStage: string;
+	portraitEffect: string;
+	voiceIsolation: string;
 }
+
+interface HudEffectPrefs {
+	camBeautyEnabled: boolean;
+	camCenterStageEnabled: boolean;
+	camPortraitEnabled: boolean;
+	micVoiceIsolation: boolean;
+}
+
+const DEFAULT_EFFECT_PREFS: HudEffectPrefs = {
+	camBeautyEnabled: true,
+	camCenterStageEnabled: true,
+	camPortraitEnabled: true,
+	micVoiceIsolation: true,
+};
+
+type HudEffectKey = keyof HudEffectPrefs;
 
 /** Segmented input-level bar, driven by the live analyser. */
 const LevelMeter = memo(function LevelMeter({ level }: { level: number }) {
@@ -50,10 +72,12 @@ function CameraPreview({
 	stream,
 	error,
 	unavailableLabel,
+	beautyEnabled,
 }: {
 	stream: MediaStream | null;
 	error: string | null;
 	unavailableLabel: string;
+	beautyEnabled: boolean;
 }) {
 	const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -75,7 +99,16 @@ function CameraPreview({
 	}
 
 	// No <track>: this is a live self-view with no audio and nothing to caption.
-	return <video ref={videoRef} className={styles.cameraPreview} autoPlay muted playsInline />;
+	return (
+		<video
+			ref={videoRef}
+			className={styles.cameraPreview}
+			style={{ filter: beautyPreviewFilter(beautyEnabled) }}
+			autoPlay
+			muted
+			playsInline
+		/>
+	);
 }
 
 /**
@@ -143,6 +176,38 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 		enabled: hasCamera,
 		deviceId: activeCameraId,
 	});
+	// Camera beauty and the macOS system effects (Center Stage, Portrait, Voice Isolation)
+	// are on by default, so a fresh installation looks right without any manual setup.
+	// The switches write through the shared recording prefs, which the main process
+	// applies to the system per bundle id.
+	const [effects, setEffects] = useState<HudEffectPrefs>(DEFAULT_EFFECT_PREFS);
+	useEffect(() => {
+		let cancelled = false;
+		const apply = (prefs: Partial<HudEffectPrefs> | null | undefined) => {
+			if (cancelled || !prefs) return;
+			setEffects({
+				camBeautyEnabled: prefs.camBeautyEnabled !== false,
+				camCenterStageEnabled: prefs.camCenterStageEnabled !== false,
+				camPortraitEnabled: prefs.camPortraitEnabled !== false,
+				micVoiceIsolation: prefs.micVoiceIsolation !== false,
+			});
+		};
+		void window.electronAPI
+			?.getRecordingPrefs?.()
+			.then(apply)
+			.catch(() => undefined);
+		const unsubscribe = window.electronAPI?.onRecordingPrefsChanged?.((prefs) => apply(prefs));
+		return () => {
+			cancelled = true;
+			unsubscribe?.();
+		};
+	}, []);
+	const toggleEffect = (key: HudEffectKey) => {
+		const next = !effects[key];
+		setEffects((prev) => ({ ...prev, [key]: next }));
+		void window.electronAPI?.setRecordingPrefs?.({ [key]: next }).catch(() => undefined);
+	};
+	const mac = isMac();
 
 	const controls = (
 		<>
@@ -169,6 +234,22 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 							);
 						})
 					)}
+					{mac ? (
+						<div className={styles.hudModalBeautyRow}>
+							<span className={styles.hudModalMeterLabel}>{labels.voiceIsolation}</span>
+							<button
+								type="button"
+								role="switch"
+								aria-checked={effects.micVoiceIsolation}
+								aria-label={labels.voiceIsolation}
+								data-testid="hud-voice-isolation"
+								className={`${styles.hudModalSwitch}${effects.micVoiceIsolation ? ` ${styles.hudModalSwitchOn}` : ""}`}
+								onClick={() => toggleEffect("micVoiceIsolation")}
+							>
+								<span className={styles.hudModalSwitchThumb} />
+							</button>
+						</div>
+					) : null}
 					<div className={styles.hudModalMeterRow}>
 						<span className={styles.hudModalMeterLabel}>{labels.micLevel}</span>
 						<LevelMeter level={level} />
@@ -227,6 +308,52 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 							</button>
 						);
 					})}
+					<div className={styles.hudModalBeautyRow}>
+						<span className={styles.hudModalMeterLabel}>{labels.cameraBeauty}</span>
+						<button
+							type="button"
+							role="switch"
+							aria-checked={effects.camBeautyEnabled}
+							aria-label={labels.cameraBeauty}
+							data-testid="hud-camera-beauty"
+							className={`${styles.hudModalSwitch}${effects.camBeautyEnabled ? ` ${styles.hudModalSwitchOn}` : ""}`}
+							onClick={() => toggleEffect("camBeautyEnabled")}
+						>
+							<span className={styles.hudModalSwitchThumb} />
+						</button>
+					</div>
+					{mac ? (
+						<>
+							<div className={styles.hudModalBeautyRow}>
+								<span className={styles.hudModalMeterLabel}>{labels.centerStage}</span>
+								<button
+									type="button"
+									role="switch"
+									aria-checked={effects.camCenterStageEnabled}
+									aria-label={labels.centerStage}
+									data-testid="hud-center-stage"
+									className={`${styles.hudModalSwitch}${effects.camCenterStageEnabled ? ` ${styles.hudModalSwitchOn}` : ""}`}
+									onClick={() => toggleEffect("camCenterStageEnabled")}
+								>
+									<span className={styles.hudModalSwitchThumb} />
+								</button>
+							</div>
+							<div className={styles.hudModalBeautyRow}>
+								<span className={styles.hudModalMeterLabel}>{labels.portraitEffect}</span>
+								<button
+									type="button"
+									role="switch"
+									aria-checked={effects.camPortraitEnabled}
+									aria-label={labels.portraitEffect}
+									data-testid="hud-portrait-effect"
+									className={`${styles.hudModalSwitch}${effects.camPortraitEnabled ? ` ${styles.hudModalSwitchOn}` : ""}`}
+									onClick={() => toggleEffect("camPortraitEnabled")}
+								>
+									<span className={styles.hudModalSwitchThumb} />
+								</button>
+							</div>
+						</>
+					) : null}
 					<div className={styles.hudModalMeterRow}>
 						<span className={styles.hudModalMeterLabel}>{labels.preview}</span>
 					</div>
@@ -234,6 +361,7 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 						stream={stream}
 						error={previewError}
 						unavailableLabel={labels.previewUnavailable}
+						beautyEnabled={effects.camBeautyEnabled}
 					/>
 				</>
 			) : null}

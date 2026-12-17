@@ -4,7 +4,8 @@
 		"show": "Show camera preview",
 		"hide": "Hide camera preview",
 		"smaller": "Decrease preview size",
-		"larger": "Increase preview size"
+		"larger": "Increase preview size",
+		"mirror": "Mirror camera preview"
 	},
 	"tooltips": {
 		"hideHUD": "Hide recording bar",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Preview unavailable",
 		"about": "About",
 		"version": "Version {{version}}",
-		"checkingForUpdates": "Checking…"
+		"checkingForUpdates": "Checking…",
+		"cameraBeauty": "Beauty",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portrait",
+		"voiceIsolation": "Voice Isolation"
 	},
 	"permissions": {
 		"title": "OpenScreen needs a few permissions",

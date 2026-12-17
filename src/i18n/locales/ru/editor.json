@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Папка для записей",
 		"resetRecordingsFolder": "Сбросить по умолчанию",
-		"recordingsFolderFailed": "Не удалось переключиться на эту папку"
+		"recordingsFolderFailed": "Не удалось переключиться на эту папку",
+		"beauty": "Красота",
+		"centerStage": "В центре внимания",
+		"portraitEffect": "Портрет",
+		"voiceIsolation": "Изоляция голоса"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Сначала откройте проект",

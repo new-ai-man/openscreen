@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Recordings folder",
 		"resetRecordingsFolder": "Reset to default",
-		"recordingsFolderFailed": "Couldn't switch to that folder"
+		"recordingsFolderFailed": "Couldn't switch to that folder",
+		"beauty": "Beauty",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portrait",
+		"voiceIsolation": "Voice Isolation"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Open a project first",

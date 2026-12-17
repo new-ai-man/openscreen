@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Kaydı başlat",
 		"newProject": "Yeni boş proje",
-		"openProject": "Proje aç..."
+		"openProject": "Proje aç...",
+		"recordingSetup": "Kayıt ayarları"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Henüz proje yok — ilk videonu çekmek için Kaydı başlat'a tıkla.",
 		"openProject": "Projeyi aç: {title}"
 	},
+	"projects": {
+		"title": "Tüm projeler",
+		"back": "Geri",
+		"empty": "Henüz proje yok. Kayda başla veya boş bir proje oluştur.",
+		"assets": "{count} öğe",
+		"more": "{title} için diğer işlemler",
+		"renameFailed": "Proje yeniden adlandırılamadı",
+		"deleteFailed": "Proje silinemedi",
+		"createFailed": "Proje oluşturulamadı",
+		"openFileFailed": "Proje dosyası açılamadı"
+	},
 	"setup": {
 		"back": "Geri",
 		"title": "Kayda hazırlan",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Açık temaya geç",
 		"toDark": "Koyu temaya geç"
+	},
+	"ai": {
+		"title": "Yapay zekâ ile düzenleme",
+		"subtitle": "İki yol: yerleşik yapay zekâ ile doğrudan düzenleyin veya istemleri MCP üzerinden harici bir ajana kopyalayın.",
+		"statusReady": "Hazır",
+		"statusUnconfigured": "Model yapılandırılmadı",
+		"howToTitle": "Nasıl kullanılır",
+		"howToHint": "Doğrudan düzenleyicinin yapay zekâ sohbetinde söyleyin veya harici bir ajanın MCP üzerinden OpenScreen'i yönetmesine izin verin:",
+		"start": "Yapay zekâ ile düzenlemeye başla",
+		"startHint": "En son projenizi yapay zekâ sohbeti açık olarak açar.",
+		"tabs": {
+			"builtin": "Yerleşik yapay zekâ",
+			"external": "Harici yapay zekâ"
+		},
+		"builtinHint": "Videonuzu düzenlemek için yerleşik yapay zekâ ile sohbet edin — neyin değişeceğini söyleyin, zaman çizelgesine uygulansın.",
+		"externalHint": "Aşağıdaki örneği Claude Code, Codex veya Cursor gibi harici bir ajana kopyalayın ve MCP üzerinden OpenScreen'i yönetmesine izin verin.",
+		"modelSection": "Model ve davranış",
+		"mcpSection": "MCP bağlantısı"
 	}
 }

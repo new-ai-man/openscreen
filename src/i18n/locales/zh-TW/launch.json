@@ -4,7 +4,8 @@
 		"show": "顯示攝影機預覽",
 		"hide": "隱藏攝影機預覽",
 		"smaller": "縮小預覽",
-		"larger": "放大預覽"
+		"larger": "放大預覽",
+		"mirror": "鏡像攝影機預覽"
 	},
 	"tooltips": {
 		"hideHUD": "隱藏錄製欄",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "預覽無法使用",
 		"about": "關於",
 		"version": "版本 {{version}}",
-		"checkingForUpdates": "檢查中…"
+		"checkingForUpdates": "檢查中…",
+		"cameraBeauty": "美顏",
+		"centerStage": "人物居中",
+		"portraitEffect": "人像",
+		"voiceIsolation": "語音突顯"
 	},
 	"permissions": {
 		"title": "OpenScreen 需要一些權限",

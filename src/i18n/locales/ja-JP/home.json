@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "録画を開始",
 		"newProject": "新規プロジェクト",
-		"openProject": "プロジェクトを開く..."
+		"openProject": "プロジェクトを開く...",
+		"recordingSetup": "録画設定"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "プロジェクトはまだありません。「録画を開始」から最初の動画を作りましょう。",
 		"openProject": "プロジェクトを開く：{title}"
 	},
+	"projects": {
+		"title": "すべてのプロジェクト",
+		"back": "戻る",
+		"empty": "プロジェクトはまだありません。録画を始めるか、新規プロジェクトを作成しましょう。",
+		"assets": "{count} 個の素材",
+		"more": "「{title}」のその他の操作",
+		"renameFailed": "プロジェクト名を変更できませんでした",
+		"deleteFailed": "プロジェクトを削除できませんでした",
+		"createFailed": "プロジェクトを作成できませんでした",
+		"openFileFailed": "プロジェクトファイルを開けませんでした"
+	},
 	"setup": {
 		"back": "戻る",
 		"title": "録画の準備",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "ライトテーマに切り替え",
 		"toDark": "ダークテーマに切り替え"
+	},
+	"ai": {
+		"title": "AI 編集",
+		"subtitle": "AI の使い方は 2 通り：内蔵 AI で直接編集するか、プロンプトを外部エージェントにコピーして MCP 経由で操作します。",
+		"statusReady": "準備完了",
+		"statusUnconfigured": "モデル未設定",
+		"howToTitle": "使い方",
+		"howToHint": "エディターの AI チャットで直接指示するか、外部エージェントから MCP で OpenScreen を操作させます：",
+		"start": "AI 編集を開始",
+		"startHint": "最新のプロジェクトを開き、AI チャットを展開します。",
+		"tabs": {
+			"builtin": "内蔵 AI",
+			"external": "外部 AI"
+		},
+		"builtinHint": "内蔵 AI とチャットして動画を編集 — 変更したいことを伝えるとタイムラインに反映されます。",
+		"externalHint": "下の例文を Claude Code、Codex、Cursor などの外部エージェントにコピーし、MCP 経由で OpenScreen を操作させます。",
+		"modelSection": "モデルと動作",
+		"mcpSection": "MCP 接続設定"
 	}
 }

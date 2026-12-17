@@ -4,7 +4,8 @@
 		"show": "Zobrazit náhled kamery",
 		"hide": "Skrýt náhled kamery",
 		"smaller": "Zmenšit náhled",
-		"larger": "Zvětšit náhled"
+		"larger": "Zvětšit náhled",
+		"mirror": "Zrcadlit náhled kamery"
 	},
 	"tooltips": {
 		"hideHUD": "Skrýt HUD",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Náhled nedostupný",
 		"about": "O aplikaci",
 		"version": "Verze {{version}}",
-		"checkingForUpdates": "Kontrola…"
+		"checkingForUpdates": "Kontrola…",
+		"cameraBeauty": "Krása",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portrét",
+		"voiceIsolation": "Izolace hlasu"
 	},
 	"permissions": {
 		"title": "OpenScreen potřebuje několik oprávnění",

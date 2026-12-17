@@ -141,6 +141,14 @@ export function pushAllNativeParams(settings: EditorSettingsSnapshot): void {
 	setNativeParam("webcamSize", settings.webcamSizePreset / NATIVE_WEBCAM_BASE_PCT);
 	setNativeParam("webcamMirror", settings.webcamMirrored);
 	setNativeParam("webcamShape", settings.webcamMaskShape);
+	setNativeParam("webcamBeautyEnabled", settings.webcamBeauty.enabled);
+	setNativeParam("webcamBeautySmooth", settings.webcamBeauty.smooth);
+	setNativeParam("webcamBeautyBrighten", settings.webcamBeauty.brighten);
+	setNativeParam("webcamBeautyTone", settings.webcamBeauty.tone);
+	setNativeParam("webcamBeautySlim", settings.webcamBeauty.slim);
+	setNativeParam("webcamBeautyClarity", settings.webcamBeauty.clarity);
+	setNativeParam("webcamAvatarEnabled", settings.webcamAvatar.enabled);
+	setNativeParam("webcamAvatarSize", settings.webcamAvatar.size);
 
 	setNativeParam("cursorShow", settings.cursorShow);
 	setNativeParam("cursorAutoHide", settings.cursorAutoHide);

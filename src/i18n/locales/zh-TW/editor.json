@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "錄製資料夾",
 		"resetRecordingsFolder": "重設為預設值",
-		"recordingsFolderFailed": "無法切換到該資料夾"
+		"recordingsFolderFailed": "無法切換到該資料夾",
+		"beauty": "美顏",
+		"centerStage": "人物居中",
+		"portraitEffect": "人像",
+		"voiceIsolation": "語音突顯"
 	},
 	"mediaStage": {
 		"openProjectFirst": "請先開啟專案",

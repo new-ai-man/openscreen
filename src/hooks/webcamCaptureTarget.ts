@@ -74,6 +74,12 @@ export function webcamVideoConstraints(
 		...(deviceId ? { deviceId: { exact: deviceId } } : {}),
 		width: { ideal: preset.width },
 		height: { ideal: preset.height },
+		// Without an aspect-ratio preference Chromium picks the format whose width and
+		// height are additively closest to the request. The built-in MacBook camera
+		// offers 1920x1080, 1760x1328 and a portrait 1080x1920; asking for 2160p
+		// landed on 1080x1920 and 1440p on 1760x1328. A 16:9 ideal keeps every
+		// preset on the landscape 16:9 format while still allowing 4:3 cameras.
+		aspectRatio: { ideal: 16 / 9 },
 		frameRate: { ideal: WEBCAM_TARGET_FRAME_RATE, max: WEBCAM_TARGET_FRAME_RATE },
 	};
 }

@@ -362,6 +362,46 @@ describe("RecStage controls", () => {
 		expect(screen.getByTestId("rec-auto-zoom-button")).toHaveAttribute("aria-pressed", "true");
 	});
 
+	it("offers the macOS system effects on by default and persists toggles", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			micEnabled: true,
+			camEnabled: true,
+		});
+		Object.assign(window.electronAPI as object, {
+			getPlatform: () => "darwin",
+			getSystemVersion: () => "15.0",
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		for (const id of [
+			"rec-voice-isolation-button",
+			"rec-center-stage-button",
+			"rec-portrait-button",
+		]) {
+			expect(screen.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+		}
+
+		fireEvent.click(screen.getByTestId("rec-center-stage-button"));
+		fireEvent.click(screen.getByTestId("rec-voice-isolation-button"));
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camCenterStageEnabled: false });
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ micVoiceIsolation: false });
+	});
+
+	it("hides the macOS system effect rows elsewhere", async () => {
+		const { getRecordingPrefs } = stubRecordingPrefs({
+			micEnabled: true,
+			camEnabled: true,
+		});
+		Object.assign(window.electronAPI as object, { getPlatform: () => "win32" });
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		expect(screen.queryByTestId("rec-voice-isolation-button")).toBeNull();
+		expect(screen.queryByTestId("rec-center-stage-button")).toBeNull();
+		expect(screen.queryByTestId("rec-portrait-button")).toBeNull();
+	});
+
 	// The system cursor writes no telemetry sidecar, so there is no dwell to place a
 	// zoom from: the row is not offered at all, and the stored choice is left alone.
 	it("hides the auto-zoom row while the system cursor is capturing", async () => {

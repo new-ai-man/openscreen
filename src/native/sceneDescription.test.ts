@@ -152,6 +152,53 @@ describe("camera shadow scene contract", () => {
 	});
 });
 
+describe("camera beauty scene contract", () => {
+	it("serializes the 5 beauty sliders (and defaults) so preview and export share one settings source", () => {
+		expect(buildSceneDescription(makeDoc()).webcamBeauty).toEqual({
+			enabled: true,
+			smooth: 0.35,
+			brighten: 0.25,
+			tone: 0.15,
+			slim: 0.1,
+			clarity: 0.2,
+		});
+		const scene = buildSceneDescription(
+			makeDoc({
+				legacyEditor: {
+					webcamBeauty: {
+						enabled: false,
+						smooth: 0.5,
+						brighten: 0.4,
+						tone: 0.3,
+						slim: 0.2,
+						clarity: 0.1,
+					},
+				} as never,
+			}),
+		);
+		expect(scene.webcamBeauty).toEqual({
+			enabled: false,
+			smooth: 0.5,
+			brighten: 0.4,
+			tone: 0.3,
+			slim: 0.2,
+			clarity: 0.1,
+		});
+	});
+});
+
+describe("virtual avatar scene contract", () => {
+	it("omits the avatar when off and carries its size when on", () => {
+		expect(buildSceneDescription(makeDoc()).webcamAvatar).toBeUndefined();
+		const scene = buildSceneDescription(
+			makeDoc({
+				legacyEditor: { webcamAvatar: { enabled: true, size: 1.4 } } as never,
+			}),
+		);
+		expect(scene.webcamAvatar).toEqual({ enabled: true, size: 1.4 });
+	});
+});
+
 describe("buildSceneDescription.background", () => {
 	it('"#123456" → color', () => {
 		const doc = makeDoc({ legacyEditor: { wallpaper: "#123456" } });

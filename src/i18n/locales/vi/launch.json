@@ -4,7 +4,8 @@
 		"show": "Hiện bản xem trước camera",
 		"hide": "Ẩn bản xem trước camera",
 		"smaller": "Thu nhỏ bản xem trước",
-		"larger": "Phóng to bản xem trước"
+		"larger": "Phóng to bản xem trước",
+		"mirror": "Lật ngang bản xem trước camera"
 	},
 	"tooltips": {
 		"hideHUD": "Ẩn HUD",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Không thể xem trước",
 		"about": "Giới thiệu",
 		"version": "Phiên bản {{version}}",
-		"checkingForUpdates": "Đang kiểm tra…"
+		"checkingForUpdates": "Đang kiểm tra…",
+		"cameraBeauty": "Làm đẹp",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Chân dung",
+		"voiceIsolation": "Tách giọng nói"
 	},
 	"permissions": {
 		"title": "OpenScreen cần một vài quyền",

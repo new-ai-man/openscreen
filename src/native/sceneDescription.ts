@@ -631,6 +631,29 @@ export interface SceneDescription {
 	output: { width: number; height: number; fps: number | null };
 	/** Webcam background effect. Omitted when the mode is "none". */
 	webcamEffect?: SceneWebcamEffect;
+	/**
+	 * Live beauty pass applied to the camera layer before background effects and compositing.
+	 * Additive field (no schemaVersion bump); omitted payloads leave the camera untouched.
+	 */
+	webcamBeauty?: SceneWebcamBeauty;
+	/** Virtual avatar replacing the camera image. Omitted when avatar mode is off. */
+	webcamAvatar?: SceneWebcamAvatar;
+}
+
+/** GPU beauty parameters for the camera layer, every amount 0..1. */
+export interface SceneWebcamBeauty {
+	enabled: boolean;
+	smooth: number;
+	brighten: number;
+	tone: number;
+	slim: number;
+	clarity: number;
+}
+
+/** Procedural avatar parameters for the camera layer. `size` is a scale (0.6..1.8). */
+export interface SceneWebcamAvatar {
+	enabled: boolean;
+	size: number;
 }
 
 /**
@@ -1737,6 +1760,22 @@ export function buildSceneDescription(
 						mode: settings.webcamBackgroundMode,
 						blurIntensity: settings.webcamBlurIntensity,
 						background: parseWallpaper(settings.webcamWallpaper),
+					},
+				}
+			: {}),
+		webcamBeauty: {
+			enabled: settings.webcamBeauty.enabled,
+			smooth: settings.webcamBeauty.smooth,
+			brighten: settings.webcamBeauty.brighten,
+			tone: settings.webcamBeauty.tone,
+			slim: settings.webcamBeauty.slim,
+			clarity: settings.webcamBeauty.clarity,
+		},
+		...(settings.webcamAvatar.enabled
+			? {
+					webcamAvatar: {
+						enabled: true,
+						size: settings.webcamAvatar.size,
 					},
 				}
 			: {}),

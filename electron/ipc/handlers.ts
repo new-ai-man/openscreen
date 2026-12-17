@@ -71,6 +71,7 @@ import {
 import type { CursorTelemetryReader } from "../ai-edition/deep-agent/service";
 import { DocumentService } from "../ai-edition/document-service";
 import { LlmConfigStore } from "../ai-edition/llm-config-store";
+import { ProjectThumbnailService } from "../ai-edition/project-thumbnails";
 import { StylePresetService } from "../ai-edition/style-preset-service";
 import { AppSettingsStore } from "../app-settings";
 import { writeFileReplacing } from "../atomic-rename";
@@ -188,11 +189,13 @@ import {
 	rememberedPickerSourceName,
 	resolveRecordingSource,
 	restoreRecordingSourceAfterEnumeration,
+	selectDefaultScreenSource,
 	shouldEnumerateRecordingSources,
 	shouldPersistSelectedSource,
 } from "../recording-source-settings";
 import { getSttManager } from "../stt";
 import { countToolCall } from "../usage-ping";
+import { videoEffectsBridge } from "../videoEffects";
 import { usesWaylandBackend } from "../wayland";
 import {
 	createCameraPreviewWindow,
@@ -755,6 +758,12 @@ export interface RecordingPrefs {
 	camDeviceName: string | null;
 	/** Capture resolution for the camera. See WEBCAM_QUALITY_PRESETS. */
 	camQuality: WebcamQualityId;
+	/** Built-in camera beauty: on by default so the self-view looks good with no setup. */
+	camBeautyEnabled?: boolean;
+	/** macOS system effects applied by OpenScreen; all default on. */
+	camCenterStageEnabled?: boolean;
+	camPortraitEnabled?: boolean;
+	micVoiceIsolation?: boolean;
 	systemAudioEnabled: boolean;
 	cursorCaptureMode: CursorCaptureMode;
 	hideDesktopIcons: boolean;
@@ -769,6 +778,10 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
+	camBeautyEnabled: true,
+	camCenterStageEnabled: true,
+	camPortraitEnabled: true,
+	micVoiceIsolation: true,
 	systemAudioEnabled: false,
 	cursorCaptureMode: "editable-overlay",
 	hideDesktopIcons: false,
@@ -2322,6 +2335,88 @@ export function registerIpcHandlers(
 		rememberedPickerSourceName(appSettings.getSnapshot().lastSource, macPickerOwnsSources()),
 	);
 
+	let defaultMacDisplaySelection: Promise<SelectedSource | null> | null = null;
+
+	/**
+	 * Records the whole main display when the user has not chosen a source yet. This is
+	 * the default for a first take: pressing Record should count down and start, not stop
+	 * to ask which screen or window to use. The source button still switches to a window
+	 * or another display through the normal picker.
+	 */
+	function selectDefaultMacDisplaySource(): Promise<SelectedSource | null> {
+		if (selectedSource?.id) {
+			return Promise.resolve(selectedSource);
+		}
+		if (defaultMacDisplaySelection) {
+			return defaultMacDisplaySelection;
+		}
+		const task = (async (): Promise<SelectedSource | null> => {
+			try {
+				const sources = await withDeadline(
+					desktopCapturer.getSources({
+						types: ["screen"],
+						thumbnailSize: { width: 0, height: 0 },
+						fetchWindowIcons: false,
+					}),
+					GET_SOURCES_TIMEOUT_MS,
+					`Default display lookup did not return within ${GET_SOURCES_TIMEOUT_MS}ms.`,
+				);
+				if (sources.length === 0) {
+					return null;
+				}
+				const lastSource = appSettings.getSnapshot().lastSource;
+				const preferredDisplayId =
+					lastSource?.platform === "darwin" && lastSource.kind === "screen"
+						? lastSource.displayId
+						: null;
+				const primaryDisplay = screen.getPrimaryDisplay();
+				const chosen = selectDefaultScreenSource({
+					sources,
+					primaryDisplayId: String(primaryDisplay.id),
+					preferredDisplayId,
+				});
+				const live = chosen ? (sources.find((source) => source.id === chosen.id) ?? null) : null;
+				if (!live) {
+					return null;
+				}
+				const chosenDisplay = screen
+					.getAllDisplays()
+					.find((display) => String(display.id) === live.display_id);
+				const next: SelectedSource = {
+					id: live.id,
+					name: chosenDisplay?.label || live.name || "Screen",
+					display_id: live.display_id,
+				};
+				lastEnumeratedSources = mergeEnumeratedSources(lastEnumeratedSources, sources, ["screen"]);
+				selectedDesktopSource = live;
+				selectedSource = next;
+				try {
+					appSettings.setLastSource(
+						describeRecordingSource(process.platform, {
+							id: live.id,
+							name: next.name,
+							display_id: live.display_id,
+						}),
+					);
+				} catch (error) {
+					console.warn("[recording] failed to remember the default recording display:", error);
+				}
+				broadcastSelectedSource(selectedSource);
+				return selectedSource;
+			} catch (error) {
+				console.warn("[recording] failed to select the default display:", error);
+				return null;
+			}
+		})();
+		defaultMacDisplaySelection = task;
+		void task.finally(() => {
+			if (defaultMacDisplaySelection === task) {
+				defaultMacDisplaySelection = null;
+			}
+		});
+		return task;
+	}
+
 	ipcMain.handle("get-selected-source", async () => {
 		const previousSelectedSource = selectedSource;
 		if (await linuxPortalOwnsSources(process.platform, findLinuxCaptureHelperPath(), process.env)) {
@@ -2338,20 +2433,34 @@ export function registerIpcHandlers(
 			// for the very Screen Recording grant the picker makes unnecessary. A source the
 			// CLI selected by id in this run is still answered as it is: `record` picks by
 			// name, headless, and keeps the per-take helper.
-			if (!isMacPickerSourceId(selectedSource?.id)) {
-				return selectedDesktopSource ? selectedSource : null;
+			if (isMacPickerSourceId(selectedSource?.id)) {
+				// A screen pick that would record the current HUD or notes window is no pick at all:
+				// answering null makes the next Record present the picker again (#965).
+				macPickerSession?.forgetSelectionUnlessExcluding(macPickerExcludedWindowIds());
+				if (!macPickerSession?.getSelection()) {
+					selectedSource = null;
+					selectedDesktopSource = null;
+					broadcastSelectedSource(null);
+				}
+				return selectedSource;
 			}
-			// A screen pick that would record the current HUD or notes window is no pick at all:
-			// answering null makes the next Record present the picker again (#965).
-			macPickerSession?.forgetSelectionUnlessExcluding(macPickerExcludedWindowIds());
-			if (!macPickerSession?.getSelection()) {
-				selectedSource = null;
-				selectedDesktopSource = null;
-				broadcastSelectedSource(null);
+			if (selectedSource?.id) {
+				return selectedSource;
 			}
-			return selectedSource;
+			// Nothing picked yet: record the main display right away instead of opening the
+			// picker before the first take. The source button still lets the user switch to a
+			// window or another display through Apple's picker.
+			return await selectDefaultMacDisplaySource();
 		}
 		const lastSource = appSettings.getSnapshot().lastSource;
+		if (!selectedSource?.id && !lastSource && process.platform === "darwin") {
+			// No pick, no remembered source: macOS records the whole primary display by
+			// default instead of making the first Record press ask which source to use.
+			const defaultSource = await selectDefaultMacDisplaySource();
+			if (defaultSource) {
+				return defaultSource;
+			}
+		}
 		const liveSelected =
 			selectedSource?.id != null
 				? {
@@ -2402,11 +2511,26 @@ export function registerIpcHandlers(
 		return selectedSource;
 	});
 
+	const applySystemEffectsFromPrefs = (prefs: RecordingPrefs) => {
+		if (process.platform !== "darwin") return;
+		videoEffectsBridge.apply({
+			centerStageEnabled: prefs.camCenterStageEnabled !== false,
+			portraitEffectEnabled: prefs.camPortraitEnabled !== false,
+			voiceIsolationEnabled: prefs.micVoiceIsolation !== false,
+		});
+	};
 	const recordingPrefs = registerRecordingPrefsHandlers(
 		defaultRecordingPrefs,
 		getMainWindow,
 		() => BrowserWindow.getAllWindows(),
 		(previous, next) => {
+			if (
+				previous.camCenterStageEnabled !== next.camCenterStageEnabled ||
+				previous.camPortraitEnabled !== next.camPortraitEnabled ||
+				previous.micVoiceIsolation !== next.micVoiceIsolation
+			) {
+				applySystemEffectsFromPrefs(next);
+			}
 			// Apple's picker bakes the exclusions into the filter it hands back, so a pick made
 			// before "Hide desktop icons" changed would still record the desktop the old way.
 			// Dropping it makes the HUD ask for a new pick instead of ignoring the toggle.
@@ -2426,6 +2550,8 @@ export function registerIpcHandlers(
 			}
 		},
 	);
+
+	applySystemEffectsFromPrefs(recordingPrefs.get());
 
 	// Asked before every take starts. A disk that fills up mid-take used to be found only
 	// when the take was saved, and the take was lost with it.
@@ -2643,6 +2769,25 @@ export function registerIpcHandlers(
 		cameraPreview.resize(event.sender, diameter),
 	);
 
+	// Presents the macOS Control Center "Video Effects" panel (Center Stage,
+	// Portrait, Studio Light, Edge Light, Reactions, Background Replacement).
+	// The class method belongs to this process so it targets the same app that
+	// Chromium's AVFoundation camera capture runs in.
+	const isTrustedVideoEffectsSender = (sender: WebContents) =>
+		[getMainWindow(), getNotesWindow(), getCameraPreviewWindow()].some(
+			(window) => window && !window.isDestroyed() && window.webContents === sender,
+		);
+	ipcMain.handle("system-video-effects:show", (event) => {
+		if (!isTrustedVideoEffectsSender(event.sender)) {
+			return { shown: false, supported: false, reason: "not-macos" };
+		}
+		return videoEffectsBridge.show();
+	});
+	ipcMain.handle("system-video-effects:state", (event) => {
+		if (!isTrustedVideoEffectsSender(event.sender)) return null;
+		return videoEffectsBridge.getState();
+	});
+
 	ipcMain.handle("open-notes", async () => {
 		const notesWindow = getNotesWindow();
 		if (notesWindow) {
@@ -2660,9 +2805,14 @@ export function registerIpcHandlers(
 		// transparent windows and compounding the HUD shadow each cycle.
 		const query: Record<string, string> = {};
 		if (options && typeof options === "object") {
-			const { projectId, intent } = options as { projectId?: unknown; intent?: unknown };
+			const { projectId, chat, prompt } = options as {
+				projectId?: unknown;
+				chat?: unknown;
+				prompt?: unknown;
+			};
 			if (typeof projectId === "string" && projectId) query.projectId = projectId;
-			if (intent === "new" || intent === "open") query.intent = intent;
+			if (chat === true) query.chat = "1";
+			if (typeof prompt === "string" && prompt) query.prompt = prompt;
 		}
 		createEditorWindow(query);
 	});
@@ -2675,6 +2825,7 @@ export function registerIpcHandlers(
 	/** The editor's Record button: over to the HUD, which starts the take by itself. */
 	function startNewRecording() {
 		assertWindowsUpdateIdle();
+		applySystemEffectsFromPrefs(recordingPrefs.get());
 		_switchToHud?.();
 		const hudWindow = getMainWindow();
 		if (hudWindow && !hudWindow.isDestroyed()) {
@@ -3545,6 +3696,13 @@ export function registerIpcHandlers(
 				video: {
 					...request.video,
 					hideSystemCursor: cursorCaptureMode === "editable-overlay",
+				},
+				audio: {
+					...request.audio,
+					microphone: {
+						...request.audio.microphone,
+						voiceIsolation: recordingPrefs.get().micVoiceIsolation !== false,
+					},
 				},
 				webcam: {
 					...request.webcam,
@@ -5494,6 +5652,25 @@ export function registerIpcHandlers(
 		approveDocumentMedia,
 		() => stylePresets.newProjectAppearance(),
 	);
+	const projectThumbnails = new ProjectThumbnailService({
+		documents: aiEditionDocuments,
+		cacheDir: path.join(app.getPath("userData"), "project-thumbnails"),
+	});
+	ipcMain.handle("project-thumbnails:get", (_event, projectId: unknown) => {
+		if (typeof projectId !== "string" || !projectId) return null;
+		return projectThumbnails.thumbnailFor(projectId);
+	});
+	ipcMain.handle("projects:reveal-file", (_event, projectId: unknown) => {
+		if (typeof projectId !== "string" || !projectId) {
+			return { success: false, error: "Invalid project id" };
+		}
+		try {
+			shell.showItemInFolder(aiEditionDocuments.filePathFor(projectId));
+			return { success: true };
+		} catch (error) {
+			return { success: false, error: String(error) };
+		}
+	});
 
 	// LlmConfigStore is single-instance for a duller reason — its constructor does
 	// two sync readFileSync plus a safeStorage decrypt, and it was running on every

@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Folder nagrań",
 		"resetRecordingsFolder": "Przywróć domyślny",
-		"recordingsFolderFailed": "Nie udało się przełączyć na ten folder"
+		"recordingsFolderFailed": "Nie udało się przełączyć na ten folder",
+		"beauty": "Uroda",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portret",
+		"voiceIsolation": "Izolacja głosu"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Najpierw otwórz projekt",

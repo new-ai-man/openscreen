@@ -35,7 +35,7 @@ const ShortcutsConfigDialog = lazy(() =>
 	})),
 );
 const ProviderSettingsDialog = lazy(() =>
-	import("./components/ai-edition/ProviderSettings").then((module) => ({
+	import("./components/ai-edition/AiSettingsPanel").then((module) => ({
 		default: module.ProviderSettingsDialog,
 	})),
 );

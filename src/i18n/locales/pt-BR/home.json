@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Iniciar gravação",
 		"newProject": "Novo projeto em branco",
-		"openProject": "Abrir projeto..."
+		"openProject": "Abrir projeto...",
+		"recordingSetup": "Configurações de gravação"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Nenhum projeto ainda — clique em Iniciar gravação para criar seu primeiro vídeo.",
 		"openProject": "Abrir projeto: {title}"
 	},
+	"projects": {
+		"title": "Todos os projetos",
+		"back": "Voltar",
+		"empty": "Nenhum projeto ainda. Inicie uma gravação ou crie um projeto em branco.",
+		"assets": "{count} itens",
+		"more": "Mais ações para {title}",
+		"renameFailed": "Não foi possível renomear o projeto",
+		"deleteFailed": "Não foi possível excluir o projeto",
+		"createFailed": "Não foi possível criar o projeto",
+		"openFileFailed": "Não foi possível abrir o arquivo do projeto"
+	},
 	"setup": {
 		"back": "Voltar",
 		"title": "Preparar a gravação",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Mudar para tema claro",
 		"toDark": "Mudar para tema escuro"
+	},
+	"ai": {
+		"title": "Edição com IA",
+		"subtitle": "Duas formas: edite direto com a IA integrada ou copie prompts para um agente externo via MCP.",
+		"statusReady": "Pronto",
+		"statusUnconfigured": "Nenhum modelo configurado",
+		"howToTitle": "Como usar",
+		"howToHint": "Diga diretamente no chat de IA do editor ou deixe um agente externo controlar o OpenScreen via MCP:",
+		"start": "Iniciar edição com IA",
+		"startHint": "Abre seu projeto mais recente com o chat de IA aberto.",
+		"tabs": {
+			"builtin": "IA integrada",
+			"external": "IA externa"
+		},
+		"builtinHint": "Converse com a IA integrada para editar seu vídeo — diga o que mudar e ela aplica à linha do tempo.",
+		"externalHint": "Copie um exemplo abaixo para um agente externo como Claude Code, Codex ou Cursor e deixe-o controlar o OpenScreen via MCP.",
+		"modelSection": "Modelo e comportamento",
+		"mcpSection": "Conexão MCP"
 	}
 }

@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Aufnahme starten",
 		"newProject": "Neues leeres Projekt",
-		"openProject": "Projekt öffnen..."
+		"openProject": "Projekt öffnen...",
+		"recordingSetup": "Aufnahmeeinstellungen"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Noch keine Projekte – klicke auf „Aufnahme starten“, um dein erstes Video zu erstellen.",
 		"openProject": "Projekt öffnen: {title}"
 	},
+	"projects": {
+		"title": "Alle Projekte",
+		"back": "Zurück",
+		"empty": "Noch keine Projekte. Starte eine Aufnahme oder erstelle ein leeres Projekt.",
+		"assets": "{count} Medien",
+		"more": "Weitere Aktionen für {title}",
+		"renameFailed": "Projekt konnte nicht umbenannt werden",
+		"deleteFailed": "Projekt konnte nicht gelöscht werden",
+		"createFailed": "Projekt konnte nicht erstellt werden",
+		"openFileFailed": "Projektdatei konnte nicht geöffnet werden"
+	},
 	"setup": {
 		"back": "Zurück",
 		"title": "Aufnahme vorbereiten",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Zum hellen Design wechseln",
 		"toDark": "Zum dunklen Design wechseln"
+	},
+	"ai": {
+		"title": "KI-Bearbeitung",
+		"subtitle": "Zwei Wege: direkt mit der integrierten KI bearbeiten oder Prompts an einen externen Agenten über MCP kopieren.",
+		"statusReady": "Bereit",
+		"statusUnconfigured": "Kein Modell konfiguriert",
+		"howToTitle": "So funktioniert's",
+		"howToHint": "Sag es direkt im KI-Chat des Editors oder lass einen externen Agenten OpenScreen über MCP steuern:",
+		"start": "KI-Bearbeitung starten",
+		"startHint": "Öffnet dein letztes Projekt mit geöffnetem KI-Chat.",
+		"tabs": {
+			"builtin": "Integrierte KI",
+			"external": "Externe KI"
+		},
+		"builtinHint": "Bearbeite dein Video im Chat mit der integrierten KI – sag, was geändert werden soll, und es landet auf der Zeitleiste.",
+		"externalHint": "Kopiere ein Beispiel unten in einen externen Agenten wie Claude Code, Codex oder Cursor und lass ihn OpenScreen über MCP steuern.",
+		"modelSection": "Modell & Verhalten",
+		"mcpSection": "MCP-Verbindung"
 	}
 }

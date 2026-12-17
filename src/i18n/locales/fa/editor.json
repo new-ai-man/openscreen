@@ -64,7 +64,7 @@
 		"newProjectButton": "وارد کردن ویدیو",
 		"importVideoButton": "وارد کردن ویدیو",
 		"loadProjectButton": "باز کردن پروژه",
-		"supportedFormats": "\u2067قالب‌های پشتیبانی‌شده · MP4, MOV, WebM, MKV, AVI, M4V, WMV\u2069",
+		"supportedFormats": "⁧قالب‌های پشتیبانی‌شده · MP4, MOV, WebM, MKV, AVI, M4V, WMV⁩",
 		"dragDropHint": "یا پروژه‌ای ذخیره‌شده را اینجا رها کنید",
 		"dropOverlay": "فایل پروژه را رها کنید تا باز شود",
 		"dropErrors": {
@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "پوشهٔ ضبط‌ها",
 		"resetRecordingsFolder": "بازنشانی به پیش‌فرض",
-		"recordingsFolderFailed": "انتخاب این پوشه ممکن نشد"
+		"recordingsFolderFailed": "انتخاب این پوشه ممکن نشد",
+		"beauty": "زیبایی",
+		"centerStage": "Center Stage",
+		"portraitEffect": "پرتره",
+		"voiceIsolation": "جداسازی صدا"
 	},
 	"mediaStage": {
 		"openProjectFirst": "ابتدا پروژه‌ای را باز کنید",

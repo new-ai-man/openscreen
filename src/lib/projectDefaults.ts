@@ -129,6 +129,58 @@ export function readWebcamAnchor(anchor: unknown, legacyPosition: unknown): Webc
 }
 
 /**
+ * Live beauty pass applied to the camera image inside the compositor. Every amount is
+ * 0..1; `enabled` switches the whole pass off without losing the chosen amounts.
+ */
+export interface WebcamBeautySettings {
+	enabled: boolean;
+	/** Skin smoothing, with edges preserved. */
+	smooth: number;
+	/** Brightness lift with shadow/highlight protection. */
+	brighten: number;
+	/** Warm, slightly rosy skin tone. */
+	tone: number;
+	/** Conservative centre-weighted horizontal slimming. */
+	slim: number;
+	/** Unsharp clarity. */
+	clarity: number;
+}
+
+/** A natural, light preset: visibly brighter and cleaner, without a plastic look. */
+export const DEFAULT_WEBCAM_BEAUTY: WebcamBeautySettings = {
+	enabled: true,
+	smooth: 0.35,
+	brighten: 0.25,
+	tone: 0.15,
+	slim: 0.1,
+	clarity: 0.2,
+};
+
+/** What the camera draws with no beauty stored or selected. */
+export const WEBCAM_BEAUTY_OFF: WebcamBeautySettings = {
+	enabled: false,
+	smooth: 0,
+	brighten: 0,
+	tone: 0,
+	slim: 0,
+	clarity: 0,
+};
+
+/**
+ * Virtual avatar replacing the camera image in the compositor. `size` scales the avatar
+ * (0.6..1.8, 1 = default). Off by default so existing recordings stay untouched.
+ */
+export interface WebcamAvatarSettings {
+	enabled: boolean;
+	size: number;
+}
+
+export const DEFAULT_WEBCAM_AVATAR: WebcamAvatarSettings = {
+	enabled: false,
+	size: 1,
+};
+
+/**
  * The camera's proportions: a square crop, or the camera's own ("rectangle", shown as
  * "Original": a portrait camera stays portrait). Its roundness is a setting of its own,
  * `webcamRoundness`.
@@ -215,6 +267,8 @@ export interface ProjectAppearanceDefaults {
 	webcamBackgroundMode: "none" | "transparent" | "blur" | "custom";
 	webcamWallpaper: string;
 	webcamBlurIntensity: number;
+	webcamBeauty: WebcamBeautySettings;
+	webcamAvatar: WebcamAvatarSettings;
 	cursor: {
 		size: number;
 		smoothing: number;
@@ -262,6 +316,8 @@ export const DEFAULT_PROJECT_APPEARANCE: ProjectAppearanceDefaults = {
 	webcamBackgroundMode: "none",
 	webcamWallpaper: "/wallpapers/wallpaper11.jpg",
 	webcamBlurIntensity: 0.5,
+	webcamBeauty: DEFAULT_WEBCAM_BEAUTY,
+	webcamAvatar: DEFAULT_WEBCAM_AVATAR,
 	cursor: {
 		// 3.6 draws a 98 px arrow in a 1080p export, about five times the system one: the cursor
 		// effects are part of the product, and a smaller arrow plays them down. 6 reaches 164 px.
@@ -306,6 +362,12 @@ export const SETTING_BOUNDS = {
 	webcamSizePreset: [WEBCAM_SIZE_MIN, WEBCAM_SIZE_MAX],
 	webcamRoundness: [0, 1],
 	webcamBlurIntensity: [0, 1],
+	webcamAvatarSize: [0.6, 1.8],
+	webcamBeautySmooth: [0, 1],
+	webcamBeautyBrighten: [0, 1],
+	webcamBeautyTone: [0, 1],
+	webcamBeautySlim: [0, 1],
+	webcamBeautyClarity: [0, 1],
 	// 1.5 is the floor: nothing smaller reads in a demo. At 6 the arrow is 164 px tall in a
 	// 1080p export, eight times the system one.
 	cursorSize: [1.5, 6],

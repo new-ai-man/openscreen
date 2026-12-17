@@ -307,6 +307,106 @@ struct WebcamMask {
 /// du méga-shader `ps_main`). Les couches suivantes — webcam, coins arrondis, ombres,
 /// pyramide Kawase, motion blur — existent déjà dans `shaders.metal` mais ne sont pas
 /// encore pilotées ici ; c'est ce que couvre le commit « couches » à suivre.
+/// Résultat brut de Vision (`face_tracker_macos.mm`). Layout miroir exact du C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct OsFaceState {
+    found: i32,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    roll: f32,
+    yaw: f32,
+    pitch: f32,
+    left_eye_closed: f32,
+    right_eye_closed: f32,
+    mouth_open: f32,
+    smile: f32,
+}
+
+extern "C" {
+    fn os_face_detect(pixel_buffer: *mut std::ffi::c_void, out: *mut OsFaceState) -> i32;
+}
+
+/// Pose lissée transmise au shader de l'avatar. Angles en radians ; blink/mouth 0..1.
+#[derive(Clone, Copy, Default)]
+struct AvatarPose {
+    yaw: f32,
+    pitch: f32,
+    roll: f32,
+    blink: f32,
+    mouth: f32,
+    smile: f32,
+}
+
+/// Suivi de visage de l'avatar virtuel. Une analyse Vision par frame distincte (le même
+/// index de frame recomposé pour le curseur/zoom réutilise la pose), puis lissage exponentiel
+/// pour absorber le bruit de Vision sans retarder visiblement la bouche.
+struct AvatarTracker {
+    pose: AvatarPose,
+    last_frame: Option<f32>,
+    enabled: bool,
+}
+
+impl AvatarTracker {
+    fn new() -> Self {
+        Self { pose: AvatarPose::default(), last_frame: None, enabled: false }
+    }
+
+    fn update(
+        &mut self,
+        pixel_buffer: Option<*mut std::ffi::c_void>,
+        frame: f32,
+        enabled: bool,
+    ) -> AvatarPose {
+        if !enabled {
+            self.enabled = false;
+            self.last_frame = None;
+            self.pose = AvatarPose::default();
+            return self.pose;
+        }
+        if !self.enabled {
+            self.enabled = true;
+            self.last_frame = None;
+            self.pose = AvatarPose::default();
+        }
+        if self.last_frame == Some(frame) {
+            return self.pose;
+        }
+        self.last_frame = Some(frame);
+
+        let mut raw = AvatarPose::default();
+        if let Some(pb) = pixel_buffer {
+            let mut out = OsFaceState::default();
+            let found = unsafe { os_face_detect(pb, &mut out) != 0 };
+            if found {
+                let finite = |v: f32, fallback: f32| if v.is_finite() { v } else { fallback };
+                raw.yaw = finite(out.yaw, 0.0).clamp(-0.8, 0.8);
+                raw.pitch = finite(out.pitch, 0.0).clamp(-0.6, 0.6);
+                raw.roll = finite(out.roll, 0.0).clamp(-0.8, 0.8);
+                raw.blink = ((finite(out.left_eye_closed, 0.0) + finite(out.right_eye_closed, 0.0))
+                    * 0.5)
+                    .clamp(0.0, 1.0);
+                raw.mouth = finite(out.mouth_open, 0.0).clamp(0.0, 1.0);
+                raw.smile = finite(out.smile, 0.0).clamp(0.0, 1.0);
+            }
+        }
+        // 0.5 : réagit en ~2 frames, garde assez de lissage pour ne pas trembler.
+        let k = 0.5;
+        let mix = |cur: f32, target: f32| cur + (target - cur) * k;
+        self.pose = AvatarPose {
+            yaw: mix(self.pose.yaw, raw.yaw),
+            pitch: mix(self.pose.pitch, raw.pitch),
+            roll: mix(self.pose.roll, raw.roll),
+            blink: mix(self.pose.blink, raw.blink),
+            mouth: mix(self.pose.mouth, raw.mouth),
+            smile: mix(self.pose.smile, raw.smile),
+        };
+        self.pose
+    }
+}
+
 pub struct Compositor {
     gpu: Gpu,
     render_w: u32,
@@ -469,6 +569,8 @@ pub struct Compositor {
     seg_scratch: RefCell<Vec<u8>>,
     /// Le chargement du modèle a échoué : ne pas réessayer à chaque frame.
     seg_failed: RefCell<bool>,
+    /// Suivi de visage Vision pour l'avatar virtuel.
+    avatar_tracker: RefCell<AvatarTracker>,
 }
 
 /// Descripteur de texture — les six cibles ne diffèrent que par format, taille et
@@ -978,6 +1080,7 @@ impl Compositor {
             seg_rate: RefCell::new(crate::segmentation::RateLimiter::new(SEGMENTATION_HZ)),
             seg_scratch: RefCell::new(Vec::new()),
             seg_failed: RefCell::new(false),
+            avatar_tracker: RefCell::new(AvatarTracker::new()),
         })
     }
 
@@ -3024,6 +3127,31 @@ impl Compositor {
         let scene_ref = self.scene.borrow();
         let cursor_ref = self.cursor.borrow();
         let lp = *self.live_params.borrow();
+        // Avatar virtuel : la scène fait foi à l'export, les params live au glissement de
+        // l'interrupteur dans l'éditeur. Vision tourne sur le CVPixelBuffer de la caméra.
+        let avatar_enabled = lp.webcam_avatar[0] > 0.5
+            || scene_ref
+                .as_ref()
+                .and_then(|s| s.webcam_avatar)
+                .map(|a| a.enabled)
+                .unwrap_or(false);
+        let avatar_size = if lp.webcam_avatar[0] > 0.5 {
+            lp.webcam_avatar[1]
+        } else {
+            scene_ref
+                .as_ref()
+                .and_then(|s| s.webcam_avatar)
+                .map(|a| if a.size.is_finite() { a.size.clamp(0.6, 1.8) } else { 1.0 })
+                .unwrap_or(1.0)
+        };
+        let avatar_pb = if avatar_enabled && webcam_tex.is_some() {
+            Self::pixel_buffer_of(webcam)
+        } else {
+            None
+        };
+        let avatar_pose =
+            self.avatar_tracker.borrow_mut().update(avatar_pb, frame, avatar_enabled);
+        let avatar_on = avatar_enabled && webcam_tex.is_some();
         let g = crate::frame_geometry::plan_frame(&FrameGeometryInput {
             render_px: [rw, rh],
             screen_tex_px: [stw as f32, sth as f32],
@@ -3626,6 +3754,10 @@ impl Compositor {
             if let Some(m) = mask.as_ref() {
                 enc.set_fragment_texture(3, Some(&m.tex));
             }
+            // Beauté webcam : passe par les champs libres trail_a/trail_b du mode 0
+            // (inutilisés par ce mode ailleurs). Tout à 0 => shader ignore la branche.
+            let beauty = lp.webcam_beauty;
+            let beauty_on = beauty.iter().any(|v| *v > 0.001);
             self.draw_video(
                 enc,
                 &LayerCB {
@@ -3641,6 +3773,29 @@ impl Compositor {
                     src_prev: [u0, cv0, u1, cv1],
                     dst_prev: g.w_dst_prev,
                     mb: [g.mb_taps, g.mb_amount, 1.0, 0.0],
+                    trail_a: if beauty_on {
+                        [beauty[0], beauty[1], beauty[2], beauty[3]]
+                    } else {
+                        [0.0; 4]
+                    },
+                    // trail_b : x = clarté beauté (0..1), y = clignotement avatar (0..1),
+                    // z = taille avatar (0 = éteint), w = sourire avatar (0..1).
+                    trail_b: if beauty_on || avatar_on {
+                        [
+                            if beauty_on { beauty[4] } else { 0.0 },
+                            if avatar_on { avatar_pose.blink } else { 0.0 },
+                            if avatar_on { avatar_size } else { 0.0 },
+                            if avatar_on { avatar_pose.smile } else { 0.0 },
+                        ]
+                    } else {
+                        [0.0; 4]
+                    },
+                    // trail_mb (libre en mode 0) : lacet, tangage, roulis (rad), bouche (0..1).
+                    trail_mb: if avatar_on {
+                        [avatar_pose.yaw, avatar_pose.pitch, avatar_pose.roll, avatar_pose.mouth]
+                    } else {
+                        [0.0; 4]
+                    },
                     ..Default::default()
                 },
                 wy,
@@ -4622,6 +4777,195 @@ mod tests {
             compose_pip(&comp, CUTOUT, false),
             "en détourage, l'ombre est encore dessinée"
         );
+    }
+
+    /// La beauté webcam passe bien par le MÊME `compose_frame` que la preview et l'export :
+    /// sans réglage, l'image est octet pour octet identique ; chaque curseur agit sur les
+    /// pixels de la caméra (éclat, lissage, netteté, teint, amincissement).
+    #[test]
+    fn webcam_beauty_is_a_noop_at_zero_and_each_slider_changes_the_camera() {
+        let Ok(gpu) = crate::d3d::Gpu::create(false) else {
+            eprintln!("pas de device Metal — test sauté");
+            return;
+        };
+        // Caméra peau texturée : le lissage/netteté a besoin de contraste local, le teint
+        // d'un chroma de peau, l'éclat d'un ton moyen (ni blanc ni noir).
+        let mut y = vec![150u8; 64 * 64];
+        for row in 0..64u32 {
+            for col in 0..64u32 {
+                if (col / 2 + row / 2) % 2 == 0 {
+                    y[(row * 64 + col) as usize] = 172;
+                } else {
+                    y[(row * 64 + col) as usize] = 128;
+                }
+            }
+        }
+        let mut uv = Vec::with_capacity(64 * 32 * 2);
+        for _ in 0..(64 * 32) {
+            uv.push(100); // Cb
+            uv.push(155); // Cr
+        }
+        let webcam = FakeFrame::from_planes(64, 64, &y, &uv);
+        let screen = FakeFrame::new(128, 128, |_, _| 126);
+
+        let render = |scene: crate::scene::Scene| -> Vec<u8> {
+            let comp = super::Compositor::new_sized(&gpu, 320, 180).expect("Compositor::new_sized");
+            comp.set_live_params(live_params_from_scene(&scene));
+            comp.set_has_webcam(true);
+            comp.set_scene(Some(scene));
+            let mut cfg = crate::config::Cfg::c8();
+            cfg.bg_blur = 0.0;
+            cfg.zoom = false;
+            cfg.layout_anim = false;
+            cfg.cursor = false;
+            cfg.mblur_n = 1;
+            cfg.shadow = false;
+            unsafe {
+                comp.compose_frame(screen.as_ptr(), webcam.as_ptr(), 0.0, &cfg)
+                    .expect("compose_frame");
+                comp.readback_direct().expect("readback_direct").2
+            }
+        };
+        let with_beauty = |json: &str| -> crate::scene::Scene {
+            let base = pip_scene_json(NO_EFFECT);
+            let json = base.replace(
+                r#""webcamEffect":null,"#,
+                &format!(r#""webcamEffect":null,"webcamBeauty":{json},"#),
+            );
+            crate::scene::Scene::from_json(&json).expect("scene json avec webcamBeauty")
+        };
+        let stats = |rgba: &[u8]| -> (f32, f32, f32, usize) {
+            // Sur les pixels de caméra (peau : R>G>B, non bleus), moyenne de luminance, de
+            // (R-B), variance de luminance et nombre de pixels distincts du fond.
+            let mut n = 0usize;
+            let mut sum_y = 0.0f64;
+            let mut sum_rb = 0.0f64;
+            let mut sum_y2 = 0.0f64;
+            for px in rgba.chunks_exact(4) {
+                let (r, g, b) = (px[0] as f32, px[1] as f32, px[2] as f32);
+                if b < 150.0 && r > 90.0 && r > g && g > b {
+                    let l = 0.299 * r + 0.587 * g + 0.114 * b;
+                    n += 1;
+                    sum_y += l as f64;
+                    sum_y2 += (l * l) as f64;
+                    sum_rb += (r - b) as f64;
+                }
+            }
+            let n_f = n.max(1) as f64;
+            let mean = sum_y / n_f;
+            let var = (sum_y2 / n_f - mean * mean).max(0.0);
+            (mean as f32, sum_rb as f32 / n.max(1) as f32, var as f32, n)
+        };
+        let diff_count = |a: &[u8], b: &[u8]| -> usize {
+            a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(x, y)| x != y).count()
+        };
+
+        let base_scene = crate::scene::Scene::from_json(&pip_scene_json(NO_EFFECT)).expect("scene");
+        let baseline = render(base_scene);
+        let zero = render(with_beauty(
+            r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0,"slim":0,"clarity":0}"#,
+        ));
+        assert_eq!(baseline, zero, "beauty à zéro doit être identique au pixel près");
+        let (base_y, base_rb, base_var, n) = stats(&baseline);
+        assert!(n > 100, "caméra absente du rendu ({n} pixels), le test ne prouve rien");
+
+        let bright = render(with_beauty(
+            r#"{"enabled":true,"smooth":0,"brighten":0.6,"tone":0,"slim":0,"clarity":0}"#,
+        ));
+        let (by, _, _, _) = stats(&bright);
+        assert!(by > base_y + 2.0, "éclat : luminance {base_y} -> {by}");
+
+        let smooth = render(with_beauty(
+            r#"{"enabled":true,"smooth":0.8,"brighten":0,"tone":0,"slim":0,"clarity":0}"#,
+        ));
+        let (_, _, sv, _) = stats(&smooth);
+        assert!(sv < base_var * 0.95, "lissage : variance {base_var} -> {sv}");
+
+        let clarity = render(with_beauty(
+            r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0,"slim":0,"clarity":0.8}"#,
+        ));
+        let (_, _, cv, _) = stats(&clarity);
+        assert!(cv > base_var * 1.05, "netteté : variance {base_var} -> {cv}");
+
+        let tone = render(with_beauty(
+            r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0.8,"slim":0,"clarity":0}"#,
+        ));
+        let (_, trb, _, _) = stats(&tone);
+        assert!(trb > base_rb + 1.0, "teint : (R-B) moyen {base_rb} -> {trb}");
+
+        let slim = render(with_beauty(
+            r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0,"slim":0.8,"clarity":0}"#,
+        ));
+        assert!(diff_count(&baseline, &slim) > 100, "amincissement sans effet visible");
+    }
+
+    /// L'avatar virtuel remplace bien la caméra dans le MÊME `compose_frame` que la
+    /// preview et l'export : éteint il ne change rien, allumé il peint le personnage (des
+    /// pixels de peau chauds, absents d'une caméra blanche) et sa taille change le dessin.
+    #[test]
+    fn webcam_avatar_is_inert_when_off_and_paints_the_character_when_on() {
+        let Ok(gpu) = crate::d3d::Gpu::create(false) else {
+            eprintln!("pas de device Metal — test sauté");
+            return;
+        };
+        let webcam = FakeFrame::new(64, 64, |_, _| Y_WHITE);
+        let screen = FakeFrame::new(128, 128, |_, _| 126);
+        let render = |avatar: Option<&str>| -> Vec<u8> {
+            let base = pip_scene_json(NO_EFFECT);
+            let json = match avatar {
+                Some(avatar) => base.replace(
+                    r#""webcamEffect":null,"#,
+                    &format!(r#""webcamEffect":null,"webcamAvatar":{avatar},"#),
+                ),
+                None => base,
+            };
+            let scene = crate::scene::Scene::from_json(&json).expect("scene json avatar");
+            let comp = super::Compositor::new_sized(&gpu, 320, 180)
+                .expect("Compositor::new_sized");
+            comp.set_live_params(live_params_from_scene(&scene));
+            comp.set_has_webcam(true);
+            comp.set_scene(Some(scene));
+            let mut cfg = crate::config::Cfg::c8();
+            cfg.bg_blur = 0.0;
+            cfg.zoom = false;
+            cfg.layout_anim = false;
+            cfg.cursor = false;
+            cfg.mblur_n = 1;
+            cfg.shadow = false;
+            unsafe {
+                comp.compose_frame(screen.as_ptr(), webcam.as_ptr(), 0.0, &cfg)
+                    .expect("compose_frame");
+                comp.readback_direct().expect("readback_direct").2
+            }
+        };
+        let diff_count = |a: &[u8], b: &[u8]| -> usize {
+            a.chunks_exact(4)
+                .zip(b.chunks_exact(4))
+                .filter(|(x, y)| x != y)
+                .count()
+        };
+        let warm_count = |rgba: &[u8]| -> usize {
+            rgba.chunks_exact(4)
+                .filter(|p| {
+                    let (r, g, b) = (p[0] as i32, p[1] as i32, p[2] as i32);
+                    r > g + 12 && g > b + 8 && r > 110
+                })
+                .count()
+        };
+
+        let baseline = render(None);
+        let off = render(Some(r#"{"enabled":false,"size":1}"#));
+        assert_eq!(baseline, off, "avatar désactivé doit être identique au pixel près");
+        let one = render(Some(r#"{"enabled":true,"size":1}"#));
+        let big = render(Some(r#"{"enabled":true,"size":1.5}"#));
+        assert!(diff_count(&baseline, &one) > 2000, "avatar actif sans effet visible");
+        assert!(
+            warm_count(&baseline) == 0 && warm_count(&one) > 50,
+            "le personnage doit introduire des pixels de peau : témoin {}, avatar {}",
+            warm_count(&baseline),
+            warm_count(&one)
+        );
+        assert!(diff_count(&one, &big) > 500, "la taille de l'avatar n'a pas d'effet");
     }
 
     /// Le tour complet, celui qui a besoin d'ONNX Runtime : capture → inférence → masque →

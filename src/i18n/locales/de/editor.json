@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Ordner für Aufnahmen",
 		"resetRecordingsFolder": "Auf Standard zurücksetzen",
-		"recordingsFolderFailed": "Wechsel zu diesem Ordner fehlgeschlagen"
+		"recordingsFolderFailed": "Wechsel zu diesem Ordner fehlgeschlagen",
+		"beauty": "Schönheit",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Porträt",
+		"voiceIsolation": "Stimmisolierung"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Öffne zuerst ein Projekt",

@@ -1,20 +1,19 @@
 export const CAMERA_PREVIEW_SIZES = [160, 224, 320] as const;
 export const CAMERA_PREVIEW_DEFAULT_SIZE = 224;
+/** Kept for IPC compatibility; the preview window is always square now. */
 export const CAMERA_PREVIEW_DEFAULT_ASPECT_RATIO = 16 / 9;
 const WINDOW_PADDING = 16;
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-function previewSize(width: number, aspectRatio: number, workArea: Rect) {
-	const contentWidth = Math.min(
+function previewSize(width: number, _aspectRatio: number, workArea: Rect) {
+	const contentSize = Math.min(
 		width,
 		workArea.width - WINDOW_PADDING,
-		(workArea.height - WINDOW_PADDING) * aspectRatio,
+		workArea.height - WINDOW_PADDING,
 	);
-	return {
-		width: Math.round(contentWidth) + WINDOW_PADDING,
-		height: Math.round(contentWidth / aspectRatio) + WINDOW_PADDING,
-	};
+	const side = Math.round(contentSize) + WINDOW_PADDING;
+	return { width: side, height: side };
 }
 
 function clampBounds(
@@ -30,7 +29,7 @@ function clampBounds(
 	};
 }
 
-/** Place the complete camera frame just above the bar's right end. */
+/** Place the complete camera circle just above the bar's right end. */
 export function cameraPreviewBounds(workArea: Rect, bar?: Rect): Rect {
 	const size = previewSize(
 		CAMERA_PREVIEW_DEFAULT_SIZE,
@@ -45,7 +44,7 @@ export function cameraPreviewBounds(workArea: Rect, bar?: Rect): Rect {
 	);
 }
 
-/** Resize without cropping, retaining the bottom centre and distance from the bar. */
+/** Resize as a square, retaining the bottom centre and distance from the bar. */
 export function resizedCameraPreviewBounds(
 	bounds: Rect,
 	workArea: Rect,

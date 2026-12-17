@@ -833,6 +833,12 @@ struct InspectorParams {
     webcam_size_scale: f32,
     webcam_mirror: bool,
     webcam_shape: u32,
+    /// Beauty pass: [smooth, brighten, tone, slim, clarity] plus its enabled switch.
+    webcam_beauty: [f32; 5],
+    webcam_beauty_enabled: bool,
+    /// Virtual avatar replacing the camera: enabled switch and 0.6..1.8 size.
+    webcam_avatar_enabled: bool,
+    webcam_avatar_size: f32,
     cursor_show: bool,
     cursor_size_scale: f32,
     cursor_bounce_scale: f32,
@@ -859,6 +865,10 @@ impl Default for InspectorParams {
             webcam_size_scale: 1.0,
             webcam_mirror: false,
             webcam_shape: 3,
+            webcam_beauty: [0.0; 5],
+            webcam_beauty_enabled: false,
+            webcam_avatar_enabled: false,
+            webcam_avatar_size: 1.0,
             cursor_show: true,
             cursor_size_scale: 1.0,
             cursor_bounce_scale: 1.0,
@@ -1523,6 +1533,8 @@ impl LiveView {
         if let Ok(mut p) = self.shared.inspector.lock() {
             match key {
                 "webcamMirror" => p.webcam_mirror = value,
+                "webcamBeautyEnabled" => p.webcam_beauty_enabled = value,
+                "webcamAvatarEnabled" => p.webcam_avatar_enabled = value,
                 "cursorShow" => p.cursor_show = value,
                 "cursorAutoHide" => p.cursor_auto_hide = value,
                 "cursorModel3d" => p.cursor_model3d = value,
@@ -1545,6 +1557,12 @@ impl LiveView {
                 "padding" => p.padding = v.clamp(0.0, 1.0),
                 "backgroundBlur" => p.bg_blur = v.clamp(0.0, 1.0),
                 "webcamSize" => p.webcam_size_scale = v.max(0.05),
+                "webcamBeautySmooth" => p.webcam_beauty[0] = v.clamp(0.0, 1.0),
+                "webcamBeautyBrighten" => p.webcam_beauty[1] = v.clamp(0.0, 1.0),
+                "webcamBeautyTone" => p.webcam_beauty[2] = v.clamp(0.0, 1.0),
+                "webcamBeautySlim" => p.webcam_beauty[3] = v.clamp(0.0, 1.0),
+                "webcamBeautyClarity" => p.webcam_beauty[4] = v.clamp(0.0, 1.0),
+                "webcamAvatarSize" => p.webcam_avatar_size = v.clamp(0.6, 1.8),
                 "cursorSize" => p.cursor_size_scale = v.max(0.0),
                 "cursorClickBounce" => p.cursor_bounce_scale = v.max(0.0),
                 "cursorSmoothing" => p.cursor_smoothing = v.clamp(0.0, 1.0),
@@ -1590,6 +1608,37 @@ impl LiveView {
                 if let Ok(mut p) = self.shared.inspector.lock() {
                     p.cursor_show = scene.cursor.show;
                     p.cursor_auto_hide = scene.cursor.auto_hide;
+                    match scene.webcam_beauty {
+                        Some(b) => {
+                            p.webcam_beauty_enabled = b.enabled;
+                            let clamp = |v: f32| if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+                            p.webcam_beauty = [
+                                clamp(b.smooth),
+                                clamp(b.brighten),
+                                clamp(b.tone),
+                                clamp(b.slim),
+                                clamp(b.clarity),
+                            ];
+                        }
+                        None => {
+                            p.webcam_beauty_enabled = false;
+                            p.webcam_beauty = [0.0; 5];
+                        }
+                    }
+                    match scene.webcam_avatar {
+                        Some(a) => {
+                            p.webcam_avatar_enabled = a.enabled;
+                            p.webcam_avatar_size = if a.size.is_finite() {
+                                a.size.clamp(0.6, 1.8)
+                            } else {
+                                1.0
+                            };
+                        }
+                        None => {
+                            p.webcam_avatar_enabled = false;
+                            p.webcam_avatar_size = 1.0;
+                        }
+                    }
                 }
                 if let Ok(mut s) = self.shared.scene.lock() {
                     *s = Some(scene);
@@ -2222,6 +2271,16 @@ unsafe fn render_thread(
             webcam_size_scale: ip.webcam_size_scale,
             webcam_mirror: ip.webcam_mirror,
             webcam_shape: ip.webcam_shape,
+            webcam_beauty: if ip.webcam_beauty_enabled {
+                ip.webcam_beauty
+            } else {
+                [0.0; 5]
+            },
+            webcam_avatar: if ip.webcam_avatar_enabled {
+                [1.0, ip.webcam_avatar_size]
+            } else {
+                [0.0, 1.0]
+            },
             cursor_size_scale: ip.cursor_size_scale,
             cursor_bounce_scale: ip.cursor_bounce_scale,
             cursor_motion_blur: ip.cursor_motion_blur,

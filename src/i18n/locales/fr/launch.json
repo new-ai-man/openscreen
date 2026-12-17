@@ -4,7 +4,8 @@
 		"show": "Afficher l’aperçu de la caméra",
 		"hide": "Masquer l’aperçu de la caméra",
 		"smaller": "Réduire l’aperçu",
-		"larger": "Agrandir l’aperçu"
+		"larger": "Agrandir l’aperçu",
+		"mirror": "Mettre l’aperçu en miroir"
 	},
 	"tooltips": {
 		"hideHUD": "Masquer le HUD",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Aperçu indisponible",
 		"about": "À propos",
 		"version": "Version {{version}}",
-		"checkingForUpdates": "Recherche…"
+		"checkingForUpdates": "Recherche…",
+		"cameraBeauty": "Beauté",
+		"centerStage": "Cadre automatique",
+		"portraitEffect": "Portrait",
+		"voiceIsolation": "Isolement de la voix"
 	},
 	"permissions": {
 		"title": "OpenScreen a besoin de quelques autorisations",

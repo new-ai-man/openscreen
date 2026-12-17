@@ -90,7 +90,7 @@ describe("floating camera preview lifecycle", () => {
 		preview.configure(sender, true, true);
 		preview.configure(stranger, false, false);
 		preview.hide(stranger);
-		for (const invalid of [undefined, "https://example.com/camera", jpeg + "x".repeat(128_000)]) {
+		for (const invalid of [undefined, "https://example.com/camera", jpeg + "x".repeat(256_000)]) {
 			preview.frame(sender, invalid);
 		}
 		preview.frame(stranger, jpeg);
@@ -107,20 +107,20 @@ describe("floating camera preview lifecycle", () => {
 		preview.resize(overlaySender, 10000);
 		expect(resize).not.toHaveBeenCalled();
 		preview.resize(overlaySender, 320);
-		expect(resize).toHaveBeenCalledWith(overlay, 320, 16 / 9);
+		expect(resize).toHaveBeenCalledWith(overlay, 320, 1);
 		expect(create).toHaveBeenCalledOnce();
 		expect(overlay.destroy).not.toHaveBeenCalled();
 	});
 
-	it("sizes the same window to the delivered frame and preserves that ratio on resize", () => {
+	it("keeps the window square and ignores the delivered frame's aspect ratio", () => {
 		const { preview, sender, overlaySender, resize, overlay } = setup();
 		preview.configure(sender, true, true);
 		preview.frame(sender, jpeg, 9 / 16);
-		expect(resize).toHaveBeenLastCalledWith(overlay, 224, 9 / 16);
+		expect(resize).not.toHaveBeenCalled();
 		preview.resize(overlaySender, 320);
-		expect(resize).toHaveBeenLastCalledWith(overlay, 320, 9 / 16);
+		expect(resize).toHaveBeenLastCalledWith(overlay, 320, 1);
 		const calls = resize.mock.calls.length;
-		for (const ratio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 100, "16:9"]) {
+		for (const ratio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 100, "16:9", 9 / 16]) {
 			preview.frame(sender, jpeg, ratio);
 		}
 		expect(resize).toHaveBeenCalledTimes(calls);
@@ -159,7 +159,7 @@ describe("floating camera preview lifecycle", () => {
 		preview.configure(sender, true, true);
 		expect(preview.ensure(sender)).toBe(overlay);
 		expect(create).toHaveBeenCalledOnce();
-		expect(resize).toHaveBeenLastCalledWith(overlay, 320, 16 / 9);
+		expect(resize).toHaveBeenLastCalledWith(overlay, 320, 1);
 		expect(overlay.showInactive).toHaveBeenCalledTimes(2);
 		expect(overlay.destroy).not.toHaveBeenCalled();
 		// Shutdown uses destroy(), which bypasses the cancellable close event.

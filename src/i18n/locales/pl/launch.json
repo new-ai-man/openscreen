@@ -4,7 +4,8 @@
 		"show": "Pokaż podgląd kamery",
 		"hide": "Ukryj podgląd kamery",
 		"smaller": "Zmniejsz podgląd",
-		"larger": "Powiększ podgląd"
+		"larger": "Powiększ podgląd",
+		"mirror": "Odbij podgląd kamery w poziomie"
 	},
 	"tooltips": {
 		"hideHUD": "Ukryj pasek nagrywania",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Podgląd niedostępny",
 		"about": "Informacje",
 		"version": "Wersja {{version}}",
-		"checkingForUpdates": "Sprawdzanie…"
+		"checkingForUpdates": "Sprawdzanie…",
+		"cameraBeauty": "Uroda",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portret",
+		"voiceIsolation": "Izolacja głosu"
 	},
 	"permissions": {
 		"title": "OpenScreen potrzebuje kilku uprawnień",

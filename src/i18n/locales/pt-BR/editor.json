@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Pasta de gravações",
 		"resetRecordingsFolder": "Redefinir para o padrão",
-		"recordingsFolderFailed": "Não foi possível mudar para essa pasta"
+		"recordingsFolderFailed": "Não foi possível mudar para essa pasta",
+		"beauty": "Beleza",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Retrato",
+		"voiceIsolation": "Isolamento de voz"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Abra um projeto primeiro",

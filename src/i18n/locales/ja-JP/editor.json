@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "録画フォルダー",
 		"resetRecordingsFolder": "デフォルトに戻す",
-		"recordingsFolderFailed": "そのフォルダーに切り替えられませんでした"
+		"recordingsFolderFailed": "そのフォルダーに切り替えられませんでした",
+		"beauty": "美肌",
+		"centerStage": "センターステージ",
+		"portraitEffect": "ポートレート",
+		"voiceIsolation": "音声を分離"
 	},
 	"mediaStage": {
 		"openProjectFirst": "先にプロジェクトを開いてください",

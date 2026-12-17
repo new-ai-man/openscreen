@@ -8,6 +8,7 @@ import {
 	resolveCurrentRecordingSource,
 	resolveRecordingSource,
 	restoreRecordingSourceAfterEnumeration,
+	selectDefaultScreenSource,
 	shouldEnumerateRecordingSources,
 	shouldPersistSelectedSource,
 } from "./recording-source-settings";
@@ -71,7 +72,46 @@ describe("recording source settings", () => {
 			resolveRecordingSource(describeRecordingSource("win32", selected), "win32", [renamed]),
 		).toBeNull();
 	});
+});
 
+describe("default screen source", () => {
+	const screens = [
+		{ id: "screen:2:0", name: "Display 2", display_id: "2" },
+		{ id: "screen:1:0", name: "Display 1", display_id: "1" },
+	];
+
+	it("picks the primary display when nothing was chosen before", () => {
+		expect(selectDefaultScreenSource({ sources: screens, primaryDisplayId: "1" })?.display_id).toBe(
+			"1",
+		);
+	});
+
+	it("prefers the previously remembered display when it still exists", () => {
+		expect(
+			selectDefaultScreenSource({
+				sources: screens,
+				primaryDisplayId: "1",
+				preferredDisplayId: "2",
+			})?.display_id,
+		).toBe("2");
+		expect(
+			selectDefaultScreenSource({
+				sources: screens,
+				primaryDisplayId: "1",
+				preferredDisplayId: "9",
+			})?.display_id,
+		).toBe("1");
+	});
+
+	it("falls back to the first source and reports no source on an empty list", () => {
+		expect(
+			selectDefaultScreenSource({ sources: screens, primaryDisplayId: "missing" })?.display_id,
+		).toBe("2");
+		expect(selectDefaultScreenSource({ sources: [], primaryDisplayId: "1" })).toBeNull();
+	});
+});
+
+describe("recording source settings", () => {
 	it("persists interactive source picks and skips CLI ones", () => {
 		expect(shouldPersistSelectedSource()).toBe(true);
 		expect(shouldPersistSelectedSource({ persist: true })).toBe(true);

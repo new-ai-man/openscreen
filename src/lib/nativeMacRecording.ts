@@ -33,6 +33,8 @@ export type NativeMacRecordingRequest = {
 			deviceId?: string;
 			deviceName?: string;
 			gain: number;
+			/** Voice-focused cleanup (high-pass + spectral noise suppression), on by default. */
+			voiceIsolation?: boolean;
 		};
 	};
 	webcam: {

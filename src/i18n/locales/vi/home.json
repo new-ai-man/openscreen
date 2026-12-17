@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Bắt đầu ghi",
 		"newProject": "Dự án trống mới",
-		"openProject": "Mở dự án..."
+		"openProject": "Mở dự án...",
+		"recordingSetup": "Cài đặt ghi hình"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Chưa có dự án — nhấn Bắt đầu ghi để tạo video đầu tiên.",
 		"openProject": "Mở dự án: {title}"
 	},
+	"projects": {
+		"title": "Tất cả dự án",
+		"back": "Quay lại",
+		"empty": "Chưa có dự án. Hãy bắt đầu ghi hoặc tạo dự án trống.",
+		"assets": "{count} tư liệu",
+		"more": "Thao tác khác cho {title}",
+		"renameFailed": "Không thể đổi tên dự án",
+		"deleteFailed": "Không thể xóa dự án",
+		"createFailed": "Không thể tạo dự án",
+		"openFileFailed": "Không thể mở tệp dự án"
+	},
 	"setup": {
 		"back": "Quay lại",
 		"title": "Chuẩn bị ghi",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Chuyển sang giao diện sáng",
 		"toDark": "Chuyển sang giao diện tối"
+	},
+	"ai": {
+		"title": "Biên tập AI",
+		"subtitle": "Hai cách: chỉnh sửa trực tiếp với AI tích hợp hoặc sao chép lời nhắc cho tác nhân bên ngoài qua MCP.",
+		"statusReady": "Sẵn sàng",
+		"statusUnconfigured": "Chưa cấu hình mô hình",
+		"howToTitle": "Cách dùng",
+		"howToHint": "Nói trực tiếp trong khung chat AI của trình biên tập, hoặc để tác nhân bên ngoài điều khiển OpenScreen qua MCP:",
+		"start": "Bắt đầu biên tập AI",
+		"startHint": "Mở dự án gần đây nhất với khung chat AI đã mở.",
+		"tabs": {
+			"builtin": "AI tích hợp",
+			"external": "AI bên ngoài"
+		},
+		"builtinHint": "Trò chuyện với AI tích hợp để dựng video — nói điều cần sửa và nó sẽ áp dụng lên dòng thời gian.",
+		"externalHint": "Sao chép ví dụ bên dưới cho tác nhân bên ngoài như Claude Code, Codex hoặc Cursor và để nó điều khiển OpenScreen qua MCP.",
+		"modelSection": "Mô hình và hành vi",
+		"mcpSection": "Kết nối MCP"
 	}
 }

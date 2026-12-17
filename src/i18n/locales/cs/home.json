@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Začít nahrávání",
 		"newProject": "Nový prázdný projekt",
-		"openProject": "Otevřít projekt..."
+		"openProject": "Otevřít projekt...",
+		"recordingSetup": "Nastavení nahrávání"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Zatím žádné projekty — klikněte na Začít nahrávání a vytvořte první video.",
 		"openProject": "Otevřít projekt: {title}"
 	},
+	"projects": {
+		"title": "Všechny projekty",
+		"back": "Zpět",
+		"empty": "Zatím žádné projekty. Spusťte nahrávání nebo vytvořte prázdný projekt.",
+		"assets": "položek: {count}",
+		"more": "Další akce pro {title}",
+		"renameFailed": "Projekt se nepodařilo přejmenovat",
+		"deleteFailed": "Projekt se nepodařilo odstranit",
+		"createFailed": "Projekt se nepodařilo vytvořit",
+		"openFileFailed": "Soubor projektu se nepodařilo otevřít"
+	},
 	"setup": {
 		"back": "Zpět",
 		"title": "Příprava nahrávání",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Přepnout na světlé téma",
 		"toDark": "Přepnout na tmavé téma"
+	},
+	"ai": {
+		"title": "AI editace",
+		"subtitle": "Dva způsoby: upravujte přímo s vestavěnou AI nebo zkopírujte prompty externímu agentovi přes MCP.",
+		"statusReady": "Připraveno",
+		"statusUnconfigured": "Není nastaven žádný model",
+		"howToTitle": "Jak na to",
+		"howToHint": "Řekněte to přímo v AI chatu editoru nebo nechte externího agenta ovládat OpenScreen přes MCP:",
+		"start": "Začít AI editaci",
+		"startHint": "Otevře poslední projekt s otevřeným AI chatem.",
+		"tabs": {
+			"builtin": "Vestavěná AI",
+			"external": "Externí AI"
+		},
+		"builtinHint": "Chatujte s vestavěnou AI a upravujte video — řekněte, co změnit, a použije se na časové ose.",
+		"externalHint": "Zkopírujte příklad níže externímu agentovi, např. Claude Code, Codex nebo Cursor, a nechte ho ovládat OpenScreen přes MCP.",
+		"modelSection": "Model a chování",
+		"mcpSection": "Připojení MCP"
 	}
 }

@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Opname starten",
 		"newProject": "Nieuw leeg project",
-		"openProject": "Project openen..."
+		"openProject": "Project openen...",
+		"recordingSetup": "Opname-instellingen"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "Nog geen projecten — klik op Opname starten om je eerste video te maken.",
 		"openProject": "Project openen: {title}"
 	},
+	"projects": {
+		"title": "Alle projecten",
+		"back": "Terug",
+		"empty": "Nog geen projecten. Start een opname of maak een leeg project.",
+		"assets": "{count} items",
+		"more": "Meer acties voor {title}",
+		"renameFailed": "Kon het project niet hernoemen",
+		"deleteFailed": "Kon het project niet verwijderen",
+		"createFailed": "Kon het project niet maken",
+		"openFileFailed": "Kon het projectbestand niet openen"
+	},
 	"setup": {
 		"back": "Terug",
 		"title": "Opname voorbereiden",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Schakelen naar licht thema",
 		"toDark": "Schakelen naar donker thema"
+	},
+	"ai": {
+		"title": "AI-bewerking",
+		"subtitle": "Twee manieren: direct bewerken met de ingebouwde AI, of prompts kopiëren naar een externe agent via MCP.",
+		"statusReady": "Klaar",
+		"statusUnconfigured": "Geen model geconfigureerd",
+		"howToTitle": "Hoe het werkt",
+		"howToHint": "Zeg het direct in de AI-chat van de editor, of laat een externe agent OpenScreen via MCP besturen:",
+		"start": "AI-bewerking starten",
+		"startHint": "Opent je laatste project met de AI-chat open.",
+		"tabs": {
+			"builtin": "Ingebouwde AI",
+			"external": "Externe AI"
+		},
+		"builtinHint": "Chat met de ingebouwde AI om je video te bewerken — zeg wat er moet veranderen en het wordt op de tijdlijn toegepast.",
+		"externalHint": "Kopieer een voorbeeld hieronder naar een externe agent zoals Claude Code, Codex of Cursor en laat die OpenScreen via MCP besturen.",
+		"modelSection": "Model en gedrag",
+		"mcpSection": "MCP-verbinding"
 	}
 }

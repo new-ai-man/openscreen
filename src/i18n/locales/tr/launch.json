@@ -4,7 +4,8 @@
 		"show": "Kamera önizlemesini göster",
 		"hide": "Kamera önizlemesini gizle",
 		"smaller": "Önizlemeyi küçült",
-		"larger": "Önizlemeyi büyüt"
+		"larger": "Önizlemeyi büyüt",
+		"mirror": "Kamera önizlemesini aynala"
 	},
 	"tooltips": {
 		"hideHUD": "Kayıt çubuğunu gizle",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Önizleme kullanılamıyor",
 		"about": "Hakkında",
 		"version": "Sürüm {{version}}",
-		"checkingForUpdates": "Denetleniyor…"
+		"checkingForUpdates": "Denetleniyor…",
+		"cameraBeauty": "Güzellik",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Portre",
+		"voiceIsolation": "Ses İzolasyonu"
 	},
 	"permissions": {
 		"title": "OpenScreen'in birkaç izne ihtiyacı var",

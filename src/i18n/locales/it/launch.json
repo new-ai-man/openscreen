@@ -4,7 +4,8 @@
 		"show": "Mostra anteprima della videocamera",
 		"hide": "Nascondi anteprima della videocamera",
 		"smaller": "Riduci anteprima",
-		"larger": "Ingrandisci anteprima"
+		"larger": "Ingrandisci anteprima",
+		"mirror": "Rifletti anteprima videocamera"
 	},
 	"tooltips": {
 		"hideHUD": "Nascondi",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "Anteprima non disponibile",
 		"about": "Info",
 		"version": "Versione {{version}}",
-		"checkingForUpdates": "Controllo…"
+		"checkingForUpdates": "Controllo…",
+		"cameraBeauty": "Bellezza",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Ritratto",
+		"voiceIsolation": "Isolamento vocale"
 	},
 	"permissions": {
 		"title": "OpenScreen ha bisogno di alcuni permessi",

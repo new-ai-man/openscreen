@@ -10,6 +10,8 @@ let availability: ((available: boolean) => void) | undefined;
 const configure = vi.fn().mockResolvedValue(undefined);
 const send = vi.fn().mockResolvedValue(undefined);
 const unsubscribe = vi.fn();
+const drawImage = vi.fn();
+const toDataURL = vi.fn().mockReturnValue("data:image/jpeg;base64,frame");
 const stop = vi.fn();
 const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
 
@@ -35,11 +37,9 @@ beforeEach(() => {
 	vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
 	vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
 	vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-		drawImage: vi.fn(),
+		drawImage,
 	} as unknown as CanvasRenderingContext2D);
-	vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
-		"data:image/jpeg;base64,frame",
-	);
+	vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(toDataURL);
 	vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(2);
 	vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(1280);
 	vi.spyOn(HTMLVideoElement.prototype, "videoHeight", "get").mockReturnValue(720);
@@ -57,6 +57,8 @@ describe("floating camera publisher", () => {
 		expect(configure).toHaveBeenLastCalledWith(true, true);
 		expect(send).toHaveBeenCalledOnce();
 		expect(send).toHaveBeenCalledWith("data:image/jpeg;base64,frame", 1280 / 720);
+		expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 800, 450);
+		expect(toDataURL).toHaveBeenCalledWith("image/jpeg", 0.85);
 		await act(() => vi.advanceTimersByTimeAsync(300));
 		expect(send).toHaveBeenCalledTimes(4);
 		unmount();

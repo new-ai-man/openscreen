@@ -269,6 +269,45 @@
 	cursor: default;
 }
 
+.hudModalBeautyRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px 10px 2px;
+}
+
+.hudModalSwitch {
+	position: relative;
+	width: 34px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	border-radius: 9999px;
+	background: rgba(255, 255, 255, 0.2);
+	cursor: pointer;
+	transition: background-color 120ms ease;
+}
+
+.hudModalSwitchOn {
+	background: #30d158;
+}
+
+.hudModalSwitchThumb {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #ffffff;
+	transition: transform 120ms ease;
+}
+
+.hudModalSwitchOn .hudModalSwitchThumb {
+	transform: translateX(14px);
+}
+
 .levelMeter {
 	display: flex;
 	flex: 1;

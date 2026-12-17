@@ -145,7 +145,11 @@
 		},
 		"recordingsFolder": "Cartella registrazioni",
 		"resetRecordingsFolder": "Ripristina predefinito",
-		"recordingsFolderFailed": "Impossibile passare a quella cartella"
+		"recordingsFolderFailed": "Impossibile passare a quella cartella",
+		"beauty": "Bellezza",
+		"centerStage": "Center Stage",
+		"portraitEffect": "Ritratto",
+		"voiceIsolation": "Isolamento vocale"
 	},
 	"mediaStage": {
 		"openProjectFirst": "Apri prima un progetto",

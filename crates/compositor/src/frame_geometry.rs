@@ -1926,6 +1926,11 @@ pub struct LiveParams {
     pub webcam_size_scale: f32,   // multiplie la taille de la webcam (1 = défaut)
     pub webcam_mirror: bool,      // miroir horizontal de la webcam
     pub webcam_shape: u32,        // 0=rect, 1=circle, 2=square, 3=rounded (défaut)
+    /// Beauty pass on the camera layer: [smooth, brighten, tone, slim, clarity], all zero = off.
+    /// Zeroes keep the old camera output bit-for-bit (the shader skips the pass).
+    pub webcam_beauty: [f32; 5],
+    /// Virtual camera avatar: [enabled (0/1), size]. [0, 1] keeps the camera picture.
+    pub webcam_avatar: [f32; 2],
     pub cursor_size_scale: f32,   // multiplie la taille du curseur (1 = défaut)
     pub cursor_bounce_scale: f32, // multiplie l'amplitude du click-bounce (1 = défaut, 0 = off)
     /// 0..1 : flou de mouvement DU CURSEUR (indépendant du motion blur écran/`cfg.mblur_n`).
@@ -2125,6 +2130,8 @@ impl Default for LiveParams {
             webcam_size_scale: 1.0,
             webcam_mirror: false,
             webcam_shape: 3,
+            webcam_beauty: [0.0; 5],
+            webcam_avatar: [0.0, 1.0],
             cursor_size_scale: 1.0,
             cursor_bounce_scale: 1.0,
             cursor_motion_blur: 0.0,
@@ -2164,6 +2171,20 @@ pub fn live_params_from_scene(s: &crate::scene::Scene) -> LiveParams {
         webcam_size_scale: s.layout.webcam_size,
         webcam_mirror: s.layout.webcam_mirror,
         webcam_shape: webcam_shape_code(&s.layout.webcam_shape),
+        webcam_beauty: s
+            .webcam_beauty
+            .as_ref()
+            .and_then(|b| b.active_params())
+            .unwrap_or([0.0; 5]),
+        webcam_avatar: s
+            .webcam_avatar
+            .as_ref()
+            .filter(|a| a.enabled)
+            .map(|a| {
+                let size = if a.size.is_finite() { a.size.clamp(0.6, 1.8) } else { 1.0 };
+                [1.0, size]
+            })
+            .unwrap_or([0.0, 1.0]),
         cursor_size_scale: s.cursor.size,
         cursor_bounce_scale: s.cursor.click_bounce,
         cursor_motion_blur: s.cursor.motion_blur,

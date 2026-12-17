@@ -106,6 +106,11 @@ public final class AudioTrackMixer {
 	private let includesSystemAudio: Bool
 	private let includesMicrophone: Bool
 	private let microphoneGain: Float
+	private var microphoneProcessor: MicrophoneVoiceProcessor?
+	/// Absolute frame index of the next microphone input sample fed to the cleanup
+	/// processor, and of the next processed output sample placed on the timeline.
+	private var microphoneFeedFrame: Int64?
+	private var microphoneOutputFrame: Int64?
 	private let outputFormatDescription: CMAudioFormatDescription?
 
 	private var sources = [SourceTimeline](repeating: SourceTimeline(), count: Source.allCases.count)
@@ -136,6 +141,7 @@ public final class AudioTrackMixer {
 		includesSystemAudio: Bool,
 		includesMicrophone: Bool,
 		microphoneGain: Double,
+		microphoneCleanup: Bool = false,
 		clock: @escaping TimelineClock
 	) {
 		self.input = input
@@ -146,6 +152,8 @@ public final class AudioTrackMixer {
 		// does this. A non-finite or negative value would poison every mixed sample.
 		let sanitized = microphoneGain.isFinite ? max(0, microphoneGain) : 1
 		self.microphoneGain = Float(sanitized)
+		self.microphoneProcessor =
+			includesMicrophone && microphoneCleanup ? MicrophoneVoiceProcessor() : nil
 		self.outputFormatDescription = Self.makeOutputFormatDescription()
 	}
 
@@ -187,11 +195,68 @@ public final class AudioTrackMixer {
 		discountQueueStall(until: now)
 		let startFrame = frameIndex(of: presentationTime, from: anchor)
 		noteDelivery(source, from: startFrame, frameCount: Int64(frames.count / MixFormat.channelCount))
-		sources[source.rawValue].ingest(frames, atFrame: startFrame)
+		if source == .microphone, microphoneProcessor != nil {
+			ingestCleanedMicrophone(frames, atFrame: startFrame)
+		} else {
+			sources[source.rawValue].ingest(frames, atFrame: startFrame)
+		}
 		// Where the clock stood when this source last said anything — not where its samples
 		// sit. See `emissionGraceFrames`.
 		sources[source.rawValue].lastDeliveryFrame = frameIndex(of: now, from: anchor)
 		drain(upTo: now, grace: Int64(MixFormat.emissionGraceFrames))
+	}
+
+	/// Runs microphone samples through `MicrophoneVoiceProcessor` before placing them on the
+	/// timeline. Processed samples line up one-for-one with their input but arrive a fixed
+	/// window later, so they are fed sequentially and placed from the first microphone frame.
+	private func ingestCleanedMicrophone(_ frames: [Float], atFrame startFrame: Int64) {
+		guard var processor = microphoneProcessor else {
+			return
+		}
+		if microphoneFeedFrame == nil {
+			microphoneFeedFrame = startFrame
+			microphoneOutputFrame = startFrame
+		}
+		guard var feedFrame = microphoneFeedFrame, var outputFrame = microphoneOutputFrame else {
+			return
+		}
+		var incoming = frames
+		let frameCount = Int64(incoming.count / MixFormat.channelCount)
+
+		if startFrame > feedFrame {
+			let gap = startFrame - feedFrame
+			if gap <= Int64(MixFormat.maxSilencePadFrames) {
+				let zeros = [Float](repeating: 0, count: Int(gap) * MixFormat.channelCount)
+				outputFrame = appendCleanedMicrophone(processor.process(zeros), atFrame: outputFrame)
+			} else {
+				// A dropout longer than the pad limit: start clean at this buffer.
+				processor = MicrophoneVoiceProcessor()
+				microphoneProcessor = processor
+				outputFrame = startFrame
+			}
+			feedFrame = startFrame
+		} else if startFrame < feedFrame {
+			let overlap = Int(feedFrame - startFrame)
+			if Int64(overlap) >= frameCount {
+				return
+			}
+			incoming.removeFirst(overlap * MixFormat.channelCount)
+		}
+
+		outputFrame = appendCleanedMicrophone(processor.process(incoming), atFrame: outputFrame)
+		feedFrame += Int64(incoming.count / MixFormat.channelCount)
+		microphoneFeedFrame = feedFrame
+		microphoneOutputFrame = outputFrame
+	}
+
+	@discardableResult
+	private func appendCleanedMicrophone(_ samples: [Float], atFrame startFrame: Int64) -> Int64 {
+		guard !samples.isEmpty else {
+			return startFrame
+		}
+		let count = Int64(samples.count / MixFormat.channelCount)
+		sources[Source.microphone.rawValue].ingest(samples, atFrame: startFrame)
+		return startFrame + count
 	}
 
 	/// Advances the cursor to wherever the clock now stands, emitting silence for anything no
@@ -243,6 +308,9 @@ public final class AudioTrackMixer {
 	/// container agree on where the recording ended.
 	public func finish(atSourceTime end: CMTime) {
 		if anchor != nil {
+			if let processor = microphoneProcessor, let outputFrame = microphoneOutputFrame {
+				appendCleanedMicrophone(processor.flush(), atFrame: outputFrame)
+			}
 			// No grace: capture has stopped, so a source that has not covered a chunk by now
 			// never will, and waiting on it would only truncate the tail.
 			drain(upTo: end, grace: 0)

@@ -5,7 +5,8 @@
 	"actions": {
 		"startRecording": "Start recording",
 		"newProject": "New blank project",
-		"openProject": "Open project..."
+		"openProject": "Open project...",
+		"recordingSetup": "Recording setup"
 	},
 	"cards": {
 		"prompter": {
@@ -23,6 +24,17 @@
 		"empty": "No projects yet — click Start recording to make your first video.",
 		"openProject": "Open project: {title}"
 	},
+	"projects": {
+		"title": "All projects",
+		"back": "Back",
+		"empty": "No projects yet. Start a recording, or create a blank project.",
+		"assets": "{count} assets",
+		"more": "More actions for {title}",
+		"renameFailed": "Could not rename the project",
+		"deleteFailed": "Could not delete the project",
+		"createFailed": "Could not create the project",
+		"openFileFailed": "Could not open the project file"
+	},
 	"setup": {
 		"back": "Back",
 		"title": "Get ready to record",
@@ -31,5 +43,23 @@
 	"theme": {
 		"toLight": "Switch to light theme",
 		"toDark": "Switch to dark theme"
+	},
+	"ai": {
+		"title": "AI editing",
+		"subtitle": "Two ways to use AI: edit directly with the built-in AI, or copy prompts to an external agent over MCP.",
+		"statusReady": "Ready",
+		"statusUnconfigured": "No model configured",
+		"howToTitle": "How to use",
+		"howToHint": "Say it directly in the editor's AI chat, or let an external agent drive OpenScreen over MCP:",
+		"start": "Start AI editing",
+		"startHint": "Opens your latest project with the AI chat open.",
+		"tabs": {
+			"builtin": "Built-in AI",
+			"external": "External AI"
+		},
+		"builtinHint": "Chat with the built-in AI to edit your video — say what to change and it applies to the timeline.",
+		"externalHint": "Copy a prompt below to an external agent such as Claude Code, Codex or Cursor, then let it drive OpenScreen over MCP.",
+		"modelSection": "Model & behaviour",
+		"mcpSection": "MCP connection"
 	}
 }

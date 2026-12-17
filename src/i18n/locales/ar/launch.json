@@ -4,7 +4,8 @@
 		"show": "إظهار معاينة الكاميرا",
 		"hide": "إخفاء معاينة الكاميرا",
 		"smaller": "تصغير المعاينة",
-		"larger": "تكبير المعاينة"
+		"larger": "تكبير المعاينة",
+		"mirror": "عكس معاينة الكاميرا"
 	},
 	"tooltips": {
 		"hideHUD": "إخفاء واجهة العرض",
@@ -104,7 +105,11 @@
 		"previewUnavailable": "المعاينة غير متاحة",
 		"about": "حول",
 		"version": "الإصدار {{version}}",
-		"checkingForUpdates": "جارٍ التحقق…"
+		"checkingForUpdates": "جارٍ التحقق…",
+		"cameraBeauty": "الجمال",
+		"centerStage": "Center Stage",
+		"portraitEffect": "بورتريه",
+		"voiceIsolation": "عزل الصوت"
 	},
 	"permissions": {
 		"title": "يحتاج OpenScreen إلى بعض الأذونات",

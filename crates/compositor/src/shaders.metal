@@ -537,6 +537,28 @@ inline float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 loca
     return sum / max(total, 1e-4);
 }
 
+// Beauté webcam (mode 0) : échantillonne la frame au voisinage d'un point local du quad.
+// `local_px` est en pixels du quad (comme `i.local`) ; on le ramène dans le rect source
+// réel (miroir et recadrage éventuels) pour ne jamais lire le remplissage de la texture.
+inline float3 beauty_sample_yuv(constant Layer &layer, float2 local_px,
+                                texture2d<float, access::sample> texY,
+                                texture2d<float, access::sample> texUV)
+{
+    float2 q = max(layer.quad_px, float2(1.0));
+    float2 local01 = local_px / q;
+    float2 uv = layer.src.xy + local01 * (layer.src.zw - layer.src.xy);
+    float2 vmax = clamp(layer.fx.xy, float2(0.0), float2(1.0));
+    float2 lo = max(min(layer.src.xy, layer.src.zw), float2(0.0));
+    float2 hi = min(max(layer.src.xy, layer.src.zw), vmax);
+    uv = clamp(uv, lo, max(lo, hi));
+    return sample_yuv(uv, texY, texUV);
+}
+
+inline float beauty_luma(float3 c)
+{
+    return dot(c, float3(0.299, 0.587, 0.114));
+}
+
 // Hash 2D -> [0,1) sans sin(). Miroir de `hash12` côté HLSL.
 inline float hash12(float2 p)
 {
@@ -3564,6 +3586,190 @@ static float4 device_frame(float2 local, constant Layer &layer)
     return float4(rgb * a, a); // prémultiplié
 }
 
+struct AvatarOut
+{
+    float3 fg;    // avatar foreground, straight colour
+    float3 full;  // foreground composited over the avatar backdrop (no background effect)
+    float alpha;  // avatar silhouette coverage (0..1)
+};
+
+static inline void avatar_over(thread float3 &pre, thread float &cov, float3 c, float a)
+{
+    a = saturate(a);
+    pre = c * a + pre * (1.0 - a);
+    cov = a + cov * (1.0 - a);
+}
+
+static inline float avatar_fill(float d, float px)
+{
+    return 1.0 - smoothstep(-px, px, d);
+}
+
+static inline float avatar_ellipse(float2 p, float2 c, float2 r)
+{
+    return (length((p - c) / max(r, float2(1e-4))) - 1.0) * min(r.x, r.y);
+}
+
+static inline float avatar_rrect(float2 p, float2 c, float2 h, float r)
+{
+    float2 q = abs(p - c) - h + r;
+    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+
+// Original stylised camera avatar. Driven by the Vision face pose in trail_mb / trail_b:
+// yaw, pitch, roll (radians), mouth open, blink, smile. Everything is drawn with SDFs in
+// head space (unit circle = face) so the head rotates, features parallax with yaw/pitch,
+// eyes close with a blink and the mouth opens with speech. No external asset.
+static inline AvatarOut avatar_render(constant Layer &layer, float2 local)
+{
+    float2 quad = max(layer.quad_px, float2(1.0));
+    float2 p = (local - 0.5 * quad) / quad.y; // y in -0.5..0.5, x scales with aspect
+    float px = 1.0 / quad.y;
+    float scale = clamp(layer.trail_b.z, 0.6, 1.8);
+    float yaw = clamp(layer.trail_mb.x, -0.8, 0.8);
+    float pitch = clamp(layer.trail_mb.y, -0.6, 0.6);
+    float roll = clamp(layer.trail_mb.z, -0.8, 0.8);
+    float mouth = saturate(layer.trail_mb.w);
+    float blink = saturate(layer.trail_b.y);
+    float smile = saturate(layer.trail_b.w);
+
+    float R = 0.17 * scale;
+    float2 hc = float2(0.0, -0.03 * scale);
+    float2 q = (p - hc) / R;
+    float cr = cos(-roll);
+    float sr = sin(-roll);
+    float2 h = float2(q.x * cr - q.y * sr, q.x * sr + q.y * cr); // head space, y down
+    float hpx = px / R;
+
+    float3 pre = float3(0.0);
+    float cov = 0.0;
+
+    // --- shoulders ---
+    float dTorso = avatar_rrect(p, float2(0.0, hc.y + R * 2.35), float2(R * 1.60, R * 1.55), R * 0.55);
+    float3 shirt = float3(0.15, 0.26, 0.36);
+    float3 shirtHi = float3(0.23, 0.37, 0.48);
+    float tl = saturate(1.0 - (p.y - (hc.y + R * 1.0)) * 1.4);
+    float3 shirtCol = mix(shirt, shirtHi, tl * 0.6);
+    avatar_over(pre, cov, shirtCol, avatar_fill(dTorso, px));
+
+    // --- neck ---
+    float dNeck = avatar_rrect(p, float2(0.0, hc.y + R * 1.26), float2(R * 0.30, R * 0.34), R * 0.18);
+    float3 skin = float3(0.94, 0.76, 0.64);
+    float3 skinShadow = float3(0.80, 0.58, 0.48);
+    avatar_over(pre, cov, mix(skinShadow, skin, 0.35), avatar_fill(dNeck, px));
+
+    // --- hair (back), ears, face ---
+    float3 hair = float3(0.20, 0.14, 0.13);
+    float3 hairHi = float3(0.36, 0.25, 0.22);
+    float dHairBack = avatar_ellipse(h, float2(0.0, -0.10), float2(1.04, 1.14));
+    avatar_over(pre, cov, mix(hair, hairHi, saturate(-h.y * 0.35)), avatar_fill(dHairBack, hpx));
+
+    float2 earShift = float2(sin(yaw) * 0.05, 0.0);
+    float dEarL = avatar_ellipse(h, float2(-0.84, 0.10) + earShift, float2(0.16, 0.23));
+    float dEarR = avatar_ellipse(h, float2(0.84, 0.10) + earShift, float2(0.16, 0.23));
+    avatar_over(pre, cov, mix(skinShadow, skin, 0.3), avatar_fill(min(dEarL, dEarR), hpx));
+
+    float2 faceOff = float2(sin(yaw) * 0.06, cos(pitch) * 0.0);
+    float dFace = avatar_ellipse(h, float2(0.0, 0.12) + faceOff, float2(0.82, 0.94));
+    float shade = saturate(0.55 - h.x * 0.16 - h.y * 0.10);
+    float3 faceCol = mix(skinShadow, skin, shade);
+    avatar_over(pre, cov, faceCol, avatar_fill(dFace, hpx));
+
+    // cheek blush
+    float blushL = avatar_ellipse(h, float2(-0.44, 0.36) + faceOff, float2(0.19, 0.12));
+    float blushR = avatar_ellipse(h, float2(0.44, 0.36) + faceOff, float2(0.19, 0.12));
+    avatar_over(pre, cov, float3(0.93, 0.58, 0.55),
+                0.20 * avatar_fill(min(blushL, blushR), hpx / 2.0) * avatar_fill(dFace, hpx / 2.0));
+
+    // --- hair fringe ---
+    float dFringe = avatar_ellipse(h, float2(-0.10, -0.48), float2(0.78, 0.50));
+    float dSideL = avatar_ellipse(h, float2(-0.72, -0.22), float2(0.22, 0.54));
+    float dSideR = avatar_ellipse(h, float2(0.72, -0.22), float2(0.20, 0.50));
+    float dHairFront = min(dFringe, min(dSideL, dSideR));
+    avatar_over(pre, cov, mix(hair, hairHi, saturate(-h.y * 0.45)), avatar_fill(dHairFront, hpx));
+
+    // --- facial features, shifted by head pose for parallax ---
+    float2 gaze = float2(sin(yaw) * 0.24, sin(pitch) * 0.18);
+    float open = saturate(1.0 - blink);
+    float eh = mix(0.016, 0.105, open);
+
+    for (int e = 0; e < 2; e++)
+    {
+        float side = (e == 0) ? -1.0 : 1.0;
+        float2 ec = float2(side * 0.33, 0.03) + gaze;
+        float dEye = avatar_ellipse(h, ec, float2(0.155, eh));
+        avatar_over(pre, cov, float3(0.985, 0.975, 0.955), avatar_fill(dEye, hpx));
+
+        float2 ic = ec + float2(sin(yaw) * 0.045, sin(pitch) * 0.035);
+        float iris = avatar_fill(length(h - ic) - 0.074, hpx) * avatar_fill(dEye, hpx);
+        avatar_over(pre, cov, float3(0.23, 0.16, 0.11), iris);
+        float pupil = avatar_fill(length(h - ic) - 0.038, hpx) * avatar_fill(dEye, hpx);
+        avatar_over(pre, cov, float3(0.05, 0.04, 0.04), pupil);
+        avatar_over(pre, cov, float3(1.0),
+                    avatar_fill(length(h - (ic + float2(-0.024, -0.026))) - 0.017, hpx) * open);
+
+        // upper lash line (the closed-eye line when blink is near 1)
+        float dLash = avatar_ellipse(h, ec + float2(0.0, -eh * 0.72), float2(0.168, max(0.024, eh * 0.28)));
+        avatar_over(pre, cov, float3(0.17, 0.12, 0.11), avatar_fill(dLash, hpx));
+
+        // eyebrow, slightly raised when blinking/closing
+        float2 bc = ec + float2(0.0, -0.255 - blink * 0.02);
+        float dBrow = avatar_ellipse(h, bc, float2(0.19, 0.045));
+        avatar_over(pre, cov, float3(0.21, 0.15, 0.13), 0.88 * avatar_fill(dBrow, hpx));
+    }
+
+    // nose
+    float2 nc = float2(gaze.x * 1.25, 0.20 + gaze.y * 1.3);
+    float dNoseShadow = avatar_ellipse(h, nc + float2(0.035, 0.02), float2(0.075, 0.115));
+    avatar_over(pre, cov, skinShadow, 0.35 * avatar_fill(dNoseShadow, hpx / 1.5));
+    avatar_over(pre, cov, skin, 0.55 * avatar_fill(avatar_ellipse(h, nc + float2(-0.02, -0.03), float2(0.07, 0.10)), hpx / 1.5));
+    float dNostrilL = avatar_ellipse(h, nc + float2(-0.055, 0.085), float2(0.032, 0.022));
+    float dNostrilR = avatar_ellipse(h, nc + float2(0.055, 0.085), float2(0.032, 0.022));
+    avatar_over(pre, cov, float3(0.48, 0.29, 0.24), 0.55 * avatar_fill(min(dNostrilL, dNostrilR), hpx));
+
+    // mouth: lips + dark opening + teeth strip; smile widens and lifts the corners
+    float2 mc = float2(gaze.x * 0.85, 0.56 + gaze.y * 0.95 - smile * 0.025);
+    float mw = 0.25 + 0.045 * smile;
+    float lipH = mix(0.062, 0.20, mouth);
+    float dLips = avatar_ellipse(h, mc, float2(mw, lipH));
+    avatar_over(pre, cov, float3(0.70, 0.32, 0.35), avatar_fill(dLips, hpx));
+    float innerH = mix(0.010, 0.13, mouth);
+    float dInner = avatar_ellipse(h, mc + float2(0.0, 0.006), float2(mw * 0.58, innerH));
+    avatar_over(pre, cov, float3(0.25, 0.08, 0.10), avatar_fill(dInner, hpx));
+    if (mouth > 0.10)
+    {
+        float toothH = min(0.045, innerH * 0.55);
+        float dTeeth = avatar_ellipse(h, mc + float2(0.0, 0.006 - innerH * 0.38), float2(mw * 0.45, toothH));
+        avatar_over(pre, cov, float3(0.96, 0.94, 0.90), avatar_fill(dTeeth, hpx) * avatar_fill(dInner, hpx));
+    }
+    if (smile > 0.12)
+    {
+        float cL = avatar_ellipse(h, mc + float2(-mw * 0.92, -0.035 - 0.02 * smile), float2(0.035, 0.022));
+        float cR = avatar_ellipse(h, mc + float2(mw * 0.92, -0.035 - 0.02 * smile), float2(0.035, 0.022));
+        avatar_over(pre, cov, float3(0.52, 0.22, 0.25), 0.55 * avatar_fill(min(cL, cR), hpx / 1.5) * avatar_fill(dFace, hpx / 2.0));
+    }
+
+    // subtle light falloff on the whole figure
+    float3 fgPre = pre;
+    float3 fg = fgPre / max(cov, 1e-4);
+    fg *= 1.0 - 0.10 * saturate(h.x * 0.25 + h.y * 0.15);
+
+    // --- backdrop (only for the plain camera mode; cutout/blur/custom keep the alpha) ---
+    float2 bp = p;
+    float vign = saturate(1.0 - dot(bp, bp) * 1.55);
+    float3 bg = mix(float3(0.09, 0.14, 0.22), float3(0.25, 0.34, 0.47), saturate(0.52 - bp.y * 0.85));
+    float glow = exp(-2.6 * length((p - hc) / (R * 2.4)));
+    bg = mix(bg, float3(0.36, 0.47, 0.62), glow * 0.55);
+    bg *= mix(0.72, 1.0, vign);
+    bg += 0.012 * sin(length(bp) * 42.0);
+
+    AvatarOut out;
+    out.fg = fg;
+    out.full = mix(bg, fg, cov);
+    out.alpha = cov;
+    return out;
+}
+
 fragment float4 ps_main(VSOut i [[stage_in]],
                         constant Layer &layer [[buffer(0)]],
                         texture2d<float, access::sample> texY [[texture(0)]],
@@ -4135,6 +4341,35 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             rgb = acc / float(taps);
         }
 
+        // Avatar virtuel (mode 0) : trail_b.z = taille (0 = éteint), trail_mb = pose,
+        // trail_b.y = clignement, trail_b.w = sourire. Remplace la personne par l'avatar
+        // procédural, avant les effets d'arrière-plan qui s'appliquent alors au décor.
+        if (layer.trail_b.z > 0.5)
+        {
+            AvatarOut av = avatar_render(layer, i.local);
+            float av_effect = layer.fx.z;
+            if (av_effect > 2.5)
+            {
+                rgb = mix(layer.color.rgb, av.fg, av.alpha);
+            }
+            else if (av_effect > 1.5)
+            {
+                rgb = mix(blur_webcam_bg(uv_now, layer.fx.w, layer.quad_px, i.local, texY, texUV), av.fg, av.alpha);
+            }
+            else if (av_effect > 0.5)
+            {
+                rgb = av.fg;
+                alpha_mask = av.alpha;
+            }
+            else
+            {
+                rgb = av.full;
+            }
+            rgb = clamp(rgb, 0.0, 1.0);
+        }
+        else
+        {
+
         // Effet d'arriere-plan webcam. Miroir exact de la branche HLSL : fx.z porte le mode
         // (1 = detourage, 2 = flou, 3 = fond plat), fx.w l'intensite du flou, fx.xy l'etendue
         // valide de la texture webcam pour ramener uv dans l'espace du masque.
@@ -4155,6 +4390,99 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             {
                 alpha_mask = person;
             }
+        }
+
+        // Beauté webcam (mode 0) : trail_a = [lissage, éclat, teint, amincissement],
+        // trail_b.x = clarté. Tous à 0 (valeur par défaut) => branche ignorée, image intacte.
+        float bs_smooth = saturate(layer.trail_a.x);
+        float bs_bright = saturate(layer.trail_a.y);
+        float bs_tone = saturate(layer.trail_a.z);
+        float bs_slim = saturate(layer.trail_a.w);
+        float bs_clarity = saturate(layer.trail_b.x);
+        if (max(max(max(bs_smooth, bs_bright), max(bs_tone, bs_slim)), bs_clarity) > 0.001)
+        {
+            float2 qpx = max(layer.quad_px, float2(1.0));
+            float2 bp = i.local;
+            // Amincissement : micro-rétreint horizontal autour de la zone du visage
+            // (centre haut du cadre), atténué en douceur vers les bords. 0 => aucun déplacement.
+            if (bs_slim > 0.001)
+            {
+                float aspect = qpx.x / qpx.y;
+                float2 f = float2((bp.x - 0.5 * qpx.x) / qpx.y,
+                                  (bp.y - 0.43 * qpx.y) / qpx.y);
+                float rx = max(0.26 * aspect, 0.18);
+                float r = length(float2(f.x / rx, f.y / 0.42));
+                float w = 1.0 - smoothstep(0.35, 1.0, r);
+                float pull = 1.0 + bs_slim * 0.24 * w;
+                bp.x = 0.5 * qpx.x + (bp.x - 0.5 * qpx.x) * pull;
+            }
+
+            float3 c0 = beauty_sample_yuv(layer, bp, texY, texUV);
+            float3 out_rgb = c0;
+            float3 blur = c0;
+            if (bs_smooth > 0.001 || bs_clarity > 0.001)
+            {
+                float radius = 1.1 + 3.4 * bs_smooth + 1.2 * bs_clarity;
+                float3 acc = c0;
+                float total = 1.0;
+                for (int k = 0; k < 12; k++)
+                {
+                    float rk = sqrt((float(k) + 0.5) / 12.0);
+                    float ak = float(k) * 2.39996323 + 0.7;
+                    float2 off = float2(cos(ak), sin(ak)) * rk * radius;
+                    acc += beauty_sample_yuv(layer, bp + off, texY, texUV);
+                    total += 1.0;
+                }
+                blur = acc / total;
+
+                // Masque de peau en YCbCr, doux, indépendant de la luminosité globale.
+                float3 cc = saturate(c0);
+                float y0 = beauty_luma(cc);
+                float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
+                float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
+                float skin = smoothstep(0.52, 0.57, cr) * (1.0 - smoothstep(0.69, 0.74, cr))
+                           * smoothstep(0.34, 0.40, cb) * (1.0 - smoothstep(0.55, 0.60, cb))
+                           * smoothstep(0.08, 0.20, y0)
+                           * smoothstep(0.0, 0.06, cc.r - cc.b);
+                // Protection des contours : un fort écart local (yeux, bouche, sourcils)
+                // réduit le lissage à cet endroit.
+                float edge = 1.0 - smoothstep(0.06, 0.22, abs(y0 - beauty_luma(saturate(blur))));
+                float ws = saturate(bs_smooth) * skin * edge * 0.9;
+                out_rgb = mix(c0, blur, ws);
+                if (bs_clarity > 0.001)
+                {
+                    out_rgb += (c0 - blur) * (bs_clarity * 0.85);
+                }
+            }
+
+            // Éclat : gain multiplicatif qui lève les tons moyens et les ombres sans toucher
+            // les hautes lumières (le gain tend vers 1 quand Y -> 1), sans dériver la teinte.
+            if (bs_bright > 0.001)
+            {
+                float y = max(beauty_luma(saturate(out_rgb)), 1e-4);
+                float lift = bs_bright * 0.34 * (1.0 - y) * smoothstep(0.0, 0.12, y);
+                float gain = min(y + lift, 1.0) / y;
+                out_rgb *= gain;
+            }
+
+            // Teint : voile chaud et rosé, surtout sur la peau.
+            if (bs_tone > 0.001)
+            {
+                float3 ct = saturate(c0);
+                float y0 = beauty_luma(ct);
+                float cb = -0.168736 * ct.r - 0.331264 * ct.g + 0.5 * ct.b + 0.5;
+                float cr = 0.5 * ct.r - 0.418688 * ct.g - 0.081312 * ct.b + 0.5;
+                float skin = smoothstep(0.52, 0.57, cr) * (1.0 - smoothstep(0.69, 0.74, cr))
+                           * smoothstep(0.34, 0.40, cb) * (1.0 - smoothstep(0.55, 0.60, cb))
+                           * smoothstep(0.08, 0.20, y0);
+                float tw = bs_tone * (0.35 + 0.65 * skin);
+                out_rgb.r += tw * 0.07 * (1.0 - out_rgb.r);
+                out_rgb.g += tw * 0.015 * (1.0 - out_rgb.g);
+                out_rgb.b *= 1.0 - tw * 0.05;
+            }
+
+            rgb = clamp(out_rgb, 0.0, 1.0);
+        }
         }
     }
     else

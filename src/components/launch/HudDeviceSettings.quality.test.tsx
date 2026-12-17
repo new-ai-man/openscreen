@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { WEBCAM_QUALITY_IDS } from "../../hooks/webcamCaptureTarget";
 import { TooltipProvider } from "../ui/tooltip";
@@ -29,11 +29,15 @@ const labels: HudDeviceSettingsLabels = {
 	checkForUpdates: "Check for updates",
 	checkingForUpdates: "Checking…",
 	cameraQuality: "Camera quality",
+	cameraBeauty: "Beauty",
 	cameraQualityOptions: {
 		"1080p": "1080p",
 		"1440p": "1440p",
 		"2160p": "4K",
 	},
+	centerStage: "Center Stage",
+	portraitEffect: "Portrait",
+	voiceIsolation: "Voice Isolation",
 };
 
 function renderPanel(overrides: Partial<Parameters<typeof HudDeviceSettings>[0]> = {}) {
@@ -97,5 +101,53 @@ describe("HudDeviceSettings camera quality", () => {
 		renderPanel({ cameraDevices: [], activeCameraId: undefined });
 
 		expect(screen.queryByTestId("camera-quality-2160p")).toBeNull();
+	});
+
+	it("offers the macOS system effect switches on by default and persists toggles", () => {
+		const setRecordingPrefs = vi.fn().mockResolvedValue({});
+		window.electronAPI = {
+			getPlatform: () => "darwin",
+			setRecordingPrefs,
+		} as unknown as typeof window.electronAPI;
+		renderPanel();
+
+		for (const id of ["hud-voice-isolation", "hud-center-stage", "hud-portrait-effect"]) {
+			expect(screen.getByTestId(id).getAttribute("aria-checked")).toBe("true");
+		}
+
+		fireEvent.click(screen.getByTestId("hud-center-stage"));
+
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camCenterStageEnabled: false });
+		expect(screen.getByTestId("hud-center-stage").getAttribute("aria-checked")).toBe("false");
+	});
+
+	it("reflects the stored macOS effect prefs", async () => {
+		window.electronAPI = {
+			getPlatform: () => "darwin",
+			getRecordingPrefs: vi.fn().mockResolvedValue({
+				camBeautyEnabled: true,
+				camCenterStageEnabled: false,
+				camPortraitEnabled: true,
+				micVoiceIsolation: false,
+			}),
+		} as unknown as typeof window.electronAPI;
+		renderPanel();
+
+		await waitFor(() =>
+			expect(screen.getByTestId("hud-center-stage").getAttribute("aria-checked")).toBe("false"),
+		);
+		expect(screen.getByTestId("hud-voice-isolation").getAttribute("aria-checked")).toBe("false");
+		expect(screen.getByTestId("hud-portrait-effect").getAttribute("aria-checked")).toBe("true");
+	});
+
+	it("does not offer the macOS-only effect switches on other platforms", () => {
+		window.electronAPI = {
+			getPlatform: () => "win32",
+		} as unknown as typeof window.electronAPI;
+		renderPanel();
+
+		expect(screen.queryByTestId("hud-voice-isolation")).toBeNull();
+		expect(screen.queryByTestId("hud-center-stage")).toBeNull();
+		expect(screen.queryByTestId("hud-portrait-effect")).toBeNull();
 	});
 });

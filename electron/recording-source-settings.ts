@@ -159,6 +159,32 @@ export function shouldEnumerateRecordingSources(
 }
 
 /**
+ * The screen to record when the user has not picked anything yet, or after a pick that
+ * cannot be restored: the display they last recorded, otherwise the primary display,
+ * otherwise the first screen the OS lists. Recording the whole main screen beats making
+ * a first-time user answer a screen-or-window question before they can press Record.
+ */
+export function selectDefaultScreenSource<T extends LiveRecordingSource>(options: {
+	sources: readonly T[];
+	primaryDisplayId: string | null;
+	preferredDisplayId?: string | null;
+}): T | null {
+	if (options.sources.length === 0) {
+		return null;
+	}
+	const preferred = options.preferredDisplayId
+		? options.sources.find((source) => source.display_id === options.preferredDisplayId)
+		: undefined;
+	if (preferred) {
+		return preferred;
+	}
+	const primary = options.primaryDisplayId
+		? options.sources.find((source) => source.display_id === options.primaryDisplayId)
+		: undefined;
+	return primary ?? options.sources[0];
+}
+
+/**
  * In-memory selections stay bound to the live id: a browser tab or document title
  * can change without the window going away. Disk restore stays strict.
  */
