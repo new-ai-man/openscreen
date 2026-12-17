@@ -10,6 +10,7 @@ import type { CursorCaptureMode } from "../src/lib/recordingSession";
 import { renameSyncWithFallback } from "./atomic-rename";
 
 export type RecordingCameraShape = "square" | "circle";
+export type RecordingCameraBackground = "none" | "blur" | "custom";
 
 export interface RecordingPreferences {
 	micEnabled: boolean;
@@ -26,6 +27,12 @@ export interface RecordingPreferences {
 	camShape: RecordingCameraShape;
 	/** Corner rounding for the square camera pip, 0 square to 1 fully round. */
 	camRoundness: number;
+	/** In-app camera background (non-destructive: seeds the new project's editor look). */
+	camBackgroundMode: RecordingCameraBackground;
+	/** Blur strength for `camBackgroundMode: "blur"`, 0 sharp to 1 strongest. */
+	camBackgroundBlur: number;
+	/** Background paint (color, gradient, or `/wallpapers/...` path) for `"custom"`. */
+	camBackgroundWallpaper: string | null;
 	/** macOS system video effects applied as defaults by OpenScreen. */
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
@@ -63,6 +70,9 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camBeautyEnabled: true,
 	camShape: "square",
 	camRoundness: 0.7,
+	camBackgroundMode: "none",
+	camBackgroundBlur: 0.5,
+	camBackgroundWallpaper: null,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -131,6 +141,8 @@ const nullableString = (value: unknown, fallback: string | null) =>
 	value === null || typeof value === "string" ? value : fallback;
 const cameraShape = (value: unknown): RecordingCameraShape =>
 	value === "circle" || value === "square" ? value : DEFAULT_RECORDING_PREFERENCES.camShape;
+const cameraBackgroundMode = (value: unknown): RecordingCameraBackground =>
+	value === "blur" || value === "custom" ? value : DEFAULT_RECORDING_PREFERENCES.camBackgroundMode;
 const roundnessFraction = (value: unknown, fallback: number) =>
 	typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 const countdownSeconds = (value: unknown): number =>
@@ -152,6 +164,15 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 		camBeautyEnabled: bool(raw.camBeautyEnabled, DEFAULT_RECORDING_PREFERENCES.camBeautyEnabled),
 		camShape: cameraShape(raw.camShape),
 		camRoundness: roundnessFraction(raw.camRoundness, DEFAULT_RECORDING_PREFERENCES.camRoundness),
+		camBackgroundMode: cameraBackgroundMode(raw.camBackgroundMode),
+		camBackgroundBlur: roundnessFraction(
+			raw.camBackgroundBlur,
+			DEFAULT_RECORDING_PREFERENCES.camBackgroundBlur,
+		),
+		camBackgroundWallpaper:
+			typeof raw.camBackgroundWallpaper === "string" && raw.camBackgroundWallpaper.trim()
+				? raw.camBackgroundWallpaper
+				: null,
 		camCenterStageEnabled: bool(
 			raw.camCenterStageEnabled,
 			DEFAULT_RECORDING_PREFERENCES.camCenterStageEnabled,
@@ -256,6 +277,18 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 			(typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
 		) {
 			throw new TypeError("camRoundness must be between 0 and 1");
+		}
+		if (key === "camBackgroundMode" && value !== "none" && value !== "blur" && value !== "custom") {
+			throw new TypeError("camBackgroundMode is invalid");
+		}
+		if (
+			key === "camBackgroundBlur" &&
+			(typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+		) {
+			throw new TypeError("camBackgroundBlur must be between 0 and 1");
+		}
+		if (key === "camBackgroundWallpaper" && value !== null && typeof value !== "string") {
+			throw new TypeError("camBackgroundWallpaper must be a string or null");
 		}
 	}
 }

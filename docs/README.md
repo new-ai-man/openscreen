@@ -10,6 +10,7 @@
 | [`3d-effects-v2.md`](3d-effects-v2.md) | 设计草案（法文） | 3D 效果 v2 方案记录，无代码入口依赖；文内引用的 `spec-3d.md` 从未提交。现行效果实现以源码与 `technical-documentation/` 为准。 |
 | [`shader-effects.md`](shader-effects.md) | 设计草案（法文） | Shader 效果方案记录；现行实现见 `src/lib/ai-edition/` 与 `crates/`。 |
 | [`oil-studio-gap.zh.md`](oil-studio-gap.zh.md) | 本地方案（中文） | 二次开发期记录的 Oil Studio 差距分析与规划，不代表已实现功能。 |
+| [`teleprompter-voice-follow-next.zh.md`](teleprompter-voice-follow-next.zh.md) | 下一步计划（中文） | 提词器本地实时语音跟随的后续优化路线；云端 ASR 暂缓。 |
 | [`demos/`](demos) | 素材 | 演示用素材目录。 |
 
 ## 归属约定

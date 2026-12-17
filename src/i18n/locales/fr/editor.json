@@ -124,6 +124,8 @@
 		"countdown": "Compte à rebours",
 		"countdownTip": "Nombre de secondes d'attente après avoir cliqué sur démarrer avant le début de l'enregistrement. 0 démarre immédiatement.",
 		"countdownValue": "{{count}} s",
+		"autoTranscribe": "Transcrire automatiquement après l'enregistrement",
+		"autoTranscribeTip": "Génère automatiquement une transcription lorsqu'un nouvel enregistrement s'ouvre dans l'éditeur.",
 		"hideDesktopIcons": "Masquer les icônes du bureau",
 		"hideDesktopIconsHintMac": "Retire les icônes du bureau des enregistrements d'écran. Elles restent sur votre bureau.",
 		"hideDesktopIconsHintWindows": "Recouvre les icônes du bureau pendant l'enregistrement. Elles reviennent à la fin.",
@@ -170,6 +172,27 @@
 		"square": "Carré",
 		"circle": "Cercle",
 		"cameraRoundness": "Rayon des coins",
+		"cameraBackground": "Arrière-plan caméra",
+		"cameraBackgroundModes": {
+			"none": "Aucun",
+			"blur": "Flou",
+			"custom": "Image"
+		},
+		"cameraBackgroundBlur": "Intensité du flou",
+		"cameraBackgroundWallpaper": "Style d'arrière-plan",
+		"cameraBackgroundWallpaperOption": "Arrière-plan {index}",
+		"cameraBackgroundCustomImage": "Image personnalisée",
+		"cameraBackgroundTabs": {
+			"color": "Uni",
+			"gradient": "Dégradé",
+			"image": "Personnalisé"
+		},
+		"cameraBackgroundGradientOption": "Dégradé {index}",
+		"cameraBackgroundUploadedOption": "Image personnalisée {index}",
+		"systemBackground": "Arrière-plan système",
+		"systemBackgroundOn": "Activé",
+		"systemBackgroundOff": "Désactivé",
+		"openSystemVideoEffects": "Plus de réglages",
 		"help": {
 			"what": "Rôle",
 			"when": "Quand l'utiliser",

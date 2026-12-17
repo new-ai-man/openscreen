@@ -763,6 +763,10 @@ export interface RecordingPrefs {
 	camShape?: "square" | "circle";
 	/** Corner rounding for the square camera pip, 0 square to 1 fully round. */
 	camRoundness?: number;
+	/** In-app camera background (non-destructive; seeds the new project's editor look). */
+	camBackgroundMode?: "none" | "blur" | "custom";
+	camBackgroundBlur?: number;
+	camBackgroundWallpaper?: string | null;
 	/** macOS system effects applied by OpenScreen; all default on. */
 	camCenterStageEnabled?: boolean;
 	camPortraitEnabled?: boolean;
@@ -791,6 +795,9 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camBeautyEnabled: true,
 	camShape: "square",
 	camRoundness: 0.7,
+	camBackgroundMode: "none",
+	camBackgroundBlur: 0.5,
+	camBackgroundWallpaper: null,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,

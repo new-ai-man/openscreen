@@ -124,6 +124,8 @@
 		"countdown": "Countdown vor Aufnahme",
 		"countdownTip": "Sekunden, die nach dem Klick auf Start gewartet wird, bevor die Aufnahme beginnt. 0 startet sofort.",
 		"countdownValue": "{{count}} s",
+		"autoTranscribe": "Nach der Aufnahme automatisch transkribieren",
+		"autoTranscribeTip": "Erstellt automatisch ein Transkript, wenn eine neue Aufnahme im Editor geöffnet wird.",
 		"hideDesktopIcons": "Schreibtischsymbole ausblenden",
 		"hideDesktopIconsHintMac": "Lässt die Schreibtischsymbole in Bildschirmaufnahmen weg. Auf deinem Schreibtisch bleiben sie.",
 		"hideDesktopIconsHintWindows": "Deckt die Schreibtischsymbole während der Aufnahme ab. Danach sind sie wieder da.",
@@ -170,6 +172,27 @@
 		"square": "Quadrat",
 		"circle": "Kreis",
 		"cameraRoundness": "Eckenradius",
+		"cameraBackground": "Kamerahintergrund",
+		"cameraBackgroundModes": {
+			"none": "Keiner",
+			"blur": "Unschärfe",
+			"custom": "Bild"
+		},
+		"cameraBackgroundBlur": "Unschärfe",
+		"cameraBackgroundWallpaper": "Hintergrundstil",
+		"cameraBackgroundWallpaperOption": "Hintergrund {index}",
+		"cameraBackgroundCustomImage": "Eigenes Bild",
+		"cameraBackgroundTabs": {
+			"color": "Einfarbig",
+			"gradient": "Verlauf",
+			"image": "Benutzerdefiniert"
+		},
+		"cameraBackgroundGradientOption": "Verlauf {index}",
+		"cameraBackgroundUploadedOption": "Eigenes Bild {index}",
+		"systemBackground": "Systemhintergrund",
+		"systemBackgroundOn": "An",
+		"systemBackgroundOff": "Aus",
+		"openSystemVideoEffects": "Weitere Einstellungen",
 		"help": {
 			"what": "Funktion",
 			"when": "Einsatzfall",

@@ -124,6 +124,8 @@
 		"countdown": "Đếm ngược trước khi bắt đầu",
 		"countdownTip": "Số giây chờ sau khi bấm bắt đầu trước khi ghi hình thực sự bắt đầu. 0 là bắt đầu ngay.",
 		"countdownValue": "{{count}} giây",
+		"autoTranscribe": "Tự động phiên âm sau khi ghi",
+		"autoTranscribeTip": "Tự động tạo bản ghi lời khi mở bản ghi mới trong trình chỉnh sửa.",
 		"hideDesktopIcons": "Ẩn biểu tượng màn hình nền",
 		"hideDesktopIconsHintMac": "Loại các biểu tượng màn hình nền khỏi bản ghi màn hình. Chúng vẫn ở trên màn hình nền của bạn.",
 		"hideDesktopIconsHintWindows": "Che các biểu tượng màn hình nền khi ghi. Chúng trở lại khi dừng.",
@@ -170,6 +172,27 @@
 		"square": "Vuông",
 		"circle": "Tròn",
 		"cameraRoundness": "Bo góc",
+		"cameraBackground": "Nền camera",
+		"cameraBackgroundModes": {
+			"none": "Không",
+			"blur": "Làm mờ",
+			"custom": "Hình ảnh"
+		},
+		"cameraBackgroundBlur": "Độ mờ",
+		"cameraBackgroundWallpaper": "Kiểu nền",
+		"cameraBackgroundWallpaperOption": "Nền {index}",
+		"cameraBackgroundCustomImage": "Ảnh tùy chỉnh",
+		"cameraBackgroundTabs": {
+			"color": "Màu đơn",
+			"gradient": "Chuyển sắc",
+			"image": "Tùy chỉnh"
+		},
+		"cameraBackgroundGradientOption": "Chuyển sắc {index}",
+		"cameraBackgroundUploadedOption": "Ảnh tùy chỉnh {index}",
+		"systemBackground": "Nền hệ thống",
+		"systemBackgroundOn": "Bật",
+		"systemBackgroundOff": "Tắt",
+		"openSystemVideoEffects": "Thêm cài đặt",
 		"help": {
 			"what": "Tác dụng",
 			"when": "Khi nào dùng",

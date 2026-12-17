@@ -674,10 +674,25 @@ export interface SceneWebcamEffect {
 	background?: SceneBackground;
 }
 
+/** `rgb(r, g, b)` / `rgba(r, g, b, a)` as the `#rrggbb` the native compositor reads. */
+function cssRgbToHex(value: string): string | null {
+	const match = value.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i);
+	if (!match) return null;
+	const channels = match
+		.slice(1, 4)
+		.map((part) => Math.min(255, Math.max(0, Math.round(Number(part)))));
+	if (channels.some((channel) => Number.isNaN(channel))) return null;
+	return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** Parse the settings wallpaper string into the discriminated SceneBackground union. */
 function parseWallpaper(wallpaper: string) {
 	if (wallpaper.startsWith("#")) {
 		return { kind: "color", color: wallpaper } as const;
+	}
+	const rgbColor = cssRgbToHex(wallpaper);
+	if (rgbColor) {
+		return { kind: "color", color: rgbColor } as const;
 	}
 	if (wallpaper.startsWith("linear-gradient(")) {
 		// parseCssGradient handles nested parens (rgba()/hsl() stops) and the

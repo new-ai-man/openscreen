@@ -1258,6 +1258,9 @@ export function createNotesWindow(): BrowserWindow {
 		minHeight: min.height,
 		...(wayland ? {} : { maxWidth: max.width, maxHeight: max.height }),
 		title: "Bluer Screen - Notes",
+		// Frameless: the top bar's `-webkit-app-region: drag` is the only way to move the
+		// window, and CSS drag regions are ignored on a standard framed NSWindow.
+		frame: false,
 		// A teleprompter floats over other windows, so the note background paints its own
 		// colour + opacity and the window behind shows through where it is transparent.
 		// macOS keeps transparent resizable windows working; Windows does not, so it stays

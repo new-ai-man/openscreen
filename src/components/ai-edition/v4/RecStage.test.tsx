@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
+import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
 import { RecStage } from "./RecStage";
 
 vi.mock("@/contexts/I18nContext", () => ({
@@ -69,6 +71,11 @@ vi.mock("@/hooks/useCameraPreviewStream", () => ({
 		cameraPreview.call(options);
 		return { stream: null, error: null };
 	},
+}));
+
+const segmentation = vi.hoisted(() => ({ ready: false }));
+vi.mock("@/native/hooks/useSegmentationSupport", () => ({
+	useCanSegmentCamera: () => segmentation.ready,
 }));
 
 vi.mock("@/hooks/usePortalOwnsSource", () => ({
@@ -178,6 +185,7 @@ describe("RecStage controls", () => {
 			error: null,
 		};
 		editableCursor.available = true;
+		segmentation.ready = false;
 		vi.stubGlobal("ResizeObserver", StubResizeObserver);
 	});
 
@@ -376,6 +384,88 @@ describe("RecStage controls", () => {
 		await waitFor(() => expect(pill("rec.camera")).toHaveAttribute("aria-checked", "true"));
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ camEnabled: true });
 		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it("offers camera background modes only when segmentation is available and persists picks", async () => {
+		segmentation.ready = true;
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			camBackgroundMode: "none",
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		fireEvent.click(screen.getByTestId("rec-cam-bg-blur"));
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camBackgroundMode: "blur" });
+
+		fireEvent.click(screen.getByTestId("rec-cam-bg-custom"));
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camBackgroundMode: "custom" });
+	});
+
+	it("hides camera background modes when this machine cannot segment", async () => {
+		const { getRecordingPrefs } = stubRecordingPrefs({ camEnabled: true });
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+		expect(screen.queryByTestId("rec-cam-bg-none")).toBeNull();
+	});
+
+	it("splits background styles into solid, gradient and custom tabs", async () => {
+		segmentation.ready = true;
+		const { getRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			camBackgroundMode: "custom",
+			camBackgroundWallpaper: "rgb(29, 78, 216)",
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		expect(screen.getByTestId("rec-cam-bg-color-0")).toBeInTheDocument();
+		expect(screen.queryByTestId("rec-cam-bg-wallpaper-0")).toBeNull();
+
+		fireEvent.click(screen.getByTestId("rec-cam-bg-tab-gradient"));
+		expect(screen.getByTestId("rec-cam-bg-gradient-0")).toBeInTheDocument();
+
+		fireEvent.click(screen.getByTestId("rec-cam-bg-tab-image"));
+		expect(screen.getByTestId("rec-cam-bg-upload")).toBeInTheDocument();
+		expect(screen.getByTestId("rec-cam-bg-wallpaper-0")).toBeInTheDocument();
+	});
+
+	it("toggles automatic transcription after recording from the shared preference", async () => {
+		saveUserPreferences({ autoTranscribe: true });
+		useTranscriptionStore.setState({ autoTranscribe: true });
+		const { getRecordingPrefs } = stubRecordingPrefs({ micEnabled: false });
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const toggle = screen.getByTestId("rec-auto-transcribe-button");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
+		fireEvent.click(toggle);
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+		expect(useTranscriptionStore.getState().autoTranscribe).toBe(false);
+		expect(loadUserPreferences().autoTranscribe).toBe(false);
+	});
+
+	it("offers a custom background image upload and rejects non-images", async () => {
+		segmentation.ready = true;
+		const { getRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			camBackgroundMode: "custom",
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const input = screen.getByTestId("rec-cam-bg-file");
+		expect(input).toHaveAttribute("type", "file");
+		const clickSpy = vi
+			.spyOn(HTMLInputElement.prototype, "click")
+			.mockImplementation(() => undefined);
+		fireEvent.click(screen.getByTestId("rec-cam-bg-upload"));
+		expect(clickSpy).toHaveBeenCalled();
+		clickSpy.mockRestore();
+
+		const file = new File(["not an image"], "notes.txt", { type: "text/plain" });
+		fireEvent.change(input, { target: { files: [file] } });
+		expect(toast.error).toHaveBeenCalledWith("background.unsupportedImage");
 	});
 
 	// The microphone row stored "on" with no input at all, beside its own "No microphone
@@ -975,6 +1065,7 @@ describe("RecStage names and tooltips", () => {
 			error: null,
 		};
 		editableCursor.available = true;
+		segmentation.ready = false;
 		vi.stubGlobal("ResizeObserver", StubResizeObserver);
 	});
 

@@ -124,6 +124,8 @@
 		"countdown": "Start countdown",
 		"countdownTip": "Seconds to wait after you click start before recording begins. 0 starts immediately.",
 		"countdownValue": "{{count}}s",
+		"autoTranscribe": "Auto-transcribe after recording",
+		"autoTranscribeTip": "Generate a transcript automatically when a new recording opens in the editor.",
 		"hideDesktopIcons": "Hide desktop icons",
 		"hideDesktopIconsHintMac": "Leaves the desktop icons out of screen recordings. They stay on your desktop.",
 		"hideDesktopIconsHintWindows": "Covers the desktop icons while you record. They return when it stops.",
@@ -170,6 +172,27 @@
 		"square": "Square",
 		"circle": "Circle",
 		"cameraRoundness": "Corner radius",
+		"cameraBackground": "Camera background",
+		"cameraBackgroundModes": {
+			"none": "None",
+			"blur": "Blur",
+			"custom": "Image"
+		},
+		"cameraBackgroundBlur": "Blur strength",
+		"cameraBackgroundWallpaper": "Background style",
+		"cameraBackgroundWallpaperOption": "Background {index}",
+		"cameraBackgroundCustomImage": "Custom image",
+		"cameraBackgroundTabs": {
+			"color": "Solid",
+			"gradient": "Gradient",
+			"image": "Custom"
+		},
+		"cameraBackgroundGradientOption": "Gradient {index}",
+		"cameraBackgroundUploadedOption": "Custom image {index}",
+		"systemBackground": "System background",
+		"systemBackgroundOn": "On",
+		"systemBackgroundOff": "Off",
+		"openSystemVideoEffects": "More settings",
 		"help": {
 			"what": "What it does",
 			"when": "When to use",

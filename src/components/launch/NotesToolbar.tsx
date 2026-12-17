@@ -3,9 +3,9 @@ import {
 	ArrowUpToLine,
 	Bold,
 	Check,
+	ChevronDown,
 	Code,
 	Gauge,
-	GripHorizontal,
 	Hand,
 	Italic,
 	List,
@@ -45,6 +45,7 @@ type ToolbarButtonProps = {
 	highlighted?: boolean;
 	disabled?: boolean;
 	teleprompterControl?: boolean;
+	testId?: string;
 	className?: string;
 	onClick: () => void;
 	children: ReactNode;
@@ -57,6 +58,7 @@ function ToolbarButton({
 	highlighted = false,
 	disabled = false,
 	teleprompterControl = false,
+	testId,
 	className,
 	onClick,
 	children,
@@ -69,6 +71,7 @@ function ToolbarButton({
 				aria-pressed={active}
 				disabled={disabled}
 				data-teleprompter-control={teleprompterControl ? "" : undefined}
+				data-testid={testId}
 				onClick={onClick}
 				className={cn(
 					"inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-xs font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30",
@@ -145,6 +148,8 @@ export type NotesToolbarProps = {
 	onToggleEditing: () => void;
 	onToggleSettings: () => void;
 	onOpenAi: () => void;
+	/** Collapses the bottom control bars to a compact play/expand pill. */
+	onToggleCollapsed?: () => void;
 };
 
 /** Top bar: the teleprompter's mode switch plus the display/edit/AI entry points. */
@@ -156,6 +161,7 @@ export function NotesToolbar({
 	onToggleEditing,
 	onToggleSettings,
 	onOpenAi,
+	onToggleCollapsed,
 }: NotesToolbarProps) {
 	const t = useScopedT("launch");
 	const tCommon = useScopedT("common");
@@ -164,16 +170,9 @@ export function NotesToolbar({
 	return (
 		<div
 			data-testid="notes-top-bar"
-			className="notes-drag-region pointer-events-auto flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/45 p-1.5 backdrop-blur-md"
+			className="pointer-events-auto flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/45 p-1.5 backdrop-blur-md"
 		>
 			<div className="flex min-w-0 items-center gap-1">
-				<div
-					data-testid="notes-drag-handle"
-					aria-hidden="true"
-					className="notes-drag-handle flex h-8 w-5 shrink-0 items-center justify-center text-white/30"
-				>
-					<GripHorizontal size={15} />
-				</div>
 				<div
 					role="group"
 					aria-label={t("tooltips.notesToolbar.modeGroup")}
@@ -235,6 +234,16 @@ export function NotesToolbar({
 						<Settings2 size={16} />
 					</button>
 				</Tooltip>
+				{onToggleCollapsed ? (
+					<ToolbarButton
+						aria-label={t("tooltips.notesToolbar.collapseControls")}
+						tooltipContent={t("tooltips.notesToolbar.collapseControls")}
+						testId="notes-collapse-controls"
+						onClick={onToggleCollapsed}
+					>
+						<ChevronDown size={16} />
+					</ToolbarButton>
+				) : null}
 			</div>
 		</div>
 	);

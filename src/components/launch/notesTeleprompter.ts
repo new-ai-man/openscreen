@@ -14,6 +14,50 @@ export const NOTES_LINE_HEIGHT_STEP = 0.1;
 
 export const MAX_TELEPROMPTER_FRAME_MS = 100;
 
+/** Where follow mode anchors the word being read, measured down from the scroll viewport top. */
+export const TELEPROMPTER_FOCUS_LINE_PX = 64;
+
+/** How many tokens after the current one are marked as coming up. */
+export const TELEPROMPTER_NEXT_WORD_COUNT = 10;
+
+/**
+ * Tokens the follow highlighter steps through: every CJK character on its own (Chinese
+ * has no spaces), and each run of Latin letters/digits as one word.
+ */
+export function getTeleprompterWords(text: string): Array<{ start: number; end: number }> {
+	const pattern =
+		/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*/g;
+	const words: Array<{ start: number; end: number }> = [];
+	let match: RegExpExecArray | null = pattern.exec(text);
+	while (match !== null) {
+		words.push({ start: match.index, end: match.index + match[0].length });
+		match = pattern.exec(text);
+	}
+	return words;
+}
+
+export type TeleprompterWordBox = { top: number; bottom: number };
+
+/**
+ * Index of the word crossing `readingLine` (content coordinates), which is the first word
+ * whose bottom edge is below the line. Once the line is past every word, the last one stays
+ * current; an empty script has none.
+ */
+export function findTeleprompterWordIndex(
+	words: readonly TeleprompterWordBox[],
+	readingLine: number,
+): number {
+	if (words.length === 0) {
+		return -1;
+	}
+	for (let index = 0; index < words.length; index += 1) {
+		if (words[index].bottom > readingLine) {
+			return index;
+		}
+	}
+	return words.length - 1;
+}
+
 /**
  * How far the DOM scroll position may drift from the tracked one before the DOM wins.
  * Also the slack used to decide the teleprompter has reached the bottom.
@@ -44,6 +88,24 @@ export const TELEPROMPTER_FONT_FAMILIES: readonly TeleprompterFontFamily[] = [
 
 export type TeleprompterFontWeight = "normal" | "bold";
 
+export type TeleprompterTextDirection =
+	| "horizontal-ltr"
+	| "horizontal-rtl"
+	| "vertical-rl"
+	| "vertical-lr";
+
+export const TELEPROMPTER_TEXT_DIRECTIONS: readonly TeleprompterTextDirection[] = [
+	"horizontal-ltr",
+	"horizontal-rtl",
+	"vertical-rl",
+	"vertical-lr",
+];
+export const DEFAULT_TELEPROMPTER_TEXT_DIRECTION: TeleprompterTextDirection = "horizontal-ltr";
+
+export function isVerticalTeleprompterDirection(direction: TeleprompterTextDirection): boolean {
+	return direction === "vertical-rl" || direction === "vertical-lr";
+}
+
 export const TELEPROMPTER_FONT_STACKS: Record<TeleprompterFontFamily, string> = {
 	sans: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif',
 	serif: 'Georgia, "Times New Roman", "Songti SC", "SimSun", serif',
@@ -64,7 +126,7 @@ export type NotesTeleprompterSettings = {
 	backgroundColor: string;
 	backgroundOpacity: number;
 	textColor: string;
-	mirrored: boolean;
+	textDirection: TeleprompterTextDirection;
 };
 
 export const DEFAULT_NOTES_TELEPROMPTER_SETTINGS: NotesTeleprompterSettings = {
@@ -77,7 +139,7 @@ export const DEFAULT_NOTES_TELEPROMPTER_SETTINGS: NotesTeleprompterSettings = {
 	backgroundColor: DEFAULT_NOTES_BACKGROUND_COLOR,
 	backgroundOpacity: DEFAULT_NOTES_BACKGROUND_OPACITY,
 	textColor: DEFAULT_NOTES_TEXT_COLOR,
-	mirrored: false,
+	textDirection: DEFAULT_TELEPROMPTER_TEXT_DIRECTION,
 };
 
 type ReadableStorage = Pick<Storage, "getItem">;
@@ -139,7 +201,15 @@ export function normalizeNotesTeleprompterSettings(value: unknown): NotesTelepro
 		return { ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS };
 	}
 
-	const candidate = value as Partial<NotesTeleprompterSettings>;
+	// `mirrored` was the old boolean switch; a stored `true` migrates to right-to-left reading.
+	const candidate = value as Partial<NotesTeleprompterSettings> & { mirrored?: unknown };
+	const textDirection = TELEPROMPTER_TEXT_DIRECTIONS.includes(
+		candidate.textDirection as TeleprompterTextDirection,
+	)
+		? (candidate.textDirection as TeleprompterTextDirection)
+		: candidate.mirrored === true
+			? "horizontal-rtl"
+			: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.textDirection;
 	return {
 		mode: TELEPROMPTER_MODES.includes(candidate.mode as TeleprompterMode)
 			? (candidate.mode as TeleprompterMode)
@@ -161,10 +231,7 @@ export function normalizeNotesTeleprompterSettings(value: unknown): NotesTelepro
 			candidate.textColor,
 			DEFAULT_NOTES_TELEPROMPTER_SETTINGS.textColor,
 		),
-		mirrored:
-			typeof candidate.mirrored === "boolean"
-				? candidate.mirrored
-				: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.mirrored,
+		textDirection,
 	};
 }
 
@@ -387,4 +454,49 @@ export function getMaxScrollTop(
 	element: Pick<HTMLElement, "scrollHeight" | "clientHeight">,
 ): number {
 	return Math.max(0, element.scrollHeight - element.clientHeight);
+}
+
+/**
+ * Progress along the reading axis. Horizontal text scrolls on `scrollTop`; vertical text
+ * scrolls on `scrollLeft`, and `vertical-rl` grows negatively in Chromium, so its progress
+ * is the negated offset to keep every direction moving from 0 to the maximum.
+ */
+export function getTeleprompterScrollPosition(
+	element: Pick<HTMLElement, "scrollTop" | "scrollLeft">,
+	direction: TeleprompterTextDirection,
+): number {
+	if (direction === "vertical-rl") {
+		return Math.max(0, -element.scrollLeft);
+	}
+	if (direction === "vertical-lr") {
+		return Math.max(0, element.scrollLeft);
+	}
+	return Math.max(0, element.scrollTop);
+}
+
+export function setTeleprompterScrollPosition(
+	element: Pick<HTMLElement, "scrollTop" | "scrollLeft">,
+	position: number,
+	direction: TeleprompterTextDirection,
+): void {
+	const target = Number.isFinite(position) ? Math.max(0, position) : 0;
+	if (direction === "vertical-rl") {
+		element.scrollLeft = -target;
+		return;
+	}
+	if (direction === "vertical-lr") {
+		element.scrollLeft = target;
+		return;
+	}
+	element.scrollTop = target;
+}
+
+export function getTeleprompterMaxScroll(
+	element: Pick<HTMLElement, "scrollHeight" | "clientHeight" | "scrollWidth" | "clientWidth">,
+	direction: TeleprompterTextDirection,
+): number {
+	if (isVerticalTeleprompterDirection(direction)) {
+		return Math.max(0, element.scrollWidth - element.clientWidth);
+	}
+	return getMaxScrollTop(element);
 }

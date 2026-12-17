@@ -294,6 +294,21 @@ describe("what the recording import leaves on the undo stack", () => {
 		});
 	});
 
+	it("seeds the non-destructive camera background chosen in recording settings", async () => {
+		stubRecordingPrefs({
+			camBackgroundMode: "blur",
+			camBackgroundBlur: 0.7,
+		});
+
+		await importPendingRecording();
+
+		const imported = useProjectStore.getState().document as AxcutDocument;
+		expect(imported.legacyEditor).toMatchObject({
+			webcamBackgroundMode: "blur",
+			webcamBlurIntensity: 0.7,
+		});
+	});
+
 	it.each([
 		8.226667, 125.25,
 	])("seeds a %s-second native take without browser metadata", async (seconds) => {

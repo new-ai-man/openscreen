@@ -124,6 +124,8 @@
 		"countdown": "عد تنازلي عند البدء",
 		"countdownTip": "عدد الثواني التي تنتظرها بعد الضغط على بدء قبل أن يبدأ التسجيل. 0 يعني البدء فورًا.",
 		"countdownValue": "{{count}} ث",
+		"autoTranscribe": "نسخ النص تلقائيًا بعد التسجيل",
+		"autoTranscribeTip": "ينشئ نصًا مكتوبًا تلقائيًا عند فتح تسجيل جديد في المحرر.",
 		"hideDesktopIcons": "إخفاء أيقونات سطح المكتب",
 		"hideDesktopIconsHintMac": "يستبعد أيقونات سطح المكتب من تسجيلات الشاشة. تبقى على سطح المكتب لديك.",
 		"hideDesktopIconsHintWindows": "يغطي أيقونات سطح المكتب أثناء التسجيل. تعود عند توقفه.",
@@ -170,6 +172,27 @@
 		"square": "مربع",
 		"circle": "دائرة",
 		"cameraRoundness": "استدارة الزوايا",
+		"cameraBackground": "خلفية الكاميرا",
+		"cameraBackgroundModes": {
+			"none": "بلا",
+			"blur": "ضبابي",
+			"custom": "صورة"
+		},
+		"cameraBackgroundBlur": "قوة الضبابية",
+		"cameraBackgroundWallpaper": "نمط الخلفية",
+		"cameraBackgroundWallpaperOption": "الخلفية {index}",
+		"cameraBackgroundCustomImage": "صورة مخصصة",
+		"cameraBackgroundTabs": {
+			"color": "لون واحد",
+			"gradient": "تدرج",
+			"image": "مخصص"
+		},
+		"cameraBackgroundGradientOption": "تدرج {index}",
+		"cameraBackgroundUploadedOption": "صورة مخصصة {index}",
+		"systemBackground": "خلفية النظام",
+		"systemBackgroundOn": "مفعّل",
+		"systemBackgroundOff": "غير مفعّل",
+		"openSystemVideoEffects": "مزيد من الإعدادات",
 		"help": {
 			"what": "ما يفعله",
 			"when": "متى تستخدمه",

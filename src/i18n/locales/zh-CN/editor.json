@@ -124,6 +124,8 @@
 		"countdown": "开始倒计时",
 		"countdownTip": "点击开始录制后等待多少秒再真正开始录制；0 表示立即开始。",
 		"countdownValue": "{{count}} 秒",
+		"autoTranscribe": "录制后自动转字幕",
+		"autoTranscribeTip": "新录制导入编辑器后自动生成字幕稿",
 		"hideDesktopIcons": "隐藏桌面图标",
 		"hideDesktopIconsHintMac": "录制画面中不显示桌面图标，桌面上的图标不受影响",
 		"hideDesktopIconsHintWindows": "录制时遮住桌面图标，录制结束后恢复",
@@ -170,6 +172,27 @@
 		"square": "方形",
 		"circle": "圆形",
 		"cameraRoundness": "圆角",
+		"cameraBackground": "摄像头背景",
+		"cameraBackgroundModes": {
+			"none": "无",
+			"blur": "模糊",
+			"custom": "图片"
+		},
+		"cameraBackgroundBlur": "模糊强度",
+		"cameraBackgroundWallpaper": "背景样式",
+		"cameraBackgroundWallpaperOption": "背景 {index}",
+		"cameraBackgroundCustomImage": "自定义图片",
+		"cameraBackgroundTabs": {
+			"color": "纯色",
+			"gradient": "渐变",
+			"image": "自定义"
+		},
+		"cameraBackgroundGradientOption": "渐变 {index}",
+		"cameraBackgroundUploadedOption": "自定义图片 {index}",
+		"systemBackground": "系统背景",
+		"systemBackgroundOn": "已开启",
+		"systemBackgroundOff": "未开启",
+		"openSystemVideoEffects": "更多设置",
 		"help": {
 			"what": "作用",
 			"when": "适用场景",

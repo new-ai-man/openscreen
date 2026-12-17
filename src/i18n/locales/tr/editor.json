@@ -124,6 +124,8 @@
 		"countdown": "Başlangıç geri sayımı",
 		"countdownTip": "Kaydı başlat'a bastıktan sonra kaydın başlaması için beklenecek saniye. 0 hemen başlar.",
 		"countdownValue": "{{count}} sn",
+		"autoTranscribe": "Kayıttan sonra otomatik transkripsiyon",
+		"autoTranscribeTip": "Yeni bir kayıt düzenleyicide açıldığında otomatik olarak transkript oluşturur.",
 		"hideDesktopIcons": "Masaüstü simgelerini gizle",
 		"hideDesktopIconsHintMac": "Masaüstü simgelerini ekran kayıtlarının dışında bırakır. Masaüstünüzde kalırlar.",
 		"hideDesktopIconsHintWindows": "Kayıt sırasında masaüstü simgelerini örter. Kayıt bitince geri gelirler.",
@@ -170,6 +172,27 @@
 		"square": "Kare",
 		"circle": "Daire",
 		"cameraRoundness": "Köşe yuvarlaklığı",
+		"cameraBackground": "Kamera arka planı",
+		"cameraBackgroundModes": {
+			"none": "Yok",
+			"blur": "Bulanık",
+			"custom": "Görsel"
+		},
+		"cameraBackgroundBlur": "Bulanıklık",
+		"cameraBackgroundWallpaper": "Arka plan stili",
+		"cameraBackgroundWallpaperOption": "Arka plan {index}",
+		"cameraBackgroundCustomImage": "Özel görsel",
+		"cameraBackgroundTabs": {
+			"color": "Düz renk",
+			"gradient": "Gradyan",
+			"image": "Özel"
+		},
+		"cameraBackgroundGradientOption": "Gradyan {index}",
+		"cameraBackgroundUploadedOption": "Özel görsel {index}",
+		"systemBackground": "Sistem arka planı",
+		"systemBackgroundOn": "Açık",
+		"systemBackgroundOff": "Kapalı",
+		"openSystemVideoEffects": "Daha fazla ayar",
 		"help": {
 			"what": "Ne yapar",
 			"when": "Ne zaman kullanılır",

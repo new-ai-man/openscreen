@@ -124,6 +124,8 @@
 		"countdown": "Odliczanie przed startem",
 		"countdownTip": "Ile sekund czekać po kliknięciu rozpoczęcia, zanim nagrywanie się zacznie. 0 oznacza natychmiastowy start.",
 		"countdownValue": "{{count}} s",
+		"autoTranscribe": "Automatyczna transkrypcja po nagraniu",
+		"autoTranscribeTip": "Automatycznie tworzy transkrypcję po otwarciu nowego nagrania w edytorze.",
 		"hideDesktopIcons": "Ukryj ikony pulpitu",
 		"hideDesktopIconsHintMac": "Pomija ikony pulpitu w nagraniach ekranu. Pozostają na pulpicie.",
 		"hideDesktopIconsHintWindows": "Zasłania ikony pulpitu podczas nagrywania. Wracają po zatrzymaniu.",
@@ -170,6 +172,27 @@
 		"square": "Kwadrat",
 		"circle": "Koło",
 		"cameraRoundness": "Zaokrąglenie rogów",
+		"cameraBackground": "Tło kamery",
+		"cameraBackgroundModes": {
+			"none": "Brak",
+			"blur": "Rozmycie",
+			"custom": "Obraz"
+		},
+		"cameraBackgroundBlur": "Siła rozmycia",
+		"cameraBackgroundWallpaper": "Styl tła",
+		"cameraBackgroundWallpaperOption": "Tło {index}",
+		"cameraBackgroundCustomImage": "Własny obraz",
+		"cameraBackgroundTabs": {
+			"color": "Jednolity",
+			"gradient": "Gradient",
+			"image": "Niestandardowe"
+		},
+		"cameraBackgroundGradientOption": "Gradient {index}",
+		"cameraBackgroundUploadedOption": "Własny obraz {index}",
+		"systemBackground": "Tło systemowe",
+		"systemBackgroundOn": "Włączone",
+		"systemBackgroundOff": "Wyłączone",
+		"openSystemVideoEffects": "Więcej ustawień",
 		"help": {
 			"what": "Co robi",
 			"when": "Kiedy używać",

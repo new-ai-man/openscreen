@@ -124,6 +124,8 @@
 		"countdown": "開始前のカウントダウン",
 		"countdownTip": "録画開始を押してから実際に録画が始まるまでの待ち時間（秒）。0 ですぐに開始します。",
 		"countdownValue": "{{count}}秒",
+		"autoTranscribe": "録画後に自動文字起こし",
+		"autoTranscribeTip": "新しい録画をエディターで開いたときに字幕を自動作成します。",
 		"hideDesktopIcons": "デスクトップアイコンを隠す",
 		"hideDesktopIconsHintMac": "画面収録からデスクトップアイコンを除外します。デスクトップ上には残ります。",
 		"hideDesktopIconsHintWindows": "録画中はデスクトップアイコンを覆い隠します。録画が終わるとアイコンは元に戻ります。",
@@ -170,6 +172,27 @@
 		"square": "正方形",
 		"circle": "円形",
 		"cameraRoundness": "角丸",
+		"cameraBackground": "カメラ背景",
+		"cameraBackgroundModes": {
+			"none": "なし",
+			"blur": "ぼかし",
+			"custom": "画像"
+		},
+		"cameraBackgroundBlur": "ぼかしの強さ",
+		"cameraBackgroundWallpaper": "背景スタイル",
+		"cameraBackgroundWallpaperOption": "背景 {index}",
+		"cameraBackgroundCustomImage": "カスタム画像",
+		"cameraBackgroundTabs": {
+			"color": "単色",
+			"gradient": "グラデーション",
+			"image": "カスタム"
+		},
+		"cameraBackgroundGradientOption": "グラデーション {index}",
+		"cameraBackgroundUploadedOption": "カスタム画像 {index}",
+		"systemBackground": "システム背景",
+		"systemBackgroundOn": "オン",
+		"systemBackgroundOff": "オフ",
+		"openSystemVideoEffects": "その他の設定",
 		"help": {
 			"what": "できること",
 			"when": "使う場面",

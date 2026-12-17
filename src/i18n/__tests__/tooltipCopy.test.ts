@@ -83,9 +83,9 @@ describe("tooltip strings", () => {
 	});
 });
 
-// The long tail: the tips on the inspector switches and the Notes mirror button, and the
-// tooltips reworded with them (the roundness range, the transcript word chips, the camera
-// preview's name). A list of its own, so it changes apart from the one above.
+// The long tail: the tips on the inspector switches and the Notes text-direction option,
+// and the tooltips reworded with them (the roundness range, the transcript word chips, the
+// camera preview's name). A list of its own, so it changes apart from the one above.
 const LONG_TAIL_KEYS: Record<string, string[]> = {
 	settings: [
 		"effects.depthOfFieldTip",
@@ -97,7 +97,7 @@ const LONG_TAIL_KEYS: Record<string, string[]> = {
 		"transcript.insertedWord",
 		"transcript.correctedWord",
 	],
-	launch: ["tooltips.notesToolbar.mirrorTip"],
+	launch: ["tooltips.notesToolbar.textDirection"],
 	editor: ["preview.webcamPreview", "editClipDialog.rotationTip"],
 };
 const longTailEntries = Object.entries(LONG_TAIL_KEYS).flatMap(([namespace, keys]) =>

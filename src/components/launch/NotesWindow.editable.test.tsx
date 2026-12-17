@@ -31,7 +31,7 @@ function noteBody(): HTMLElement {
 }
 
 describe("NotesWindow read-only wiring against the real editor", () => {
-	it("stops accepting edits while mirrored or in presentation mode, and resumes when editing", async () => {
+	it("keeps editing across text direction changes and locks only in presentation mode", async () => {
 		const user = userEvent.setup();
 		render(
 			<I18nProvider>
@@ -44,14 +44,19 @@ describe("NotesWindow read-only wiring against the real editor", () => {
 
 		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
 		await user.click(screen.getByRole("tab", { name: "Appearance" }));
-		const mirror = screen.getByRole("switch", { name: "Mirror horizontally" });
+		const verticalRtl = screen.getByRole("button", { name: "Vertical R→L" });
 
-		await user.click(mirror);
-		expect(noteBody()).toHaveAttribute("contenteditable", "false");
+		await user.click(verticalRtl);
+		expect(verticalRtl).toHaveAttribute("aria-pressed", "true");
+		expect(noteBody()).toHaveAttribute("contenteditable", "true");
 
-		// Turning the mirror back off returns to presentation mode, not to editing.
-		await user.click(mirror);
+		// Leaving edit mode locks the note; the chosen direction stays applied.
+		await user.click(screen.getByRole("button", { name: "Done" }));
 		expect(noteBody()).toHaveAttribute("contenteditable", "false");
+		expect(screen.getByTestId("notes-teleprompter-content")).toHaveAttribute(
+			"data-text-direction",
+			"vertical-rl",
+		);
 
 		await user.click(screen.getByRole("button", { name: "Edit" }));
 		expect(noteBody()).toHaveAttribute("contenteditable", "true");

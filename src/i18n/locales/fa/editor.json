@@ -124,6 +124,8 @@
 		"countdown": "شمارش معکوس شروع",
 		"countdownTip": "چند ثانیه پس از فشار دادن دکمه شروع صبر شود تا ضبط آغاز شود. ۰ یعنی شروع فوری.",
 		"countdownValue": "{{count}} ثانیه",
+		"autoTranscribe": "رونویسی خودکار پس از ضبط",
+		"autoTranscribeTip": "هنگام باز شدن ضبط جدید در ویرایشگر، به‌طور خودکار متن را تولید می‌کند.",
 		"hideDesktopIcons": "پنهان کردن آیکون‌های میز کار",
 		"hideDesktopIconsHintMac": "آیکون‌های میز کار در ضبط دیده نمی‌شوند و روی میز کار باقی می‌مانند.",
 		"hideDesktopIconsHintWindows": "آیکون‌های میز کار هنگام ضبط پوشانده می‌شوند و پس از توقف دوباره دیده می‌شوند.",
@@ -170,6 +172,27 @@
 		"square": "مربع",
 		"circle": "دایره",
 		"cameraRoundness": "گردی گوشه‌ها",
+		"cameraBackground": "پس‌زمینه دوربین",
+		"cameraBackgroundModes": {
+			"none": "بدون",
+			"blur": "محو",
+			"custom": "تصویر"
+		},
+		"cameraBackgroundBlur": "شدت محو",
+		"cameraBackgroundWallpaper": "سبک پس‌زمینه",
+		"cameraBackgroundWallpaperOption": "پس‌زمینه {index}",
+		"cameraBackgroundCustomImage": "تصویر سفارشی",
+		"cameraBackgroundTabs": {
+			"color": "تک‌رنگ",
+			"gradient": "گرادیان",
+			"image": "سفارشی"
+		},
+		"cameraBackgroundGradientOption": "گرادیان {index}",
+		"cameraBackgroundUploadedOption": "تصویر سفارشی {index}",
+		"systemBackground": "پس‌زمینه سیستم",
+		"systemBackgroundOn": "فعال",
+		"systemBackgroundOff": "غیرفعال",
+		"openSystemVideoEffects": "تنظیمات بیشتر",
 		"help": {
 			"what": "کارکرد",
 			"when": "چه زمانی استفاده کنید",

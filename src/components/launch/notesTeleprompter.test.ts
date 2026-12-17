@@ -5,6 +5,7 @@ import {
 	clampNotesLineHeight,
 	clampTeleprompterSpeed,
 	DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+	findTeleprompterWordIndex,
 	getFollowSpeechFactor,
 	getMaxScrollTop,
 	getNextTeleprompterScrollTop,
@@ -12,9 +13,13 @@ import {
 	getRmsLevel,
 	getTeleprompterFontStack,
 	getTeleprompterFrame,
+	getTeleprompterMaxScroll,
+	getTeleprompterScrollPosition,
+	getTeleprompterWords,
 	hexToRgba,
 	isAtTeleprompterEnd,
 	isEmptyNotesHtml,
+	isVerticalTeleprompterDirection,
 	loadInitialNotesContent,
 	loadNotesTeleprompterSettings,
 	MAX_NOTES_FONT_SIZE,
@@ -30,6 +35,7 @@ import {
 	resolveTeleprompterPosition,
 	saveNotesContent,
 	saveNotesTeleprompterSettings,
+	setTeleprompterScrollPosition,
 	TELEPROMPTER_FOLLOW_FULL_LEVEL,
 	TELEPROMPTER_FOLLOW_MAX_FACTOR,
 	TELEPROMPTER_FOLLOW_MIN_FACTOR,
@@ -65,7 +71,7 @@ describe("Notes teleprompter settings", () => {
 			backgroundColor: "red",
 			backgroundOpacity: 5,
 			textColor: "#ABCDEF",
-			mirrored: true,
+			textDirection: "diagonal",
 			isPlaying: true,
 		});
 		expect(loadNotesTeleprompterSettings({ getItem: () => stored })).toEqual({
@@ -78,18 +84,32 @@ describe("Notes teleprompter settings", () => {
 			backgroundColor: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.backgroundColor,
 			backgroundOpacity: 1,
 			textColor: "#abcdef",
-			mirrored: true,
+			textDirection: "horizontal-ltr",
 		});
 	});
 
-	it("keeps legacy speed/font/mirror settings and fills new appearance defaults", () => {
+	it("keeps legacy speed/font settings and migrates a stored mirror to right-to-left", () => {
 		const stored = JSON.stringify({ speed: 70, fontSize: 24, mirrored: true });
 		expect(loadNotesTeleprompterSettings({ getItem: () => stored })).toEqual({
 			...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
 			speed: 70,
 			fontSize: 24,
-			mirrored: true,
+			textDirection: "horizontal-rtl",
 		});
+	});
+
+	it("accepts all four text directions", () => {
+		for (const textDirection of [
+			"horizontal-ltr",
+			"horizontal-rtl",
+			"vertical-rl",
+			"vertical-lr",
+		] as const) {
+			const stored = JSON.stringify({ textDirection });
+			expect(loadNotesTeleprompterSettings({ getItem: () => stored }).textDirection).toBe(
+				textDirection,
+			);
+		}
 	});
 
 	it("round-trips every setting", () => {
@@ -103,7 +123,7 @@ describe("Notes teleprompter settings", () => {
 			backgroundColor: "#0f172a",
 			backgroundOpacity: 0.6,
 			textColor: "#fbbf24",
-			mirrored: true,
+			textDirection: "vertical-rl" as const,
 		};
 		const setItem = vi.fn();
 		expect(saveNotesTeleprompterSettings(settings, { setItem })).toBe(true);
@@ -299,5 +319,60 @@ describe("Notes teleprompter scroll position tracking", () => {
 		expect(getMaxScrollTop({ scrollHeight: 200, clientHeight: 100 })).toBe(100);
 		expect(getMaxScrollTop({ scrollHeight: 100, clientHeight: 100 })).toBe(0);
 		expect(getMaxScrollTop({ scrollHeight: 50, clientHeight: 100 })).toBe(0);
+	});
+
+	it("maps vertical text directions to the horizontal scroll axis", () => {
+		const element = {
+			scrollTop: 24,
+			scrollLeft: -120,
+			scrollHeight: 800,
+			clientHeight: 300,
+			scrollWidth: 1000,
+			clientWidth: 400,
+		};
+		expect(isVerticalTeleprompterDirection("horizontal-ltr")).toBe(false);
+		expect(isVerticalTeleprompterDirection("horizontal-rtl")).toBe(false);
+		expect(isVerticalTeleprompterDirection("vertical-rl")).toBe(true);
+		expect(isVerticalTeleprompterDirection("vertical-lr")).toBe(true);
+		expect(getTeleprompterScrollPosition(element, "horizontal-ltr")).toBe(24);
+		expect(getTeleprompterScrollPosition(element, "horizontal-rtl")).toBe(24);
+		expect(getTeleprompterScrollPosition(element, "vertical-rl")).toBe(120);
+		expect(getTeleprompterMaxScroll(element, "horizontal-ltr")).toBe(500);
+		expect(getTeleprompterMaxScroll(element, "vertical-rl")).toBe(600);
+		expect(getTeleprompterMaxScroll(element, "vertical-lr")).toBe(600);
+
+		setTeleprompterScrollPosition(element, 90, "horizontal-rtl");
+		expect(element.scrollTop).toBe(90);
+		setTeleprompterScrollPosition(element, 90, "vertical-rl");
+		expect(element.scrollLeft).toBe(-90);
+		expect(getTeleprompterScrollPosition(element, "vertical-rl")).toBe(90);
+		setTeleprompterScrollPosition(element, 90, "vertical-lr");
+		expect(element.scrollLeft).toBe(90);
+		expect(getTeleprompterScrollPosition(element, "vertical-lr")).toBe(90);
+	});
+});
+
+describe("follow-mode word tracking", () => {
+	it("splits each CJK character and each Latin word into its own token", () => {
+		const text = "早安，hello world 2026!";
+		expect(getTeleprompterWords(text).map(({ start, end }) => text.slice(start, end))).toEqual([
+			"早",
+			"安",
+			"hello",
+			"world",
+			"2026",
+		]);
+	});
+
+	it("finds the word crossing the reading line and clamps at the end", () => {
+		const words = [
+			{ top: 32, bottom: 72 },
+			{ top: 32, bottom: 72 },
+			{ top: 90, bottom: 130 },
+		];
+		expect(findTeleprompterWordIndex(words, 40)).toBe(0);
+		expect(findTeleprompterWordIndex(words, 80)).toBe(2);
+		expect(findTeleprompterWordIndex(words, 500)).toBe(2);
+		expect(findTeleprompterWordIndex([], 40)).toBe(-1);
 	});
 });

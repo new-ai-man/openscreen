@@ -58,8 +58,11 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.notesToolbar.fontSize": "Font size",
 			"tooltips.notesToolbar.decreaseFontSize": "Decrease font size",
 			"tooltips.notesToolbar.increaseFontSize": "Increase font size",
-			"tooltips.notesToolbar.mirror": "Mirror",
-			"tooltips.notesToolbar.mirrorTip": "Flip the text",
+			"tooltips.notesToolbar.textDirection": "Text direction",
+			"tooltips.notesToolbar.directionHorizontalLtr": "Horizontal L→R",
+			"tooltips.notesToolbar.directionHorizontalRtl": "Horizontal R→L",
+			"tooltips.notesToolbar.directionVerticalRl": "Vertical R→L",
+			"tooltips.notesToolbar.directionVerticalLr": "Vertical L→R",
 			"tooltips.notesToolbar.modeGroup": "Teleprompter mode",
 			"tooltips.notesToolbar.modeFollow": "Follow",
 			"tooltips.notesToolbar.modeFollowTip": "Follow voice",
@@ -67,9 +70,13 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.notesToolbar.modeConstantTip": "Constant speed",
 			"tooltips.notesToolbar.modeManual": "Manual",
 			"tooltips.notesToolbar.modeManualTip": "Manual scroll",
+			"tooltips.notesToolbar.collapseControls": "Collapse controls",
+			"tooltips.notesToolbar.expandControls": "Expand controls",
+			"tooltips.notesToolbar.dragWindow": "Drag to move window",
 			"tooltips.notesToolbar.manualBackToTop": "Back to top",
 			"tooltips.notesToolbar.manualHint": "Manual mode hint",
 			"tooltips.notesToolbar.followMicError": "Microphone unavailable",
+			"tooltips.notesToolbar.followFallback": "Speech tracking unavailable",
 			"tooltips.notesToolbar.aiGenerate": "Generate with AI",
 			"tooltips.notesToolbar.aiTitle": "Generate a script with AI",
 			"tooltips.notesToolbar.aiPromptLabel": "What is it about?",
@@ -316,6 +323,46 @@ describe("NotesWindow teleprompter behavior", () => {
 
 		expect(scrollElement.scrollTop).toBe(3);
 	});
+
+	it("collapses the bottom controls into a compact play/expand pill", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+
+		await user.click(screen.getByRole("button", { name: "Collapse controls" }));
+		expect(screen.queryByTestId("notes-top-bar")).not.toBeInTheDocument();
+		expect(screen.getByTestId("notes-collapsed-controls")).toBeInTheDocument();
+
+		await user.click(screen.getByTestId("notes-expand-controls"));
+		expect(screen.getByTestId("notes-top-bar")).toBeInTheDocument();
+		expect(screen.queryByTestId("notes-collapsed-controls")).not.toBeInTheDocument();
+	});
+
+	it("shows the red reading divider in follow mode", () => {
+		localStorage.setItem("notes", "<p>Read me</p>");
+		localStorage.setItem(
+			NOTES_TELEPROMPTER_STORAGE_KEY,
+			JSON.stringify({ ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS, mode: "follow" }),
+		);
+		render(<NotesWindow />);
+		expect(screen.getByTestId("notes-follow-divider")).toBeInTheDocument();
+		expect(screen.getByTestId("notes-follow-divider").style.top).not.toBe("");
+	});
+
+	it("turns the follow divider vertical for vertical text directions", () => {
+		localStorage.setItem("notes", "<p>Read me</p>");
+		localStorage.setItem(
+			NOTES_TELEPROMPTER_STORAGE_KEY,
+			JSON.stringify({
+				...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+				mode: "follow",
+				textDirection: "vertical-rl",
+			}),
+		);
+		render(<NotesWindow />);
+		const divider = screen.getByTestId("notes-follow-divider");
+		expect(divider.style.right).not.toBe("");
+		expect(divider.style.top).toBe("");
+	});
 });
 
 describe("NotesWindow modes and editing", () => {
@@ -386,35 +433,35 @@ describe("NotesWindow modes and editing", () => {
 		expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 	});
 
-	it("locks the note from the first render when a mirrored setting is restored", () => {
+	it("applies a restored text direction from the first render", () => {
 		localStorage.setItem(
 			NOTES_TELEPROMPTER_STORAGE_KEY,
-			JSON.stringify({ ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS, mirrored: true }),
+			JSON.stringify({ ...DEFAULT_NOTES_TELEPROMPTER_SETTINGS, textDirection: "vertical-rl" }),
 		);
 		render(<NotesWindow />);
 
-		expect(tiptapState.options?.editable).toBe(false);
-		expect(setEditable).toHaveBeenLastCalledWith(false, false);
-		expect(setEditable).not.toHaveBeenCalledWith(true, false);
-		expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+		expect(screen.getByTestId("notes-teleprompter-content")).toHaveAttribute(
+			"data-text-direction",
+			"vertical-rl",
+		);
 	});
 
-	it("mirrors the content from settings and stops editing when mirror turns on", async () => {
+	it("changes the text direction from settings without locking editing", async () => {
 		const user = userEvent.setup();
 		render(<NotesWindow />);
 		const content = screen.getByTestId("notes-teleprompter-content");
 
 		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
 		await user.click(screen.getByRole("tab", { name: "Appearance" }));
-		await user.click(screen.getByRole("switch", { name: "Mirror" }));
+		await user.click(screen.getByRole("button", { name: "Horizontal R→L" }));
 
-		expect(content).toHaveAttribute("data-mirrored", "true");
-		expect(setEditable).toHaveBeenLastCalledWith(false, false);
-		expect(screen.queryByTestId("notes-formatting-controls")).not.toBeInTheDocument();
+		expect(content).toHaveAttribute("data-text-direction", "horizontal-rtl");
+		expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+		expect(setEditable).not.toHaveBeenCalledWith(false, false);
 
-		await user.click(screen.getByRole("switch", { name: "Mirror" }));
-		expect(content).toHaveAttribute("data-mirrored", "false");
-		expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Vertical R→L" }));
+		expect(content).toHaveAttribute("data-text-direction", "vertical-rl");
+		expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
 	});
 
 	it("gives manual mode keyboard scrolling and a back-to-top action", async () => {
@@ -577,6 +624,8 @@ describe("NotesWindow follow-voice mode", () => {
 		await user.click(screen.getByRole("button", { name: "Follow" }));
 		await user.click(screen.getByRole("button", { name: "Play" }));
 		await waitFor(() => expect(analyserCreated).toBe(true));
+		// Without streaming capture / STT this run falls back to the volume-gated scroll.
+		expect(await screen.findByTestId("notes-follow-fallback")).toBeInTheDocument();
 
 		// Voice above the threshold advances at speed * getFollowSpeechFactor(level).
 		sampleValue = 0.09;
@@ -624,7 +673,7 @@ describe("NotesWindow settings panel", () => {
 		Reflect.deleteProperty(window, "electronAPI");
 	});
 
-	it("applies and persists appearance, typography and mirror settings", async () => {
+	it("applies and persists appearance, typography and direction settings", async () => {
 		const user = userEvent.setup();
 		render(<NotesWindow />);
 		const content = screen.getByTestId("notes-teleprompter-content");
@@ -648,8 +697,10 @@ describe("NotesWindow settings panel", () => {
 			target: { value: "50" },
 		});
 		await user.click(scoped.getByRole("button", { name: "Amber" }));
+		await user.click(scoped.getByRole("button", { name: "Vertical R→L" }));
 
 		expect(content).toHaveStyle({ fontSize: "28px", lineHeight: "1.8", fontWeight: "700" });
+		expect(content).toHaveAttribute("data-text-direction", "vertical-rl");
 		expect(shell.style.backgroundColor).toBe("rgba(5, 46, 22, 0.5)");
 		expect(shell.style.color).toBe("rgb(251, 191, 36)");
 		expect(shell.style.fontFamily).toContain("Georgia");
@@ -668,6 +719,7 @@ describe("NotesWindow settings panel", () => {
 				backgroundColor: "#052e16",
 				backgroundOpacity: 0.5,
 				textColor: "#fbbf24",
+				textDirection: "vertical-rl",
 			});
 		});
 	});
@@ -910,22 +962,56 @@ describe("NotesWindow stylesheet", () => {
 		expect(source).not.toContain(".module.css");
 	});
 
-	it("keeps the note body a scroll container", () => {
+	it("keeps the note body a scroll container and starts its text near the top", () => {
 		const css = read("NotesWindow.css");
 		const body = css.match(/\.tiptap\s*\{[^}]*\}/)?.[0] ?? "";
+		const source = read("NotesWindow.tsx");
 
 		expect(body).toMatch(/height:\s*100%/);
 		expect(body).toMatch(/overflow-y:\s*auto/);
+		expect(body).toMatch(/overflow-x:\s*auto/);
+		expect(body).toMatch(/padding-block-start:\s*var\(--notes-focus-inset,\s*2rem\)/);
+		expect(body).toMatch(/padding-inline:\s*1\.25rem/);
+		expect(body).toMatch(/padding-block-end:\s*55vh/);
+		// The mode/format toolbar lives at the bottom with the transport dock, not above the script.
+		expect(source.indexOf("<NotesToolbar")).toBeGreaterThan(source.indexOf("bottom-0"));
+	});
+
+	it("drives writing modes from the text direction setting", () => {
+		const css = read("NotesWindow.css");
+
+		expect(css).toMatch(/\[data-text-direction="horizontal-rtl"\]\s*\{[^}]*direction:\s*rtl/);
+		expect(css).toMatch(
+			/\[data-text-direction="vertical-rl"\]\s*\{[^}]*writing-mode:\s*vertical-rl/,
+		);
+		expect(css).toMatch(
+			/\[data-text-direction="vertical-lr"\]\s*\{[^}]*writing-mode:\s*vertical-lr/,
+		);
+		expect(css).not.toContain("scaleX(-1)");
+	});
+
+	it("paints follow-mode line highlights without touching the editor DOM", () => {
+		const css = read("NotesWindow.css");
+
+		expect(css).toMatch(/::highlight\(notes-spoken\)/);
+		expect(css).toMatch(/::highlight\(notes-hidden\)/);
+		expect(css).toMatch(/::highlight\(notes-next\)/);
 	});
 
 	it("keeps a window drag region and a quiet settings scrollbar", () => {
 		const css = read("NotesWindow.css");
-		const toolbar = read("NotesToolbar.tsx");
+		const source = read("NotesWindow.tsx");
 
 		expect(css).toMatch(/-webkit-app-region:\s*drag/);
 		expect(css).toMatch(/-webkit-app-region:\s*no-drag/);
+		expect(css).toMatch(/app-region:\s*drag/);
+		expect(css).toMatch(/app-region:\s*no-drag/);
 		expect(css).toMatch(/\.notes-settings-scroll::-webkit-scrollbar\s*\{[^}]*width:\s*4px/);
-		expect(toolbar).toContain('data-testid="notes-drag-handle"');
-		expect(toolbar).toContain("notes-drag-region");
+		// The dedicated top drag bar is the window's move handle; the toolbar below is not.
+		expect(source).toContain('data-testid="notes-drag-bar"');
+		expect(source).toContain("notes-drag-region");
+		// Frameless window: the drag bar also carries the only way to close it.
+		expect(source).toContain('data-testid="notes-close-button"');
+		expect(source).toContain("window.close()");
 	});
 });

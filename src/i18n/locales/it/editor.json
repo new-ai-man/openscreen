@@ -124,6 +124,8 @@
 		"countdown": "Conto alla rovescia",
 		"countdownTip": "Secondi di attesa dopo aver cliccato avvia prima che la registrazione inizi. 0 avvia subito.",
 		"countdownValue": "{{count}} s",
+		"autoTranscribe": "Trascrivi automaticamente dopo la registrazione",
+		"autoTranscribeTip": "Genera automaticamente una trascrizione quando una nuova registrazione viene aperta nell'editor.",
 		"hideDesktopIcons": "Nascondi icone della scrivania",
 		"hideDesktopIconsHintMac": "Esclude le icone della scrivania dalle registrazioni dello schermo. Restano sulla tua scrivania.",
 		"hideDesktopIconsHintWindows": "Copre le icone della scrivania durante la registrazione. Tornano alla fine.",
@@ -170,6 +172,27 @@
 		"square": "Quadrato",
 		"circle": "Cerchio",
 		"cameraRoundness": "Raggio angoli",
+		"cameraBackground": "Sfondo fotocamera",
+		"cameraBackgroundModes": {
+			"none": "Nessuno",
+			"blur": "Sfocatura",
+			"custom": "Immagine"
+		},
+		"cameraBackgroundBlur": "Intensità sfocatura",
+		"cameraBackgroundWallpaper": "Stile sfondo",
+		"cameraBackgroundWallpaperOption": "Sfondo {index}",
+		"cameraBackgroundCustomImage": "Immagine personalizzata",
+		"cameraBackgroundTabs": {
+			"color": "Tinta unita",
+			"gradient": "Sfumatura",
+			"image": "Personalizzato"
+		},
+		"cameraBackgroundGradientOption": "Sfumatura {index}",
+		"cameraBackgroundUploadedOption": "Immagine personalizzata {index}",
+		"systemBackground": "Sfondo di sistema",
+		"systemBackgroundOn": "Attivo",
+		"systemBackgroundOff": "Disattivo",
+		"openSystemVideoEffects": "Altre impostazioni",
 		"help": {
 			"what": "Cosa fa",
 			"when": "Quando usarlo",

@@ -470,6 +470,23 @@ export async function importPendingRecording(
 							recordingPrefs.camShape === "circle"
 								? 1
 								: Math.min(1, Math.max(0, recordingPrefs.camRoundness ?? 0.7)),
+						// Camera background is non-destructive: the take stays raw, and the
+						// editor's native compositor applies this look to the webcam on
+						// preview and export. It stays editable in the project afterwards.
+						webcamBackgroundMode:
+							recordingPrefs.camBackgroundMode === "blur" ||
+							recordingPrefs.camBackgroundMode === "custom"
+								? recordingPrefs.camBackgroundMode
+								: "none",
+						webcamBlurIntensity:
+							typeof recordingPrefs.camBackgroundBlur === "number" &&
+							Number.isFinite(recordingPrefs.camBackgroundBlur)
+								? Math.min(1, Math.max(0, recordingPrefs.camBackgroundBlur))
+								: 0.5,
+						...(typeof recordingPrefs.camBackgroundWallpaper === "string" &&
+						recordingPrefs.camBackgroundWallpaper.trim()
+							? { webcamWallpaper: recordingPrefs.camBackgroundWallpaper }
+							: {}),
 					}
 				: null;
 			const seededWithCameraLook =

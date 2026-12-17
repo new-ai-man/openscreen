@@ -2,6 +2,7 @@ import {
 	AudioLines,
 	Camera,
 	CameraOff,
+	Captions,
 	ChevronDown,
 	Circle,
 	FolderOpen,
@@ -12,7 +13,9 @@ import {
 	Mic as MicOn,
 	MonitorSmartphone,
 	MousePointer2,
+	Palette,
 	Play,
+	Plus,
 	ScanFace,
 	Sparkles,
 	Square,
@@ -23,6 +26,7 @@ import {
 	ZoomIn,
 } from "lucide-react";
 import {
+	type ChangeEvent,
 	type ComponentProps,
 	type CSSProperties,
 	forwardRef,
@@ -35,6 +39,10 @@ import {
 import { toast } from "sonner";
 import { SourcePickerModal } from "@/components/launch/SourcePickerModal";
 import { AudioLevelMeter } from "@/components/ui/audio-level-meter";
+import {
+	type CameraBackgroundMode,
+	CameraBackgroundPreview,
+} from "@/components/ui/camera-background-preview";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useScopedT } from "@/contexts/I18nContext";
@@ -44,10 +52,14 @@ import { useCameraPreviewStream } from "@/hooks/useCameraPreviewStream";
 import { useEditableCursorAvailable } from "@/hooks/useEditableCursorAvailable";
 import { useMicrophoneDevices } from "@/hooks/useMicrophoneDevices";
 import { usePortalOwnsSource } from "@/hooks/usePortalOwnsSource";
+import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
+import { getAssetPath } from "@/lib/assetPath";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
 import { beautyPreviewFilter } from "@/lib/cameraBeautyPreview";
 import { splitFolderPath } from "@/lib/folderPath";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
+import { classifyWallpaper, WALLPAPER_PATHS, WALLPAPER_THUMB_PATHS } from "@/lib/wallpaper";
+import { useCanSegmentCamera } from "@/native/hooks/useSegmentationSupport";
 import { canRecordMicrophone, getPlatform, isMac } from "@/utils/platformUtils";
 import styles from "./EditorShellV4.module.css";
 
@@ -61,6 +73,9 @@ interface RecordingPrefsState {
 	camBeautyEnabled: boolean;
 	camShape: "square" | "circle";
 	camRoundness: number;
+	camBackgroundMode: CameraBackgroundMode;
+	camBackgroundBlur: number;
+	camBackgroundWallpaper: string | null;
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
 	micVoiceIsolation: boolean;
@@ -84,6 +99,9 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camBeautyEnabled: true,
 	camShape: "square",
 	camRoundness: 0.7,
+	camBackgroundMode: "none",
+	camBackgroundBlur: 0.5,
+	camBackgroundWallpaper: null,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -94,6 +112,66 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	autoStartRecording: false,
 	countdownSeconds: 3,
 };
+
+/** Solid paints offered for a custom camera background. */
+const RECORDING_BG_COLORS = [
+	"rgb(17, 24, 39)",
+	"rgb(243, 244, 246)",
+	"rgb(29, 78, 216)",
+	"rgb(4, 120, 87)",
+	"rgb(124, 58, 237)",
+	"rgb(219, 39, 119)",
+	"rgb(217, 119, 6)",
+	"rgb(15, 118, 110)",
+];
+
+/** Linear gradients offered for a custom camera background. */
+const RECORDING_BG_GRADIENTS = [
+	"linear-gradient(135deg, rgb(59, 130, 246), rgb(139, 92, 246))",
+	"linear-gradient(135deg, rgb(139, 92, 246), rgb(236, 72, 153))",
+	"linear-gradient(135deg, rgb(249, 115, 22), rgb(236, 72, 153))",
+	"linear-gradient(135deg, rgb(16, 185, 129), rgb(59, 130, 246))",
+	"linear-gradient(135deg, rgb(234, 235, 237), rgb(188, 192, 198))",
+	"linear-gradient(135deg, rgb(107, 114, 128), rgb(22, 23, 29))",
+	"linear-gradient(135deg, rgb(245, 158, 11), rgb(249, 115, 22))",
+	"linear-gradient(135deg, rgb(34, 197, 94), rgb(16, 185, 129))",
+	"linear-gradient(135deg, rgb(236, 72, 153), rgb(239, 68, 68))",
+	"linear-gradient(135deg, rgb(22, 23, 29), rgb(30, 41, 59))",
+];
+
+type BackgroundTab = "color" | "gradient" | "image";
+
+const MAX_UPLOADED_BACKGROUNDS = 12;
+
+const BACKGROUND_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/bmp";
+const BACKGROUND_IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"];
+
+/** Uploaded backgrounds go into the prefs JSON (and later the project document), so
+ *  shrink huge photos to a sensible JPEG before storing them as a data URL. */
+function optimizeBackgroundImage(dataUrl: string): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const image = new Image();
+		image.onload = () => {
+			const maxSide = 1600;
+			const longest = Math.max(image.naturalWidth, image.naturalHeight);
+			const scale = longest > 0 ? Math.min(1, maxSide / longest) : 1;
+			const width = Math.max(1, Math.round(image.naturalWidth * scale));
+			const height = Math.max(1, Math.round(image.naturalHeight * scale));
+			const canvas = document.createElement("canvas");
+			canvas.width = width;
+			canvas.height = height;
+			const context = canvas.getContext("2d");
+			if (!context) {
+				resolve(dataUrl);
+				return;
+			}
+			context.drawImage(image, 0, 0, width, height);
+			resolve(canvas.toDataURL("image/jpeg", 0.85));
+		};
+		image.onerror = () => reject(new Error("background image could not be decoded"));
+		image.src = dataUrl;
+	});
+}
 
 /**
  * Standard on/off switch. `forwardRef` + prop spreading keep it usable as a Radix
@@ -173,6 +251,17 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 		camRoundness: Number.isFinite(next.camRoundness)
 			? Math.min(1, Math.max(0, next.camRoundness))
 			: DEFAULT_PREFS.camRoundness,
+		camBackgroundMode:
+			next.camBackgroundMode === "blur" || next.camBackgroundMode === "custom"
+				? next.camBackgroundMode
+				: "none",
+		camBackgroundBlur: Number.isFinite(next.camBackgroundBlur)
+			? Math.min(1, Math.max(0, next.camBackgroundBlur))
+			: DEFAULT_PREFS.camBackgroundBlur,
+		camBackgroundWallpaper:
+			typeof next.camBackgroundWallpaper === "string" && next.camBackgroundWallpaper.trim()
+				? next.camBackgroundWallpaper
+				: null,
 		countdownSeconds: Number.isFinite(next.countdownSeconds)
 			? Math.min(10, Math.max(0, Math.round(next.countdownSeconds)))
 			: DEFAULT_PREFS.countdownSeconds,
@@ -203,7 +292,23 @@ export function RecStage({
 	onOpenStudio?: () => void;
 }) {
 	const t = useScopedT("editor");
+	const settingsT = useScopedT("settings");
 	const [prefs, setPrefsState] = useState<RecordingPrefsState>(DEFAULT_PREFS);
+	const autoTranscribe = useTranscriptionStore((state) => state.autoTranscribe);
+	const setAutoTranscribe = useTranscriptionStore((state) => state.setAutoTranscribe);
+	const [uploadedBackgrounds, setUploadedBackgrounds] = useState<string[]>([]);
+	const backgroundFileInput = useRef<HTMLInputElement | null>(null);
+	// The style tab follows what is in use, the way the editor's wallpaper picker does;
+	// browsing a tab changes no background.
+	const backgroundKind: BackgroundTab = prefs.camBackgroundWallpaper
+		? classifyWallpaper(prefs.camBackgroundWallpaper).kind
+		: "image";
+	const [backgroundTab, setBackgroundTab] = useState<BackgroundTab>(backgroundKind);
+	const [shownBackgroundKind, setShownBackgroundKind] = useState<BackgroundTab>(backgroundKind);
+	if (backgroundKind !== shownBackgroundKind) {
+		setShownBackgroundKind(backgroundKind);
+		setBackgroundTab(backgroundKind);
+	}
 	// Bumped by every local change and every pushed snapshot, so the re-read after a
 	// failed write can tell that something newer has landed since.
 	const prefsRevision = useRef(0);
@@ -224,6 +329,9 @@ export function RecStage({
 			"camBeautyEnabled" in patch ||
 			"camShape" in patch ||
 			"camRoundness" in patch ||
+			"camBackgroundMode" in patch ||
+			"camBackgroundBlur" in patch ||
+			"camBackgroundWallpaper" in patch ||
 			"camCenterStageEnabled" in patch ||
 			"camPortraitEnabled" in patch
 		) {
@@ -265,6 +373,48 @@ export function RecStage({
 			unsubscribe?.();
 		};
 	}, []);
+	useEffect(() => {
+		const current = prefs.camBackgroundWallpaper;
+		if (current && current.startsWith("data:")) {
+			setUploadedBackgrounds((prev) => (prev.includes(current) ? prev : [current, ...prev]));
+		}
+	}, [prefs.camBackgroundWallpaper]);
+
+	const handleBackgroundFile = (event: ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0];
+		event.target.value = "";
+		if (!file) return;
+		const supportedType = file.type.startsWith("image/");
+		const supportedName = BACKGROUND_IMAGE_EXTENSIONS.some((extension) =>
+			file.name.toLowerCase().endsWith(extension),
+		);
+		if (!supportedType && !supportedName) {
+			toast.error(settingsT("background.unsupportedImage"));
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => {
+			const dataUrl = typeof reader.result === "string" ? reader.result : "";
+			if (!dataUrl) {
+				toast.error(settingsT("background.imageReadFailed"));
+				return;
+			}
+			void optimizeBackgroundImage(dataUrl)
+				.then((optimized) => {
+					setUploadedBackgrounds((prev) =>
+						[optimized, ...prev.filter((item) => item !== optimized)].slice(
+							0,
+							MAX_UPLOADED_BACKGROUNDS,
+						),
+					);
+					updatePrefs({ camBackgroundMode: "custom", camBackgroundWallpaper: optimized });
+				})
+				.catch(() => toast.error(settingsT("background.imageReadFailed")));
+		};
+		reader.onerror = () => toast.error(settingsT("background.imageReadFailed"));
+		reader.readAsDataURL(file);
+	};
+
 	const updatePrefs = (patch: Partial<RecordingPrefsState>) => {
 		const revision = ++prefsRevision.current;
 		// The write is fired beside the optimistic patch rather than inside the updater:
@@ -370,10 +520,37 @@ export function RecStage({
 		enabled: prefs.camEnabled,
 		deviceId: camDevices.selectedDeviceId || undefined,
 	});
-	const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
+	const canSegmentCamera = useCanSegmentCamera();
+	const effectiveBackgroundMode: CameraBackgroundMode =
+		prefs.camEnabled && canSegmentCamera ? prefs.camBackgroundMode : "none";
+	// macOS exposes system Background Replacement only through its own Video Effects UI;
+	// show its state and open that panel rather than pretending to toggle it in-app.
+	const [systemBackground, setSystemBackground] = useState<{ enabled: boolean } | null>(null);
 	useEffect(() => {
-		if (cameraVideoRef.current) cameraVideoRef.current.srcObject = cameraStream;
-	}, [cameraStream]);
+		if (!prefs.camEnabled || !isMac()) {
+			setSystemBackground(null);
+			return;
+		}
+		let cancelled = false;
+		const read = () => {
+			void window.electronAPI
+				?.getSystemVideoEffectsState?.()
+				.then((state) => {
+					if (cancelled) return;
+					const value = state?.backgroundReplacementEnabled;
+					setSystemBackground(typeof value === "boolean" ? { enabled: value } : null);
+				})
+				.catch(() => {
+					if (!cancelled) setSystemBackground(null);
+				});
+		};
+		read();
+		window.addEventListener("focus", read);
+		return () => {
+			cancelled = true;
+			window.removeEventListener("focus", read);
+		};
+	}, [prefs.camEnabled]);
 
 	// ── capture source (screen/window) ──────────────────────────────
 	const [source, setSource] = useState<ProcessedDesktopSource | null>(null);
@@ -864,6 +1041,209 @@ export function RecStage({
 									<span className={styles.recRangeValue}>{camRoundnessPercent}%</span>
 								</div>
 							</div>
+							{canSegmentCamera ? (
+								<>
+									<div className={`${styles.recRow} ${styles.recSubRow}`}>
+										<div id={rowLabelId("camBackground")} className={styles.recRowLabel}>
+											<Palette size={15} />
+											{t("rec.cameraBackground")}
+										</div>
+										<div
+											className={styles.recShapeGroup}
+											role="group"
+											aria-labelledby={rowLabelId("camBackground")}
+										>
+											{(["none", "blur", "custom"] as const).map((mode) => (
+												<button
+													key={mode}
+													type="button"
+													data-testid={`rec-cam-bg-${mode}`}
+													className={`${styles.recToggleBtn}${prefs.camBackgroundMode === mode ? ` ${styles.on}` : ""}`}
+													aria-pressed={prefs.camBackgroundMode === mode}
+													onClick={() => updatePrefs({ camBackgroundMode: mode })}
+												>
+													{t(`rec.cameraBackgroundModes.${mode}`)}
+												</button>
+											))}
+										</div>
+									</div>
+									{prefs.camBackgroundMode === "blur" ? (
+										<div className={`${styles.recRow} ${styles.recSubRow}`}>
+											<div id={rowLabelId("camBgBlur")} className={styles.recRowLabel}>
+												<Circle size={15} />
+												{t("rec.cameraBackgroundBlur")}
+											</div>
+											<div className={styles.recRowControl}>
+												<input
+													type="range"
+													min={0}
+													max={100}
+													step={1}
+													data-testid="rec-cam-bg-blur"
+													className={styles.recRange}
+													style={
+														{
+															"--range-progress": `${Math.round(prefs.camBackgroundBlur * 100)}%`,
+														} as CSSProperties
+													}
+													aria-labelledby={rowLabelId("camBgBlur")}
+													value={Math.round(prefs.camBackgroundBlur * 100)}
+													onChange={(event) =>
+														updatePrefs({ camBackgroundBlur: Number(event.target.value) / 100 })
+													}
+												/>
+												<span className={styles.recRangeValue}>
+													{Math.round(prefs.camBackgroundBlur * 100)}%
+												</span>
+											</div>
+										</div>
+									) : null}
+									{prefs.camBackgroundMode === "custom" ? (
+										<div
+											className={`${styles.recRow} ${styles.recSubRow} ${styles.recBackgroundRow}`}
+										>
+											<div className={styles.recRowLabel}>
+												<Palette size={15} />
+												{t("rec.cameraBackgroundWallpaper")}
+											</div>
+											<div className={styles.recBackgroundControls}>
+												<div
+													className={styles.recShapeGroup}
+													role="tablist"
+													aria-label={t("rec.cameraBackgroundWallpaper")}
+												>
+													{(["color", "gradient", "image"] as const).map((tab) => (
+														<button
+															key={tab}
+															type="button"
+															role="tab"
+															data-testid={`rec-cam-bg-tab-${tab}`}
+															aria-selected={backgroundTab === tab}
+															className={`${styles.recToggleBtn}${backgroundTab === tab ? ` ${styles.on}` : ""}`}
+															onClick={() => setBackgroundTab(tab)}
+														>
+															{t(`rec.cameraBackgroundTabs.${tab}`)}
+														</button>
+													))}
+												</div>
+												<div
+													className={styles.recSwatches}
+													role="group"
+													aria-label={t("rec.cameraBackgroundWallpaper")}
+												>
+													{backgroundTab === "color" ? (
+														RECORDING_BG_COLORS.map((color, index) => {
+															const selected = prefs.camBackgroundWallpaper === color;
+															return (
+																<button
+																	key={color}
+																	type="button"
+																	data-testid={`rec-cam-bg-color-${index}`}
+																	className={`${styles.recSwatch}${selected ? ` ${styles.recSwatchActive}` : ""}`}
+																	style={{ backgroundColor: color }}
+																	aria-label={color}
+																	aria-pressed={selected}
+																	onClick={() => updatePrefs({ camBackgroundWallpaper: color })}
+																/>
+															);
+														})
+													) : backgroundTab === "gradient" ? (
+														RECORDING_BG_GRADIENTS.map((gradient, index) => {
+															const selected = prefs.camBackgroundWallpaper === gradient;
+															return (
+																<button
+																	key={gradient}
+																	type="button"
+																	data-testid={`rec-cam-bg-gradient-${index}`}
+																	className={`${styles.recSwatch}${selected ? ` ${styles.recSwatchActive}` : ""}`}
+																	style={{ background: gradient }}
+																	aria-label={t("rec.cameraBackgroundGradientOption", {
+																		index: index + 1,
+																	})}
+																	aria-pressed={selected}
+																	onClick={() =>
+																		updatePrefs({
+																			camBackgroundWallpaper: gradient,
+																		})
+																	}
+																/>
+															);
+														})
+													) : (
+														<>
+															<button
+																type="button"
+																data-testid="rec-cam-bg-upload"
+																className={`${styles.recSwatch} ${styles.recSwatchUpload}`}
+																aria-label={t("rec.cameraBackgroundCustomImage")}
+																title={t("rec.cameraBackgroundCustomImage")}
+																onClick={() => backgroundFileInput.current?.click()}
+															>
+																<Plus size={14} />
+															</button>
+															{uploadedBackgrounds.map((url, index) => {
+																const selected = prefs.camBackgroundWallpaper === url;
+																return (
+																	<button
+																		key={`uploaded-${index}`}
+																		type="button"
+																		data-testid={`rec-cam-bg-uploaded-${index}`}
+																		className={`${styles.recSwatch}${selected ? ` ${styles.recSwatchActive}` : ""}`}
+																		style={{
+																			backgroundImage: `url(${url})`,
+																		}}
+																		aria-label={t("rec.cameraBackgroundUploadedOption", {
+																			index: index + 1,
+																		})}
+																		aria-pressed={selected}
+																		onClick={() =>
+																			updatePrefs({
+																				camBackgroundMode: "custom",
+																				camBackgroundWallpaper: url,
+																			})
+																		}
+																	/>
+																);
+															})}
+															{WALLPAPER_PATHS.map((path, index) => {
+																const selected = prefs.camBackgroundWallpaper === path;
+																return (
+																	<button
+																		key={path}
+																		type="button"
+																		data-testid={`rec-cam-bg-wallpaper-${index}`}
+																		className={`${styles.recSwatch}${selected ? ` ${styles.recSwatchActive}` : ""}`}
+																		style={{
+																			backgroundImage: `url(${getAssetPath(WALLPAPER_THUMB_PATHS[index])})`,
+																		}}
+																		aria-label={t("rec.cameraBackgroundWallpaperOption", {
+																			index: index + 1,
+																		})}
+																		aria-pressed={selected}
+																		onClick={() =>
+																			updatePrefs({
+																				camBackgroundWallpaper: path,
+																			})
+																		}
+																	/>
+																);
+															})}
+														</>
+													)}
+												</div>
+											</div>
+											<input
+												ref={backgroundFileInput}
+												type="file"
+												accept={BACKGROUND_IMAGE_ACCEPT}
+												data-testid="rec-cam-bg-file"
+												style={{ display: "none" }}
+												onChange={handleBackgroundFile}
+											/>
+										</div>
+									) : null}
+								</>
+							) : null}
 						</>
 					) : null}
 
@@ -897,6 +1277,31 @@ export function RecStage({
 									onToggle={() => updatePrefs({ camPortraitEnabled: !prefs.camPortraitEnabled })}
 								/>
 							</div>
+							{systemBackground ? (
+								<div className={`${styles.recRow} ${styles.recSubRow}`}>
+									<div className={styles.recRowLabel}>
+										<Sparkles size={15} />
+										{t("rec.systemBackground")}
+									</div>
+									<div className={styles.recRowControl}>
+										<span className={styles.recRowMuted}>
+											{systemBackground.enabled
+												? t("rec.systemBackgroundOn")
+												: t("rec.systemBackgroundOff")}
+										</span>
+										<button
+											type="button"
+											data-testid="rec-system-background-button"
+											className={styles.recToggleBtn}
+											onClick={() => {
+												void window.electronAPI?.showSystemVideoEffects?.();
+											}}
+										>
+											{t("rec.openSystemVideoEffects")}
+										</button>
+									</div>
+								</div>
+							) : null}
 						</>
 					) : null}
 
@@ -989,6 +1394,21 @@ export function RecStage({
 							/>
 						</div>
 					) : null}
+
+					<div className={styles.recRow}>
+						<div id={rowLabelId("autoTranscribe")} className={styles.recRowLabel}>
+							<Captions size={15} />
+							{t("rec.autoTranscribe")}
+						</div>
+						<Tooltip content={t("rec.autoTranscribeTip")} side="top">
+							<RecSwitch
+								checked={autoTranscribe}
+								testId="rec-auto-transcribe-button"
+								labelledBy={rowLabelId("autoTranscribe")}
+								onToggle={() => setAutoTranscribe(!autoTranscribe)}
+							/>
+						</Tooltip>
+					</div>
 
 					{desktopIconsHint ? (
 						<div className={styles.recRow}>
@@ -1114,13 +1534,13 @@ export function RecStage({
 								onClick={() => focusConfig("camera")}
 							>
 								{cameraStream ? (
-									<video
-										ref={cameraVideoRef}
-										autoPlay
-										muted
-										playsInline
-										className={styles.recCameraPipVideo}
-										style={{ filter: beautyPreviewFilter(prefs.camBeautyEnabled) }}
+									<CameraBackgroundPreview
+										stream={cameraStream}
+										mode={effectiveBackgroundMode}
+										blurIntensity={prefs.camBackgroundBlur}
+										wallpaper={prefs.camBackgroundWallpaper ?? WALLPAPER_PATHS[0]}
+										style={{ position: "absolute", inset: 0 }}
+										videoStyle={{ filter: beautyPreviewFilter(prefs.camBeautyEnabled) }}
 									/>
 								) : cameraError ? (
 									<div className={styles.recCameraPipFallback} title={t("rec.cameraAccessError")}>

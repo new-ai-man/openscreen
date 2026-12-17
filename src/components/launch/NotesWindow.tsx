@@ -1,6 +1,8 @@
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { ArrowUpToLine, ChevronUp, GripHorizontal, Pause, Play, X } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import type { NotesGenerateScriptResult } from "@/lib/notesAi";
 import { NotesAiPanel } from "./NotesAiPanel";
@@ -10,14 +12,16 @@ import {
 	clampNotesFontSize,
 	clampTeleprompterSpeed,
 	getFollowSpeechFactor,
-	getMaxScrollTop,
 	getNextTeleprompterScrollTopForSpeed,
 	getRmsLevel,
 	getTeleprompterFontStack,
 	getTeleprompterFrame,
+	getTeleprompterMaxScroll,
+	getTeleprompterScrollPosition,
 	hexToRgba,
 	isAtTeleprompterEnd,
 	isEmptyNotesHtml,
+	isVerticalTeleprompterDirection,
 	loadInitialNotesContent,
 	loadNotesTeleprompterSettings,
 	NOTES_FONT_SIZE_STEP,
@@ -27,89 +31,27 @@ import {
 	resolveTeleprompterPosition,
 	saveNotesContent,
 	saveNotesTeleprompterSettings,
+	setTeleprompterScrollPosition,
 	TELEPROMPTER_FOLLOW_FULL_LEVEL,
 	TELEPROMPTER_SPEED_STEP,
 	type TeleprompterMode,
 } from "./notesTeleprompter";
+import { useFollowWordHighlight } from "./useFollowWordHighlight";
+import { useTeleprompterSpeechFollow } from "./useTeleprompterSpeechFollow";
 import "./NotesWindow.css";
 
 const MANUAL_SCROLL_STEP_PX = 80;
-
-function useTeleprompterMicrophone(enabled: boolean) {
-	const analyserRef = useRef<AnalyserNode | null>(null);
-	const [failed, setFailed] = useState(false);
-
-	useEffect(() => {
-		if (!enabled) {
-			analyserRef.current = null;
-			setFailed(false);
-			return;
-		}
-
-		let cancelled = false;
-		let stream: MediaStream | null = null;
-		let audioContext: AudioContext | null = null;
-
-		const start = async () => {
-			try {
-				if (!navigator.mediaDevices?.getUserMedia) {
-					throw new Error("microphone unavailable");
-				}
-
-				const nextStream = await navigator.mediaDevices.getUserMedia({
-					audio: true,
-					video: false,
-				});
-				stream = nextStream;
-				if (cancelled) {
-					nextStream.getTracks().forEach((track) => track.stop());
-					return;
-				}
-
-				const context = new AudioContext();
-				audioContext = context;
-				if (context.state === "suspended") {
-					await context.resume();
-				}
-
-				const analyser = context.createAnalyser();
-				analyser.fftSize = 1024;
-				analyser.smoothingTimeConstant = 0.55;
-				const source = context.createMediaStreamSource(nextStream);
-				source.connect(analyser);
-
-				if (cancelled) {
-					return;
-				}
-
-				analyserRef.current = analyser;
-				setFailed(false);
-			} catch {
-				if (!cancelled) {
-					analyserRef.current = null;
-					setFailed(true);
-				}
-			}
-		};
-
-		void start();
-
-		return () => {
-			cancelled = true;
-			analyserRef.current = null;
-			stream?.getTracks().forEach((track) => track.stop());
-			if (audioContext) {
-				void audioContext.close();
-			}
-		};
-	}, [enabled]);
-
-	return { analyserRef, failed };
-}
+/** Height of the top drag bar (`h-7`). */
+const DRAG_BAR_HEIGHT_PX = 28;
+/** Gap between the drag bar and the space kept for the last spoken line. */
+const DIVIDER_TOP_GAP_PX = 4;
+/** Gap between the red divider and the line being spoken. */
+const DIVIDER_CONTENT_GAP_PX = 4;
 
 export function NotesWindow() {
 	const { locale } = useI18n();
 	const t = useScopedT("launch");
+	const tCommon = useScopedT("common");
 	const [initialContent] = useState(loadInitialNotesContent);
 	const [settings, setSettings] = useState(loadNotesTeleprompterSettings);
 	const [isPlaying, setIsPlaying] = useState(false);
@@ -118,25 +60,27 @@ export function NotesWindow() {
 	const initiallyEmpty = isEmptyNotesHtml(initialContent);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useState(false);
+	const [controlsCollapsed, setControlsCollapsed] = useState(false);
+	const [followCursor, setFollowCursor] = useState(0);
+	const followCursorRef = useRef(0);
+	const followTokensRef = useRef<string[]>([]);
 	const voiceMeterRef = useRef<HTMLDivElement>(null);
 	const dragStateRef = useRef<{
 		pointerId: number;
+		startX: number;
 		startY: number;
-		startScrollTop: number;
+		startScroll: number;
 	} | null>(null);
 
 	// Whether the note body currently rejects edits. The teleprompter opens display-only
 	// (a script being read must not be edited by a stray click); playback locks it because
 	// typing makes ProseMirror scroll the caret back into view, which fights the teleprompter.
-	// Mirroring locks it because caret placement is horizontally reversed on screen.
-	const editingLocked = isPlaying || settings.mirrored || !isEditing;
+	const editingLocked = isPlaying || !isEditing;
 
 	const editor = useEditor({
 		extensions: [StarterKit],
 		content: initialContent,
 		autofocus: initiallyEmpty ? "end" : false,
-		// A restored mirror must lock the note from the very first paint — an effect runs
-		// only after the first commit, which would leave one editable frame.
 		editable: !editingLocked,
 		editorProps: {
 			attributes: {
@@ -148,6 +92,43 @@ export function NotesWindow() {
 			saveNotesContent(html);
 			setHasContent(!isEmptyNotesHtml(html));
 		},
+	});
+
+	const lineHeightPx = settings.fontSize * settings.lineHeight;
+	const verticalDirection = isVerticalTeleprompterDirection(settings.textDirection);
+	const dividerOffsetPx = verticalDirection
+		? DIVIDER_TOP_GAP_PX + lineHeightPx
+		: DRAG_BAR_HEIGHT_PX + DIVIDER_TOP_GAP_PX + lineHeightPx;
+	const focusInsetPx = dividerOffsetPx + DIVIDER_CONTENT_GAP_PX;
+	const followVisual = settings.mode === "follow" && !isEditing;
+	const followListening = settings.mode === "follow" && isPlaying;
+
+	const setFollowCursorBoth = useCallback((index: number) => {
+		followCursorRef.current = index;
+		setFollowCursor(index);
+	}, []);
+
+	useFollowWordHighlight(
+		editor,
+		followVisual,
+		`${settings.fontSize}|${settings.lineHeight}|${settings.fontWeight}|${settings.fontFamily}|${settings.textDirection}|${hasContent}`,
+		{
+			cursor: followCursor,
+			focusInsetPx,
+			lineHeightPx,
+			direction: settings.textDirection,
+			isPlaying,
+			tokensRef: followTokensRef,
+		},
+	);
+
+	const { analyserRef, microphoneFailed, recognitionFailed } = useTeleprompterSpeechFollow({
+		enabled: followListening,
+		tokensRef: followTokensRef,
+		cursorRef: followCursorRef,
+		voiceMeterRef,
+		onAdvance: setFollowCursorBoth,
+		onEnd: () => setIsPlaying(false),
 	});
 
 	// Writing back the settings that were just loaded would create the storage key before the
@@ -167,27 +148,37 @@ export function NotesWindow() {
 		editor?.setEditable(!editingLocked, false);
 	}, [editor, editingLocked]);
 
-	const microphoneEnabled = settings.mode === "follow" && isPlaying;
-	const { analyserRef, failed: microphoneFailed } = useTeleprompterMicrophone(microphoneEnabled);
+	// Speech tracking drives follow scrolling and the voice meter. Only when it cannot run
+	// (no streaming capture or no local STT engine) does the old voice-gated scroll take over.
+	const followFallback = settings.mode === "follow" && recognitionFailed;
 
 	useEffect(() => {
 		if (!isPlaying || !editor || settings.mode === "manual") {
+			return;
+		}
+		if (settings.mode === "follow" && !followFallback) {
 			return;
 		}
 
 		const scrollElement = editor.view.dom;
 		const mode = settings.mode;
 		const speed = settings.speed;
+		const direction = settings.textDirection;
 
 		// Starting from the bottom — the end of a previous run, or a manual scroll —
 		// replays from the top instead of leaving the play button looking inert.
-		if (isAtTeleprompterEnd(scrollElement.scrollTop, getMaxScrollTop(scrollElement))) {
-			scrollElement.scrollTop = 0;
+		if (
+			isAtTeleprompterEnd(
+				getTeleprompterScrollPosition(scrollElement, direction),
+				getTeleprompterMaxScroll(scrollElement, direction),
+			)
+		) {
+			setTeleprompterScrollPosition(scrollElement, 0, direction);
 		}
 
 		let frameId: number | null = null;
 		let previousTimestamp: number | null = null;
-		let position = scrollElement.scrollTop;
+		let position = getTeleprompterScrollPosition(scrollElement, direction);
 		let samples: Float32Array<ArrayBuffer> | null = null;
 
 		const tick = (timestamp: number) => {
@@ -215,21 +206,24 @@ export function NotesWindow() {
 				}
 
 				if (effectiveSpeed > 0) {
-					const maximumScrollTop = getMaxScrollTop(scrollElement);
+					const maximumScroll = getTeleprompterMaxScroll(scrollElement, direction);
 					position = getNextTeleprompterScrollTopForSpeed(
-						resolveTeleprompterPosition(position, scrollElement.scrollTop),
+						resolveTeleprompterPosition(
+							position,
+							getTeleprompterScrollPosition(scrollElement, direction),
+						),
 						effectiveSpeed,
 						frame.elapsedMs,
-						maximumScrollTop,
+						maximumScroll,
 					);
 
-					if (isAtTeleprompterEnd(position, maximumScrollTop)) {
-						scrollElement.scrollTop = maximumScrollTop;
+					if (isAtTeleprompterEnd(position, maximumScroll)) {
+						setTeleprompterScrollPosition(scrollElement, maximumScroll, direction);
 						setIsPlaying(false);
 						return;
 					}
 
-					scrollElement.scrollTop = position;
+					setTeleprompterScrollPosition(scrollElement, position, direction);
 				}
 			}
 
@@ -243,14 +237,22 @@ export function NotesWindow() {
 			}
 			voiceMeterRef.current?.style.setProperty("--voice-level", "0");
 		};
-	}, [analyserRef, editor, isPlaying, settings.mode, settings.speed]);
+	}, [
+		analyserRef,
+		editor,
+		followFallback,
+		isPlaying,
+		settings.mode,
+		settings.speed,
+		settings.textDirection,
+	]);
 
 	const scrollToTop = useCallback(() => {
 		if (!editor) {
 			return;
 		}
-		editor.view.dom.scrollTop = 0;
-	}, [editor]);
+		setTeleprompterScrollPosition(editor.view.dom, 0, settings.textDirection);
+	}, [editor, settings.textDirection]);
 
 	// Manual mode: the reader drives the scroll with the keyboard, the wheel or a drag.
 	// While the editor is open, arrow keys belong to the caret instead.
@@ -260,6 +262,8 @@ export function NotesWindow() {
 		}
 
 		const scrollElement = editor.view.dom;
+		const direction = settings.textDirection;
+		const vertical = isVerticalTeleprompterDirection(direction);
 
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -274,45 +278,66 @@ export function NotesWindow() {
 				return;
 			}
 
-			const maximumScrollTop = getMaxScrollTop(scrollElement);
-			const viewportStep = Math.max(MANUAL_SCROLL_STEP_PX, (scrollElement.clientHeight || 0) * 0.8);
-			let nextScrollTop: number | null = null;
+			const maximumScroll = getTeleprompterMaxScroll(scrollElement, direction);
+			const viewportExtent = vertical
+				? scrollElement.clientWidth || 0
+				: scrollElement.clientHeight || 0;
+			const viewportStep = Math.max(MANUAL_SCROLL_STEP_PX, viewportExtent * 0.8);
+			const current = getTeleprompterScrollPosition(scrollElement, direction);
+			let nextScroll: number | null = null;
 
 			switch (event.key) {
 				case "ArrowDown":
-					nextScrollTop = scrollElement.scrollTop + MANUAL_SCROLL_STEP_PX;
+					nextScroll = current + MANUAL_SCROLL_STEP_PX;
 					break;
 				case "ArrowUp":
-					nextScrollTop = scrollElement.scrollTop - MANUAL_SCROLL_STEP_PX;
+					nextScroll = current - MANUAL_SCROLL_STEP_PX;
+					break;
+				case "ArrowRight":
+					if (!vertical) {
+						return;
+					}
+					nextScroll =
+						current +
+						(direction === "vertical-lr" ? MANUAL_SCROLL_STEP_PX : -MANUAL_SCROLL_STEP_PX);
+					break;
+				case "ArrowLeft":
+					if (!vertical) {
+						return;
+					}
+					nextScroll =
+						current +
+						(direction === "vertical-lr" ? -MANUAL_SCROLL_STEP_PX : MANUAL_SCROLL_STEP_PX);
 					break;
 				case "PageDown":
-					nextScrollTop = scrollElement.scrollTop + viewportStep;
+					nextScroll = current + viewportStep;
 					break;
 				case "PageUp":
-					nextScrollTop = scrollElement.scrollTop - viewportStep;
+					nextScroll = current - viewportStep;
 					break;
 				case "Home":
-					nextScrollTop = 0;
+					nextScroll = 0;
 					break;
 				case "End":
-					nextScrollTop = maximumScrollTop;
+					nextScroll = maximumScroll;
 					break;
 				default:
 					return;
 			}
 
 			event.preventDefault();
-			scrollElement.scrollTop = Math.max(0, Math.min(maximumScrollTop, nextScrollTop));
+			setTeleprompterScrollPosition(
+				scrollElement,
+				Math.max(0, Math.min(maximumScroll, nextScroll)),
+				direction,
+			);
 		};
 
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [editor, isEditing, settings.mode]);
+	}, [editor, isEditing, settings.mode, settings.textDirection]);
 
 	const updateSettings = useCallback((patch: Partial<NotesTeleprompterSettings>) => {
-		if (patch.mirrored === true) {
-			setIsEditing(false);
-		}
 		setSettings((current) => normalizeNotesTeleprompterSettings({ ...current, ...patch }));
 	}, []);
 
@@ -341,13 +366,13 @@ export function NotesWindow() {
 	const toggleEditing = useCallback(() => {
 		if (isEditing) {
 			setIsEditing(false);
+			setFollowCursorBoth(0);
 			return;
 		}
 
 		setIsPlaying(false);
-		setSettings((current) => (current.mirrored ? { ...current, mirrored: false } : current));
 		setIsEditing(true);
-	}, [isEditing]);
+	}, [isEditing, setFollowCursorBoth]);
 
 	const togglePlaying = useCallback(() => {
 		if (settings.mode === "manual") {
@@ -359,9 +384,12 @@ export function NotesWindow() {
 			return;
 		}
 
+		if (settings.mode === "follow" && followCursorRef.current >= followTokensRef.current.length) {
+			setFollowCursorBoth(0);
+		}
 		setIsEditing(false);
 		setIsPlaying(true);
-	}, [isPlaying, settings.mode]);
+	}, [isPlaying, settings.mode, setFollowCursorBoth]);
 
 	const handlePointerDown = useCallback(
 		(event: React.PointerEvent<HTMLDivElement>) => {
@@ -372,12 +400,13 @@ export function NotesWindow() {
 			const scrollElement = editor.view.dom;
 			dragStateRef.current = {
 				pointerId: event.pointerId,
+				startX: event.clientX,
 				startY: event.clientY,
-				startScrollTop: scrollElement.scrollTop,
+				startScroll: getTeleprompterScrollPosition(scrollElement, settings.textDirection),
 			};
 			event.currentTarget.setPointerCapture?.(event.pointerId);
 		},
-		[editor, isEditing, settings.mode],
+		[editor, isEditing, settings.mode, settings.textDirection],
 	);
 
 	const handlePointerMove = useCallback(
@@ -388,11 +417,23 @@ export function NotesWindow() {
 			}
 
 			const scrollElement = editor.view.dom;
-			const maximumScrollTop = getMaxScrollTop(scrollElement);
-			const nextScrollTop = drag.startScrollTop - (event.clientY - drag.startY);
-			scrollElement.scrollTop = Math.max(0, Math.min(maximumScrollTop, nextScrollTop));
+			const direction = settings.textDirection;
+			const maximumScroll = getTeleprompterMaxScroll(scrollElement, direction);
+			let nextScroll: number;
+			if (direction === "vertical-rl") {
+				nextScroll = drag.startScroll + (event.clientX - drag.startX);
+			} else if (direction === "vertical-lr") {
+				nextScroll = drag.startScroll - (event.clientX - drag.startX);
+			} else {
+				nextScroll = drag.startScroll - (event.clientY - drag.startY);
+			}
+			setTeleprompterScrollPosition(
+				scrollElement,
+				Math.max(0, Math.min(maximumScroll, nextScroll)),
+				direction,
+			);
 		},
-		[editor],
+		[editor, settings.textDirection],
 	);
 
 	const handlePointerEnd = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
@@ -428,16 +469,18 @@ export function NotesWindow() {
 			editor.commands.setContent(html);
 			setHasContent(true);
 			setIsEditing(false);
-			editor.view.dom.scrollTop = 0;
+			setFollowCursorBoth(0);
+			setTeleprompterScrollPosition(editor.view.dom, 0, settings.textDirection);
 		},
-		[editor],
+		[editor, setFollowCursorBoth, settings.textDirection],
 	);
 
-	const shellStyle: CSSProperties = {
+	const shellStyle = {
 		backgroundColor: hexToRgba(settings.backgroundColor, settings.backgroundOpacity),
 		color: settings.textColor,
 		fontFamily: getTeleprompterFontStack(settings.fontFamily),
-	};
+		"--notes-focus-inset": `${focusInsetPx}px`,
+	} as CSSProperties;
 
 	const manualCursor =
 		settings.mode === "manual" && !isEditing ? "cursor-grab active:cursor-grabbing" : "";
@@ -459,7 +502,7 @@ export function NotesWindow() {
 				<EditorContent
 					editor={editor}
 					data-testid="notes-teleprompter-content"
-					data-mirrored={settings.mirrored}
+					data-text-direction={settings.textDirection}
 					className="notes-teleprompter-content h-full w-full"
 					style={{
 						fontSize: `${settings.fontSize}px`,
@@ -469,17 +512,41 @@ export function NotesWindow() {
 				/>
 			</div>
 
-			<div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-1.5 px-2 pt-2">
-				<NotesToolbar
-					mode={settings.mode}
-					isEditing={isEditing}
-					settingsOpen={settingsOpen}
-					onSelectMode={selectMode}
-					onToggleEditing={toggleEditing}
-					onToggleSettings={() => setSettingsOpen((open) => !open)}
-					onOpenAi={() => setAiOpen(true)}
+			{followVisual ? (
+				<div
+					data-testid="notes-follow-divider"
+					aria-hidden="true"
+					className={`pointer-events-none absolute z-[2] ${
+						verticalDirection ? "inset-y-3 w-0.5" : "inset-x-3 h-0.5"
+					}`}
+					style={{
+						...(verticalDirection
+							? settings.textDirection === "vertical-rl"
+								? { right: `${dividerOffsetPx}px` }
+								: { left: `${dividerOffsetPx}px` }
+							: { top: `${dividerOffsetPx}px` }),
+						backgroundColor: "rgba(239, 68, 68, 0.95)",
+					}}
 				/>
-				{isEditing && <NotesFormatBar editor={editor} />}
+			) : null}
+
+			<div
+				data-testid="notes-drag-bar"
+				title={t("tooltips.notesToolbar.dragWindow")}
+				className="notes-drag-region absolute inset-x-0 top-0 z-20 flex h-7 cursor-grab select-none items-center justify-center gap-1.5 border-b border-white/10 bg-black/45 text-[11px] font-medium tracking-wide text-white/65 backdrop-blur-md active:cursor-grabbing"
+			>
+				<GripHorizontal size={14} aria-hidden="true" />
+				<span>{t("tooltips.notesToolbar.dragWindow")}</span>
+				<button
+					type="button"
+					data-testid="notes-close-button"
+					aria-label={tCommon("actions.close")}
+					title={tCommon("actions.close")}
+					onClick={() => window.close()}
+					className="notes-no-drag absolute right-2 inline-flex h-5 w-5 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+				>
+					<X size={14} aria-hidden="true" />
+				</button>
 			</div>
 
 			{!hasContent && !isEditing && !aiOpen && (
@@ -515,33 +582,107 @@ export function NotesWindow() {
 			)}
 
 			<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1.5 px-2 pb-2">
-				{settings.mode === "follow" && microphoneFailed && (
+				{controlsCollapsed ? (
 					<div
-						role="status"
-						className="rounded-full border border-red-400/25 bg-red-500/25 px-3 py-1 text-[11px] text-red-50 backdrop-blur-md"
+						data-testid="notes-collapsed-controls"
+						className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-white/10 bg-black/45 px-1.5 py-1 backdrop-blur-md"
 					>
-						{t("tooltips.notesToolbar.followMicError")}
+						<Tooltip
+							content={
+								settings.mode === "manual"
+									? t("tooltips.notesToolbar.manualBackToTop")
+									: isPlaying
+										? t("tooltips.notesToolbar.pause")
+										: t("tooltips.notesToolbar.play")
+							}
+						>
+							<button
+								type="button"
+								aria-label={
+									settings.mode === "manual"
+										? t("tooltips.notesToolbar.manualBackToTop")
+										: isPlaying
+											? t("tooltips.notesToolbar.pause")
+											: t("tooltips.notesToolbar.play")
+								}
+								disabled={!editor}
+								data-testid="notes-compact-play"
+								onClick={settings.mode === "manual" ? scrollToTop : togglePlaying}
+								className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-0 bg-white text-slate-900 transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30"
+							>
+								{settings.mode === "manual" ? (
+									<ArrowUpToLine size={16} />
+								) : isPlaying ? (
+									<Pause size={16} />
+								) : (
+									<Play size={16} />
+								)}
+							</button>
+						</Tooltip>
+						<Tooltip content={t("tooltips.notesToolbar.expandControls")}>
+							<button
+								type="button"
+								aria-label={t("tooltips.notesToolbar.expandControls")}
+								title={t("tooltips.notesToolbar.expandControls")}
+								data-testid="notes-expand-controls"
+								onClick={() => setControlsCollapsed(false)}
+								className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+							>
+								<ChevronUp size={16} />
+							</button>
+						</Tooltip>
 					</div>
+				) : (
+					<>
+						<NotesToolbar
+							mode={settings.mode}
+							isEditing={isEditing}
+							settingsOpen={settingsOpen}
+							onSelectMode={selectMode}
+							onToggleEditing={toggleEditing}
+							onToggleSettings={() => setSettingsOpen((open) => !open)}
+							onOpenAi={() => setAiOpen(true)}
+							onToggleCollapsed={() => setControlsCollapsed(true)}
+						/>
+						{isEditing && <NotesFormatBar editor={editor} />}
+						{settings.mode === "follow" && microphoneFailed && (
+							<div
+								role="status"
+								className="rounded-full border border-red-400/25 bg-red-500/25 px-3 py-1 text-[11px] text-red-50 backdrop-blur-md"
+							>
+								{t("tooltips.notesToolbar.followMicError")}
+							</div>
+						)}
+						{settings.mode === "follow" && isPlaying && recognitionFailed && (
+							<div
+								role="status"
+								data-testid="notes-follow-fallback"
+								className="rounded-full border border-amber-400/25 bg-amber-500/20 px-3 py-1 text-[11px] text-amber-50 backdrop-blur-md"
+							>
+								{t("tooltips.notesToolbar.followFallback")}
+							</div>
+						)}
+						{settings.mode === "manual" && !isEditing && (
+							<div className="rounded-full border border-white/10 bg-black/45 px-3 py-1 text-[11px] text-white/70 backdrop-blur-md">
+								{t("tooltips.notesToolbar.manualHint")}
+							</div>
+						)}
+						<NotesControlDock
+							editor={editor}
+							mode={settings.mode}
+							isPlaying={isPlaying}
+							speed={settings.speed}
+							fontSize={settings.fontSize}
+							voiceMeterRef={voiceMeterRef}
+							onTogglePlaying={togglePlaying}
+							onBackToTop={scrollToTop}
+							onDecreaseSpeed={() => changeSpeed(-TELEPROMPTER_SPEED_STEP)}
+							onIncreaseSpeed={() => changeSpeed(TELEPROMPTER_SPEED_STEP)}
+							onDecreaseFontSize={() => changeFontSize(-NOTES_FONT_SIZE_STEP)}
+							onIncreaseFontSize={() => changeFontSize(NOTES_FONT_SIZE_STEP)}
+						/>
+					</>
 				)}
-				{settings.mode === "manual" && !isEditing && (
-					<div className="rounded-full border border-white/10 bg-black/45 px-3 py-1 text-[11px] text-white/70 backdrop-blur-md">
-						{t("tooltips.notesToolbar.manualHint")}
-					</div>
-				)}
-				<NotesControlDock
-					editor={editor}
-					mode={settings.mode}
-					isPlaying={isPlaying}
-					speed={settings.speed}
-					fontSize={settings.fontSize}
-					voiceMeterRef={voiceMeterRef}
-					onTogglePlaying={togglePlaying}
-					onBackToTop={scrollToTop}
-					onDecreaseSpeed={() => changeSpeed(-TELEPROMPTER_SPEED_STEP)}
-					onIncreaseSpeed={() => changeSpeed(TELEPROMPTER_SPEED_STEP)}
-					onDecreaseFontSize={() => changeFontSize(-NOTES_FONT_SIZE_STEP)}
-					onIncreaseFontSize={() => changeFontSize(NOTES_FONT_SIZE_STEP)}
-				/>
 			</div>
 
 			{aiOpen && (

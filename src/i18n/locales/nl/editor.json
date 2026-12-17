@@ -124,6 +124,8 @@
 		"countdown": "Aftellen bij start",
 		"countdownTip": "Seconden wachten nadat je op starten klikt voordat de opname begint. 0 start onmiddellijk.",
 		"countdownValue": "{{count}} s",
+		"autoTranscribe": "Automatisch transcriberen na opname",
+		"autoTranscribeTip": "Maakt automatisch een transcriptie wanneer een nieuwe opname in de editor wordt geopend.",
 		"hideDesktopIcons": "Bureaubladpictogrammen verbergen",
 		"hideDesktopIconsHintMac": "Laat de bureaubladpictogrammen weg uit schermopnames. Ze blijven op je bureaublad staan.",
 		"hideDesktopIconsHintWindows": "Bedekt de bureaubladpictogrammen terwijl je opneemt. Ze komen terug zodra je stopt.",
@@ -170,6 +172,27 @@
 		"square": "Vierkant",
 		"circle": "Cirkel",
 		"cameraRoundness": "Hoekradius",
+		"cameraBackground": "Camerachtergrond",
+		"cameraBackgroundModes": {
+			"none": "Geen",
+			"blur": "Vervaging",
+			"custom": "Afbeelding"
+		},
+		"cameraBackgroundBlur": "Vervagingssterkte",
+		"cameraBackgroundWallpaper": "Achtergrondstijl",
+		"cameraBackgroundWallpaperOption": "Achtergrond {index}",
+		"cameraBackgroundCustomImage": "Aangepaste afbeelding",
+		"cameraBackgroundTabs": {
+			"color": "Effen",
+			"gradient": "Verloop",
+			"image": "Aangepast"
+		},
+		"cameraBackgroundGradientOption": "Verloop {index}",
+		"cameraBackgroundUploadedOption": "Aangepaste afbeelding {index}",
+		"systemBackground": "Systeemachtergrond",
+		"systemBackgroundOn": "Aan",
+		"systemBackgroundOff": "Uit",
+		"openSystemVideoEffects": "Meer instellingen",
 		"help": {
 			"what": "Wat het doet",
 			"when": "Wanneer gebruiken",

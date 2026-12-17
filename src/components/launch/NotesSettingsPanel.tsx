@@ -1,4 +1,4 @@
-import { FlipHorizontal2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import {
 	type NotesTeleprompterSettings,
 	type TeleprompterFontFamily,
 	type TeleprompterFontWeight,
+	type TeleprompterTextDirection,
 } from "./notesTeleprompter";
 
 const BACKGROUND_SWATCHES = [
@@ -163,6 +164,24 @@ export function NotesSettingsPanel({ settings, onChange, onClose }: NotesSetting
 	const weightOptions: readonly { value: TeleprompterFontWeight; label: string }[] = [
 		{ value: "normal", label: t("tooltips.notesToolbar.weightNormal") },
 		{ value: "bold", label: t("tooltips.notesToolbar.weightBold") },
+	];
+	const directionOptions: readonly { value: TeleprompterTextDirection; label: string }[] = [
+		{
+			value: "horizontal-ltr",
+			label: t("tooltips.notesToolbar.directionHorizontalLtr"),
+		},
+		{
+			value: "horizontal-rtl",
+			label: t("tooltips.notesToolbar.directionHorizontalRtl"),
+		},
+		{
+			value: "vertical-rl",
+			label: t("tooltips.notesToolbar.directionVerticalRl"),
+		},
+		{
+			value: "vertical-lr",
+			label: t("tooltips.notesToolbar.directionVerticalLr"),
+		},
 	];
 	const backgroundSwatches = BACKGROUND_SWATCHES.map((swatch) => ({
 		value: swatch.value,
@@ -327,40 +346,31 @@ export function NotesSettingsPanel({ settings, onChange, onClose }: NotesSetting
 							/>
 						</Row>
 
-						<div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-							<div className="flex min-w-0 items-center gap-2.5">
-								<FlipHorizontal2 size={16} className="shrink-0 text-white/70" />
-								<div className="min-w-0">
-									<div className="text-[13px] text-white/85">
-										{t("tooltips.notesToolbar.mirror")}
-									</div>
-									<div className="mt-0.5 text-[11px] leading-snug text-white/45">
-										{t("tooltips.notesToolbar.mirrorTip")}
-									</div>
-								</div>
-							</div>
-							<button
-								type="button"
-								role="switch"
-								aria-checked={settings.mirrored}
-								aria-label={t("tooltips.notesToolbar.mirror")}
-								onClick={() => onChange({ mirrored: !settings.mirrored })}
-								className={cn(
-									"relative h-5 w-9 shrink-0 rounded-full border-0 p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70",
-									settings.mirrored ? "bg-white" : "bg-white/20",
-								)}
+						<Row label={t("tooltips.notesToolbar.textDirection")}>
+							<div
+								role="group"
+								aria-label={t("tooltips.notesToolbar.textDirection")}
+								className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.06] p-1"
 							>
-								<span
-									aria-hidden="true"
-									className={cn(
-										"absolute top-0.5 h-4 w-4 rounded-full transition-transform",
-										settings.mirrored
-											? "left-0.5 translate-x-4 bg-slate-900"
-											: "left-0.5 translate-x-0 bg-white",
-									)}
-								/>
-							</button>
-						</div>
+								{directionOptions.map((option) => {
+									const active = option.value === settings.textDirection;
+									return (
+										<button
+											key={option.value}
+											type="button"
+											aria-pressed={active}
+											onClick={() => onChange({ textDirection: option.value })}
+											className={cn(
+												"rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
+												active && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
+											)}
+										>
+											{option.label}
+										</button>
+									);
+								})}
+							</div>
+						</Row>
 					</>
 				)}
 			</div>

@@ -534,17 +534,14 @@
 }
 
 .cameraPreview {
-	display: flex;
+	display: block;
+	position: relative;
+	overflow: hidden;
 	width: 100%;
 	aspect-ratio: 16 / 9;
 	margin-top: 6px;
-	align-items: center;
-	justify-content: center;
 	border-radius: 10px;
 	background: #0d1014;
-	object-fit: cover;
-	/* The preview is a mirror of the user, so flip it like every other self-view. */
-	transform: scaleX(-1);
 }
 
 .cameraPreviewFallback {

@@ -1,12 +1,17 @@
 import { Check, NotepadText, X } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useAudioLevelMeter } from "../../hooks/useAudioLevelMeter";
 import type { CameraDevice } from "../../hooks/useCameraDevices";
 import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
 import type { MicrophoneDevice } from "../../hooks/useMicrophoneDevices";
 import { WEBCAM_QUALITY_IDS, type WebcamQualityId } from "../../hooks/webcamCaptureTarget";
 import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
+import { WALLPAPER_PATHS } from "../../lib/wallpaper";
 import { isMac } from "../../utils/platformUtils";
+import {
+	type CameraBackgroundMode,
+	CameraBackgroundPreview,
+} from "../ui/camera-background-preview";
 import { Tooltip } from "../ui/tooltip";
 import { OpenInEditorIcon, OrientationIcon } from "./HudIcons";
 import styles from "./LaunchWindow.module.css";
@@ -43,6 +48,9 @@ interface HudEffectPrefs {
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
 	micVoiceIsolation: boolean;
+	camBackgroundMode: CameraBackgroundMode;
+	camBackgroundBlur: number;
+	camBackgroundWallpaper: string | null;
 }
 
 const DEFAULT_EFFECT_PREFS: HudEffectPrefs = {
@@ -50,6 +58,9 @@ const DEFAULT_EFFECT_PREFS: HudEffectPrefs = {
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
+	camBackgroundMode: "none",
+	camBackgroundBlur: 0.5,
+	camBackgroundWallpaper: null,
 };
 
 type HudEffectKey = keyof HudEffectPrefs;
@@ -74,23 +85,18 @@ function CameraPreview({
 	error,
 	unavailableLabel,
 	beautyEnabled,
+	backgroundMode,
+	backgroundBlur,
+	backgroundWallpaper,
 }: {
 	stream: MediaStream | null;
 	error: string | null;
 	unavailableLabel: string;
 	beautyEnabled: boolean;
+	backgroundMode: CameraBackgroundMode;
+	backgroundBlur: number;
+	backgroundWallpaper: string | null;
 }) {
-	const videoRef = useRef<HTMLVideoElement | null>(null);
-
-	useEffect(() => {
-		const video = videoRef.current;
-		if (!video) return;
-		video.srcObject = stream;
-		return () => {
-			video.srcObject = null;
-		};
-	}, [stream]);
-
 	if (error || !stream) {
 		return (
 			<div className={styles.cameraPreview}>
@@ -101,13 +107,13 @@ function CameraPreview({
 
 	// No <track>: this is a live self-view with no audio and nothing to caption.
 	return (
-		<video
-			ref={videoRef}
+		<CameraBackgroundPreview
+			stream={stream}
+			mode={backgroundMode}
+			blurIntensity={backgroundBlur}
+			wallpaper={backgroundWallpaper ?? WALLPAPER_PATHS[0]}
 			className={styles.cameraPreview}
-			style={{ filter: beautyPreviewFilter(beautyEnabled) }}
-			autoPlay
-			muted
-			playsInline
+			videoStyle={{ filter: beautyPreviewFilter(beautyEnabled) }}
 		/>
 	);
 }
@@ -207,6 +213,18 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 				camCenterStageEnabled: prefs.camCenterStageEnabled !== false,
 				camPortraitEnabled: prefs.camPortraitEnabled !== false,
 				micVoiceIsolation: prefs.micVoiceIsolation !== false,
+				camBackgroundMode:
+					prefs.camBackgroundMode === "blur" || prefs.camBackgroundMode === "custom"
+						? prefs.camBackgroundMode
+						: "none",
+				camBackgroundBlur:
+					typeof prefs.camBackgroundBlur === "number" && Number.isFinite(prefs.camBackgroundBlur)
+						? Math.min(1, Math.max(0, prefs.camBackgroundBlur))
+						: DEFAULT_EFFECT_PREFS.camBackgroundBlur,
+				camBackgroundWallpaper:
+					typeof prefs.camBackgroundWallpaper === "string" && prefs.camBackgroundWallpaper
+						? prefs.camBackgroundWallpaper
+						: null,
 			});
 		};
 		void window.electronAPI
@@ -379,6 +397,9 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 						error={previewError}
 						unavailableLabel={labels.previewUnavailable}
 						beautyEnabled={effects.camBeautyEnabled}
+						backgroundMode={effects.camBackgroundMode}
+						backgroundBlur={effects.camBackgroundBlur}
+						backgroundWallpaper={effects.camBackgroundWallpaper}
 					/>
 				</>
 			) : null}

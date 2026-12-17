@@ -124,6 +124,8 @@
 		"countdown": "시작 카운트다운",
 		"countdownTip": "녹화 시작을 누른 뒤 실제 녹화가 시작될 때까지 기다리는 시간(초)입니다. 0이면 즉시 시작합니다.",
 		"countdownValue": "{{count}}초",
+		"autoTranscribe": "녹화 후 자동 자막 생성",
+		"autoTranscribeTip": "새 녹화를 편집기에서 열면 자막을 자동으로 만듭니다.",
 		"hideDesktopIcons": "바탕화면 아이콘 숨기기",
 		"hideDesktopIconsHintMac": "화면 녹화에서 바탕화면 아이콘을 제외합니다. 바탕화면에는 그대로 남아 있습니다.",
 		"hideDesktopIconsHintWindows": "녹화하는 동안 바탕화면 아이콘을 가립니다. 녹화가 끝나면 다시 나타납니다.",
@@ -170,6 +172,27 @@
 		"square": "사각형",
 		"circle": "원형",
 		"cameraRoundness": "모서리 둥글기",
+		"cameraBackground": "카메라 배경",
+		"cameraBackgroundModes": {
+			"none": "없음",
+			"blur": "흐림",
+			"custom": "이미지"
+		},
+		"cameraBackgroundBlur": "흐림 강도",
+		"cameraBackgroundWallpaper": "배경 스타일",
+		"cameraBackgroundWallpaperOption": "배경 {index}",
+		"cameraBackgroundCustomImage": "사용자 지정 이미지",
+		"cameraBackgroundTabs": {
+			"color": "단색",
+			"gradient": "그라데이션",
+			"image": "사용자 지정"
+		},
+		"cameraBackgroundGradientOption": "그라데이션 {index}",
+		"cameraBackgroundUploadedOption": "사용자 지정 이미지 {index}",
+		"systemBackground": "시스템 배경",
+		"systemBackgroundOn": "켜짐",
+		"systemBackgroundOff": "꺼짐",
+		"openSystemVideoEffects": "추가 설정",
 		"help": {
 			"what": "기능",
 			"when": "사용 상황",

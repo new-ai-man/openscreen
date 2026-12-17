@@ -124,6 +124,8 @@
 		"countdown": "Обратный отсчёт",
 		"countdownTip": "Сколько секунд ждать после нажатия «Начать», прежде чем начнётся запись. 0 — начать сразу.",
 		"countdownValue": "{{count}} с",
+		"autoTranscribe": "Автотранскрибация после записи",
+		"autoTranscribeTip": "Автоматически создаёт расшифровку при открытии новой записи в редакторе.",
 		"hideDesktopIcons": "Скрыть значки рабочего стола",
 		"hideDesktopIconsHintMac": "Убирает значки рабочего стола из записи экрана. На рабочем столе они остаются.",
 		"hideDesktopIconsHintWindows": "Закрывает значки рабочего стола во время записи. После неё они возвращаются.",
@@ -170,6 +172,27 @@
 		"square": "Квадрат",
 		"circle": "Круг",
 		"cameraRoundness": "Скругление углов",
+		"cameraBackground": "Фон камеры",
+		"cameraBackgroundModes": {
+			"none": "Нет",
+			"blur": "Размытие",
+			"custom": "Изображение"
+		},
+		"cameraBackgroundBlur": "Сила размытия",
+		"cameraBackgroundWallpaper": "Стиль фона",
+		"cameraBackgroundWallpaperOption": "Фон {index}",
+		"cameraBackgroundCustomImage": "Своё изображение",
+		"cameraBackgroundTabs": {
+			"color": "Сплошной",
+			"gradient": "Градиент",
+			"image": "Свой"
+		},
+		"cameraBackgroundGradientOption": "Градиент {index}",
+		"cameraBackgroundUploadedOption": "Своё изображение {index}",
+		"systemBackground": "Системный фон",
+		"systemBackgroundOn": "Вкл.",
+		"systemBackgroundOff": "Выкл.",
+		"openSystemVideoEffects": "Другие настройки",
 		"help": {
 			"what": "Что делает",
 			"when": "Когда использовать",

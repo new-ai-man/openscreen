@@ -5,10 +5,16 @@
 	height: 100%;
 	width: 100%;
 	outline: none;
+	overflow-x: auto;
 	overflow-y: auto;
 	color: inherit;
 	caret-color: currentColor;
-	padding: 5.5rem 1.25rem 55vh;
+	/* In follow mode the first line starts right below the red divider (one spoken line is
+	   kept above it); the window shell sets the inset from the font size. Logical padding
+	   keeps the reading stay on the block-start edge for vertical writing modes too. */
+	padding-block-start: var(--notes-focus-inset, 2rem);
+	padding-inline: 1.25rem;
+	padding-block-end: 55vh;
 	scrollbar-width: none;
 }
 
@@ -16,12 +22,47 @@
 	display: none;
 }
 
-.notes-teleprompter-content[data-mirrored="true"] {
-	transform: scaleX(-1);
+.notes-teleprompter-content[data-text-direction="horizontal-rtl"] {
+	direction: rtl;
+}
+
+.notes-teleprompter-content[data-text-direction="vertical-rl"] {
+	writing-mode: vertical-rl;
+	text-orientation: mixed;
+}
+
+.notes-teleprompter-content[data-text-direction="vertical-lr"] {
+	writing-mode: vertical-lr;
+	text-orientation: mixed;
+}
+
+/* The drag bar overlays the top edge, which is the inline-start edge in vertical text. */
+.notes-teleprompter-content[data-text-direction="vertical-rl"] .tiptap,
+.notes-teleprompter-content[data-text-direction="vertical-lr"] .tiptap {
+	padding-inline: 2rem 1.25rem;
+}
+
+/* Follow mode: the one line already spoken above the red divider fades out, and everything
+ * older is hidden — painted via the CSS Custom Highlight API so the ProseMirror DOM is
+ * left untouched. */
+::highlight(notes-spoken) {
+	color: rgba(148, 163, 184, 0.45);
+}
+
+::highlight(notes-hidden) {
+	color: transparent;
+}
+
+/* The next token to read: moves word by word as speech tracking advances the cursor. */
+::highlight(notes-next) {
+	background-color: rgba(56, 189, 248, 0.3);
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.15em;
 }
 
 .tiptap :first-child {
-	margin-top: 0;
+	margin-block-start: 0;
 }
 
 /*
@@ -32,19 +73,19 @@
 .tiptap p {
 	min-height: 1.5em;
 	line-height: inherit;
-	margin-top: 0.75em;
-	margin-bottom: 0.75em;
+	margin-block-start: 0.75em;
+	margin-block-end: 0.75em;
 }
 
 .tiptap p:first-child {
-	margin-top: 0;
+	margin-block-start: 0;
 }
 
 /* Tailwind preflight strips list markers — restore them for markdown-style input rules. */
 .tiptap ul,
 .tiptap ol {
-	padding-left: 1.5em;
-	margin: 1em 0;
+	padding-inline-start: 1.5em;
+	margin-block: 1em;
 }
 
 .tiptap ul {
@@ -61,8 +102,8 @@
 
 .tiptap ul li p,
 .tiptap ol li p {
-	margin-top: 0.25em;
-	margin-bottom: 0.25em;
+	margin-block-start: 0.25em;
+	margin-block-end: 0.25em;
 }
 
 /*
@@ -77,14 +118,14 @@
 .tiptap h5,
 .tiptap h6 {
 	line-height: 1.1;
-	margin-top: 2.5rem;
+	margin-block-start: 2.5rem;
 	text-wrap: pretty;
 }
 
 .tiptap h1,
 .tiptap h2 {
-	margin-top: 3.5rem;
-	margin-bottom: 1.5rem;
+	margin-block-start: 3.5rem;
+	margin-block-end: 1.5rem;
 }
 
 .tiptap h1 {
@@ -118,7 +159,7 @@
 	border-radius: 0.5rem;
 	color: #ffffff;
 	font-family: "JetBrainsMono", monospace;
-	margin: 1.5em 0;
+	margin-block: 1.5em;
 	padding: 0.75em 1em;
 }
 
@@ -130,33 +171,27 @@
 }
 
 .tiptap blockquote {
-	border-left: 3px solid rgba(148, 163, 184, 0.55);
-	margin: 1.5em 0;
-	padding-left: 1em;
+	border-inline-start: 3px solid rgba(148, 163, 184, 0.55);
+	margin-block: 1.5em;
+	padding-inline-start: 1em;
 }
 
 .tiptap hr {
 	border: none;
-	border-top: 1px solid rgba(148, 163, 184, 0.45);
-	margin: 2em 0;
+	border-block-start: 1px solid rgba(148, 163, 184, 0.45);
+	margin-block: 2em;
 }
 
 /* Frameless-feeling window chrome: the top bar drags the window, its controls opt out. */
 .notes-drag-region {
 	-webkit-app-region: drag;
+	app-region: drag;
 }
 
 .notes-no-drag,
 .notes-no-drag * {
 	-webkit-app-region: no-drag;
-}
-
-.notes-drag-handle {
-	cursor: grab;
-}
-
-.notes-drag-handle:active {
-	cursor: grabbing;
+	app-region: no-drag;
 }
 
 /* Thin, quiet scrollbar for the settings sheet; most of the time the tabbed content fits

@@ -450,6 +450,29 @@ describe("buildSceneDescription.webcamEffect", () => {
 		});
 	});
 
+	it("converts an rgb() recording colour to the hex the compositor reads", () => {
+		const doc = makeDoc({
+			legacyEditor: { webcamBackgroundMode: "custom", webcamWallpaper: "rgb(29, 78, 216)" },
+		});
+		expect(buildSceneDescription(doc).webcamEffect?.background).toEqual({
+			kind: "color",
+			color: "#1d4ed8",
+		});
+	});
+
+	it("keeps a gradient recording background as a gradient", () => {
+		const gradient = "linear-gradient(135deg, rgb(59, 130, 246), rgb(139, 92, 246))";
+		const doc = makeDoc({
+			legacyEditor: { webcamBackgroundMode: "custom", webcamWallpaper: gradient },
+		});
+		expect(buildSceneDescription(doc).webcamEffect?.background).toEqual({
+			kind: "gradient",
+			angleDeg: 135,
+			stops: ["rgb(59, 130, 246)", "rgb(139, 92, 246)"],
+			offsets: [0, 1],
+		});
+	});
+
 	// An unknown mode is already rejected by `getEditorSettings`, so it can never reach the
 	// scene — this pins that the two guards agree rather than each assuming the other.
 	it("falls back to omitting the effect when the stored mode is not a known one", () => {

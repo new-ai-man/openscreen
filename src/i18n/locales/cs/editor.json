@@ -124,6 +124,8 @@
 		"countdown": "Odpočet před spuštěním",
 		"countdownTip": "Kolik sekund se po kliknutí na spuštění čeká, než nahrávání začne. 0 znamená okamžitý start.",
 		"countdownValue": "{{count}} s",
+		"autoTranscribe": "Automatický přepis po nahrání",
+		"autoTranscribeTip": "Při otevření nového záznamu v editoru automaticky vytvoří přepis.",
 		"hideDesktopIcons": "Skrýt ikony na ploše",
 		"hideDesktopIconsHintMac": "Vynechá ikony na ploše ze záznamů obrazovky. Na ploše vám zůstanou.",
 		"hideDesktopIconsHintWindows": "Zakryje ikony na ploše během nahrávání. Po jeho skončení se vrátí.",
@@ -170,6 +172,27 @@
 		"square": "Čtverec",
 		"circle": "Kruh",
 		"cameraRoundness": "Zaoblení rohů",
+		"cameraBackground": "Pozadí kamery",
+		"cameraBackgroundModes": {
+			"none": "Žádné",
+			"blur": "Rozmazání",
+			"custom": "Obrázek"
+		},
+		"cameraBackgroundBlur": "Síla rozostření",
+		"cameraBackgroundWallpaper": "Styl pozadí",
+		"cameraBackgroundWallpaperOption": "Pozadí {index}",
+		"cameraBackgroundCustomImage": "Vlastní obrázek",
+		"cameraBackgroundTabs": {
+			"color": "Jednobarevné",
+			"gradient": "Přechod",
+			"image": "Vlastní"
+		},
+		"cameraBackgroundGradientOption": "Přechod {index}",
+		"cameraBackgroundUploadedOption": "Vlastní obrázek {index}",
+		"systemBackground": "Systémové pozadí",
+		"systemBackgroundOn": "Zapnuto",
+		"systemBackgroundOff": "Vypnuto",
+		"openSystemVideoEffects": "Další nastavení",
 		"help": {
 			"what": "Co dělá",
 			"when": "Kdy se hodí",
