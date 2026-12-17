@@ -1,7 +1,8 @@
-# OpenScreen Editor — UI kit
+# Bluer Screen Editor — UI kit
 
-A high-fidelity recreation of the OpenScreen Editor's **Edit** view, composed from the design
-system primitives. It is a visual + light-interaction recreation, not production code.
+A high-fidelity recreation of the Bluer Screen Editor's **Edit** view (inherited from the
+OpenScreen v4 design), composed from the design system primitives. It is a visual +
+light-interaction recreation, not production code.
 
 ## Screen
 

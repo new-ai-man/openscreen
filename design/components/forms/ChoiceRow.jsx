@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * OpenScreen ChoiceRow — a fixed choice picked in one click. Replaces a select or a
+ * Bluer Screen ChoiceRow — a fixed choice picked in one click. Replaces a select or a
  * dropdown whenever the options are few and known (Format, frame style, theme, focus
  * mode, caption font, shadow and bounce levels…): every value stays visible.
  * Source: `ChoiceRow` in src/components/ai-edition/RightPanes.tsx, CSS

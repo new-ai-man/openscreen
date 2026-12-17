@@ -10,7 +10,8 @@
 | 载体 | 归属与状态 | 处理 |
 |---|---|---|
 | `AGENTS.md` | 上游正文 + 本地 fork 头部说明 | 技术栈/命令/流程以它为准；本地补充放本目录 |
-| `.harness/`、`.rusuban/`、`.opencode/`、`design/` | 上游遗留 | 仅供参考；不再作为权威，不与本地规则冲突时并存，过期事实就地做过最小修正 |
+| `.harness/`、`.rusuban/`、`.opencode/` | 上游遗留（Mavis/reins、Rusuban 治理、Playwright prompts） | 仅供参考；`.rusuban/` 面向原维护者社区流程，不照搬；不与本地规则冲突时并存 |
+| `design/` | UI/设计系统权威参考与品牌技能（继承自上游，入口已同步 Bluer Screen） | 改界面/设计前按 `.agents/rules/design.md` 与 `.agents/skills/design/SKILL.md` 执行；运行时 token 单一源是 `src/styles/design-tokens.css`，`design/tokens/v4.css` 只是再导出；旧 `design/*.html` 设计稿只作历史参考，产品代码是最终事实 |
 | `.agents/`、`CLAUDE.md`、`scripts/sync-agent-entry.mjs`、`scripts/check.mjs`、`scripts/handoff.mjs` | 本地 fork 机制 | 在这里维护 |
 | `technical-documentation/` | 项目现行技术参考 | 改代码导致事实变化时同次更新 |
 
@@ -28,7 +29,7 @@
 | `workbench/` | 独立工作台应用（自有 tsconfig/vitest） | 独立子应用，文档以法语为主 |
 | `website/` | Docusaurus 官网与英文用户文档 | 独立站点，自有部署配置 |
 | `site/` | 营销站点（独立 Vite 应用，自有 lockfile，当前未跟踪） | 与 `website/` 职责待收敛；**不纳入本轮改名/提交**，由站点负责人决定去留与域名 |
-| `design/` | 设计系统、设计稿与品牌技能 | 被 Biome 忽略 |
+| `design/` | 设计系统、设计稿与品牌技能（权威参考；旧 HTML 设计稿只作历史参考） | 改 UI 走 `.agents/rules/design.md`；由 `scripts/check-design.mjs` 校验；被 Biome 忽略 |
 | `docs/` | 设计草案、本地方案与素材索引 | 见 `docs/README.md`，不等于现行规范 |
 | `technical-documentation/` | 架构 / 工程 / 测试现行参考 | 见其 `README.md` |
 | `scripts/` | 构建、打包、校验脚本（大量被 CI/electron-builder 引用） | 平铺存放，不批量搬迁 |
@@ -56,7 +57,7 @@
 ├── kit.json                配置唯一源（客户端列表 / 入口指针 / 门禁项），脚本读这里
 ├── README.md               本文件
 ├── rules/                  本地细分规则正文（铁律在 AGENTS.md，这里按主题放正文）
-├── skills/                 本地项目技能（每技能 = <名>/SKILL.md；README.md 是索引）
+├── skills/                 本地项目技能（design/ 为入口；每技能 = <名>/SKILL.md；README.md 是索引）
 └── handoff/                会话交接（CURRENT.md / TEMPLATE.md；archive / LOG 由脚本维护）
 ```
 
@@ -68,8 +69,11 @@
 - 改规则 / 技能 → 只改 `.agents/`；改完跑
   `node scripts/sync-agent-entry.mjs --write` + `node scripts/check.mjs`
 - 不手改 `.claude/skills/`、`.claude/rules/`（stub 是生成物；`.gitignore` 放行了
-  `.claude/rules/` 以便 stub 进仓库）
+  `.claude/rules/` 与 `.claude/skills/` 以便 stub 进仓库，否则干净克隆会过不了门禁）
 - 新增技能 → 放 `.agents/skills/<名>/SKILL.md`（frontmatter 必须有 description），跑 `--write`
+- 设计：改 UI/设计先读 `.agents/rules/design.md`，技能入口 `.agents/skills/design/SKILL.md`；改
+  token 源 `src/styles/design-tokens.css` 后跑 `node scripts/check-design.mjs --sync-tokens`；
+  新增硬编码颜色被基线拦住，确需新增跑 `--update-baseline` 并写明原因
 - 项目级客户端当前只登记 Claude Code（`.claude/`）。OpenCode 直接读 `AGENTS.md`，不生成 stub。
 - 交接：`node scripts/handoff.mjs new --title "..."` / `start` / `check` / `done` / `log "..."`；
   本机有全局骨架 `~/.config/opencode/handoff/` 时自动优先使用。
@@ -81,7 +85,7 @@
 
 | 何时 | 跑什么 | 覆盖范围 |
 |---|---|---|
-| 改完代码（默认） | `node scripts/check.mjs`（= `npm run check`） | kit 入口 / 交接 / 文档引用 + `i18n:check` + Biome lint + TypeScript（app 与 tests），约 15s |
+| 改完代码（默认） | `node scripts/check.mjs`（= `npm run check`） | kit 入口 / 交接 / 文档引用 / 设计门禁（token 同步、设计文档链接与反引号路径、颜色基线含非测试 TS/TSX 字符串）+ `i18n:check` + Biome lint + TypeScript（app 与 tests），约 15s |
 | 收尾 / 提 PR 前 | `npm run check:full` | 默认门禁 + 全量 Vitest（`npm run test`）+ 插件测试（`npm run test:plugin`） |
 | 提交瞬间（husky） | `.husky/pre-commit` → lint-staged → Biome | 仅暂存区 `ts/tsx/js/jsx/mjs/cjs/mts/cts/json` |
 | CI（`.github/workflows/ci.yml`） | GitHub Actions | 仅 push / PR 到 `main`、`feat/ai-edition`、`release/**`、`integration/**` 触发；覆盖 lint、两套 typecheck、docs、AppStream、全量 test + plugin test、Vite build、Rust/Swift 与平台打包检查。当前 `feat/glb-virtual-avatar` 这类功能分支 push 不触发，提 PR 到 `main` 才跑，所以本地先过 `check.mjs` / `check:full` |
@@ -100,6 +104,7 @@
 | 测试写法 | `technical-documentation/testing/writing-tests.md` |
 | 手动 E2E / 校验清单 | `technical-documentation/testing/manual-e2e-checklist.md` |
 | Electron 约束（本地裁剪） | `.agents/rules/electron.md` |
-| 设计系统与品牌技能 | `design/DESIGN.md`、`design/SKILL.md` |
+| 界面/设计本地规则 | `.agents/rules/design.md`、本地技能 `.agents/skills/design/SKILL.md` |
+| 设计系统与品牌技能 | `design/readme.md`、`design/DESIGN.md`、`design/SKILL.md` |
 | 当前交接 | `.agents/handoff/CURRENT.md`（`node scripts/handoff.mjs start`） |
 | 开源归属与改名边界 | `NOTICE.md`、本文件「改名边界」 |

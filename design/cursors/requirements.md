@@ -8,7 +8,7 @@ their 3D models.
 
 - Remove the Sweezy packs because redistribution rights are unclear or
   insufficient.
-- Ship original OpenScreen cursor artwork as clean, transparent PNGs. Do not
+- Ship the upstream OpenScreen cursor artwork (inherited by Bluer Screen) as clean, transparent PNGs. Do not
   vectorize the generated artwork or ship SVG intermediates.
 - Preserve cursor readability and useful choices for users who liked the old
   pixel, character, colorful, glossy, or playful cursors.

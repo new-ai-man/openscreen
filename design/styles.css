@@ -1,10 +1,12 @@
 /* ============================================================
-   OpenScreen Design System — global entry point.
-   Consumers link THIS file. It is a manifest of @imports only;
-   never add rules here. Everything reachable from these imports
-   (tokens + @font-face + Google font @imports) ships to
-   consumers and is indexed by the compiler.
-   Source of truth: getopenscreen/openscreen (src/index.css).
+   Bluer Screen Design System — global entry point for standalone
+   design artifacts. Consumers link THIS file. It is a manifest of
+   @imports only; never add rules here. Everything reachable from
+   these imports (tokens + @font-face + Google font @imports) ships
+   to consumers and is indexed by the compiler.
+   Runtime token source: src/styles/design-tokens.css (imported by
+   the app directly); tokens/v4.css re-exports its body. Older tokens
+   come from the inherited src/index.css.
    ============================================================ */
 
 @import url("./tokens/base.css");

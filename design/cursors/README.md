@@ -1,9 +1,10 @@
-# Original OpenScreen cursor themes
+# Cursor themes (inherited from OpenScreen)
 
 These six themes replace the removed Sweezy packs. The artwork was created for
-OpenScreen as transparent raster images. The PNGs in this directory are the
-original high-resolution masters; there is no SVG conversion step. Glass Lens is
-the exception: it has no raster master (see below).
+the upstream OpenScreen project and is inherited by Bluer Screen as transparent
+raster images. The PNGs in this directory are the original high-resolution
+masters; there is no SVG conversion step. Glass Lens is the exception: it has no
+raster master (see below).
 
 | Theme | Intent |
 | --- | --- |

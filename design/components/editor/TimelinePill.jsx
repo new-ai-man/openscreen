@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * OpenScreen TimelinePill — a labelled effect on a timeline lane.
+ * Bluer Screen TimelinePill — a labelled effect on a timeline lane.
  * Source: `.lanePill` in src/components/ai-edition/v4/EditorShellV4.module.css.
  *
  * "Candy": a solid gradient in the lane colour with a glow under it (--candy-glow,

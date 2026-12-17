@@ -1,7 +1,8 @@
-# OpenScreen Design System
+# Bluer Screen Design System
 
-A design system extracted from the **OpenScreen Editor** — an AI-native screen-recording
-studio and video editor. Think "Screen Studio meets a chat agent": you record your screen,
+A design system for **Bluer Screen** (a fork of OpenScreen) — an AI-native screen-recording
+studio and video editor. The foundations were extracted from the OpenScreen Editor v4 design.
+Think "Screen Studio meets a chat agent": you record your screen,
 and an AI agent cleans up dead air, filler words, and pacing, proposes cuts you approve, and
 lets you restyle backgrounds, cursors, captions, zoom and layout from a floating inspector.
 
@@ -25,7 +26,7 @@ per the request (v4 only).
 
 ## CONTENT FUNDAMENTALS
 
-How OpenScreen writes.
+How Bluer Screen writes.
 
 - **Voice:** calm, competent, first-person-as-agent. The agent says *"On it — scanning track 1
   for silences now"* and *"I'll flag anything over 600ms."* It narrates what it's doing in plain
@@ -57,10 +58,10 @@ How OpenScreen writes.
   but dark is the default and the "hero" look. The accent emerald is identical in both themes.
 - **Color:** near-black blue-grey surfaces (`#080a0d` → `#2b313b`), a single **emerald** brand
   hue (`#10b981`) used sparingly for primary actions, active states, and focus. On the timeline
-  the recording clip owns the emerald (`--clip`), zooms are **blue** (`--zoom`), and the other
-  lanes add **amber** annotations, **orange** speed ramps, **red/danger** trims: all solid
-  "candy" with dark ink. Color is rationed: most of the UI is greyscale, emerald marks the one
-  thing that matters on screen.
+  the canvas is near-black (`--bg`) and every lane row is a restrained `--surface` band; lane
+  colours only tint chip borders, icons and a small share of their fill (zooms **blue**, amber
+  annotations, orange speed ramps, red/danger trims). Color is rationed: most of the UI is
+  greyscale, emerald marks the one thing that matters on screen.
 - **Type:** Geist for everything UI, Geist Mono for anything numeric/technical. Base 13px. Tight
   negative tracking on headings; wide positive tracking on tiny uppercase labels.
 - **Backgrounds:** subtle radial gradient on the app shell (lighter toward top-center). The
@@ -129,20 +130,25 @@ changing a rule; the app is the source of truth).
   README GIF) with the details under an "Advanced" disclosure.
 
 **Timeline**
-- **Candy, dark ink.** The recording clip is the brand green (`--clip: var(--accent)`): a solid
-  card, gradient `color-mix(in oklab, var(--clip) 78%, white)` to `--clip`, glow
-  `--candy-glow` (12 % light, 35 % dark). Text and waveform on it are dark ink `#0b1220`: mint
-  cannot carry white (2.3:1 against 8.2:1). Selection is a halo ring, `0 0 0 2px var(--bg),
-  0 0 0 4px var(--clip)`.
-- **Lane pills are candy too** (`.lanePill`): no border, no gloss, dark ink. Zoom is blue
-  (`--zoom: #3b82f6`) so it never reads as the clip. Annotation amber, speed orange, trim
-  `--danger`, camera `#a855f7`. Source: `src/components/ai-edition/v4/EditorShellV4.module.css`,
-  tokens in `tokens/v4.css`.
+- **Restrained dark, one row per track type.** The timeline canvas is `--bg` (near-black in the
+  default dark theme) and each track type is its own fixed row (`--surface` with an inset hairline)
+  — annotation, speed, trim, zoom, audio — always visible. An empty lane advertises its shortcut
+  instead of collapsing, so the per-type structure never disappears. Source:
+  `src/components/ai-edition/v4/EditorShellV4.module.css`, tokens in
+  `src/styles/design-tokens.css`.
+- **Clips are neutral cards with footage.** `.tlClip` is `--surface-2` with a `--border` hairline.
+  The video frame filmstrip (`useVideoFilmstrip`, tiled via `.tlFilmstrip`) and the audio waveform
+  (`.tlWave`, `--fg` at low opacity) supply the content; controls float in translucent `--bg`
+  chips. Selection is a halo ring, `0 0 0 2px var(--bg), 0 0 0 4px var(--accent)`.
+- **Lane pills are tinted dark chips** (`.lanePill`): `--surface-2` with the lane colour in the
+  1px border, the icon and ~16 % of the fill; the label stays `--fg`. Zoom is blue
+  (`--zoom: #3b82f6`), annotation amber, speed orange, trim `--danger`, camera `#a855f7`.
 - **Playhead violet** (`--playhead`), its own hue so it reads over every lane.
 - **No seek bar.** The ruler seeks; the transport sits centred in the timeline header row,
-  between the tools and the shortcut hints (commits f7fe8908, 98445ff5).
-- **Edit clip trim track** is drawn as the clip's candy card with notch grips inside its ends,
-  on a faint groove for the whole source (commit 7aa00935).
+  between the tools and the shortcut hints (commits f7fe8908, 98445ff5). Each tool shows its
+  short visible label under the icon as well as the tooltip.
+- **Edit clip trim track** is drawn with notch grips inside its ends, on a faint groove for the
+  whole source (commit 7aa00935).
 
 ---
 
@@ -157,16 +163,17 @@ changing a rule; the app is the source of truth).
   `currentColor` so icons inherit the control's text colour (muted → fg on hover, accent when
   active).
 - **No emoji, no icon font, no PNG icons** anywhere. One raster asset only: the logo mark.
-- A few icons in the source are hand-tuned (the OpenScreen agent avatar built from `<rect>`s, the
-  waveform bars, the cursor arrow). Treat those as bespoke; use Lucide for everything standard.
+- A few icons in the source are hand-tuned (the agent avatar built from `<rect>`s, the waveform
+  bars, the cursor arrow). Treat those as bespoke; use Lucide for everything standard.
 
 ### Brand mark
 
-- **`assets/logo-icon.png`** — the OpenScreen app icon, transparent (24×24 in the topbar; the
-  mark is a disc, so it needs a little more box than a filled tile to carry the same optical
-  weight). This is the only provided brand asset. There is **no wordmark file**; the product sets
-  "OpenScreen" in Geist 600, 15px, `-0.015em` tracking next to the icon. Do not redraw or
-  recolour the mark.
+- **`assets/logo-icon.png`** — the legacy OpenScreen app icon inherited from upstream, transparent
+  (24×24 in the topbar; the mark is a disc, so it needs a little more box than a filled tile to
+  carry the same optical weight). This is the only current raster brand asset. **The Bluer Screen
+  logo/wordmark is not designed yet**: use the text wordmark "Bluer Screen" in Geist 600, 15px,
+  `-0.015em` tracking next to the inherited icon until new brand assets land. Do not redraw or
+  recolour the inherited mark.
 
 ---
 
@@ -181,11 +188,12 @@ Root:
 `tokens/` — CSS custom properties (all reachable from `styles.css`):
 - `fonts.css` · `colors.css` · `typography.css` · `spacing.css` · `radii.css` · `elevation.css` · `effects.css` · `base.css`
 - `v4.css` — **the vocabulary the cards and components actually use** (`--bg`, `--fg`,
-  `--font-display`, `--surface-N`, `--accent-*`, …). A verbatim re-export of the product's
-  `src/styles/design-tokens.css`, imported last so it wins the dozen names the older files
-  also declare. Re-export it after any token change upstream; `diff` the two files and only
-  the header comment should differ. Author new work against these names — the older token
-  files are legacy and largely unreferenced.
+  `--font-display`, `--surface-N`, `--accent-*`, …). A verbatim re-export of the body of the
+  product's `src/styles/design-tokens.css`, imported last so it wins the dozen names the older
+  files also declare. The app imports the source directly; this copy is for standalone cards
+  and components. Do not edit the body by hand — change the source and run
+  `node scripts/check-design.mjs --sync-tokens`. Author new work against these names — the
+  older token files are legacy and largely unreferenced.
 
 `guidelines/` — foundation specimen cards (Design System tab): colors, type, spacing, radii, elevation, motion.
 
@@ -194,7 +202,7 @@ Root:
 - `display/` — Badge, Chip, Card, ProgressBar
 - `editor/` — ChatBubble, ProposalCard, MediaCard, TimelinePill, FacetRailButton
 
-`ui_kits/editor/` — high-fidelity recreation of the OpenScreen Editor (chat + stage + timeline).
+`ui_kits/editor/` — high-fidelity recreation of the Bluer Screen Editor's Edit view (chat + stage + timeline; inherited from the OpenScreen v4 design).
 
 ## Intentional additions
 

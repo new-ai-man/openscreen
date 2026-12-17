@@ -1,8 +1,8 @@
-# OpenScreen Design System
+# Bluer Screen Design System
 
 > Category: Video & Productivity Tools
 > Surface: Desktop web (Electron)
-> Source: tokens extracted from `openscreen-editor-2.html` (canonical)
+> Source: v4 tokens extracted from the inherited OpenScreen Editor design; the runtime source of truth is `src/styles/design-tokens.css` (re-exported as `tokens/v4.css`).
 
 A high-fidelity, professional dark-and-light desktop application design system
 optimized for video recording, post-processing editing, and timeline
@@ -110,8 +110,10 @@ Nothing below 11px.
   continuous amounts.
 - **Free rows, no hints.** Settings are rows grouped by sentence-case section labels, not cards.
   Nothing under a setting explains it; an option that does nothing right now is hidden.
-- **Candy timeline.** The clip is the brand green, zooms blue, every lane solid with dark ink
-  `#0b1220`. The playhead is violet. No transport seek bar: the ruler seeks.
+- **Restrained dark timeline.** A near-black canvas with one always-visible fixed row per track
+  type (annotation, speed, trim, zoom, audio). Clips are neutral dark cards carrying a video
+  filmstrip and audio waveform; lane chips are dark with a lane-colour tint (zooms blue). The
+  playhead is violet. No transport seek bar: the ruler seeks.
 
 The full rule set, with sources in the app, is **EDITOR CONTROLS** in `readme.md`.
 
@@ -150,10 +152,10 @@ The full rule set, with sources in the app, is **EDITOR CONTROLS** in `readme.md
 
 | File | Role |
 |---|---|
-| `openscreen-editor-v2.html` | Later editor pass (bundled page, light + dark). Historical. |
-| `openscreen-editor.html` | First editor pass. Its timeline, inspector rows and pills are kept in line with the app's direction. |
-| `openscreen-widget.html` | Recording HUD widget (bundled page). |
-| `tokens/v4.css` | The shipped token vocabulary, a re-export of `src/styles/design-tokens.css`. Canonical. |
+| `bluer-screen-editor-v2.html` | Later editor pass (bundled page, light + dark). Historical. |
+| `bluer-screen-editor.html` | First editor pass. Its timeline, inspector rows and pills are kept in line with the app's direction. |
+| `bluer-screen-widget.html` | Recording HUD widget (bundled page). |
+| `tokens/v4.css` | The shipped token vocabulary, a checked re-export of `src/styles/design-tokens.css`; canonical for design cards, while the app imports the src file directly. |
 | `readme.md` | System overview, foundations and **EDITOR CONTROLS**. |
 | `DESIGN.md` | This document. |
 
@@ -161,5 +163,5 @@ The full rule set, with sources in the app, is **EDITOR CONTROLS** in `readme.md
 
 ## Open questions / follow-ups
 
-- The token tables above predate `tokens/v4.css`; where they disagree, `tokens/v4.css` (and the app's `src/styles/design-tokens.css`) wins.
-- No logo asset is committed yet. Brand mark should be a simple wordmark or geometric mark in mint on the dark canvas.
+- The token tables above predate `tokens/v4.css`; where they disagree, `src/styles/design-tokens.css` (and its re-export `tokens/v4.css`, synced with `node scripts/check-design.mjs --sync-tokens`) wins.
+- Brand mark: `assets/logo-icon.png` is the inherited upstream OpenScreen icon, not a Bluer Screen wordmark. A new Bluer Screen logo/wordmark is still a follow-up; until it lands, pair the inherited mark with the text wordmark "Bluer Screen" (see `readme.md` "Brand mark").

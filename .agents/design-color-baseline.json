@@ -1,0 +1,57 @@
+{
+	"note": "由 node scripts/check-design.mjs --update-baseline 生成：src/**/*.css 全部，以及非测试 src/**/*.{ts,tsx,js,jsx} 的字符串/模板/JSX 文本字面量里的硬编码 hex 颜色数上限（注释与 issue 编号不计）；新增颜色优先改用 src/styles/design-tokens.css 的 var(--token)。",
+	"total": 462,
+	"categories": {
+		"css": {
+			"total": 281,
+			"files": {
+				"src/App.css": 3,
+				"src/components/ai-edition/ChatMarkdown.module.css": 2,
+				"src/components/ai-edition/NewEditorShell.module.css": 19,
+				"src/components/ai-edition/v4/EditorShellV4.module.css": 25,
+				"src/components/ai-edition/v4/RecSettingsWindow.module.css": 10,
+				"src/components/launch/FloatingCameraPreview.module.css": 8,
+				"src/components/launch/HomeWindow.module.css": 2,
+				"src/components/launch/LaunchWindow.module.css": 21,
+				"src/components/launch/NotesWindow.css": 2,
+				"src/components/launch/SourcePickerModal.module.css": 17,
+				"src/components/launch/SourceSelector.module.css": 13,
+				"src/components/permissions/PermissionsWindow.module.css": 24,
+				"src/components/settings/SystemSettingsWindow.module.css": 31,
+				"src/index.css": 13,
+				"src/styles/design-tokens.css": 91
+			}
+		},
+		"code": {
+			"total": 181,
+			"files": {
+				"src/cli/CliCaptionsRunner.tsx": 1,
+				"src/cli/CliExportRunner.tsx": 1,
+				"src/cli/CliRecordRunner.tsx": 1,
+				"src/cli/CliSourcesRunner.tsx": 1,
+				"src/components/ai-edition/AnnotationOverlay.tsx": 5,
+				"src/components/ai-edition/ColorField.tsx": 17,
+				"src/components/ai-edition/MaskGimbal.tsx": 1,
+				"src/components/ai-edition/Modals.tsx": 1,
+				"src/components/ai-edition/RightPanes.tsx": 50,
+				"src/components/ai-edition/TranscriptionStatus.tsx": 2,
+				"src/components/ai-edition/cropDraft.ts": 1,
+				"src/components/ai-edition/v4/FloatingInspector.tsx": 4,
+				"src/components/ai-edition/v4/MediaStage.tsx": 8,
+				"src/components/launch/HudControls.tsx": 36,
+				"src/components/launch/NotesAiPanel.tsx": 1,
+				"src/components/launch/NotesSettingsPanel.tsx": 18,
+				"src/components/launch/SourceSelector.tsx": 7,
+				"src/components/launch/notesTeleprompter.ts": 2,
+				"src/components/video-editor/types.ts": 2,
+				"src/lib/ai-edition/annotations/background.ts": 1,
+				"src/lib/ai-edition/captions/settings.ts": 8,
+				"src/lib/ai-edition/schema/index.ts": 2,
+				"src/lib/ai-edition/store/useTimeline.ts": 1,
+				"src/lib/ai-edition/textContrast.ts": 8,
+				"src/lib/wallpaper.ts": 1,
+				"src/native/sceneDescription.ts": 1
+			}
+		}
+	}
+}

@@ -1,6 +1,6 @@
 # Modelled cursor themes
 
-`3d-concept.png` is a visual reference, not a render from OpenScreen.
+`3d-concept.png` is a visual reference, not a render of the Bluer Screen compositor.
 
 With the 3D option on, mode 15 ray-marches the arrow and hand of Studio Ink, Pop
 Coral, Pixel Candy, Star Sprout and Glass Lens as sculpted models: signed distance

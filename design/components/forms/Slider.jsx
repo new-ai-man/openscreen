@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * OpenScreen Slider — a continuous amount (padding, roundness, blur 0–100 %, cursor
+ * Bluer Screen Slider — a continuous amount (padding, roundness, blur 0–100 %, cursor
  * size). Source: `.sliderCell` in src/components/ai-edition/NewEditorShell.module.css.
  *
  * A free row, never a card: label left, the value right in --muted body text (not mint,

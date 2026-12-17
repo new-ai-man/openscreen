@@ -1,7 +1,11 @@
 # `.agents/skills/` — 本地项目技能索引
 
-当前没有本地新增技能。品牌设计技能仍在上游位置 `design/SKILL.md`（设计系统 `design/DESIGN.md`），
-不在此重复，避免两份规则漂移。
+| 技能 | 入口 | 用途 |
+|---|---|---|
+| `design` | `.agents/skills/design/SKILL.md` | 界面/样式/设计系统任务入口：先读 `.agents/rules/design.md` 与 `design/readme.md`，再改 `src/` 或出原型 |
+
+品牌设计系统的完整上游技能在 `design/SKILL.md`（已同步 Bluer Screen 品牌名）；本地入口只做路由，不复制正文，避免两份规则漂移。
 
 新增本地技能：`.agents/skills/<name>/SKILL.md`（frontmatter 必须含 description），然后跑
-`node scripts/sync-agent-entry.mjs --write` 生成客户端 stub，再跑 `node scripts/check.mjs`。
+`node scripts/sync-agent-entry.mjs --write` 生成客户端 stub（`.claude/skills/<name>/`，需随仓库提交，
+否则干净克隆过不了门禁），再跑 `node scripts/check.mjs`。

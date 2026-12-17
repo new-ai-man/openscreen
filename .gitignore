@@ -44,6 +44,7 @@ release/**
 *.kiro/
 .claude/*
 !.claude/rules/
+!.claude/skills/
 .worktrees/
 # npx electron-builder --mac --win
 

@@ -10,6 +10,7 @@
 现有主题：
 
 - `electron.md` — Electron 场景规则（按本仓库裁剪；上游指南为 `AGENTS.md`）
+- `design.md` — 设计系统与界面规则（token 单一源、禁新增硬编码颜色、EDITOR CONTROLS、验证命令）
 
 新增主题时按同写法往下写，改完跑 `node scripts/sync-agent-entry.mjs --write`，再跑
 `node scripts/check.mjs` 校验指针不断链。
