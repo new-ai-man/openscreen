@@ -168,16 +168,19 @@ export const WEBCAM_BEAUTY_OFF: WebcamBeautySettings = {
 
 /**
  * Virtual avatar replacing the camera image in the compositor. `size` scales the avatar
- * (0.6..1.8, 1 = default). Off by default so existing recordings stay untouched.
+ * (0.6..1.8, 1 = default). `packId` selects the built-in procedural avatar or an imported
+ * GLB avatar file (its absolute path). Off by default so existing recordings stay untouched.
  */
 export interface WebcamAvatarSettings {
 	enabled: boolean;
 	size: number;
+	packId: string;
 }
 
 export const DEFAULT_WEBCAM_AVATAR: WebcamAvatarSettings = {
 	enabled: false,
 	size: 1,
+	packId: "procedural",
 };
 
 /**

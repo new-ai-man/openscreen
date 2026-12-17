@@ -327,7 +327,11 @@
 		"webcamBackground": "カメラ背景",
 		"helpNoWebcam": "このプロジェクトにはカメラがないため、レイアウトの設定は無効で、プリセットは「Webカメラなし」と表示されます。保存されたレイアウトは、カメラを追加したときのために保持されます。",
 		"title": "カメラレイアウト",
-		"noWebcam": "Webカメラなし"
+		"noWebcam": "Webカメラなし",
+		"webcamAvatarPack": "アバター",
+		"webcamAvatarProcedural": "オリジナルカートゥーン",
+		"webcamAvatarImport": "GLB を読み込む…",
+		"webcamAvatarImportFailed": "アバターを読み込めませんでした"
 	},
 	"textAnimation": {
 		"slideLeft": "左へスライド",

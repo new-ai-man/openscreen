@@ -290,6 +290,10 @@ export function getEditorSettings(doc: AxcutDocument | null | undefined): Editor
 	const webcamAvatar: WebcamAvatarSettings = {
 		enabled: bool(avatarStored?.enabled, DEFAULT_WEBCAM_AVATAR.enabled),
 		size: readBounded(avatarStored?.size, "webcamAvatarSize", DEFAULT_WEBCAM_AVATAR.size),
+		packId:
+			typeof avatarStored?.packId === "string" && avatarStored.packId
+				? avatarStored.packId
+				: DEFAULT_WEBCAM_AVATAR.packId,
 	};
 
 	const storedCrop = normaliseCropRegion(legacy?.webcamCropRegion);
@@ -454,6 +458,7 @@ function nextLegacy(current: LegacyShape | null, patch: EditorSettingsPatch): Le
 		const merged: Partial<WebcamAvatarSettings> = { ...currentAvatar };
 		if (webcamAvatar.enabled !== undefined) merged.enabled = webcamAvatar.enabled;
 		if (webcamAvatar.size !== undefined) merged.size = webcamAvatar.size;
+		if (webcamAvatar.packId !== undefined) merged.packId = webcamAvatar.packId;
 		next.webcamAvatar = merged;
 	}
 	if (patch.cursor) {

@@ -165,6 +165,7 @@ import styles from "./NewEditorShell.module.css";
 import { useRecordedCursorTypes } from "./recordedCursorTypes";
 import { useTranscriptionLabel } from "./TranscriptionStatus";
 import { transcriptionBusyLabel } from "./transcriptionBusyLabel";
+import { AvatarPackPicker } from "./v4/AvatarPackPicker";
 import { LayoutPicker } from "./v4/LayoutPicker";
 
 interface PaneProps {
@@ -3040,6 +3041,13 @@ export function LayoutPane() {
 						onCommit={() => void commit()}
 					/>
 				</div>
+			) : null}
+			{settings.webcamAvatar.enabled ? (
+				<AvatarPackPicker
+					value={settings.webcamAvatar.packId}
+					disabled={layoutControlsDisabled}
+					onChange={(packId) => void set({ webcamAvatar: { packId } })}
+				/>
 			) : null}
 			{isPip ? (
 				<>

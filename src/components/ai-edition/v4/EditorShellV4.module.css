@@ -1074,6 +1074,68 @@
 		overflow-y: visible;
 	}
 }
+/* Avatar pack picker inside the layout pane. */
+.avatarPackPicker {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 0 16px 12px;
+}
+.avatarPackList {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.avatarPackBtn {
+	display: inline-flex;
+	align-items: center;
+	height: 28px;
+	padding: 0 10px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--surface-hi);
+	color: var(--fg-2);
+	font-size: 12px;
+	font-weight: 500;
+	cursor: pointer;
+	transition:
+		border-color 120ms ease,
+		background-color 120ms ease,
+		color 120ms ease;
+}
+.avatarPackBtn:hover:not(:disabled) {
+	border-color: var(--border-hi);
+	color: var(--fg);
+}
+.avatarPackBtnActive {
+	border-color: var(--accent-border);
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+.avatarPackBtn:disabled,
+.avatarPackImportBtn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.avatarPackImportBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	align-self: flex-start;
+	height: 28px;
+	padding: 0 10px;
+	border-radius: 8px;
+	border: 1px dashed var(--border);
+	background: transparent;
+	color: var(--muted);
+	font-size: 12px;
+	cursor: pointer;
+}
+.avatarPackImportBtn:hover:not(:disabled) {
+	border-color: var(--border-hi);
+	color: var(--fg);
+}
 .recRow {
 	display: flex;
 	align-items: center;

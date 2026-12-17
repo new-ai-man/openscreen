@@ -76,6 +76,7 @@ import { StylePresetService } from "../ai-edition/style-preset-service";
 import { generateTeleprompterScript, getNotesAiStatus } from "../ai-edition/teleprompter-script";
 import { AppSettingsStore } from "../app-settings";
 import { writeFileReplacing } from "../atomic-rename";
+import { registerAvatarPackIpc } from "../avatar-packs";
 import { bringToFront } from "../bringToFront";
 import { CameraPreviewController } from "../cameraPreview";
 import { createRunnerHost } from "../cli/runnerHost";
@@ -2738,6 +2739,7 @@ export function registerIpcHandlers(
 	});
 
 	registerSystemAudioMeterIpc();
+	registerAvatarPackIpc();
 
 	ipcMain.handle("open-notes", async () => {
 		const notesWindow = getNotesWindow();

@@ -94,6 +94,8 @@ interface Window {
 		) => Promise<import("../src/lib/notesAi").NotesGenerateScriptResult>;
 		setSystemAudioMeter?: (enabled: boolean) => Promise<{ supported: boolean }>;
 		onSystemAudioLevel?: (callback: (level: number) => void) => () => void;
+		getAvatarPacks?: () => Promise<import("../src/lib/avatarPacks").AvatarPackInfo[]>;
+		importAvatarPack?: () => Promise<import("../src/lib/avatarPacks").AvatarPackImportResult>;
 		getProjectThumbnail: (projectId: string) => Promise<string | null>;
 		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
 		selectSource: (

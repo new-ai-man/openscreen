@@ -228,6 +228,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		>,
 	setSystemAudioMeter: (enabled: boolean) =>
 		ipcRenderer.invoke("system-audio-meter:set", enabled) as Promise<{ supported: boolean }>,
+	getAvatarPacks: () =>
+		ipcRenderer.invoke("avatars:list") as Promise<
+			import("../src/lib/avatarPacks").AvatarPackInfo[]
+		>,
+	importAvatarPack: () =>
+		ipcRenderer.invoke("avatars:import") as Promise<
+			import("../src/lib/avatarPacks").AvatarPackImportResult
+		>,
 	onSystemAudioLevel: (callback: (level: number) => void) => {
 		const listener = (_event: unknown, level: unknown) =>
 			callback(typeof level === "number" && Number.isFinite(level) ? level : 0);

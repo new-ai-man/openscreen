@@ -327,7 +327,11 @@
 		"webcamBackground": "Sfondo della fotocamera",
 		"helpNoWebcam": "Questo progetto non ha una webcam, quindi i controlli di layout sono disattivati e il preset mostra «Nessuna webcam». Il layout salvato viene conservato per quando aggiungerai una webcam.",
 		"title": "Disposizione camera",
-		"noWebcam": "Nessuna webcam"
+		"noWebcam": "Nessuna webcam",
+		"webcamAvatarPack": "Avatar",
+		"webcamAvatarProcedural": "Cartone originale",
+		"webcamAvatarImport": "Importa GLB…",
+		"webcamAvatarImportFailed": "Impossibile importare l'avatar"
 	},
 	"textAnimation": {
 		"slideLeft": "Scivola a sinistra",

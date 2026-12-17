@@ -3620,6 +3620,8 @@ static inline float avatar_rrect(float2 p, float2 c, float2 h, float r)
 // yaw, pitch, roll (radians), mouth open, blink, smile. Everything is drawn with SDFs in
 // head space (unit circle = face) so the head rotates, features parallax with yaw/pitch,
 // eyes close with a blink and the mouth opens with speech. No external asset.
+static inline float3 avatar_backdrop(float2 p, float2 hc, float R);
+
 static inline AvatarOut avatar_render(constant Layer &layer, float2 local)
 {
     float2 quad = max(layer.quad_px, float2(1.0));
@@ -3755,6 +3757,17 @@ static inline AvatarOut avatar_render(constant Layer &layer, float2 local)
     fg *= 1.0 - 0.10 * saturate(h.x * 0.25 + h.y * 0.15);
 
     // --- backdrop (only for the plain camera mode; cutout/blur/custom keep the alpha) ---
+    float3 bg = avatar_backdrop(p, hc, R);
+
+    AvatarOut out;
+    out.fg = fg;
+    out.full = mix(bg, fg, cov);
+    out.alpha = cov;
+    return out;
+}
+
+static inline float3 avatar_backdrop(float2 p, float2 hc, float R)
+{
     float2 bp = p;
     float vign = saturate(1.0 - dot(bp, bp) * 1.55);
     float3 bg = mix(float3(0.09, 0.14, 0.22), float3(0.25, 0.34, 0.47), saturate(0.52 - bp.y * 0.85));
@@ -3762,12 +3775,7 @@ static inline AvatarOut avatar_render(constant Layer &layer, float2 local)
     bg = mix(bg, float3(0.36, 0.47, 0.62), glow * 0.55);
     bg *= mix(0.72, 1.0, vign);
     bg += 0.012 * sin(length(bp) * 42.0);
-
-    AvatarOut out;
-    out.fg = fg;
-    out.full = mix(bg, fg, cov);
-    out.alpha = cov;
-    return out;
+    return bg;
 }
 
 fragment float4 ps_main(VSOut i [[stage_in]],
@@ -3785,7 +3793,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         texture2d<float, access::sample> texSdf [[texture(4)]],
                         // Pyramide de profondeur de champ (`tilted_sample`), lue par le mode 8 et
                         // par le repli du mode 18, qui garde texture(2) pour son rendu isolé.
-                        texture2d<float, access::sample> texDof [[texture(5)]])
+                        texture2d<float, access::sample> texDof [[texture(5)]],
+                        // Avatar GLB rastérisé (RGBA, 192²) ; lu uniquement quand trail_a.x > 0.5.
+                        texture2d<float, access::sample> texAvatar [[texture(6)]])
 {
     // mode 20 : recopie d'un rendu 3D déjà prémultiplié en cache hors écran (curseur 3D ou
     // appareil), modulée par color.a et bornée par le rect de clip dans `dst_prev`.
@@ -4346,7 +4356,32 @@ fragment float4 ps_main(VSOut i [[stage_in]],
         // procédural, avant les effets d'arrière-plan qui s'appliquent alors au décor.
         if (layer.trail_b.z > 0.5)
         {
-            AvatarOut av = avatar_render(layer, i.local);
+            AvatarOut av;
+            if (layer.trail_a.x > 0.5)
+            {
+                // GLB avatar pack: rasterized RGBA straight-alpha frame from the compositor.
+                // Size scales the texture about the centre, matching the procedural default.
+                float2 quad = max(layer.quad_px, float2(1.0));
+                float2 p = (i.local - 0.5 * quad) / quad.y;
+                float scale = clamp(layer.trail_b.z, 0.6, 1.8);
+                float2 auv = (i.local - 0.5 * quad) / quad.y + 0.5;
+                auv = (auv - 0.5) / scale + 0.5;
+                float4 at = float4(0.0);
+                if (all(auv >= 0.0) && all(auv <= 1.0))
+                {
+                    at = texAvatar.sample(samp, auv);
+                }
+                float R = 0.17 * scale;
+                float2 hc = float2(0.0, -0.03 * scale);
+                float3 bg = avatar_backdrop(p, hc, R);
+                av.fg = at.rgb / max(at.a, 1e-4);
+                av.alpha = saturate(at.a);
+                av.full = mix(bg, av.fg, av.alpha);
+            }
+            else
+            {
+                av = avatar_render(layer, i.local);
+            }
             float av_effect = layer.fx.z;
             if (av_effect > 2.5)
             {

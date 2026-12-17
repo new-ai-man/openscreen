@@ -1625,7 +1625,7 @@ impl LiveView {
                             p.webcam_beauty = [0.0; 5];
                         }
                     }
-                    match scene.webcam_avatar {
+                    match scene.webcam_avatar.as_ref() {
                         Some(a) => {
                             p.webcam_avatar_enabled = a.enabled;
                             p.webcam_avatar_size = if a.size.is_finite() {

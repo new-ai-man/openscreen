@@ -327,7 +327,11 @@
 		"webcamBackground": "Tło kamery",
 		"helpNoWebcam": "Ten projekt nie ma kamery, więc sterowanie układem jest wyłączone, a ustawienie pokazuje „Brak kamery”. Zapisany układ zostanie zachowany na wypadek dodania kamery.",
 		"title": "Układ kamery",
-		"noWebcam": "Brak kamery"
+		"noWebcam": "Brak kamery",
+		"webcamAvatarPack": "Awatar",
+		"webcamAvatarProcedural": "Oryginalna kreskówka",
+		"webcamAvatarImport": "Importuj GLB…",
+		"webcamAvatarImportFailed": "Nie udało się zaimportować awatara"
 	},
 	"textAnimation": {
 		"slideLeft": "Przesuń w lewo",

@@ -327,7 +327,11 @@
 		"webcamBackground": "Camera-achtergrond",
 		"helpNoWebcam": "Dit project heeft geen camera, dus de lay-outbediening staat uit en de preset toont “Geen webcam”. Je opgeslagen lay-out blijft bewaard voor als er een camera wordt toegevoegd.",
 		"title": "Cameralay-out",
-		"noWebcam": "Geen webcam"
+		"noWebcam": "Geen webcam",
+		"webcamAvatarPack": "Avatar",
+		"webcamAvatarProcedural": "Originele cartoon",
+		"webcamAvatarImport": "GLB importeren…",
+		"webcamAvatarImportFailed": "Kon avatar niet importeren"
 	},
 	"textAnimation": {
 		"slideLeft": "Naar links schuiven",

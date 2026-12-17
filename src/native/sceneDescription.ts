@@ -650,10 +650,12 @@ export interface SceneWebcamBeauty {
 	clarity: number;
 }
 
-/** Procedural avatar parameters for the camera layer. `size` is a scale (0.6..1.8). */
+/** Virtual avatar parameters for the camera layer. `size` is a scale (0.6..1.8). */
 export interface SceneWebcamAvatar {
 	enabled: boolean;
 	size: number;
+	/** Absolute path to a GLB avatar pack; omitted selects the procedural avatar. */
+	avatarPath?: string;
 }
 
 /**
@@ -1776,6 +1778,9 @@ export function buildSceneDescription(
 					webcamAvatar: {
 						enabled: true,
 						size: settings.webcamAvatar.size,
+						...(settings.webcamAvatar.packId && settings.webcamAvatar.packId !== "procedural"
+							? { avatarPath: settings.webcamAvatar.packId }
+							: {}),
 					},
 				}
 			: {}),

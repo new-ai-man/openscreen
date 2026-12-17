@@ -986,19 +986,22 @@ impl SceneWebcamBeauty {
     }
 }
 
-/// Virtual camera avatar: replaces the camera picture with the original stylised character
-/// driven by Vision face tracking. `enabled = false` leaves the camera untouched.
-#[derive(Debug, Clone, Copy, Deserialize)]
+/// Virtual camera avatar: replaces the camera picture with either the original stylised
+/// character or a glTF/GLB head from an avatar pack (`avatarPath`). `enabled = false` leaves
+/// the camera untouched.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SceneWebcamAvatar {
     pub enabled: bool,
     /// 0.6..1.8, scales the avatar's head and shoulders inside the camera bubble.
     pub size: f32,
+    /// Absolute path to a GLB avatar pack. Absent selects the built-in procedural avatar.
+    pub avatar_path: Option<String>,
 }
 
 impl Default for SceneWebcamAvatar {
     fn default() -> Self {
-        Self { enabled: false, size: 1.0 }
+        Self { enabled: false, size: 1.0, avatar_path: None }
     }
 }
 

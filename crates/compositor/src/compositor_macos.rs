@@ -571,6 +571,16 @@ pub struct Compositor {
     seg_failed: RefCell<bool>,
     /// Suivi de visage Vision pour l'avatar virtuel.
     avatar_tracker: RefCell<AvatarTracker>,
+    /// GLB avatar pack loaded for the current `avatarPath` (cached by path + mtime).
+    avatar_model: RefCell<Option<AvatarModelCache>>,
+    /// Reusable RGBA texture the GLB avatar is rasterized into each frame.
+    avatar_texture: RefCell<Option<metal::Texture>>,
+}
+
+struct AvatarModelCache {
+    path: String,
+    stamp: Option<std::time::SystemTime>,
+    model: Option<crate::avatar_glb::AvatarModel>,
 }
 
 /// Descripteur de texture — les six cibles ne diffèrent que par format, taille et
@@ -1081,6 +1091,8 @@ impl Compositor {
             seg_scratch: RefCell::new(Vec::new()),
             seg_failed: RefCell::new(false),
             avatar_tracker: RefCell::new(AvatarTracker::new()),
+            avatar_model: RefCell::new(None),
+            avatar_texture: RefCell::new(None),
         })
     }
 
@@ -1664,6 +1676,72 @@ impl Compositor {
             )
             .ok()??;
         Some((cache_tex, blit_dst, cached_spec, pose, shape, tex, sdf))
+    }
+
+    /// Rasterize the selected GLB avatar pack (cached by path + mtime) into the reusable
+    /// RGBA texture sampled by `ps_main` at slot 6. Returns `None` when the file cannot be
+    /// loaded, which lets the shader fall back to the original procedural character.
+    fn prepare_avatar_texture(&self, path: &str, pose: AvatarPose) -> Option<metal::Texture> {
+        let stamp = std::fs::metadata(path).ok().and_then(|m| m.modified().ok());
+        let stale = match self.avatar_model.borrow().as_ref() {
+            Some(cache) => cache.path != path || cache.stamp != stamp,
+            None => true,
+        };
+        if stale {
+            let model = match crate::avatar_glb::AvatarModel::load(path) {
+                Ok(model) => Some(model),
+                Err(error) => {
+                    eprintln!("[compositor] avatar \"{path}\": {error:#}");
+                    None
+                }
+            };
+            *self.avatar_model.borrow_mut() = Some(AvatarModelCache {
+                path: path.to_string(),
+                stamp,
+                model,
+            });
+        }
+        let pixels = {
+            let cache = self.avatar_model.borrow();
+            let model = cache.as_ref()?.model.as_ref()?;
+            let size = crate::avatar_glb::AVATAR_TEX_SIZE;
+            model.render_rgba(
+                &crate::avatar_glb::AvatarRenderPose {
+                    yaw: pose.yaw,
+                    pitch: pose.pitch,
+                    roll: pose.roll,
+                    blink: pose.blink,
+                    mouth: pose.mouth,
+                    smile: pose.smile,
+                },
+                size,
+                size,
+            )
+        };
+        let size = crate::avatar_glb::AVATAR_TEX_SIZE;
+        let mut slot = self.avatar_texture.borrow_mut();
+        let texture = match slot.take() {
+            Some(texture) => texture,
+            None => make_texture(
+                &self.gpu.device,
+                metal::MTLPixelFormat::RGBA8Unorm,
+                size,
+                size,
+                cpu_storage(&self.gpu.device),
+                metal::MTLTextureUsage::ShaderRead,
+            ),
+        };
+        texture.replace_region(
+            metal::MTLRegion {
+                origin: metal::MTLOrigin { x: 0, y: 0, z: 0 },
+                size: metal::MTLSize { width: size as u64, height: size as u64, depth: 1 },
+            },
+            0,
+            pixels.as_ptr() as *const std::ffi::c_void,
+            (size * 4) as u64,
+        );
+        *slot = Some(texture.clone());
+        Some(texture)
     }
 
     unsafe fn draw_layer(
@@ -3132,7 +3210,7 @@ impl Compositor {
         let avatar_enabled = lp.webcam_avatar[0] > 0.5
             || scene_ref
                 .as_ref()
-                .and_then(|s| s.webcam_avatar)
+                .and_then(|s| s.webcam_avatar.as_ref())
                 .map(|a| a.enabled)
                 .unwrap_or(false);
         let avatar_size = if lp.webcam_avatar[0] > 0.5 {
@@ -3140,10 +3218,14 @@ impl Compositor {
         } else {
             scene_ref
                 .as_ref()
-                .and_then(|s| s.webcam_avatar)
+                .and_then(|s| s.webcam_avatar.as_ref())
                 .map(|a| if a.size.is_finite() { a.size.clamp(0.6, 1.8) } else { 1.0 })
                 .unwrap_or(1.0)
         };
+        let avatar_path = scene_ref
+            .as_ref()
+            .and_then(|s| s.webcam_avatar.as_ref())
+            .and_then(|a| a.avatar_path.clone());
         let avatar_pb = if avatar_enabled && webcam_tex.is_some() {
             Self::pixel_buffer_of(webcam)
         } else {
@@ -3758,6 +3840,17 @@ impl Compositor {
             // (inutilisés par ce mode ailleurs). Tout à 0 => shader ignore la branche.
             let beauty = lp.webcam_beauty;
             let beauty_on = beauty.iter().any(|v| *v > 0.001);
+            let avatar_texture = if avatar_on {
+                avatar_path
+                    .as_deref()
+                    .and_then(|path| self.prepare_avatar_texture(path, avatar_pose))
+            } else {
+                None
+            };
+            let avatar_uses_texture = avatar_texture.is_some();
+            if let Some(texture) = avatar_texture.as_ref() {
+                enc.set_fragment_texture(6, Some(texture));
+            }
             self.draw_video(
                 enc,
                 &LayerCB {
@@ -3773,7 +3866,11 @@ impl Compositor {
                     src_prev: [u0, cv0, u1, cv1],
                     dst_prev: g.w_dst_prev,
                     mb: [g.mb_taps, g.mb_amount, 1.0, 0.0],
-                    trail_a: if beauty_on {
+                    // trail_a.x = 1 tells the avatar branch to sample the GLB texture; when
+                    // the pack is the built-in procedural character it stays at 0.
+                    trail_a: if avatar_on {
+                        [if avatar_uses_texture { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0]
+                    } else if beauty_on {
                         [beauty[0], beauty[1], beauty[2], beauty[3]]
                     } else {
                         [0.0; 4]

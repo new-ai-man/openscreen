@@ -327,7 +327,11 @@
 		"webcamBackground": "Kamera-Hintergrund",
 		"helpNoWebcam": "Dieses Projekt hat keine Kamera, deshalb sind die Layout-Regler aus und die Vorgabe zeigt „Keine Webcam“. Dein gespeichertes Layout bleibt erhalten, falls später eine Kamera dazukommt.",
 		"title": "Kamera-Layout",
-		"noWebcam": "Keine Webcam"
+		"noWebcam": "Keine Webcam",
+		"webcamAvatarPack": "Avatar",
+		"webcamAvatarProcedural": "Original-Cartoon",
+		"webcamAvatarImport": "GLB importieren…",
+		"webcamAvatarImportFailed": "Avatar konnte nicht importiert werden"
 	},
 	"textAnimation": {
 		"slideLeft": "Nach links schieben",

@@ -197,6 +197,29 @@ describe("virtual avatar scene contract", () => {
 		);
 		expect(scene.webcamAvatar).toEqual({ enabled: true, size: 1.4 });
 	});
+
+	it("passes a GLB pack path through and omits the procedural pack", () => {
+		const glbScene = buildSceneDescription(
+			makeDoc({
+				legacyEditor: {
+					webcamAvatar: { enabled: true, size: 1, packId: "/packs/amber.glb" },
+				} as never,
+			}),
+		);
+		expect(glbScene.webcamAvatar).toEqual({
+			enabled: true,
+			size: 1,
+			avatarPath: "/packs/amber.glb",
+		});
+		const proceduralScene = buildSceneDescription(
+			makeDoc({
+				legacyEditor: {
+					webcamAvatar: { enabled: true, size: 1, packId: "procedural" },
+				} as never,
+			}),
+		);
+		expect(proceduralScene.webcamAvatar).toEqual({ enabled: true, size: 1 });
+	});
 });
 
 describe("buildSceneDescription.background", () => {

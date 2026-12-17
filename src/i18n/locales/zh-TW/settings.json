@@ -327,7 +327,11 @@
 		"webcamBackground": "攝影機背景",
 		"helpNoWebcam": "此專案沒有攝影機，因此版面配置控制項已停用，預設顯示為「無攝影機」。你儲存的版面配置會保留，以便新增攝影機後使用。",
 		"title": "攝影機版面",
-		"noWebcam": "無攝影機"
+		"noWebcam": "無攝影機",
+		"webcamAvatarPack": "頭像形象",
+		"webcamAvatarProcedural": "原創卡通",
+		"webcamAvatarImport": "匯入 GLB…",
+		"webcamAvatarImportFailed": "匯入頭像失敗"
 	},
 	"textAnimation": {
 		"slideLeft": "向左滑動",

@@ -327,7 +327,11 @@
 		"webcamBackground": "Camera background",
 		"helpNoWebcam": "This project has no camera, so the layout controls are off and the preset reads “No webcam”. Your saved layout is kept for when a camera is added.",
 		"title": "Camera layout",
-		"noWebcam": "No webcam"
+		"noWebcam": "No webcam",
+		"webcamAvatarPack": "Avatar",
+		"webcamAvatarProcedural": "Original toon",
+		"webcamAvatarImport": "Import GLB…",
+		"webcamAvatarImportFailed": "Couldn't import that avatar"
 	},
 	"textAnimation": {
 		"slideLeft": "Slide left",

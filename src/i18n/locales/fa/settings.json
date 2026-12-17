@@ -327,7 +327,11 @@
 		"webcamBackground": "پس‌زمینهٔ دوربین",
 		"helpNoWebcam": "این پروژه دوربین ندارد، پس تنظیمات چیدمان غیرفعال‌اند و «بدون دوربین» نمایش داده می‌شود. چیدمان ذخیره‌شده هنگام افزودن دوربین دوباره قابل استفاده است.",
 		"title": "چیدمان دوربین",
-		"noWebcam": "بدون دوربین"
+		"noWebcam": "بدون دوربین",
+		"webcamAvatarPack": "آواتار",
+		"webcamAvatarProcedural": "کارتونی اصلی",
+		"webcamAvatarImport": "وارد کردن GLB…",
+		"webcamAvatarImportFailed": "وارد کردن آواتار ناموفق بود"
 	},
 	"textAnimation": {
 		"slideLeft": "لغزش به چپ",

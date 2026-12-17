@@ -327,7 +327,11 @@
 		"webcamBackground": "خلفية الكاميرا",
 		"helpNoWebcam": "لا يحتوي هذا المشروع على كاميرا، لذلك فإن عناصر التحكم في التخطيط معطّلة ويعرض الإعداد المسبق «بدون كاميرا». يُحتفظ بالتخطيط المحفوظ لحين إضافة كاميرا.",
 		"title": "تخطيط الكاميرا",
-		"noWebcam": "بدون كاميرا"
+		"noWebcam": "بدون كاميرا",
+		"webcamAvatarPack": "الصورة الرمزية",
+		"webcamAvatarProcedural": "كرتوني أصلي",
+		"webcamAvatarImport": "استيراد GLB…",
+		"webcamAvatarImportFailed": "تعذّر استيراد الصورة الرمزية"
 	},
 	"textAnimation": {
 		"slideLeft": "انزلاق لليسار",
