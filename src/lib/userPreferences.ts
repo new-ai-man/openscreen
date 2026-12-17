@@ -5,7 +5,7 @@ import {
 import type { ExportFormat, ExportQuality } from "@/lib/exporter";
 import { type AspectRatio, isAspectRatio } from "@/utils/aspectRatioUtils";
 
-const PREFS_KEY = "openscreen_user_preferences";
+export const USER_PREFERENCES_STORAGE_KEY = "openscreen_user_preferences";
 
 export interface UserPreferences {
 	/** Default padding % */
@@ -61,7 +61,7 @@ function safeJsonParse(text: string | null): Record<string, unknown> | null {
 export function loadUserPreferences(): UserPreferences {
 	let raw: Record<string, unknown> | null = null;
 	try {
-		raw = safeJsonParse(localStorage.getItem(PREFS_KEY));
+		raw = safeJsonParse(localStorage.getItem(USER_PREFERENCES_STORAGE_KEY));
 	} catch {
 		return { ...DEFAULT_PREFS };
 	}
@@ -147,7 +147,7 @@ export function saveUserPreferences(partial: Partial<UserPreferences>): void {
 	const current = loadUserPreferences();
 	const merged = { ...current, ...partial };
 	try {
-		localStorage.setItem(PREFS_KEY, JSON.stringify(merged));
+		localStorage.setItem(USER_PREFERENCES_STORAGE_KEY, JSON.stringify(merged));
 	} catch {
 		// localStorage may be unavailable (e.g. private browsing, quota exceeded)
 	}

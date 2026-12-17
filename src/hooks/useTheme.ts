@@ -48,6 +48,18 @@ export function useTheme(): { theme: Theme; toggle: () => void; setTheme: (t: Th
 		}
 	}, [theme]);
 
+	// Every window has its own renderer and useTheme state. Follow the preference
+	// when another window (Home, System Settings, Editor) changes it, instead of
+	// keeping an already-open window on the old theme.
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key !== STORAGE_KEY) return;
+			setThemeState(event.newValue === "dark" ? "dark" : "light");
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, []);
+
 	const toggle = useCallback(() => {
 		setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
 	}, []);

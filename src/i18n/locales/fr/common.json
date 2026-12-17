@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Enregistrer les diagnostics",
 		"starOnGithub": "Mettre une étoile sur GitHub",
 		"permissions": "Autorisations…",
-		"closeNotification": "Fermer la notification"
+		"closeNotification": "Fermer la notification",
+		"systemSettings": "Paramètres système"
 	},
 	"updates": {
 		"available": "Bluer Screen {{latestVersion}} est disponible. Vous utilisez la version {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "L’enregistrement caméra peut être incomplet",
 		"interruptedDescription": "L’incrustation du présentateur a pu interrompre la caméra. Désactivez-la et recommencez."
+	},
+	"systemSettings": {
+		"general": "Général",
+		"language": "Langue",
+		"appearance": "Apparence",
+		"themeLight": "Clair",
+		"themeDark": "Sombre",
+		"permissions": "Autorisations système",
+		"ai": "IA et modèles",
+		"about": "À propos et mises à jour",
+		"hudLayout": "Orientation de la barre flottante",
+		"usagePingHint": "Envoyer des comptes d’utilisation anonymes pour améliorer Bluer Screen. Aucune donnée personnelle n’est collectée.",
+		"softwareEncoder": "Préférer l’encodeur logiciel",
+		"softwareEncoderHint": "Utiliser l’encodage H.264 logiciel si l’encodeur GPU pose problème. Peut augmenter l’utilisation du processeur."
 	}
 }

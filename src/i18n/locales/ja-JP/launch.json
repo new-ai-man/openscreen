@@ -218,7 +218,7 @@
 			"screenRestart": "許可済みです。使用するには Bluer Screen の再起動が必要です。",
 			"screenRecurring": "最初の録画時に、macOS から Bluer Screen がシステムのピッカーを使わずに画面へ直接アクセスしてよいか確認されます。「許可」をクリックしてください。macOS はときどき再確認します。これは正常な動作です。",
 			"systemAudioPrompt": "macOS から、Bluer Screen に Mac のサウンドの録音を許可するか確認されます。",
-			"systemAudioRequested": "拒否した場合は、システム設定の「システムオーディオ録音のみ」で Bluer Screen をオンにしてください。"
+			"systemAudioRequested": "macOS ではアプリがシステムオーディオの許可状態を読み取れません。録音に音声がない場合は、「システム設定」の「システム音声のみを録音」で Bluer Screen が有効になっているか確認してください。"
 		},
 		"footer": {
 			"screenRequired": "録画には画面収録が必要です。",

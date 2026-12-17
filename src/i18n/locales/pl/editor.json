@@ -557,7 +557,8 @@
 		"disconnect": "Rozłącz",
 		"cancel": "Anuluj",
 		"save": "Zapisz",
-		"saveAndUse": "Zapisz i użyj"
+		"saveAndUse": "Zapisz i użyj",
+		"modelRequired": "Wybierz lub wpisz identyfikator modelu."
 	},
 	"mcpServer": {
 		"title": "Serwer MCP",

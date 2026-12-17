@@ -90,34 +90,32 @@ describe("NewEditorShell chatOpen behavior with useChatPromptBus", () => {
 		(window as unknown as { electronAPI?: unknown }).electronAPI = undefined;
 	});
 
-	it("initially starts with chat closed, and opens when useChatPromptBus receives a prompt", () => {
+	it("initially starts with chat expanded and keeps it open when a prompt arrives", () => {
 		renderShell();
 
-		// Initially closed
+		// Expanded by default
 		expect(
-			screen.queryByRole("complementary", { name: "editor.shell.aiEditor" }),
-		).not.toBeInTheDocument();
+			screen.getByRole("complementary", { name: "editor.shell.aiEditor" }),
+		).toBeInTheDocument();
 		const toggleBtn = screen.getByRole("button", { name: "editor.topbar.toggleChatPanel" });
-		expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
+		expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
 
-		// Submit a prompt via the bus
+		// Submit a prompt via the bus — the panel stays open
 		act(() => {
 			useChatPromptBus.getState().submit("smart cut prompt");
 		});
-
-		// Now open
 		expect(
 			screen.getByRole("complementary", { name: "editor.shell.aiEditor" }),
 		).toBeInTheDocument();
 		expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
 	});
 
-	it("supports the prompt flow: submit prompt -> opens -> consume -> close -> submit reopens", () => {
+	it("supports the prompt flow: submit -> consume -> close -> submit reopens", () => {
 		renderShell();
 
 		const toggleBtn = screen.getByRole("button", { name: "editor.topbar.toggleChatPanel" });
 
-		// 1. Submit prompt opens the chat panel
+		// 1. Submit prompt while the panel is open
 		act(() => {
 			useChatPromptBus.getState().submit("first prompt");
 		});

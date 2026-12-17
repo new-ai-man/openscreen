@@ -102,8 +102,8 @@ describe("NewEditorShell timeline height", () => {
 		localStorage.clear();
 	});
 
-	it("exports expected constants allowing all lanes to fit without vertical clipping", () => {
-		expect(DEFAULT_TIMELINE_HEIGHT_PX).toBe(392);
+	it("exports the compact editor default and resize bounds", () => {
+		expect(DEFAULT_TIMELINE_HEIGHT_PX).toBe(208);
 		expect(MIN_TIMELINE_HEIGHT_PX).toBe(160);
 		expect(MAX_TIMELINE_HEIGHT_PX).toBe(560);
 	});
@@ -138,6 +138,7 @@ describe("NewEditorShell timeline height", () => {
 
 	it("preserves an intentional user choice of 308px after migration has run", () => {
 		localStorage.setItem("os-editor-timeline-height-migrated", "true");
+		localStorage.setItem("os-editor-timeline-height-v2", "true");
 		localStorage.setItem("os-editor-timeline-height", "308");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
@@ -265,7 +266,7 @@ describe("NewEditorShell timeline height", () => {
 		act(() => {
 			useProjectStore.setState({ document: doc });
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${MAX_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + 7 * 27}px`);
 		act(() => {
 			useProjectStore.setState({
 				document: {
@@ -288,7 +289,7 @@ describe("NewEditorShell timeline height", () => {
 
 	it.each([
 		{ rowCount: 10, deltaY: 0, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
-		{ rowCount: 10, deltaY: -1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
+		{ rowCount: 10, deltaY: -1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX + 1 },
 		{ rowCount: 10, deltaY: 1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX - 1 },
 		{ rowCount: 16, deltaY: 0, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
 		{ rowCount: 16, deltaY: -1, expectedBase: DEFAULT_TIMELINE_HEIGHT_PX },
@@ -319,7 +320,11 @@ describe("NewEditorShell timeline height", () => {
 		const handle = container.querySelector(
 			'[role="separator"][aria-orientation="horizontal"]',
 		) as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${MAX_TIMELINE_HEIGHT_PX}px`);
+		const expectedRendered = Math.min(
+			MAX_TIMELINE_HEIGHT_PX,
+			DEFAULT_TIMELINE_HEIGHT_PX + (rowCount - 1) * 27,
+		);
+		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedRendered}px`);
 
 		await act(async () => {
 			fireEvent.pointerDown(handle, { clientY: 400 });

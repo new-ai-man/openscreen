@@ -557,7 +557,8 @@
 		"disconnect": "断开连接",
 		"cancel": "取消",
 		"save": "保存",
-		"saveAndUse": "保存并使用"
+		"saveAndUse": "保存并使用",
+		"modelRequired": "请选择或填写模型 ID。"
 	},
 	"mcpServer": {
 		"title": "MCP 服务器",

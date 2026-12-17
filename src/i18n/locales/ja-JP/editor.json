@@ -557,7 +557,8 @@
 		"disconnect": "接続を解除",
 		"cancel": "キャンセル",
 		"save": "保存",
-		"saveAndUse": "保存して使用"
+		"saveAndUse": "保存して使用",
+		"modelRequired": "モデル ID を選択または入力してください。"
 	},
 	"mcpServer": {
 		"title": "MCP サーバー",

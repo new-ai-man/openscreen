@@ -13,6 +13,7 @@ import { LaunchWindow } from "./components/launch/LaunchWindow";
 import { NotesWindow } from "./components/launch/NotesWindow.tsx";
 import { SourceSelector } from "./components/launch/SourceSelector";
 import { PermissionsWindow } from "./components/permissions/PermissionsWindow";
+import { SystemSettingsWindow } from "./components/settings/SystemSettingsWindow";
 import { Toaster } from "./components/ui/sonner";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { EditorDialogsProvider } from "./contexts/EditorDialogsContext";
@@ -128,6 +129,15 @@ export default function App() {
 				);
 			case "rec-settings":
 				return <RecSettingsWindow />;
+			case "system-settings":
+				return (
+					<ShortcutsProvider>
+						<SystemSettingsWindow />
+						<Suspense fallback={null}>
+							<ShortcutsConfigDialog />
+						</Suspense>
+					</ShortcutsProvider>
+				);
 			case "editor":
 				return (
 					<ShortcutsProvider>

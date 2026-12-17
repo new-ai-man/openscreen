@@ -12,7 +12,11 @@ import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import { getAvailableLocales, getLocaleName } from "@/i18n/loader";
 import { offersEditableCursor } from "@/lib/editableCursorAvailability";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
-import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
+import {
+	loadUserPreferences,
+	saveUserPreferences,
+	USER_PREFERENCES_STORAGE_KEY,
+} from "@/lib/userPreferences";
 import { nativeBridgeClient } from "@/native";
 import { canRecordMicrophone, getPlatform } from "@/utils/platformUtils";
 import { type CameraDevice } from "../../hooks/useCameraDevices";
@@ -192,6 +196,15 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	const [trayLayout, setTrayLayout] = useState<"horizontal" | "vertical">(
 		() => loadUserPreferences().trayLayout,
 	);
+	// The System Settings window writes the same preference; follow it without a relaunch.
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key !== USER_PREFERENCES_STORAGE_KEY) return;
+			setTrayLayout(loadUserPreferences().trayLayout);
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, []);
 	// False until the platform, and on macOS and Linux the native helper, have answered: the
 	// cursor toggle is only shown once it is known to change something.
 	const [supportsCursorModeToggle, setSupportsCursorModeToggle] = useState(false);

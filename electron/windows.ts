@@ -719,7 +719,7 @@ export function createHomeWindow(): BrowserWindow {
 		resizable: true,
 		alwaysOnTop: false,
 		skipTaskbar: false,
-		title: "OpenScreen",
+		title: "Bluer Screen",
 		backgroundColor: "#09090b",
 		show: false,
 		webPreferences: {
@@ -804,7 +804,7 @@ export function createEditorWindow(query: Record<string, string> = {}): BrowserW
 		resizable: true,
 		alwaysOnTop: false,
 		skipTaskbar: false,
-		title: "OpenScreen",
+		title: "Bluer Screen",
 		backgroundColor: "#09090b",
 		show: false, // show after the initial paint or page load
 		webPreferences: {
@@ -985,7 +985,7 @@ export function createRecSettingsWindow(): BrowserWindow {
 		resizable: true,
 		alwaysOnTop: false,
 		skipTaskbar: false,
-		title: "OpenScreen",
+		title: "Bluer Screen",
 		backgroundColor: "#0b0d12",
 		webPreferences: {
 			preload: path.join(__dirname, "preload.mjs"),
@@ -1000,6 +1000,60 @@ export function createRecSettingsWindow(): BrowserWindow {
 	} else {
 		win.loadFile(path.join(RENDERER_DIST, "index.html"), {
 			query: { windowType: "rec-settings" },
+		});
+	}
+	return win;
+}
+
+/**
+ * App-wide system settings window (language, theme, permissions, AI, updates). Recording
+ * capture choices stay in `createRecSettingsWindow`; the two surfaces do not overlap.
+ */
+export function createSystemSettingsWindow(): BrowserWindow {
+	const isMac = process.platform === "darwin";
+	const { workArea } = screen.getPrimaryDisplay();
+	const width = Math.min(1120, Math.max(980, workArea.width - 80));
+	const height = Math.min(780, Math.max(640, workArea.height - 80));
+	const win = new BrowserWindow({
+		width,
+		height,
+		minWidth: 900,
+		minHeight: 620,
+		x: Math.round(workArea.x + (workArea.width - width) / 2),
+		y: Math.round(workArea.y + (workArea.height - height) / 2),
+		// Same native titlebar treatment as the home and editor windows: macOS traffic
+		// lights on the left, Window Controls Overlay on Windows/Linux, transparent top bar.
+		titleBarStyle: "hidden",
+		...(isMac
+			? { trafficLightPosition: { x: 18, y: 21 } }
+			: { titleBarOverlay: { color: "#09090b", symbolColor: "#a1a1aa", height: 46 } }),
+		resizable: true,
+		alwaysOnTop: false,
+		skipTaskbar: false,
+		title: "Bluer Screen",
+		backgroundColor: "#09090b",
+		webPreferences: {
+			preload: path.join(__dirname, "preload.mjs"),
+			additionalArguments: [ASSET_BASE_URL_ARG],
+			nodeIntegration: false,
+			contextIsolation: true,
+		},
+	});
+	win.webContents.on("dom-ready", () => {
+		win.webContents
+			.insertCSS(
+				`html, body, #root { background: #09090b !important; }
+				 :root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`,
+			)
+			.catch(() => {
+				// Best-effort cosmetic; ignore if the page is mid-teardown.
+			});
+	});
+	if (VITE_DEV_SERVER_URL) {
+		win.loadURL(VITE_DEV_SERVER_URL + "?windowType=system-settings");
+	} else {
+		win.loadFile(path.join(RENDERER_DIST, "index.html"), {
+			query: { windowType: "system-settings" },
 		});
 	}
 	return win;
@@ -1075,7 +1129,7 @@ export function createPermissionsWindow(): BrowserWindow {
 		minimizable: false,
 		maximizable: false,
 		fullscreenable: false,
-		title: "OpenScreen",
+		title: "Bluer Screen",
 		backgroundColor: "#0b0c0f",
 		show: false,
 		webPreferences: {
@@ -1124,7 +1178,7 @@ export function createCameraPreviewWindow(): BrowserWindow {
 	const win = new BrowserWindow({
 		...overlayWindowOptions(),
 		...initialBounds(),
-		title: "OpenScreen - Camera Preview",
+		title: "Bluer Screen - Camera Preview",
 		hasShadow: false,
 		frame: false,
 		transparent: true,
@@ -1203,7 +1257,7 @@ export function createNotesWindow(): BrowserWindow {
 		minWidth: min.width,
 		minHeight: min.height,
 		...(wayland ? {} : { maxWidth: max.width, maxHeight: max.height }),
-		title: "OpenScreen - Notes",
+		title: "Bluer Screen - Notes",
 		// A teleprompter floats over other windows, so the note background paints its own
 		// colour + opacity and the window behind shows through where it is transparent.
 		// macOS keeps transparent resizable windows working; Windows does not, so it stays

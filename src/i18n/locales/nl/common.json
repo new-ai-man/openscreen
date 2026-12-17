@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Diagnostiek opslaan",
 		"starOnGithub": "Ster geven op GitHub",
 		"permissions": "Machtigingen…",
-		"closeNotification": "Melding sluiten"
+		"closeNotification": "Melding sluiten",
+		"systemSettings": "Systeeminstellingen"
 	},
 	"updates": {
 		"available": "Bluer Screen {{latestVersion}} is beschikbaar. Je gebruikt {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "Camera-opname is mogelijk onvolledig",
 		"interruptedDescription": "Presentator-overlay heeft de camera mogelijk onderbroken. Schakel deze uit en neem opnieuw op."
+	},
+	"systemSettings": {
+		"general": "Algemeen",
+		"language": "Taal",
+		"appearance": "Weergave",
+		"themeLight": "Licht",
+		"themeDark": "Donker",
+		"permissions": "Systeemrechten",
+		"ai": "AI en modellen",
+		"about": "Over en updates",
+		"hudLayout": "Oriëntatie van de zwevende balk",
+		"usagePingHint": "Anonieme gebruiksgegevens verzenden om Bluer Screen te verbeteren. Er worden geen persoonlijke gegevens verzameld.",
+		"softwareEncoder": "Software-encoder verkiezen",
+		"softwareEncoderHint": "Gebruik software-H.264-codering als de GPU-encoder problemen heeft. Kan het CPU-gebruik verhogen."
 	}
 }

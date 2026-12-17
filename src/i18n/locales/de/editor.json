@@ -557,7 +557,8 @@
 		"disconnect": "Trennen",
 		"cancel": "Abbrechen",
 		"save": "Speichern",
-		"saveAndUse": "Speichern & verwenden"
+		"saveAndUse": "Speichern & verwenden",
+		"modelRequired": "Wähle eine Modell-ID aus oder gib sie ein."
 	},
 	"mcpServer": {
 		"title": "MCP-Server",

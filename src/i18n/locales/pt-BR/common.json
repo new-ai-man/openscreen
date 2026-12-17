@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Salvar Diagnósticos",
 		"starOnGithub": "Dar uma estrela no GitHub",
 		"permissions": "Permissões…",
-		"closeNotification": "Fechar a notificação"
+		"closeNotification": "Fechar a notificação",
+		"systemSettings": "Configurações do sistema"
 	},
 	"updates": {
 		"available": "O Bluer Screen {{latestVersion}} está disponível. Você está usando a versão {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "A gravação da câmera pode estar incompleta",
 		"interruptedDescription": "A Sobreposição do Apresentador pode ter interrompido a câmera. Desative-a e grave novamente."
+	},
+	"systemSettings": {
+		"general": "Geral",
+		"language": "Idioma",
+		"appearance": "Aparência",
+		"themeLight": "Claro",
+		"themeDark": "Escuro",
+		"permissions": "Permissões do sistema",
+		"ai": "IA e modelos",
+		"about": "Sobre e atualizações",
+		"hudLayout": "Orientação da barra flutuante",
+		"usagePingHint": "Envie contagens anônimas de uso para ajudar a melhorar o Bluer Screen. Nenhum dado pessoal é coletado.",
+		"softwareEncoder": "Preferir codificador de software",
+		"softwareEncoderHint": "Usar codificação H.264 em software se o codificador da GPU tiver problemas. Pode aumentar o uso da CPU."
 	}
 }

@@ -49,7 +49,8 @@
 		"saveDiagnostics": "診断情報を保存",
 		"starOnGithub": "GitHub でスターを付ける",
 		"permissions": "アクセス許可…",
-		"closeNotification": "通知を閉じる"
+		"closeNotification": "通知を閉じる",
+		"systemSettings": "システム設定"
 	},
 	"updates": {
 		"available": "Bluer Screen {{latestVersion}} を利用できます。現在のバージョンは {{currentVersion}} です。",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "カメラ録画が不完全な可能性があります",
 		"interruptedDescription": "プレゼンターオーバーレイがカメラ録画を中断した可能性があります。オフにして録画し直してください。"
+	},
+	"systemSettings": {
+		"general": "一般",
+		"language": "表示言語",
+		"appearance": "外観",
+		"themeLight": "ライト",
+		"themeDark": "ダーク",
+		"permissions": "システム権限",
+		"ai": "AI とモデル",
+		"about": "情報とアップデート",
+		"hudLayout": "フローティングバーの向き",
+		"usagePingHint": "匿名の使用回数を送信して Bluer Screen の改善にご協力ください。個人データは収集しません。",
+		"softwareEncoder": "ソフトウェアエンコーダーを優先",
+		"softwareEncoderHint": "GPU エンコーダーに問題がある場合はソフトウェア H.264 エンコードを使用します。CPU 使用率が上がる場合があります。"
 	}
 }

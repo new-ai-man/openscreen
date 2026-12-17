@@ -218,7 +218,7 @@
 			"screenRestart": "已允許。Bluer Screen 需要重新啟動才能使用。",
 			"screenRecurring": "第一次錄製時，macOS 會詢問是否允許 Bluer Screen 不透過系統選擇器直接取用你的螢幕。請按一下「允許」。macOS 會不時再次詢問，這是正常的。",
 			"systemAudioPrompt": "macOS 會請你允許 Bluer Screen 錄製 Mac 播放的聲音。",
-			"systemAudioRequested": "如果你拒絕了，請在「系統設定」的「僅限系統錄音」中開啟 Bluer Screen。"
+			"systemAudioRequested": "macOS 不允許應用程式讀取系統音訊授權狀態。如果錄製沒有聲音，請在「系統設定」的「僅系統錄音」中確認已開啟 Bluer Screen。"
 		},
 		"footer": {
 			"screenRequired": "錄製需要螢幕錄製權限。",

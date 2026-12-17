@@ -30,6 +30,7 @@ import {
 import type { ChatEventSink } from "../../ai-edition/chat-service";
 import type { DocumentService } from "../../ai-edition/document-service";
 import type { LlmConfigStore, LlmCredential } from "../../ai-edition/llm-config-store";
+import { ensureUsableLlmConfig } from "../../ai-edition/llm-model-resolver";
 import {
 	listAnthropicModels,
 	listGoogleModels,
@@ -369,7 +370,7 @@ export class AiEditionService {
 	}
 
 	async llmGetSnapshot(): Promise<AiEditionLlmSnapshot> {
-		const config = this.llmConfig.getConfig();
+		const config = await ensureUsableLlmConfig(this.llmConfig);
 		const credentialSummary: AiEditionLlmSnapshot["credentialSummary"] = [];
 		const connectedProviders: string[] = [];
 		for (const def of PROVIDER_DEFINITIONS) {

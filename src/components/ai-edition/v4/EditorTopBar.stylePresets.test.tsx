@@ -117,6 +117,7 @@ function renderPane() {
 							renameProject: noop,
 							toggleChat: noop,
 							openProviderSettings: noop,
+							openSystemSettings: noop,
 							showAbout: noop,
 							checkForUpdates: noop,
 							undo: noop,

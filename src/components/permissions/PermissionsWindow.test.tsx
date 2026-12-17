@@ -129,16 +129,13 @@ describe("PermissionsWindow", () => {
 		await waitFor(() => expect(api.request).toHaveBeenCalledWith("systemAudio"));
 	});
 
-	it("once system audio was asked, offers only its pane, since the answer cannot be read", async () => {
+	it("shows system audio as granted once asked, since macOS cannot be read back", async () => {
 		await renderWith({ screenRequired: false, systemAudio: "requested" });
 
-		const button = screen.getByTestId("permission-systemAudio-action");
-		expect(button).toHaveTextContent("permissions.actions.openSettings");
+		const row = screen.getByTestId("permission-systemAudio");
+		expect(within(row).queryByTestId("permission-systemAudio-action")).not.toBeInTheDocument();
+		expect(within(row).getByText("permissions.status.granted")).toBeInTheDocument();
 		expect(screen.getByText("permissions.help.systemAudioRequested")).toBeInTheDocument();
-
-		fireEvent.click(button);
-		await waitFor(() => expect(api.openSettings).toHaveBeenCalledWith("systemAudio"));
-		expect(api.request).not.toHaveBeenCalled();
 	});
 
 	it("with Apple's picker, never warns about the bypass alert, which it does not raise", async () => {

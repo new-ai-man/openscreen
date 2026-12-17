@@ -22,20 +22,28 @@ async function fetchModelIds(
 	url: string,
 	apiKey?: string,
 	extraHeaders?: Record<string, string>,
+	sort = true,
 ): Promise<string[]> {
 	const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
 	if (apiKey && !extraHeaders?.Authorization && !extraHeaders?.["x-api-key"]) {
 		headers.Authorization = `Bearer ${apiKey}`;
 	}
-	const response = await fetch(url, { headers });
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 5000);
+	let response: Response;
+	try {
+		response = await fetch(url, { headers, signal: controller.signal });
+	} finally {
+		clearTimeout(timer);
+	}
 	if (!response.ok) {
 		throw new Error(`Model discovery failed: HTTP ${response.status}`);
 	}
 	const payload = (await response.json()) as { data?: Array<{ id?: string }> };
-	return (payload.data ?? [])
+	const ids = (payload.data ?? [])
 		.map((entry) => entry.id?.trim() ?? "")
-		.filter((id) => id.length > 0)
-		.sort((left, right) => left.localeCompare(right));
+		.filter((id) => id.length > 0);
+	return sort ? ids.sort((left, right) => left.localeCompare(right)) : ids;
 }
 
 export async function listAnthropicModels(apiKey: string): Promise<string[]> {
@@ -67,7 +75,9 @@ export async function listOpenAiCompatibleModels(
 	baseUrl: string,
 	apiKey?: string,
 ): Promise<string[]> {
-	return fetchModelIds(`${baseUrl.replace(/\/+$/, "")}/models`, apiKey);
+	// Preserve the server's order: routers such as Magpie list their preferred
+	// routing groups first, so "first available" is a sensible default model.
+	return fetchModelIds(`${baseUrl.replace(/\/+$/, "")}/models`, apiKey, undefined, false);
 }
 
 const MINIMAX_DISCOVERY_CANDIDATE_MODELS = [

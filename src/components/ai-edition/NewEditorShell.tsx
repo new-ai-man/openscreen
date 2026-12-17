@@ -135,9 +135,10 @@ function NativePlaybackSync({
 	return null;
 }
 
-export const DEFAULT_TIMELINE_HEIGHT_PX = 392;
+export const DEFAULT_TIMELINE_HEIGHT_PX = 208;
 export const MIN_TIMELINE_HEIGHT_PX = 160;
 export const MAX_TIMELINE_HEIGHT_PX = 560;
+const TIMELINE_HEIGHT_V2_MIGRATED_KEY = "os-editor-timeline-height-v2";
 /** The Effects lane's height (`.tlLane`: 24px and a 5px margin), added while the project has an
  *  effect: the lane only shows then (`V4Timeline`). */
 export const EFFECT_LANE_EXPANSION_PX = 29;
@@ -240,7 +241,7 @@ export function NewEditorShell() {
 	// column, and a floating facet inspector over the stage.
 	const [mode, setMode] = useState<EditorMode>("edit");
 	const [chatOpen, setChatOpen] = useState(
-		() => new URLSearchParams(window.location.search).get("chat") === "1",
+		() => new URLSearchParams(window.location.search).get("chat") !== "0",
 	);
 	const pendingChatPrompt = useChatPromptBus((s) => s.pending);
 	useEffect(() => {
@@ -249,25 +250,26 @@ export function NewEditorShell() {
 		}
 	}, [pendingChatPrompt, chatOpen]);
 	const [chatWidthPx, setChatWidthPx] = useState(
-		() => Number(localStorage.getItem("os-editor-chat-width")) || 392,
+		() => Number(localStorage.getItem("os-editor-chat-width")) || 336,
 	);
 	const [timelineBaseHeightPx, setTimelineBaseHeightPx] = useState(() => {
 		const raw = localStorage.getItem("os-editor-timeline-height");
-		// One-time migration: if legacy 308px default exists without the migration marker,
-		// migrate it once to DEFAULT_TIMELINE_HEIGHT_PX so existing users see all lanes,
-		// but allow them to intentionally choose 308px in the future.
-		// Also migrate intermediate 344px default to DEFAULT_TIMELINE_HEIGHT_PX.
-		const migrated = localStorage.getItem("os-editor-timeline-height-migrated");
-		if (!migrated && (!raw || Number(raw) === 308 || Number(raw) === 344)) {
-			localStorage.setItem("os-editor-timeline-height-migrated", "true");
-			localStorage.setItem("os-editor-timeline-height", String(DEFAULT_TIMELINE_HEIGHT_PX));
-			return DEFAULT_TIMELINE_HEIGHT_PX;
+		const val = raw ? Number(raw) : 0;
+		// v2 migration: the old default (392, earlier 308/344, and the fractional values the
+		// old auto-sizing wrote) left a mostly empty timeline. Reset those to the compact
+		// editor default once; deliberate custom sizes outside that band are kept.
+		if (!localStorage.getItem(TIMELINE_HEIGHT_V2_MIGRATED_KEY)) {
+			localStorage.setItem(TIMELINE_HEIGHT_V2_MIGRATED_KEY, "true");
+			if (!raw || !Number.isFinite(val) || (val >= 300 && val <= 420)) {
+				localStorage.setItem("os-editor-timeline-height-migrated", "true");
+				localStorage.setItem("os-editor-timeline-height", String(DEFAULT_TIMELINE_HEIGHT_PX));
+				return DEFAULT_TIMELINE_HEIGHT_PX;
+			}
 		}
 		if (raw === "344") {
 			localStorage.setItem("os-editor-timeline-height", String(DEFAULT_TIMELINE_HEIGHT_PX));
 			return DEFAULT_TIMELINE_HEIGHT_PX;
 		}
-		const val = raw ? Number(raw) : 0;
 		if (!val) {
 			return DEFAULT_TIMELINE_HEIGHT_PX;
 		}
@@ -1653,7 +1655,7 @@ export function NewEditorShell() {
 
 	const showTimeline = mode !== "rec";
 	const timelineRow = mode === "media" ? "188px" : `${timelineHeightPx}px`;
-	const bodyColumns = mode === "edit" && chatOpen ? `${chatWidthPx}px 1fr` : "1fr";
+	const bodyColumns = mode === "edit" && chatOpen ? `1fr ${chatWidthPx}px` : "1fr";
 
 	// Drag the chat/stage divider (col-resize) or the timeline's top edge
 	// (row-resize) to resize. Pointer-driven like V4Timeline's pill/nav/clip
@@ -1668,7 +1670,7 @@ export function NewEditorShell() {
 			const startWidth = chatWidthPx;
 			let latest = startWidth;
 			const move = (ev: PointerEvent) => {
-				latest = Math.min(560, Math.max(280, startWidth + (ev.clientX - startX)));
+				latest = Math.min(560, Math.max(280, startWidth + (startX - ev.clientX)));
 				setChatWidthPx(latest);
 			};
 			const up = () => {
@@ -1769,6 +1771,11 @@ export function NewEditorShell() {
 					renameProject: handleRenameProject,
 					toggleChat: () => setChatOpen((v) => !v),
 					openProviderSettings: () => openDialog("providers"),
+					openSystemSettings: () => {
+						void window.electronAPI?.openSystemSettings?.().catch((err) => {
+							console.warn("[editor] failed to open system settings:", err);
+						});
+					},
 					showAbout: handleShowAbout,
 					checkForUpdates: handleCheckForUpdates,
 					undo: runUndo,
@@ -1777,22 +1784,6 @@ export function NewEditorShell() {
 			/>
 
 			<div className={v4.body} style={{ gridTemplateColumns: bodyColumns }}>
-				{mode === "edit" && chatOpen ? (
-					<>
-						<aside className={v4.agent} aria-label={te("shell.aiEditor")}>
-							<ChatStripPanel />
-						</aside>
-						<div
-							className={v4.chatResizeHandle}
-							style={{ left: chatWidthPx }}
-							role="separator"
-							aria-orientation="vertical"
-							aria-label={te("shell.resizeChatPanel")}
-							onPointerDown={startChatResize}
-						/>
-					</>
-				) : null}
-
 				<section className={v4.stage} aria-label={te("shell.previewStage")}>
 					{mode === "edit" ? (
 						<>
@@ -1800,24 +1791,11 @@ export function NewEditorShell() {
 								style={{
 									position: "absolute",
 									inset: 0,
-									// Right padding reserves just enough room for the floating
-									// inspector (facet rail ~74px, or the full panel ~320px when
-									// open) so the video resizes into the remaining space instead
-									// of sitting underneath it. Nothing floats over the other
-									// edges — playback transport lives in the timeline header
-									// (TransportBar, rendered from V4Timeline) instead of
-									// overlaying the preview — so top/bottom/left only need a
-									// thin margin off the stage's rounded corners, not a large
-									// fixed chunk that dwarfs the card on smaller windows.
-									//
-									// Native compositor: the D3D overlay is an opaque, always-on-top
-									// design lets the translucent panel float over the video, but the
-									// preview is now a plain in-DOM <canvas> (no OS window/airspace
-									// issue) — still reserve the inspector's real footprint (right:20 +
-									// rail:50 + gap:10 + panel ≈ 80 + panel, +a small gap) so it doesn't
-									// draw its own translucent panel flush against the canvas edge. The
-									// panel's width is `--inspector-w` (see .stage), so the room follows it.
-									padding: `16px ${inspectorOpen ? "calc(var(--inspector-w, 300px) + 100px)" : "74px"} 16px 16px`,
+									// Left padding reserves room for the floating inspector
+									// (facet rail ~74px, or the full panel when open) so the
+									// video resizes into the remaining space instead of sitting
+									// underneath it. Nothing else floats over the stage.
+									padding: `16px 16px 16px ${inspectorOpen ? "calc(var(--inspector-w, 300px) + 68px)" : "64px"}`,
 									boxSizing: "border-box",
 								}}
 							>
@@ -1894,6 +1872,22 @@ export function NewEditorShell() {
 						/>
 					)}
 				</section>
+
+				{mode === "edit" && chatOpen ? (
+					<>
+						<aside className={v4.agent} aria-label={te("shell.aiEditor")}>
+							<ChatStripPanel />
+						</aside>
+						<div
+							className={v4.chatResizeHandle}
+							style={{ left: `calc(100% - ${chatWidthPx}px)` }}
+							role="separator"
+							aria-orientation="vertical"
+							aria-label={te("shell.resizeChatPanel")}
+							onPointerDown={startChatResize}
+						/>
+					</>
+				) : null}
 			</div>
 
 			{/* Timeline footer (hidden in Rec mode) — rebuilt from the v4 design. */}

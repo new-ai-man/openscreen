@@ -49,7 +49,8 @@
 		"saveDiagnostics": "진단 정보 저장",
 		"starOnGithub": "GitHub에서 별 누르기",
 		"permissions": "권한…",
-		"closeNotification": "알림 닫기"
+		"closeNotification": "알림 닫기",
+		"systemSettings": "시스템 설정"
 	},
 	"updates": {
 		"available": "Bluer Screen {{latestVersion}} 버전을 사용할 수 있습니다. 현재 버전은 {{currentVersion}}입니다.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "카메라 녹화가 불완전할 수 있습니다",
 		"interruptedDescription": "발표자 오버레이가 카메라 녹화를 중단했을 수 있습니다. 끄고 다시 녹화하세요."
+	},
+	"systemSettings": {
+		"general": "일반",
+		"language": "언어",
+		"appearance": "화면",
+		"themeLight": "라이트",
+		"themeDark": "다크",
+		"permissions": "시스템 권한",
+		"ai": "AI 및 모델",
+		"about": "정보 및 업데이트",
+		"hudLayout": "플로팅 바 방향",
+		"usagePingHint": "Bluer Screen 개선을 위해 익명 사용 횟수를 전송합니다. 개인 데이터는 수집하지 않습니다.",
+		"softwareEncoder": "소프트웨어 인코더 우선 사용",
+		"softwareEncoderHint": "GPU 인코더에 문제가 있으면 소프트웨어 H.264 인코딩을 사용합니다. CPU 사용량이 증가할 수 있습니다."
 	}
 }

@@ -59,6 +59,11 @@ interface Window {
 		switchToHud: () => Promise<void>;
 		startNewRecording: () => Promise<{ success: boolean; error?: string }>;
 		openRecSettings: () => Promise<{ success: boolean }>;
+		/** Opens the app-wide settings window (language, theme, recording, permissions, AI, updates). */
+		openSystemSettings: () => Promise<{ success: boolean }>;
+		/** Anonymous usage-count preference; `available` is false where the ping never runs. */
+		getUsagePingSettings?: () => Promise<{ available: boolean; enabled: boolean }>;
+		setUsagePingEnabled?: (enabled: boolean) => Promise<{ success: boolean; enabled: boolean }>;
 		openSourceSelector: () => Promise<{
 			opened: boolean;
 			reason?: string;

@@ -147,6 +147,10 @@ function ProviderSettings({
 
 	const saveApiKey = async () => {
 		if (!active || !config) return;
+		if (!config.model?.trim()) {
+			setError(te("providerSettings.modelRequired"));
+			return;
+		}
 		setBusy(true);
 		setError(null);
 		try {
@@ -382,6 +386,18 @@ function ProviderForm({
 	}, [def.id, isConnected, listProviderModels]);
 
 	const modelSelectable = modelOptions.length > 0;
+
+	useEffect(() => {
+		if (!modelSelectable || !config) return;
+		const current = config.model?.trim() ?? "";
+		if (current && modelOptions.includes(current)) return;
+		const fallback =
+			def.defaultModel && modelOptions.includes(def.defaultModel)
+				? def.defaultModel
+				: modelOptions[0];
+		if (!fallback || fallback === config.model) return;
+		setConfig({ ...config, provider: def.id, model: fallback });
+	}, [config, def.defaultModel, def.id, modelOptions, modelSelectable, setConfig]);
 
 	return (
 		<div className={styles.providerForm}>

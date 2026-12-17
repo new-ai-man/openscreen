@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Lưu thông tin chẩn đoán",
 		"starOnGithub": "Gắn sao trên GitHub",
 		"permissions": "Quyền…",
-		"closeNotification": "Đóng thông báo"
+		"closeNotification": "Đóng thông báo",
+		"systemSettings": "Cài đặt hệ thống"
 	},
 	"updates": {
 		"available": "Đã có Bluer Screen {{latestVersion}}. Bạn đang dùng phiên bản {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "Bản ghi camera có thể không đầy đủ",
 		"interruptedDescription": "Lớp phủ người thuyết trình có thể đã làm gián đoạn camera. Hãy tắt và ghi lại."
+	},
+	"systemSettings": {
+		"general": "Chung",
+		"language": "Ngôn ngữ",
+		"appearance": "Giao diện",
+		"themeLight": "Sáng",
+		"themeDark": "Tối",
+		"permissions": "Quyền hệ thống",
+		"ai": "AI và mô hình",
+		"about": "Giới thiệu và cập nhật",
+		"hudLayout": "Hướng thanh nổi",
+		"usagePingHint": "Gửi số liệu sử dụng ẩn danh để cải thiện Bluer Screen. Không thu thập dữ liệu cá nhân.",
+		"softwareEncoder": "Ưu tiên bộ mã hóa phần mềm",
+		"softwareEncoderHint": "Dùng mã hóa H.264 phần mềm nếu bộ mã hóa GPU gặp sự cố. Có thể tăng mức dùng CPU."
 	}
 }

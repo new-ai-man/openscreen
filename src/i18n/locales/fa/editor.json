@@ -557,7 +557,8 @@
 		"disconnect": "قطع اتصال",
 		"cancel": "لغو",
 		"save": "ذخیره",
-		"saveAndUse": "ذخیره و استفاده"
+		"saveAndUse": "ذخیره و استفاده",
+		"modelRequired": "شناسه مدل را انتخاب یا وارد کنید."
 	},
 	"mcpServer": {
 		"title": "سرور MCP",

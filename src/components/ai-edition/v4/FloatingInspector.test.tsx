@@ -144,7 +144,7 @@ describe("FloatingInspector", () => {
 			}),
 		];
 
-		it("says what each facet holds, on the side that does not cover the next button", async () => {
+		it("says what each facet holds, opening away from the left-docked rail", async () => {
 			render(<FloatingInspector {...defaultProps} clips={oneClip} />);
 
 			const names: Array<[string, string]> = [
@@ -157,7 +157,7 @@ describe("FloatingInspector", () => {
 			for (const [name, tip] of names) {
 				const opened = await tooltipOf(name);
 				expect(opened.text).toBe(tip);
-				expect(opened.side).toBe("left");
+				expect(opened.side).toBe("right");
 				expect(opened.hasChip).toBe(false);
 			}
 		});
@@ -270,7 +270,7 @@ describe("FloatingInspector", () => {
 		const collapseBtn = screen.getByRole("button", { name: "editor.inspector.collapseInspector" });
 		expect(collapseBtn).toBeInTheDocument();
 		const svg = collapseBtn.querySelector("svg");
-		expect(svg?.classList.contains("lucide-chevron-right")).toBe(true);
+		expect(svg?.classList.contains("lucide-chevron-left")).toBe(true);
 
 		fireEvent.click(collapseBtn);
 		expect(onToggleOpen).toHaveBeenCalledTimes(1);

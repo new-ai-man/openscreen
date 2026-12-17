@@ -557,7 +557,8 @@
 		"disconnect": "Bağlantıyı kes",
 		"cancel": "İptal",
 		"save": "Kaydet",
-		"saveAndUse": "Kaydet ve kullan"
+		"saveAndUse": "Kaydet ve kullan",
+		"modelRequired": "Bir model kimliği seçin veya girin."
 	},
 	"mcpServer": {
 		"title": "MCP sunucusu",

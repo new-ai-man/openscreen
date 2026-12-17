@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Сохранить диагностику",
 		"starOnGithub": "Поставить звезду на GitHub",
 		"permissions": "Разрешения…",
-		"closeNotification": "Закрыть уведомление"
+		"closeNotification": "Закрыть уведомление",
+		"systemSettings": "Системные настройки"
 	},
 	"updates": {
 		"available": "Доступен Bluer Screen {{latestVersion}}. Установлена версия {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "Запись камеры может быть неполной",
 		"interruptedDescription": "Наложение докладчика могло прервать запись камеры. Отключите его и запишите заново."
+	},
+	"systemSettings": {
+		"general": "Общие",
+		"language": "Язык",
+		"appearance": "Внешний вид",
+		"themeLight": "Светлая",
+		"themeDark": "Тёмная",
+		"permissions": "Системные разрешения",
+		"ai": "ИИ и модели",
+		"about": "О программе и обновления",
+		"hudLayout": "Ориентация плавающей панели",
+		"usagePingHint": "Отправлять анонимные данные об использовании, чтобы улучшить Bluer Screen. Личные данные не собираются.",
+		"softwareEncoder": "Предпочитать программный кодировщик",
+		"softwareEncoderHint": "Использовать программное кодирование H.264 при проблемах с GPU-кодировщиком. Может увеличить нагрузку на процессор."
 	}
 }

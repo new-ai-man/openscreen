@@ -43,6 +43,7 @@ import { ChatPersistence } from "./chat-persistence";
 import type { CursorTelemetryReader } from "./deep-agent/service";
 import type { DocumentService } from "./document-service";
 import type { LlmConfigStore } from "./llm-config-store";
+import { ensureUsableLlmConfig } from "./llm-model-resolver";
 import { PROVIDER_DEFINITIONS } from "./provider-registry";
 
 const sessionsByProject = new Map<string, Map<string, ChatSession>>();
@@ -368,7 +369,7 @@ export async function runChat(
 	env: ChatRunEnv = {},
 ): Promise<AiEditionChatResult> {
 	const emit: Required<ChatEventSink> = { ...NOOP_SINK, ...sink };
-	const config = llmConfig.getConfig();
+	const config = await ensureUsableLlmConfig(llmConfig);
 	if (!config) {
 		return {
 			success: false,

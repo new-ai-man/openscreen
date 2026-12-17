@@ -218,7 +218,7 @@
 			"screenRestart": "Erlaubt. Bluer Screen muss neu starten, um die Berechtigung zu nutzen.",
 			"screenRecurring": "Bei deiner ersten Aufnahme fragt macOS, ob Bluer Screen ohne die Systemauswahl direkt auf deinen Bildschirm zugreifen darf. Klicke auf „Erlauben“. macOS fragt von Zeit zu Zeit erneut – das ist normal.",
 			"systemAudioPrompt": "macOS fragt dich, ob Bluer Screen den Ton deines Mac aufnehmen darf.",
-			"systemAudioRequested": "Falls du abgelehnt hast, aktiviere Bluer Screen unter „Nur Aufnahme von Systemaudio“ in den Systemeinstellungen."
+			"systemAudioRequested": "macOS erlaubt Apps nicht, diesen Berechtigungsstatus zu lesen. Wenn eine Aufnahme keinen Systemton hat, prüfe unter Systemeinstellungen → Nur Systemaudio aufnehmen, ob Bluer Screen aktiviert ist."
 		},
 		"footer": {
 			"screenRequired": "Zum Aufnehmen ist die Bildschirmaufnahme erforderlich.",

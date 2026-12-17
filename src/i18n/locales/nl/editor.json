@@ -557,7 +557,8 @@
 		"disconnect": "Loskoppelen",
 		"cancel": "Annuleren",
 		"save": "Opslaan",
-		"saveAndUse": "Opslaan en gebruiken"
+		"saveAndUse": "Opslaan en gebruiken",
+		"modelRequired": "Kies of voer een model-ID in."
 	},
 	"mcpServer": {
 		"title": "MCP-server",

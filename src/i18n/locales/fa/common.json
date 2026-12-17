@@ -49,7 +49,8 @@
 		"saveDiagnostics": "ذخیرهٔ اطلاعات عیب‌یابی",
 		"starOnGithub": "ستاره دادن در GitHub",
 		"permissions": "مجوزها…",
-		"closeNotification": "بستن اعلان"
+		"closeNotification": "بستن اعلان",
+		"systemSettings": "تنظیمات سیستم"
 	},
 	"updates": {
 		"available": "نسخهٔ {{latestVersion}} از Bluer Screen آمادهٔ دریافت است. نسخهٔ فعلی شما {{currentVersion}} است.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "ممکن است ضبط دوربین ناقص باشد",
 		"interruptedDescription": "ممکن است قابلیت Presenter Overlay ضبط دوربین را قطع کرده باشد. آن را خاموش کنید و دوباره ضبط کنید."
+	},
+	"systemSettings": {
+		"general": "عمومی",
+		"language": "زبان",
+		"appearance": "ظاهر",
+		"themeLight": "روشن",
+		"themeDark": "تیره",
+		"permissions": "مجوزهای سیستم",
+		"ai": "هوش مصنوعی و مدل‌ها",
+		"about": "درباره و به‌روزرسانی‌ها",
+		"hudLayout": "جهت نوار شناور",
+		"usagePingHint": "شمارش‌های استفاده ناشناس را برای بهبود Bluer Screen ارسال کنید. هیچ داده شخصی جمع‌آوری نمی‌شود.",
+		"softwareEncoder": "ترجیح رمزگذار نرم‌افزاری",
+		"softwareEncoderHint": "در صورت بروز مشکل در رمزگذار GPU از رمزگذاری نرم‌افزاری H.264 استفاده کنید. ممکن است مصرف CPU را افزایش دهد."
 	}
 }

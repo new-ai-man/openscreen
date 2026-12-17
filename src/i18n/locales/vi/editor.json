@@ -557,7 +557,8 @@
 		"disconnect": "Ngắt kết nối",
 		"cancel": "Hủy",
 		"save": "Lưu",
-		"saveAndUse": "Lưu và dùng"
+		"saveAndUse": "Lưu và dùng",
+		"modelRequired": "Chọn hoặc nhập ID mô hình."
 	},
 	"mcpServer": {
 		"title": "Máy chủ MCP",

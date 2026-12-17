@@ -175,6 +175,19 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	openRecSettings: () => {
 		return ipcRenderer.invoke("open-rec-settings");
 	},
+	openSystemSettings: () => {
+		return ipcRenderer.invoke("open-system-settings") as Promise<{ success: boolean }>;
+	},
+	getUsagePingSettings: () =>
+		ipcRenderer.invoke("get-usage-ping-settings") as Promise<{
+			available: boolean;
+			enabled: boolean;
+		}>,
+	setUsagePingEnabled: (enabled: boolean) =>
+		ipcRenderer.invoke("set-usage-ping-enabled", enabled) as Promise<{
+			success: boolean;
+			enabled: boolean;
+		}>,
 	openSourceSelector: () => {
 		return ipcRenderer.invoke("open-source-selector");
 	},

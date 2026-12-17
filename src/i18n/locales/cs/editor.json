@@ -557,7 +557,8 @@
 		"disconnect": "Odpojit",
 		"cancel": "Zrušit",
 		"save": "Uložit",
-		"saveAndUse": "Uložit a použít"
+		"saveAndUse": "Uložit a použít",
+		"modelRequired": "Vyberte nebo zadejte ID modelu."
 	},
 	"mcpServer": {
 		"title": "MCP server",

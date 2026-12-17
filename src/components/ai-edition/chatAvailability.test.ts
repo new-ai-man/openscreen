@@ -26,6 +26,11 @@ describe("canSendChat", () => {
 		expect(canSendChat(cfg(""), ["minimax"])).toBe(false);
 	});
 
+	it("returns false when the active config has no model selected", () => {
+		expect(canSendChat(cfg("openai-compatible", ""), ["openai-compatible"])).toBe(false);
+		expect(canSendChat(cfg("openai-compatible", "   "), ["openai-compatible"])).toBe(false);
+	});
+
 	it("returns false when the active provider has no credentials", () => {
 		// The user selected MiniMax-M3 then disconnected it. `connectedProviders`
 		// is empty but the stale config still references minimax.

@@ -11,6 +11,7 @@ import {
 	PenLine,
 	Plus,
 	Search,
+	Settings,
 	Settings2,
 	Sparkles,
 	Sun,
@@ -345,6 +346,12 @@ export function HomeWindow() {
 		});
 	};
 
+	const openSystemSettings = () => {
+		void window.electronAPI?.openSystemSettings?.().catch((err) => {
+			console.warn("[home] failed to open system settings:", err);
+		});
+	};
+
 	const showProjects = () => {
 		refreshProjects();
 		setProjectQuery("");
@@ -545,6 +552,15 @@ export function HomeWindow() {
 	return (
 		<div className={styles.home}>
 			<header className={styles.topbar}>
+				<button
+					type="button"
+					className={styles.topbarButton}
+					data-testid="home-system-settings"
+					onClick={openSystemSettings}
+				>
+					<Settings size={14} />
+					<span>{tc("actions.systemSettings")}</span>
+				</button>
 				<button
 					type="button"
 					className={styles.topbarButton}

@@ -1034,7 +1034,9 @@ export function ChatStripPanel() {
 		};
 	}, [rewindFor]);
 
-	const modelLabel = llmConfig ? llmConfig.model : t("chat.configureModel");
+	const modelLabel = llmConfig
+		? llmConfig.model?.trim() || t("chat.notSelected")
+		: t("chat.configureModel");
 	const providerSupportsReasoning = Boolean(
 		llmConfig &&
 			PROVIDER_DEFINITIONS.find((d) => d.id === llmConfig.provider)?.supportsReasoningEffort,

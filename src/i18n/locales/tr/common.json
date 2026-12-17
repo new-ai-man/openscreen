@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Teşhis Verilerini Kaydet",
 		"starOnGithub": "GitHub'da yıldız ver",
 		"permissions": "İzinler…",
-		"closeNotification": "Bildirimi kapat"
+		"closeNotification": "Bildirimi kapat",
+		"systemSettings": "Sistem Ayarları"
 	},
 	"updates": {
 		"available": "Bluer Screen {{latestVersion}} kullanılabilir. Mevcut sürümünüz {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "Kamera kaydı eksik olabilir",
 		"interruptedDescription": "Sunucu Katmanı kamera kaydını kesmiş olabilir. Kapatıp yeniden kaydedin."
+	},
+	"systemSettings": {
+		"general": "Genel",
+		"language": "Dil",
+		"appearance": "Görünüm",
+		"themeLight": "Açık",
+		"themeDark": "Koyu",
+		"permissions": "Sistem İzinleri",
+		"ai": "Yapay Zeka ve Modeller",
+		"about": "Hakkında ve Güncellemeler",
+		"hudLayout": "Yüzen çubuk yönü",
+		"usagePingHint": "Bluer Screen'i geliştirmemize yardımcı olmak için anonim kullanım sayıları gönderin. Kişisel veri toplanmaz.",
+		"softwareEncoder": "Yazılım kodlayıcıyı tercih et",
+		"softwareEncoderHint": "GPU kodlayıcıda sorun varsa yazılım H.264 kodlaması kullan. CPU kullanımı artabilir."
 	}
 }

@@ -9,7 +9,7 @@ import {
 	ArrowUpRight,
 	AudioLines,
 	Camera,
-	ChevronRight,
+	ChevronLeft,
 	Clock,
 	Copy,
 	EyeOff,
@@ -118,7 +118,7 @@ const FACETS: Array<{ id: Facet; labelKey: string; icon: typeof SlidersHorizonta
 // The rail is a column against the right edge, so its tooltips open to the left: above or below
 // they would cover the next button. The rail's own padding and border (6px + 1px) come on top of
 // the usual gap, so the gap is measured from the rail's edge, not from the button's.
-const RAIL_TOOLTIP = { side: "left", sideOffset: TOOLTIP_GAP_PX + 7 } as const;
+const RAIL_TOOLTIP = { side: "right", sideOffset: TOOLTIP_GAP_PX + 7 } as const;
 
 type TranscriptProps = ComponentProps<typeof TranscriptPane>;
 
@@ -234,7 +234,7 @@ export function FloatingInspector({
 						</PopoverTrigger>
 					</Tooltip>
 					<PopoverContent
-						side="left"
+						side="right"
 						align="start"
 						sideOffset={RAIL_TOOLTIP.sideOffset}
 						collisionPadding={12}
@@ -1628,7 +1628,7 @@ function FacetBody({
 					zIndex: 5,
 				}}
 			>
-				<ChevronRight size={16} />
+				<ChevronLeft size={16} />
 			</button>
 		</Tooltip>
 	);

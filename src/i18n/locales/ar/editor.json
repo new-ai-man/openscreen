@@ -557,7 +557,8 @@
 		"disconnect": "قطع الاتصال",
 		"cancel": "إلغاء",
 		"save": "حفظ",
-		"saveAndUse": "حفظ واستخدام"
+		"saveAndUse": "حفظ واستخدام",
+		"modelRequired": "اختر معرّف نموذج أو أدخله."
 	},
 	"mcpServer": {
 		"title": "خادم MCP",

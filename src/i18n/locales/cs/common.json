@@ -49,7 +49,8 @@
 		"saveDiagnostics": "Uložit diagnostiku",
 		"starOnGithub": "Dát hvězdu na GitHubu",
 		"permissions": "Oprávnění…",
-		"closeNotification": "Zavřít oznámení"
+		"closeNotification": "Zavřít oznámení",
+		"systemSettings": "Nastavení systému"
 	},
 	"updates": {
 		"available": "Bluer Screen {{latestVersion}} je k dispozici. Používáte verzi {{currentVersion}}.",
@@ -80,5 +81,19 @@
 	"presenterOverlay": {
 		"interruptedTitle": "Záznam kamery může být neúplný",
 		"interruptedDescription": "Překryv prezentujícího mohl přerušit kameru. Vypněte jej a nahrajte znovu."
+	},
+	"systemSettings": {
+		"general": "Obecné",
+		"language": "Jazyk",
+		"appearance": "Vzhled",
+		"themeLight": "Světlý",
+		"themeDark": "Tmavý",
+		"permissions": "Systémová oprávnění",
+		"ai": "AI a modely",
+		"about": "O aplikaci a aktualizace",
+		"hudLayout": "Orientace plovoucího panelu",
+		"usagePingHint": "Odesílat anonymní počty použití pro vylepšení Bluer Screen. Nejsou shromažďována žádná osobní data.",
+		"softwareEncoder": "Preferovat softwarový kodér",
+		"softwareEncoderHint": "Použít softwarové kódování H.264, pokud má kodér GPU problémy. Může zvýšit vytížení procesoru."
 	}
 }

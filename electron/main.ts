@@ -83,6 +83,7 @@ import {
 	setUsagePingEnabled,
 	USAGE_PING_INTERVAL_MS,
 } from "./usage-ping";
+import { migrateLegacyUserData } from "./user-data-migration";
 import { configureWaylandSupport } from "./wayland";
 import {
 	createCountdownOverlayWindow,
@@ -92,11 +93,23 @@ import {
 	createNotesWindow,
 	createRecSettingsWindow,
 	createSourceSelectorWindow,
+	createSystemSettingsWindow,
 	getCameraPreviewWindow,
 } from "./windows";
 import { isWindowsUpdatePending } from "./windows-update";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// The OpenScreen → Bluer Screen rename moved the Electron userData folder. Copy the old
+// profile over once, before Chromium opens the new directory, so the chosen language
+// (stored in Local Storage), LLM config, projects and recordings survive the upgrade.
+const migratedLegacyProfile = migrateLegacyUserData({
+	currentUserData: app.getPath("userData"),
+	appData: app.getPath("appData"),
+});
+if (migratedLegacyProfile) {
+	console.info(`[user-data] migrated legacy profile from ${migratedLegacyProfile}`);
+}
 
 // CLI mode: `openscreen export|record|info|help ...` runs headless without
 // HUD/tray/menu. Parsed before any GUI side effects; see electron/cli/.
@@ -202,6 +215,7 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
 let mainWindow: BrowserWindow | null = null;
 let sourceSelectorWindow: BrowserWindow | null = null;
 let recSettingsWindow: BrowserWindow | null = null;
+let systemSettingsWindow: BrowserWindow | null = null;
 let countdownOverlayWindow: BrowserWindow | null = null;
 let notesWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -291,6 +305,11 @@ function setupApplicationMenu() {
 					label: mainT("common", "actions.permissions") || "Permissions…",
 					click: showPermissionsWindow,
 				},
+				{
+					label: mainT("common", "actions.systemSettings") || "System Settings",
+					accelerator: "CmdOrCtrl+,",
+					click: () => createSystemSettingsWindowWrapper(),
+				},
 				{ type: "separator" as const },
 				{
 					label: mainT("common", "actions.saveDiagnostics") || "Save Diagnostics",
@@ -377,10 +396,24 @@ function setupApplicationMenu() {
 		{
 			label: mainT("common", "actions.edit") || "Edit",
 			// Built in `edit-menu.ts` — read its header for why Undo/Redo are not roles.
-			submenu: buildEditMenuSubmenu({
-				label: (key, fallback) => mainT("common", key) || fallback,
-				dispatch: sendEditorUndoRedo,
-			}),
+			submenu: [
+				...buildEditMenuSubmenu({
+					label: (key, fallback) => mainT("common", key) || fallback,
+					dispatch: sendEditorUndoRedo,
+				}),
+				// macOS keeps System Settings in the app menu; Windows and Linux look for it
+				// under Edit, since neither has an app menu to hold it.
+				...(isMac
+					? []
+					: [
+							{ type: "separator" as const },
+							{
+								label: mainT("common", "actions.systemSettings") || "System Settings",
+								accelerator: "CmdOrCtrl+,",
+								click: () => createSystemSettingsWindowWrapper(),
+							},
+						]),
+			],
 		},
 		{
 			label: mainT("common", "actions.view") || "View",
@@ -1208,6 +1241,19 @@ function createRecSettingsWindowWrapper() {
 	return recSettingsWindow;
 }
 
+function createSystemSettingsWindowWrapper() {
+	if (systemSettingsWindow && !systemSettingsWindow.isDestroyed()) {
+		systemSettingsWindow.show();
+		systemSettingsWindow.focus();
+		return systemSettingsWindow;
+	}
+	systemSettingsWindow = createSystemSettingsWindow();
+	systemSettingsWindow.on("closed", () => {
+		systemSettingsWindow = null;
+	});
+	return systemSettingsWindow;
+}
+
 function createSourceSelectorWindowWrapper() {
 	sourceSelectorWindow = createSourceSelectorWindow();
 	sourceSelectorWindow.on("closed", () => {
@@ -1427,6 +1473,24 @@ appReady?.then(async () => {
 		setMainLocale(locale);
 		setupApplicationMenu();
 		updateTrayMenu();
+	});
+
+	ipcMain.handle("open-system-settings", () => {
+		createSystemSettingsWindowWrapper();
+		return { success: true };
+	});
+
+	ipcMain.handle("get-usage-ping-settings", () => ({
+		available: showUsagePingToggle(),
+		enabled: usagePingEnabled,
+	}));
+
+	ipcMain.handle("set-usage-ping-enabled", (_event, enabled: unknown) => {
+		if (!showUsagePingToggle()) return { success: false, enabled: usagePingEnabled };
+		const success = setUsagePingEnabled(app.getPath("userData"), enabled === true);
+		usagePingEnabled = loadUsagePingState(app.getPath("userData")).enabled;
+		updateTrayMenu(isRecording);
+		return { success, enabled: usagePingEnabled };
 	});
 
 	ipcMain.handle("update-global-shortcut", (_, binding: ShortcutBinding) => {

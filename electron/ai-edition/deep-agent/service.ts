@@ -927,25 +927,18 @@ export async function invokeOpenScreenAgent(args: InvokeArgs): Promise<InvokeRes
 
 		const mutated = JSON.stringify(holder.current) !== initialDocumentJSON;
 		if (!finalText.trim()) {
-			// ponytail: surface the upstream payload so we can see why MiniMax
-			// (or any other anthropic-shaped provider) is producing no text.
-			// The chat-model chunks are the post-parse LangChain views of
-			// each SSE event; their `content`/`additional_kwargs`/
-			// `response_metadata` fields tell us whether the issue is in the
-			// wire format, the parser, or our `messageContentToText` shape.
-			// Capped at
-			// 1 chunk + a 1kB slice to keep the toast readable.
-			const lastChunk = chatModelChunks[chatModelChunks.length - 1];
-			const sample = lastChunk
-				? JSON.stringify(lastChunk).slice(0, 1024)
-				: "(no on_chat_model_stream events)";
+			// Keep the surfaced reason short: the raw chunk dump made an empty
+			// response look like a wall of JSON in the chat toast. Full detail goes
+			// to the main-process log for debugging.
+			console.warn("[deep-agent] empty response", {
+				provider: model.provider,
+				model: model.model,
+				chunks: chatModelChunks.length,
+				otherEvents: nonChatEvents.slice(0, 5).map((e) => e.event),
+			});
 			const reason =
-				`Empty response from model (provider=${model.provider}, ` +
-				`model=${model.model}, chat_model_chunks=${chatModelChunks.length}, ` +
-				`other_events=${nonChatEvents.length}:${nonChatEvents
-					.slice(0, 5)
-					.map((e) => e.event)
-					.join(",")}). Last chunk: ${sample}`;
+				`Empty response from model (provider=${model.provider}, model=${model.model}). ` +
+				"No text was returned.";
 			sink.error(reason);
 			return { text: "", document: holder.current, mutated, reason, usage: usage.snapshot() };
 		}
@@ -960,22 +953,13 @@ export async function invokeOpenScreenAgent(args: InvokeArgs): Promise<InvokeRes
 				usage: usage.snapshot(),
 			};
 		}
-		// ponytail: surface the LangChain/HTTP error (with name + truncated
-		// stack) so we can tell whether the stream threw (e.g. MiniMax
-		// returning a non-Anthropic JSON envelope that the SDK rejects) or
-		// completed with empty content. Mirrors the diagnostic shape used in
-		// the success-but-empty path above.
 		const e = err instanceof Error ? err : new Error(String(err));
-		const stackHead = (e.stack ?? "").split("\n").slice(0, 3).join(" | ");
-		const reason =
-			`Empty response from model (provider=${model.provider}, ` +
-			`model=${model.model}, error=${e.name}: ${e.message}` +
-			(stackHead ? ` stack=${stackHead}` : "") +
-			`). Last chunk: ${(
-				chatModelChunks[chatModelChunks.length - 1]
-					? JSON.stringify(chatModelChunks[chatModelChunks.length - 1])
-					: "(no on_chat_model_stream events)"
-			).slice(0, 1024)}`;
+		const reason = summarizeAgentFailure(model.provider, model.model, e);
+		console.warn("[deep-agent] model call failed:", {
+			provider: model.provider,
+			model: model.model,
+			message: e.message.slice(0, 600),
+		});
 		sink.error(reason);
 		return {
 			text: "",
@@ -988,6 +972,28 @@ export async function invokeOpenScreenAgent(args: InvokeArgs): Promise<InvokeRes
 		// Seal queued/in-flight tools on every exit, including normal completion.
 		lifetime.abort();
 	}
+}
+
+const MODEL_MISSING_ERROR =
+	/MODEL_NOT_FOUND|model_not_found|knows no model|unknown model|model [^.\n]*not found/i;
+
+/** Turns a provider/LangChain failure into one short, actionable line for the chat toast. */
+export function summarizeAgentFailure(provider: string, model: string, error: Error): string {
+	const raw = `${error.name}: ${error.message}`;
+	if (MODEL_MISSING_ERROR.test(raw)) {
+		return (
+			`Model "${model}" is not available from provider "${provider}". ` +
+			"Pick a valid model from the chat's model menu or update it in Settings → AI."
+		);
+	}
+	const firstLine =
+		error.message
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.find(Boolean) ?? error.name;
+	const cleaned = firstLine.replace(/\s*Troubleshooting URL:[\s\S]*$/i, "").trim() || error.name;
+	const clipped = cleaned.length > 360 ? `${cleaned.slice(0, 357)}...` : cleaned;
+	return `Empty response from model (provider=${provider}, model=${model}): ${clipped}`;
 }
 
 function extractError(data: Record<string, unknown> | undefined): string | undefined {

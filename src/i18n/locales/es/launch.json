@@ -218,7 +218,7 @@
 			"screenRestart": "Permitido. Bluer Screen debe reiniciarse para poder usarlo.",
 			"screenRecurring": "En tu primera grabación, macOS te preguntará si Bluer Screen puede acceder directamente a tu pantalla, sin el selector del sistema. Haz clic en Permitir. macOS vuelve a preguntar de vez en cuando; es normal.",
 			"systemAudioPrompt": "macOS te pedirá que permitas a Bluer Screen grabar el sonido de tu Mac.",
-			"systemAudioRequested": "Si lo rechazaste, activa Bluer Screen en «Solo grabación del audio del sistema» en Ajustes del Sistema."
+			"systemAudioRequested": "macOS no permite que las apps lean este permiso. Si una grabación no tiene sonido del sistema, comprueba que Bluer Screen esté activado en Ajustes del Sistema → Solo grabación de audio del sistema."
 		},
 		"footer": {
 			"screenRequired": "Se necesita la grabación de pantalla para grabar.",

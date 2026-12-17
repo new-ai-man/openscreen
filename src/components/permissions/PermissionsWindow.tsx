@@ -1,6 +1,7 @@
 import { Accessibility, Check, Mic, MonitorPlay, Video, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScopedT } from "@/contexts/I18nContext";
+import styles from "./PermissionsWindow.module.css";
 
 type PermissionsApi = Window["electronAPI"]["permissions"];
 type Snapshot = Awaited<ReturnType<PermissionsApi["get"]>>;
@@ -8,7 +9,7 @@ type Kind = Parameters<PermissionsApi["request"]>[0];
 type Status = Snapshot["screen"];
 
 /**
- * How often the statuses are re-read while the window is open. The user changes them in
+ * How often the statuses are re-read while the panel is open. The user changes them in
  * System Settings, which tells no one, so polling is the only way to follow along; each
  * Screen Recording read spawns a short-lived helper, which is cheap at this rate.
  */
@@ -43,12 +44,13 @@ function rowsFor(snapshot: Snapshot): readonly Row[] {
  * alert asking whether it may "bypass the system private window picker", on top of the
  * Screen Recording grant and again periodically. It cannot be raised on demand (replayd
  * shows it on its own schedule, whatever the last answer was), and its approval cannot be
- * read, so it cannot be a row with a status. What the window can do is say it is coming,
+ * read, so it cannot be a row with a status. What the panel can do is say it is coming,
  * and which button to press, before the first recording meets it.
  */
 const RECURRING_SCREEN_ALERT_FROM_MACOS = 15;
 
-export function PermissionsWindow() {
+/** The permission grant UI, shared by the standalone permissions window and System Settings. */
+export function PermissionsPanel({ embedded = false }: { embedded?: boolean }) {
 	const t = useScopedT("launch");
 	const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
 	const [busy, setBusy] = useState<Kind | null>(null);
@@ -102,7 +104,7 @@ export function PermissionsWindow() {
 	);
 
 	if (!snapshot) {
-		return <div className="h-screen bg-[#0b0c0f]" />;
+		return <div className={embedded ? undefined : styles.window} />;
 	}
 
 	const screenReady =
@@ -110,11 +112,17 @@ export function PermissionsWindow() {
 	const needsRelaunch = snapshot.screen === "granted" && snapshot.screenRequiresRelaunch;
 
 	return (
-		<div className="flex h-screen flex-col bg-[#0b0c0f] px-7 pt-7 pb-6 text-white select-none">
-			<h1 className="text-[17px] font-semibold">{t("permissions.title")}</h1>
-			<p className="mt-1.5 text-[13px] leading-5 text-[#8b93a1]">{t("permissions.subtitle")}</p>
+		<div className={embedded ? styles.embedded : styles.window}>
+			{embedded ? (
+				<p className={styles.subtitle}>{t("permissions.subtitle")}</p>
+			) : (
+				<>
+					<h1 className={styles.title}>{t("permissions.title")}</h1>
+					<p className={styles.subtitle}>{t("permissions.subtitle")}</p>
+				</>
+			)}
 
-			<ul className="mt-5 flex flex-col gap-2.5">
+			<ul className={styles.list}>
 				{rowsFor(snapshot).map(({ kind, level, Icon }) => {
 					const status = snapshot[kind];
 					return (
@@ -122,22 +130,16 @@ export function PermissionsWindow() {
 							key={kind}
 							data-testid={`permission-${kind}`}
 							data-status={status}
-							className="rounded-xl border border-[#20232a] bg-[#121419] px-4 py-3"
+							className={styles.item}
 						>
-							<div className="flex items-center gap-3">
-								<Icon className="h-5 w-5 shrink-0 text-[#10b981]" aria-hidden />
-								<div className="min-w-0 flex-1">
-									<div className="flex items-center gap-2">
-										<span className="text-[13px] font-medium">
-											{t(`permissions.rows.${kind}.name`)}
-										</span>
-										<span className="rounded-full bg-[#1c1f26] px-2 py-px text-[11px] text-[#8b93a1]">
-											{t(`permissions.level.${level}`)}
-										</span>
+							<div className={styles.row}>
+								<Icon className={styles.icon} aria-hidden />
+								<div className={styles.entryText}>
+									<div className={styles.entryHead}>
+										<span className={styles.entryName}>{t(`permissions.rows.${kind}.name`)}</span>
+										<span className={styles.level}>{t(`permissions.level.${level}`)}</span>
 									</div>
-									<p className="mt-0.5 text-[12.5px] leading-[18px] text-[#8b93a1]">
-										{t(`permissions.rows.${kind}.description`)}
-									</p>
+									<p className={styles.description}>{t(`permissions.rows.${kind}.description`)}</p>
 								</div>
 								<PermissionAction
 									kind={kind}
@@ -156,33 +158,42 @@ export function PermissionsWindow() {
 				})}
 			</ul>
 
-			<div className="mt-auto flex items-center justify-between gap-4 pt-5">
-				<p className="text-[12.5px] leading-[18px] text-[#8b93a1]">
-					{screenReady ? t("permissions.footer.ready") : t("permissions.footer.screenRequired")}
-				</p>
-				{needsRelaunch ? (
-					<button
-						type="button"
-						data-testid="permissions-relaunch"
-						onClick={() => void window.electronAPI.permissions.relaunch()}
-						className="h-9 shrink-0 rounded-[9px] bg-[#10b981] px-5 text-[13px] font-semibold text-[#08090d] hover:bg-[#10b981]/85"
-					>
-						{t("permissions.actions.restart")}
-					</button>
-				) : (
-					<button
-						type="button"
-						data-testid="permissions-start"
-						disabled={!screenReady}
-						onClick={() => void window.electronAPI.permissions.close()}
-						className="h-9 shrink-0 rounded-[9px] bg-[#10b981] px-5 text-[13px] font-semibold text-[#08090d] hover:bg-[#10b981]/85 disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						{t("permissions.actions.start")}
-					</button>
-				)}
-			</div>
+			{embedded && !needsRelaunch ? null : (
+				<div className={styles.footer}>
+					{embedded ? null : (
+						<p className={styles.footerText}>
+							{screenReady ? t("permissions.footer.ready") : t("permissions.footer.screenRequired")}
+						</p>
+					)}
+					{needsRelaunch ? (
+						<button
+							type="button"
+							data-testid="permissions-relaunch"
+							onClick={() => void window.electronAPI.permissions.relaunch()}
+							className={styles.primary}
+						>
+							{t("permissions.actions.restart")}
+						</button>
+					) : embedded ? null : (
+						<button
+							type="button"
+							data-testid="permissions-start"
+							disabled={!screenReady}
+							onClick={() => void window.electronAPI.permissions.close()}
+							className={styles.primary}
+						>
+							{t("permissions.actions.start")}
+						</button>
+					)}
+				</div>
+			)}
 		</div>
 	);
+}
+
+/** Standalone start-up permissions window. */
+export function PermissionsWindow() {
+	return <PermissionsPanel />;
 }
 
 type T = ReturnType<typeof useScopedT>;
@@ -200,20 +211,20 @@ function PermissionAction({
 	onAct: () => void;
 	t: T;
 }) {
-	if (status === "granted") {
+	// macOS exposes no read of the "System Audio Recording Only" grant: once the prompt
+	// has been answered the app only knows it asked. Showing the granted state is the
+	// honest default — a refused tap records silence, and the help text below says where
+	// to check it — rather than permanently asking the user to open Settings.
+	if (status === "granted" || status === "requested") {
 		return (
-			<span className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-[#10b981]">
-				<Check className="h-4 w-4" aria-hidden />
+			<span className={styles.granted}>
+				<Check className={styles.icon} aria-hidden />
 				{t("permissions.status.granted")}
 			</span>
 		);
 	}
 	if (status === "restricted") {
-		return (
-			<span className="max-w-[120px] shrink-0 text-right text-[12.5px] leading-[18px] text-[#8b93a1]">
-				{t("permissions.status.restricted")}
-			</span>
-		);
+		return <span className={styles.restricted}>{t("permissions.status.restricted")}</span>;
 	}
 
 	// Screen Recording's first step says "Continue", not "Allow": macOS' own prompt has no
@@ -221,7 +232,7 @@ function PermissionAction({
 	// `requested` is system audio's "asked, answer unknown": all that is left to offer is the
 	// pane where the answer can be changed.
 	const label =
-		status === "denied" || status === "requested"
+		status === "denied"
 			? t("permissions.actions.openSettings")
 			: kind === "screen"
 				? t("permissions.actions.continue")
@@ -233,7 +244,7 @@ function PermissionAction({
 			data-testid={`permission-${kind}-action`}
 			disabled={busy}
 			onClick={onAct}
-			className="h-8 shrink-0 rounded-[8px] bg-[#1f232b] px-3.5 text-[13px] font-medium text-white hover:bg-[#2a2f39] disabled:opacity-50"
+			className={styles.action}
 		>
 			{label}
 		</button>
@@ -270,9 +281,9 @@ function ScreenHelp({
 		return null;
 	}
 	return (
-		<div className="mt-2.5 space-y-1 border-t border-[#20232a] pt-2.5 pl-8">
+		<div className={styles.help}>
 			{lines.map((line) => (
-				<p key={line} className="text-[12.5px] leading-[18px] text-[#a9b0bc]">
+				<p key={line} className={styles.helpLine}>
 					{line}
 				</p>
 			))}
@@ -291,8 +302,8 @@ function SystemAudioHelp({ status, t }: { status: Status; t: T }) {
 		return null;
 	}
 	return (
-		<div className="mt-2.5 border-t border-[#20232a] pt-2.5 pl-8">
-			<p className="text-[12.5px] leading-[18px] text-[#a9b0bc]">{line}</p>
+		<div className={styles.help}>
+			<p className={styles.helpLine}>{line}</p>
 		</div>
 	);
 }

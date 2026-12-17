@@ -15,5 +15,8 @@ export function canSendChat(
 	if (llmConfig === null) return false;
 	// llmDisconnect resets the active config to provider: "".
 	if (llmConfig.provider === "") return false;
+	// OpenAI-compatible routers start with an empty model until the user (or the
+	// snapshot auto-repair) picks one from the live list; sending would fail.
+	if (!llmConfig.model?.trim()) return false;
 	return connectedProviders.includes(llmConfig.provider);
 }

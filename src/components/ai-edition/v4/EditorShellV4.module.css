@@ -54,7 +54,6 @@
 		18px + 100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)
 	);
 	background: transparent;
-	border-bottom: 1px solid var(--shell-rule-soft);
 	min-width: 0;
 	-webkit-app-region: drag;
 	app-region: drag;
@@ -79,17 +78,6 @@
 	background: var(--border);
 	flex-shrink: 0;
 }
-/* Reserved box for the chat toggle and its rule. The toggle only exists in Edit
-   mode (the left panel doesn't render in Media/Rec), so without a slot holding
-   the space every mode change shoved the rest of the bar sideways. Width =
-   button + gap + rule, i.e. exactly what it holds when it is there. */
-.topbarLead {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--topbar-gap);
-	width: calc(var(--topbar-icon) + var(--topbar-gap) + 1px);
-	flex-shrink: 0;
-}
 .brand {
 	display: inline-flex;
 	align-items: center;
@@ -108,8 +96,8 @@
 }
 .brand .name {
 	font-size: 15px;
-	font-weight: 600;
-	letter-spacing: -0.015em;
+	font-weight: 650;
+	letter-spacing: -0.02em;
 	color: var(--fg-emphasis);
 }
 /* The brand doubles as the app-menu trigger, so it has to read as a button on hover without
@@ -409,10 +397,10 @@
 	white-space: nowrap;
 }
 .modeSwitch button[aria-selected="true"] {
-	background: var(--surface-3);
-	color: var(--fg-emphasis);
+	background: var(--surface);
+	color: var(--fg);
 	font-weight: 600;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+	box-shadow: var(--elev-card-soft);
 }
 .exportBtn {
 	display: inline-flex;
@@ -421,18 +409,17 @@
 	height: var(--topbar-icon);
 	padding: 0 14px;
 	border-radius: 10px;
-	background: var(--accent);
-	color: var(--accent-on);
-	border: 1px solid var(--accent);
+	background: var(--fg);
+	color: var(--bg);
+	border: 1px solid transparent;
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
 	flex-shrink: 0;
-	box-shadow: 0 4px 14px -4px var(--brand-glow);
-	transition: background var(--motion-fast) var(--ease);
+	transition: opacity var(--motion-fast) var(--ease);
 }
 .exportBtn:hover {
-	background: var(--brand-lo);
+	opacity: 0.9;
 }
 .exportBtn:disabled {
 	opacity: 0.5;
@@ -582,8 +569,8 @@
 	flex-direction: column;
 	min-height: 0;
 	min-width: 0;
-	background: var(--surface);
-	border-right: 1px solid var(--border);
+	background: var(--bg);
+	border-left: 1px solid var(--border-soft);
 	overflow: hidden;
 }
 .stage {
@@ -595,7 +582,7 @@
 	   its rows are laid out for. One value for the panel and for the room the preview leaves it. */
 	container-type: inline-size;
 	--inspector-w: clamp(300px, 22cqw, 380px);
-	background: radial-gradient(ellipse 68% 54% at 52% 32%, var(--surface-1) 0%, var(--bg) 66%);
+	background: var(--bg);
 }
 
 /* ─── FLOATING INSPECTOR + FACET RAIL ──────────────────────────────── */
@@ -604,28 +591,29 @@
    margin down to just above the timeline. */
 .inspectorWrap {
 	position: absolute;
-	top: 20px;
-	right: 20px;
-	bottom: 20px;
+	top: 0;
+	left: 0;
+	bottom: 0;
 	display: flex;
-	align-items: flex-start;
-	gap: 10px;
+	flex-direction: row-reverse;
+	align-items: stretch;
+	gap: 0;
 	z-index: 20;
 	pointer-events: none;
 }
 .inspector {
 	pointer-events: auto;
 	width: var(--inspector-w, 300px);
+	height: 100%;
 	max-height: 100%;
 	display: flex;
 	flex-direction: column;
-	background: var(--surface-1);
-	border: 1px solid var(--border);
-	border-radius: 16px;
-	box-shadow: var(--elev-pop);
+	background: var(--surface);
+	border-left: 1px solid var(--border-soft);
+	border-right: 1px solid var(--border-soft);
+	border-radius: 0;
+	box-shadow: none;
 	overflow: hidden;
-	backdrop-filter: blur(18px);
-	-webkit-backdrop-filter: blur(18px);
 }
 .inspector :global(.pane) {
 	display: flex;
@@ -637,18 +625,18 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
+	justify-content: flex-start;
 	gap: 4px;
-	padding: 6px;
-	background: var(--surface-1);
-	border: 1px solid var(--border);
-	border-radius: 14px;
-	box-shadow: var(--elev-pop);
-	backdrop-filter: blur(18px);
-	-webkit-backdrop-filter: blur(18px);
+	width: 48px;
+	padding: 10px 5px;
+	background: var(--bg);
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
 }
 .facetRail button {
-	width: 38px;
-	height: 38px;
+	width: 36px;
+	height: 36px;
 	display: grid;
 	place-items: center;
 	border-radius: 10px;
@@ -835,9 +823,9 @@
 	flex-direction: column;
 	min-height: 0;
 	padding: 20px 22px;
-	background: var(--surface-1);
+	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 16px;
+	border-radius: 12px;
 	overflow-y: auto;
 	scrollbar-width: thin;
 	scrollbar-color: var(--border-hi) transparent;
@@ -888,10 +876,10 @@
 	max-width: 720px;
 	aspect-ratio: 16 / 9;
 	margin: 0;
-	background: linear-gradient(135deg, #1a1c22, #0e0f14);
-	border-radius: 16px;
-	box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.75), 0 12px 28px -12px rgba(0, 0, 0, 0.5),
-		inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	box-shadow: var(--elev-pop);
 	overflow: hidden;
 	display: grid;
 	place-items: center;
@@ -931,8 +919,8 @@
 	aspect-ratio: 1 / 1;
 	border-radius: 35%;
 	overflow: hidden;
-	background: #0a0c10;
-	border: 1.5px solid rgba(255, 255, 255, 0.22);
+	background: var(--bg);
+	border: 1.5px solid var(--border-hi);
 	padding: 0;
 	box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.8);
 	cursor: pointer;
@@ -1043,9 +1031,9 @@
 	margin: 0;
 	display: flex;
 	flex-direction: column;
-	background: var(--surface-1);
+	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 16px;
+	border-radius: 12px;
 	overflow-y: auto;
 	scrollbar-width: thin;
 	scrollbar-color: var(--border-hi) transparent;
@@ -1591,7 +1579,7 @@
 	position: absolute;
 	bottom: 46px;
 	min-width: 210px;
-	background: var(--surface-1);
+	background: var(--surface);
 	border: 1px solid var(--border);
 	border-radius: 12px;
 	box-shadow: var(--elev-pop);
@@ -1659,10 +1647,10 @@
 	max-height: 86vh;
 	display: flex;
 	flex-direction: column;
-	background: var(--surface-1);
-	border: 1px solid var(--border-hi);
-	border-radius: 20px;
-	box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.5);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	box-shadow: var(--elev-pop);
 	overflow: hidden;
 }
 .sourceModalBody {
@@ -1724,7 +1712,7 @@
 	aspect-ratio: 16 / 10.5;
 	display: grid;
 	place-items: center;
-	background: #0a0c10;
+	background: var(--surface-1);
 	color: var(--muted);
 	overflow: hidden;
 }
@@ -2059,6 +2047,11 @@
 	margin-bottom: 5px;
 	border-radius: 8px;
 	background: var(--surface-1);
+}
+/* Like CapCut/Jianying, an empty effect or audio track is not shown: the main clip track
+   keeps the timeline compact and each lane appears once something is added to it. */
+.tlLane:has(.laneEmpty) {
+	display: none;
 }
 .laneEmpty {
 	position: absolute;
@@ -2654,10 +2647,10 @@
 	align-items: center;
 	gap: 14px;
 	padding: 12px 16px;
-	border-radius: 14px;
+	border-radius: 12px;
 	border: 1px solid var(--border);
-	background: var(--surface-1);
-	box-shadow: 0 18px 40px rgb(0 0 0 / 38%);
+	background: var(--surface);
+	box-shadow: var(--elev-pop);
 }
 
 .voiceoverBarTitle {

@@ -218,7 +218,7 @@
 			"screenRestart": "مجوز داده شد. برای استفاده از آن، Bluer Screen باید دوباره اجرا شود.",
 			"screenRecurring": "در اولین ضبط، macOS برای دسترسی مستقیم Bluer Screen به صفحه و بدون انتخابگر سیستم اجازه می‌خواهد. روی Allow کلیک کنید. درخواست دوبارهٔ این مجوز هر چند وقت یک‌بار طبیعی است.",
 			"systemAudioPrompt": "macOS برای ضبط صدایی که مک پخش می‌کند از شما اجازه می‌خواهد.",
-			"systemAudioRequested": "اگر اجازه ندادید، Bluer Screen را در بخش «System Audio Recording Only» در System Settings فعال کنید."
+			"systemAudioRequested": "macOS اجازه نمی‌دهد برنامه‌ها این مجوز را بخوانند. اگر ضبط صداهای سیستم را ندارد، در تنظیمات سیستم → فقط ضبط صدای سیستم بررسی کنید که Bluer Screen فعال باشد."
 		},
 		"footer": {
 			"screenRequired": "برای ضبط، مجوز ضبط صفحه لازم است.",

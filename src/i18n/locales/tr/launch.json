@@ -218,7 +218,7 @@
 			"screenRestart": "İzin verildi. Bluer Screen'in bunu kullanabilmesi için yeniden başlatılması gerekiyor.",
 			"screenRecurring": "İlk kaydınızda macOS, Bluer Screen'in sistem seçicisi olmadan ekranınıza doğrudan erişip erişemeyeceğini soracak. İzin Ver'e tıklayın. macOS bunu zaman zaman yeniden sorar; bu normaldir.",
 			"systemAudioPrompt": "macOS, Bluer Screen'in Mac'inizin sesini kaydetmesine izin vermenizi isteyecek.",
-			"systemAudioRequested": "Reddettiyseniz, Sistem Ayarları'nda “Yalnızca Sistem Sesi Kaydı” altında Bluer Screen'i açın."
+			"systemAudioRequested": "macOS uygulamaların bu izni okumasına izin vermez. Bir kayıtta sistem sesi yoksa Sistem Ayarları → Yalnızca Sistem Sesi Kaydı bölümünde Bluer Screen'in etkin olduğundan emin olun."
 		},
 		"footer": {
 			"screenRequired": "Kayıt için ekran kaydı gereklidir.",

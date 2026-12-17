@@ -10,10 +10,11 @@ import {
 	Languages,
 	LifeBuoy,
 	Moon,
-	PanelLeft,
+	PanelRight,
 	Redo2,
 	RefreshCw,
 	Save,
+	Settings,
 	Sparkles,
 	Star,
 	Sun,
@@ -44,6 +45,7 @@ export interface TopBarActions {
 	renameProject: (title: string) => void;
 	toggleChat: () => void;
 	openProviderSettings: () => void;
+	openSystemSettings: () => void;
 	showAbout: () => void;
 	checkForUpdates: () => void;
 	undo: () => void;
@@ -100,26 +102,6 @@ export function EditorTopBar({
 	const showChatToggle = mode === "edit";
 	return (
 		<header className={styles.topbar}>
-			{/* Fixed-width slot: the toggle is Edit-only, and .topbarLead holds its
-			    space in the other modes so nothing to the right moves. */}
-			<span className={styles.topbarLead}>
-				{showChatToggle ? (
-					<>
-						<Tooltip content={t("topbar.toggleChatPanel")}>
-							<button
-								type="button"
-								className={`${styles.iconBtn}${chatOpen ? ` ${styles.on}` : ""}`}
-								aria-label={t("topbar.toggleChatPanel")}
-								aria-pressed={chatOpen}
-								onClick={actions.toggleChat}
-							>
-								<PanelLeft size={17} />
-							</button>
-						</Tooltip>
-						<span className={styles.sep} aria-hidden />
-					</>
-				) : null}
-			</span>
 			<AppMenu actions={actions} />
 			<span className={styles.sep} aria-hidden />
 			<span className={styles.projectSlot}>
@@ -210,6 +192,24 @@ export function EditorTopBar({
 				<Download size={15} />
 				<span className={styles.exportLabel}>{t("topbar.export")}</span>
 			</button>
+			{/* The AI panel docks on the right in Edit mode, so its toggle lives at the right
+			    end of the bar too and follows the panel it opens. */}
+			{showChatToggle ? (
+				<>
+					<span className={styles.sep} aria-hidden />
+					<Tooltip content={t("topbar.toggleChatPanel")}>
+						<button
+							type="button"
+							className={`${styles.iconBtn}${chatOpen ? ` ${styles.on}` : ""}`}
+							aria-label={t("topbar.toggleChatPanel")}
+							aria-pressed={chatOpen}
+							onClick={actions.toggleChat}
+						>
+							<PanelRight size={17} />
+						</button>
+					</Tooltip>
+				</>
+			) : null}
 		</header>
 	);
 }
@@ -403,13 +403,13 @@ function AppMenu({ actions }: { actions: TopBarActions }) {
 				className={`${styles.brand} ${styles.brandBtn}`}
 				aria-haspopup="menu"
 				aria-expanded={open}
-				aria-label="OpenScreen"
+				aria-label="Bluer Screen"
 				onClick={() => setOpen((v) => !v)}
 			>
 				{/* Decorative: the wordmark beside it already names the app — and, being the
 				    button's only text, is also its accessible name. */}
 				<img src={logoMark} alt="" draggable={false} />
-				<span className={styles.name}>OpenScreen</span>
+				<span className={styles.name}>Bluer Screen</span>
 				<ChevronDown size={13} className={styles.brandChevron} aria-hidden />
 			</button>
 			{open ? (
@@ -462,6 +462,16 @@ function AppMenu({ actions }: { actions: TopBarActions }) {
 					>
 						<Keyboard size={15} />
 						{tShortcuts("title")}
+					</button>
+					<button
+						type="button"
+						role="menuitem"
+						className={styles.appMenuRow}
+						data-testid="app-menu-system-settings"
+						onClick={run(actions.openSystemSettings)}
+					>
+						<Settings size={15} />
+						{tCommon("actions.systemSettings")}
 					</button>
 					{/* Settings surfaces together, above the separator. Both rows are labelled with the
 					    title of the dialog they open, so neither can drift from it — and unlike the AI

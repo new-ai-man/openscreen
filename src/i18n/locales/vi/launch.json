@@ -218,7 +218,7 @@
 			"screenRestart": "Đã cho phép. Bluer Screen cần khởi động lại để sử dụng quyền này.",
 			"screenRecurring": "Ở lần ghi đầu tiên, macOS sẽ hỏi Bluer Screen có được truy cập trực tiếp màn hình mà không qua bộ chọn của hệ thống hay không. Hãy bấm Cho phép. Thỉnh thoảng macOS sẽ hỏi lại; điều đó là bình thường.",
 			"systemAudioPrompt": "macOS sẽ hỏi bạn có cho phép Bluer Screen ghi âm thanh của máy Mac không.",
-			"systemAudioRequested": "Nếu bạn đã từ chối, hãy bật Bluer Screen trong mục “Chỉ bản ghi âm thanh hệ thống” ở Cài đặt hệ thống."
+			"systemAudioRequested": "macOS không cho phép ứng dụng đọc quyền này. Nếu bản ghi không có âm thanh hệ thống, hãy kiểm tra Bluer Screen đã được bật trong Cài đặt Hệ thống → Chỉ ghi âm thanh hệ thống."
 		},
 		"footer": {
 			"screenRequired": "Cần quyền ghi màn hình để ghi.",

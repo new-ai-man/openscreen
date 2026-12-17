@@ -100,6 +100,7 @@ vi.mock("@/components/ai-edition/v4/RecStage", () => ({
 const startNewRecording = vi.fn(async () => ({ success: true }));
 const switchToEditor = vi.fn(async () => undefined);
 const openNotes = vi.fn(async () => ({ opened: true }));
+const openSystemSettings = vi.fn(async () => ({ success: true }));
 const getProjectThumbnail = vi.fn(async (_projectId: string) => null as string | null);
 const revealProjectFile = vi.fn(async (_projectId: string) => ({ success: true }));
 const copyToClipboard = vi.fn(async (_text: string) => undefined);
@@ -189,6 +190,7 @@ beforeEach(() => {
 			startNewRecording,
 			switchToEditor,
 			openNotes,
+			openSystemSettings,
 			getProjectThumbnail,
 			revealProjectFile,
 			copyToClipboard,
@@ -229,6 +231,12 @@ describe("HomeWindow", () => {
 		fireEvent.click(screen.getByRole("button", { name: "actions.startRecording" }));
 		expect(screen.queryByText("setup.title")).not.toBeInTheDocument();
 		expect(startNewRecording).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens the system settings window from the top bar", async () => {
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "actions.systemSettings" }));
+		expect(openSystemSettings).toHaveBeenCalledTimes(1);
 	});
 
 	it("steps into the recording setup and starts a take from there", async () => {

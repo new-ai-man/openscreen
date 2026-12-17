@@ -218,7 +218,7 @@
 			"screenRestart": "Toegestaan. Bluer Screen moet herstarten voordat het dit kan gebruiken.",
 			"screenRecurring": "Bij je eerste opname vraagt macOS of Bluer Screen rechtstreeks toegang mag krijgen tot je scherm, zonder de systeemkiezer. Klik op Toestaan. macOS vraagt dit af en toe opnieuw. Dat is normaal.",
 			"systemAudioPrompt": "macOS vraagt je om Bluer Screen toe te staan het geluid op te nemen dat je Mac afspeelt.",
-			"systemAudioRequested": "Als je nee hebt gezegd, schakel Bluer Screen dan in onder “Alleen systeemaudio opnemen” in Systeeminstellingen."
+			"systemAudioRequested": "macOS laat apps deze toestemming niet lezen. Als een opname geen systeemgeluid heeft, controleer dan of Bluer Screen is ingeschakeld onder Systeeminstellingen → Alleen systeem-audio opnemen."
 		},
 		"footer": {
 			"screenRequired": "Schermopname is nodig om op te nemen.",
