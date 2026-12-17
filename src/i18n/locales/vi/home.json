@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Quay màn hình hoặc bắt đầu chỉnh sửa bằng video của bạn"
+	},
+	"actions": {
+		"startRecording": "Bắt đầu ghi",
+		"newProject": "Dự án trống mới",
+		"openProject": "Mở dự án..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Máy nhắc chữ",
+			"body": "Chuẩn bị lời thoại trước khi ghi"
+		},
+		"ai": {
+			"title": "Biên tập AI",
+			"body": "Sẵn sàng"
+		}
+	},
+	"recent": {
+		"title": "Gần đây",
+		"all": "Tất cả dự án",
+		"empty": "Chưa có dự án — nhấn Bắt đầu ghi để tạo video đầu tiên.",
+		"openProject": "Mở dự án: {title}"
+	},
+	"setup": {
+		"back": "Quay lại",
+		"title": "Chuẩn bị ghi",
+		"subtitle": "Chọn màn hình và thiết bị muốn ghi, sau đó bắt đầu ghi. Trình chỉnh sửa sẽ tự mở khi kết thúc."
+	},
+	"theme": {
+		"toLight": "Chuyển sang giao diện sáng",
+		"toDark": "Chuyển sang giao diện tối"
+	}
+}

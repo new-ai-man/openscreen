@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "錄製螢幕，或用你自己的影片開始剪輯"
+	},
+	"actions": {
+		"startRecording": "開始錄製",
+		"newProject": "新增空白專案",
+		"openProject": "開啟專案..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "提詞器",
+			"body": "錄製前準備稿件"
+		},
+		"ai": {
+			"title": "AI 剪輯",
+			"body": "已就緒"
+		}
+	},
+	"recent": {
+		"title": "最近開啟",
+		"all": "全部專案",
+		"empty": "還沒有專案，點擊「開始錄製」錄製第一段影片。",
+		"openProject": "開啟專案：{title}"
+	},
+	"setup": {
+		"back": "返回",
+		"title": "準備錄製",
+		"subtitle": "選好要錄製的畫面和裝置，點擊開始錄製；錄製結束後會自動進入編輯器。"
+	},
+	"theme": {
+		"toLight": "切換到淺色主題",
+		"toDark": "切換到深色主題"
+	}
+}

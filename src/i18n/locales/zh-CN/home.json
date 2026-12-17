@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "录制屏幕，或用你自己的视频开始剪辑"
+	},
+	"actions": {
+		"startRecording": "开始录制",
+		"newProject": "新建空白工程",
+		"openProject": "打开工程..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "提词器",
+			"body": "录制前准备稿件"
+		},
+		"ai": {
+			"title": "AI 剪辑",
+			"body": "已就绪"
+		}
+	},
+	"recent": {
+		"title": "最近打开",
+		"all": "全部项目",
+		"empty": "还没有项目，点击「开始录制」录制第一段视频。",
+		"openProject": "打开项目：{title}"
+	},
+	"setup": {
+		"back": "返回",
+		"title": "准备录制",
+		"subtitle": "选好要录制的画面与设备，点击开始录制；录制结束后会自动进入编辑器。"
+	},
+	"theme": {
+		"toLight": "切换到浅色主题",
+		"toDark": "切换到深色主题"
+	}
+}

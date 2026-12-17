@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Grave a tela ou comece a editar com o seu próprio vídeo"
+	},
+	"actions": {
+		"startRecording": "Iniciar gravação",
+		"newProject": "Novo projeto em branco",
+		"openProject": "Abrir projeto..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Teleprompter",
+			"body": "Prepare o roteiro antes de gravar"
+		},
+		"ai": {
+			"title": "Editor de IA",
+			"body": "Pronto para usar"
+		}
+	},
+	"recent": {
+		"title": "Recentes",
+		"all": "Todos os projetos",
+		"empty": "Nenhum projeto ainda — clique em Iniciar gravação para criar seu primeiro vídeo.",
+		"openProject": "Abrir projeto: {title}"
+	},
+	"setup": {
+		"back": "Voltar",
+		"title": "Preparar a gravação",
+		"subtitle": "Escolha o que gravar e quais dispositivos usar, depois inicie. O editor abre quando a gravação termina."
+	},
+	"theme": {
+		"toLight": "Mudar para tema claro",
+		"toDark": "Mudar para tema escuro"
+	}
+}

@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Registra lo schermo o inizia a montare un tuo video"
+	},
+	"actions": {
+		"startRecording": "Avvia registrazione",
+		"newProject": "Nuovo progetto vuoto",
+		"openProject": "Apri progetto..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Teleprompter",
+			"body": "Prepara il testo prima di registrare"
+		},
+		"ai": {
+			"title": "Editor IA",
+			"body": "Pronto"
+		}
+	},
+	"recent": {
+		"title": "Recenti",
+		"all": "Tutti i progetti",
+		"empty": "Nessun progetto: premi Avvia registrazione per creare il tuo primo video.",
+		"openProject": "Apri progetto: {title}"
+	},
+	"setup": {
+		"back": "Indietro",
+		"title": "Prepara la registrazione",
+		"subtitle": "Scegli cosa registrare e quali dispositivi usare, poi avvia. Alla fine si apre l'editor."
+	},
+	"theme": {
+		"toLight": "Passa al tema chiaro",
+		"toDark": "Passa al tema scuro"
+	}
+}

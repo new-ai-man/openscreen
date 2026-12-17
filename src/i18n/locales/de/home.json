@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Bildschirm aufnehmen oder mit eigenem Video schneiden"
+	},
+	"actions": {
+		"startRecording": "Aufnahme starten",
+		"newProject": "Neues leeres Projekt",
+		"openProject": "Projekt öffnen..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Teleprompter",
+			"body": "Skript vor der Aufnahme vorbereiten"
+		},
+		"ai": {
+			"title": "KI-Editor",
+			"body": "Bereit"
+		}
+	},
+	"recent": {
+		"title": "Zuletzt geöffnet",
+		"all": "Alle Projekte",
+		"empty": "Noch keine Projekte – klicke auf „Aufnahme starten“, um dein erstes Video zu erstellen.",
+		"openProject": "Projekt öffnen: {title}"
+	},
+	"setup": {
+		"back": "Zurück",
+		"title": "Aufnahme vorbereiten",
+		"subtitle": "Wähle die Aufnahmequelle und die Geräte und starte die Aufnahme. Danach öffnet sich automatisch der Editor."
+	},
+	"theme": {
+		"toLight": "Zum hellen Design wechseln",
+		"toDark": "Zum dunklen Design wechseln"
+	}
+}

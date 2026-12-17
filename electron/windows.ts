@@ -691,6 +691,72 @@ export function createHudOverlayWindow(): BrowserWindow {
 }
 
 /**
+ * The launch panel shown when the app opens: an ordinary window that presents
+ * what can be configured and what the app does before recording. Recording
+ * still runs through `createHudOverlayWindow` once the user starts a take.
+ */
+export function createHomeWindow(): BrowserWindow {
+	const isMac = process.platform === "darwin";
+	const wayland = usesWaylandBackend(process.platform, app.commandLine, process.env);
+	const { workArea } = screen.getPrimaryDisplay();
+	const width = Math.min(1000, Math.max(880, workArea.width - 80));
+	const height = Math.min(690, Math.max(600, workArea.height - 80));
+	const x = Math.round(workArea.x + (workArea.width - width) / 2);
+	const y = Math.round(workArea.y + (workArea.height - height) / 2);
+
+	const win = new BrowserWindow({
+		x,
+		y,
+		width,
+		height,
+		minWidth: 860,
+		minHeight: 600,
+		titleBarStyle: "hidden",
+		...(isMac
+			? { trafficLightPosition: { x: 18, y: 21 } }
+			: { titleBarOverlay: { color: "#09090b", symbolColor: "#a1a1aa", height: 46 } }),
+		transparent: false,
+		resizable: true,
+		alwaysOnTop: false,
+		skipTaskbar: false,
+		title: "OpenScreen",
+		backgroundColor: "#09090b",
+		show: false,
+		webPreferences: {
+			preload: path.join(__dirname, "preload.mjs"),
+			additionalArguments: [ASSET_BASE_URL_ARG],
+			nodeIntegration: false,
+			contextIsolation: true,
+			backgroundThrottling: false,
+		},
+	});
+
+	showInitialWindow(win, wayland, () => {
+		if (!HEADLESS) win.show();
+	});
+
+	win.webContents.on("dom-ready", () => {
+		win.webContents
+			.insertCSS(
+				`html, body, #root { background: #09090b !important; }
+				 :root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`,
+			)
+			.catch(() => {
+				// Best-effort cosmetic; ignore if the page is mid-teardown.
+			});
+	});
+
+	const routing = { windowType: "home" };
+	if (VITE_DEV_SERVER_URL) {
+		win.loadURL(`${VITE_DEV_SERVER_URL}?${new URLSearchParams(routing).toString()}`);
+	} else {
+		win.loadFile(path.join(RENDERER_DIST, "index.html"), { query: routing });
+	}
+
+	return win;
+}
+
+/**
  * Main editor window. Starts maximised with a hidden title bar on macOS; not
  * always-on-top and appears in the taskbar/dock.
  *

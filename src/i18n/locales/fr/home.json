@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Enregistrez votre écran ou commencez à monter votre propre vidéo"
+	},
+	"actions": {
+		"startRecording": "Démarrer l'enregistrement",
+		"newProject": "Nouveau projet vierge",
+		"openProject": "Ouvrir un projet..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Téléprompteur",
+			"body": "Préparez votre texte avant l'enregistrement"
+		},
+		"ai": {
+			"title": "Éditeur IA",
+			"body": "Prêt"
+		}
+	},
+	"recent": {
+		"title": "Récents",
+		"all": "Tous les projets",
+		"empty": "Aucun projet — cliquez sur Démarrer l'enregistrement pour créer votre première vidéo.",
+		"openProject": "Ouvrir le projet : {title}"
+	},
+	"setup": {
+		"back": "Retour",
+		"title": "Préparer l'enregistrement",
+		"subtitle": "Choisissez l'écran à capturer et les périphériques, puis lancez l'enregistrement. L'éditeur s'ouvre à la fin."
+	},
+	"theme": {
+		"toLight": "Passer au thème clair",
+		"toDark": "Passer au thème sombre"
+	}
+}

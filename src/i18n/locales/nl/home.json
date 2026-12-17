@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Neem je scherm op of begin met het bewerken van je eigen video"
+	},
+	"actions": {
+		"startRecording": "Opname starten",
+		"newProject": "Nieuw leeg project",
+		"openProject": "Project openen..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Prompter",
+			"body": "Bereid je tekst voor op de opname"
+		},
+		"ai": {
+			"title": "AI-editor",
+			"body": "Klaar voor gebruik"
+		}
+	},
+	"recent": {
+		"title": "Recent",
+		"all": "Alle projecten",
+		"empty": "Nog geen projecten — klik op Opname starten om je eerste video te maken.",
+		"openProject": "Project openen: {title}"
+	},
+	"setup": {
+		"back": "Terug",
+		"title": "Opname voorbereiden",
+		"subtitle": "Kies wat je wilt opnemen en welke apparaten je gebruikt, en start dan de opname. De editor opent zodra de opname klaar is."
+	},
+	"theme": {
+		"toLight": "Schakelen naar licht thema",
+		"toDark": "Schakelen naar donker thema"
+	}
+}

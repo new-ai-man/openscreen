@@ -1,0 +1,398 @@
+/* Launch landing — a quiet centred start page in the spirit of the other
+   modern screen recorders: start recording, start/open a project, and recent
+   work. Shares the editor's token vocabulary so light/dark themes match. */
+.home {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	width: 100%;
+	min-width: 0;
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--font-display);
+	font-size: 13px;
+	line-height: 1.5;
+	overflow: hidden;
+	-webkit-font-smoothing: antialiased;
+}
+
+.home :focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.topbar {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	height: 44px;
+	padding-left: calc(18px + var(--titlebar-inset-left, 0px));
+	padding-right: 16px;
+	-webkit-app-region: drag;
+	app-region: drag;
+}
+
+.topbar button {
+	-webkit-app-region: no-drag;
+	app-region: no-drag;
+}
+
+.iconButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+	transition: background var(--motion-fast, 0.12s) var(--ease, ease),
+		color var(--motion-fast, 0.12s) var(--ease, ease);
+}
+
+.iconButton:hover {
+	background: var(--surface-2);
+	color: var(--fg);
+}
+
+.content {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	overflow-y: auto;
+	padding: 12px 32px 36px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--border-hi) transparent;
+}
+
+/* ─── Landing view ─────────────────────────────────────────────────── */
+.hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	max-width: 620px;
+}
+
+.logoWrap {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 78px;
+	height: 78px;
+	border-radius: 20px;
+	background: #f4f5f7;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.65), 0 2px 6px -2px rgba(0, 0, 0, 0.25);
+}
+
+.logo {
+	width: 64px;
+	height: 64px;
+	border-radius: 15px;
+	object-fit: contain;
+	display: block;
+}
+
+.title {
+	margin: 16px 0 6px;
+	font-size: 23px;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+}
+
+.subtitle {
+	margin: 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 22px;
+}
+
+.actionButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 40px;
+	padding: 0 18px;
+	border-radius: 10px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--fg);
+	font-family: inherit;
+	font-size: 13.5px;
+	font-weight: 550;
+	cursor: pointer;
+	transition: background var(--motion-fast, 0.12s) var(--ease, ease),
+		border-color var(--motion-fast, 0.12s) var(--ease, ease),
+		opacity var(--motion-fast, 0.12s) var(--ease, ease);
+}
+
+.actionButton:hover {
+	background: var(--surface-2);
+	border-color: var(--border-hi);
+}
+
+.primaryAction {
+	min-width: 148px;
+	background: var(--fg);
+	border-color: transparent;
+	color: var(--bg);
+	font-weight: 600;
+}
+
+.primaryAction:hover {
+	background: var(--fg);
+	border-color: transparent;
+	opacity: 0.9;
+}
+
+.recordDot {
+	color: var(--danger);
+	flex-shrink: 0;
+}
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	width: 100%;
+	max-width: 600px;
+	margin-top: 26px;
+}
+
+.card {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--fg);
+	text-align: left;
+	font-family: inherit;
+	cursor: pointer;
+	transition: background var(--motion-fast, 0.12s) var(--ease, ease),
+		border-color var(--motion-fast, 0.12s) var(--ease, ease);
+}
+
+.card:hover {
+	background: var(--surface-2);
+	border-color: var(--border-hi);
+}
+
+.cardIcon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	flex-shrink: 0;
+	border-radius: 9px;
+	background: var(--surface-2);
+	color: var(--fg-2);
+}
+
+.cardText {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1;
+}
+
+.cardTitle {
+	font-size: 13.5px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.cardBody {
+	font-size: 11.5px;
+	color: var(--muted);
+	line-height: 1.4;
+}
+
+.cardChevron {
+	flex-shrink: 0;
+	color: var(--muted);
+}
+
+.recent {
+	width: 100%;
+	max-width: 660px;
+	margin-top: 34px;
+}
+
+.recentHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 12px;
+}
+
+.recentTitle {
+	margin: 0;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--fg-2);
+}
+
+.recentAll {
+	border: 0;
+	background: transparent;
+	color: var(--muted);
+	font-family: inherit;
+	font-size: 12px;
+	cursor: pointer;
+	padding: 4px 6px;
+	border-radius: 6px;
+}
+
+.recentAll:hover {
+	color: var(--fg);
+	background: var(--surface-2);
+}
+
+.recentEmpty {
+	margin: 0;
+	padding: 10px 0 6px;
+	font-size: 12.5px;
+	color: var(--muted);
+}
+
+.recentGrid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.projectCard {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--fg);
+	text-align: left;
+	font-family: inherit;
+	cursor: pointer;
+}
+
+.projectThumb {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	aspect-ratio: 16 / 10;
+	border-radius: 10px;
+	border: 1px solid var(--border);
+	background: linear-gradient(135deg, var(--surface-2), var(--surface));
+	color: var(--muted);
+	margin-bottom: 8px;
+	transition: border-color var(--motion-fast, 0.12s) var(--ease, ease),
+		color var(--motion-fast, 0.12s) var(--ease, ease);
+}
+
+.projectCard:hover .projectThumb {
+	border-color: var(--border-hi);
+	color: var(--accent);
+}
+
+.projectTitle {
+	font-size: 12.5px;
+	font-weight: 550;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.projectMeta {
+	font-size: 11.5px;
+	color: var(--muted);
+}
+
+@media (max-width: 980px) {
+	.recentGrid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 780px) {
+	.cards {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ─── Recording setup view ─────────────────────────────────────────── */
+.contentSetup {
+	align-items: stretch;
+	overflow: hidden;
+	padding: 4px 24px 20px;
+}
+
+.setupHeader {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	flex-shrink: 0;
+	margin-bottom: 10px;
+}
+
+.backButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 10px 0 8px;
+	border-radius: 9px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--fg-2);
+	font-family: inherit;
+	font-size: 12.5px;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.backButton:hover {
+	background: var(--surface-2);
+	border-color: var(--border-hi);
+}
+
+.setupTitle {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+
+.setupSubtitle {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.setupStage {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	border-radius: 16px;
+	border: 1px solid var(--border);
+	background: radial-gradient(ellipse 68% 54% at 52% 32%, var(--surface-1) 0%, var(--bg) 66%);
+}

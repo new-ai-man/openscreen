@@ -454,6 +454,19 @@ export function NewEditorShell() {
 				});
 				return;
 			}
+			// The launch panel can ask for a specific entry action: a blank project
+			// dialog, the open-project dialog, or a particular recent project.
+			const params = new URLSearchParams(window.location.search);
+			const intent = params.get("intent");
+			if (intent === "new") {
+				setNewProjectOpen(true);
+				return;
+			}
+			if (intent === "open") {
+				setOpenProjectOpen(true);
+				return;
+			}
+			const requestedProjectId = params.get("projectId");
 			// ponytail: no recording waiting — restore the user's most recent
 			// project. The browser-shim's listProjects returns the seeded
 			// `browser-shim-projects` entries, so e2e tests can land directly in a
@@ -465,9 +478,12 @@ export function NewEditorShell() {
 			try {
 				const projects = await nativeBridgeClient.aiEdition.listProjects();
 				console.info("[editor] listProjects returned", projects);
-				if (projects.length > 0) {
-					console.info("[editor] auto-loading project", projects[0].id);
-					await loadProject(projects[0].id);
+				const target = requestedProjectId
+					? projects.find((p) => p.id === requestedProjectId)
+					: projects[0];
+				if (target) {
+					console.info("[editor] auto-loading project", target.id);
+					await loadProject(target.id);
 					const state = useProjectStore.getState();
 					console.info(
 						"[editor] post-loadProject status=",

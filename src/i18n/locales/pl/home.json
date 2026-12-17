@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Nagraj ekran lub zacznij montować własne wideo"
+	},
+	"actions": {
+		"startRecording": "Rozpocznij nagrywanie",
+		"newProject": "Nowy pusty projekt",
+		"openProject": "Otwórz projekt..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Teleprompter",
+			"body": "Przygotuj scenariusz przed nagraniem"
+		},
+		"ai": {
+			"title": "Edytor AI",
+			"body": "Gotowy"
+		}
+	},
+	"recent": {
+		"title": "Ostatnie",
+		"all": "Wszystkie projekty",
+		"empty": "Brak projektów — kliknij Rozpocznij nagrywanie, aby nagrać pierwszy film.",
+		"openProject": "Otwórz projekt: {title}"
+	},
+	"setup": {
+		"back": "Wstecz",
+		"title": "Przygotuj nagranie",
+		"subtitle": "Wybierz, co nagrać i jakich urządzeń użyć, a następnie rozpocznij nagrywanie. Po zakończeniu otworzy się edytor."
+	},
+	"theme": {
+		"toLight": "Przełącz na jasny motyw",
+		"toDark": "Przełącz na ciemny motyw"
+	}
+}

@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Record your screen, or start editing with your own video"
+	},
+	"actions": {
+		"startRecording": "Start recording",
+		"newProject": "New blank project",
+		"openProject": "Open project..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Prompter",
+			"body": "Prepare your script before recording"
+		},
+		"ai": {
+			"title": "AI editor",
+			"body": "Ready to use"
+		}
+	},
+	"recent": {
+		"title": "Recent",
+		"all": "All projects",
+		"empty": "No projects yet — click Start recording to make your first video.",
+		"openProject": "Open project: {title}"
+	},
+	"setup": {
+		"back": "Back",
+		"title": "Get ready to record",
+		"subtitle": "Choose what to record and which devices to use, then start recording. The editor opens when the take ends."
+	},
+	"theme": {
+		"toLight": "Switch to light theme",
+		"toDark": "Switch to dark theme"
+	}
+}

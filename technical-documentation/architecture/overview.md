@@ -3,9 +3,12 @@
 OpenScreen is an Electron + React + TypeScript screen recorder and video editor. The
 main process lives in `electron/`; the renderer is a single Vite-built SPA whose entry
 point is `src/App.tsx`. `App.tsx` reads `?windowType=` from the URL and lazy-loads one
-window component. The four real window types — verified against `src/App.tsx:71-125`
-and `electron/windows.ts` — are:
+window component. The five real window types — verified against `src/App.tsx` and
+`electron/windows.ts` — are:
 
+- `home` — the launch panel opened at startup (`HomeWindow`, `createHomeWindow`): pre-flight
+  recording settings (the same `RecStage` the editor's Record mode uses), a feature overview,
+  and the entry into the editor. Recording hands off to the HUD.
 - `editor` — the main studio (`AiEditionShell`, `createEditorWindow`).
 - `hud-overlay` — the floating record bar (`LaunchWindow`, `createHudOverlayWindow`).
 - `source-selector` — the screen/window picker (`SourceSelector`, `createSourceSelectorWindow`).

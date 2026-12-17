@@ -163,8 +163,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	getSources: async (opts: Electron.SourcesOptions) => {
 		return await ipcRenderer.invoke("get-sources", opts);
 	},
-	switchToEditor: () => {
-		return ipcRenderer.invoke("switch-to-editor");
+	switchToEditor: (options?: { projectId?: string; intent?: "new" | "open" }) => {
+		return ipcRenderer.invoke("switch-to-editor", options);
 	},
 	switchToHud: () => {
 		return ipcRenderer.invoke("switch-to-hud");

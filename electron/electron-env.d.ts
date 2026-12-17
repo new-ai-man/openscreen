@@ -51,7 +51,7 @@ interface Window {
 		) => Promise<{ success: boolean }>;
 
 		getSources: (opts: Electron.SourcesOptions) => Promise<ProcessedDesktopSource[]>;
-		switchToEditor: () => Promise<void>;
+		switchToEditor: (options?: { projectId?: string; intent?: "new" | "open" }) => Promise<void>;
 		switchToHud: () => Promise<void>;
 		startNewRecording: () => Promise<{ success: boolean; error?: string }>;
 		openSourceSelector: () => Promise<{

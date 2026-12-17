@@ -7,6 +7,7 @@ installBrowserShims();
 
 import { CountdownOverlay } from "./components/launch/CountdownOverlay.tsx";
 import { FloatingCameraPreview } from "./components/launch/FloatingCameraPreview";
+import { HomeWindow } from "./components/launch/HomeWindow";
 import { LaunchWindow } from "./components/launch/LaunchWindow";
 import { NotesWindow } from "./components/launch/NotesWindow.tsx";
 import { SourceSelector } from "./components/launch/SourceSelector";
@@ -84,6 +85,8 @@ export default function App() {
 
 	const content = (() => {
 		switch (windowType) {
+			case "home":
+				return <HomeWindow />;
 			case "hud-overlay":
 				return (
 					<LaunchWindow

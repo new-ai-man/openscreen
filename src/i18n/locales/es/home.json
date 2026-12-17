@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Graba tu pantalla o empieza a editar con tu propio vídeo"
+	},
+	"actions": {
+		"startRecording": "Empezar a grabar",
+		"newProject": "Nuevo proyecto vacío",
+		"openProject": "Abrir proyecto..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Prompter",
+			"body": "Prepara tu guion antes de grabar"
+		},
+		"ai": {
+			"title": "Editor con IA",
+			"body": "Listo"
+		}
+	},
+	"recent": {
+		"title": "Recientes",
+		"all": "Todos los proyectos",
+		"empty": "Aún no hay proyectos: pulsa Empezar a grabar para crear tu primer vídeo.",
+		"openProject": "Abrir proyecto: {title}"
+	},
+	"setup": {
+		"back": "Atrás",
+		"title": "Preparar la grabación",
+		"subtitle": "Elige qué grabar y qué dispositivos usar, y pulsa empezar. El editor se abre al terminar."
+	},
+	"theme": {
+		"toLight": "Cambiar al tema claro",
+		"toDark": "Cambiar al tema oscuro"
+	}
+}

@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Nahrajte obrazovku nebo začněte stříhat vlastní video"
+	},
+	"actions": {
+		"startRecording": "Začít nahrávání",
+		"newProject": "Nový prázdný projekt",
+		"openProject": "Otevřít projekt..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Teleprompter",
+			"body": "Připravte si text před nahráním"
+		},
+		"ai": {
+			"title": "AI editor",
+			"body": "Připraveno"
+		}
+	},
+	"recent": {
+		"title": "Naposledy otevřené",
+		"all": "Všechny projekty",
+		"empty": "Zatím žádné projekty — klikněte na Začít nahrávání a vytvořte první video.",
+		"openProject": "Otevřít projekt: {title}"
+	},
+	"setup": {
+		"back": "Zpět",
+		"title": "Příprava nahrávání",
+		"subtitle": "Vyberte, co nahrát a která zařízení použít, a spusťte nahrávání. Po skončení se otevře editor."
+	},
+	"theme": {
+		"toLight": "Přepnout na světlé téma",
+		"toDark": "Přepnout na tmavé téma"
+	}
+}

@@ -87,6 +87,7 @@ import { configureWaylandSupport } from "./wayland";
 import {
 	createCountdownOverlayWindow,
 	createEditorWindow,
+	createHomeWindow,
 	createHudOverlayWindow,
 	createNotesWindow,
 	createSourceSelectorWindow,
@@ -217,7 +218,7 @@ function createWindow() {
 		return;
 	}
 
-	mainWindow = createHudOverlayWindow();
+	mainWindow = createHomeWindow();
 }
 
 function showMainWindow() {
@@ -1149,14 +1150,14 @@ function forceCloseEditorWindow(windowToClose: BrowserWindow | null) {
 	});
 }
 
-function createEditorWindowWrapper() {
+function createEditorWindowWrapper(query: Record<string, string> = {}) {
 	if (mainWindow) {
 		isForceClosing = true;
 		mainWindow.close();
 		isForceClosing = false;
 		mainWindow = null;
 	}
-	mainWindow = createEditorWindow();
+	mainWindow = createEditorWindow(query);
 	editorHasUnsavedChanges = false;
 
 	mainWindow.on("close", (event) => {
@@ -1555,7 +1556,9 @@ appReady?.then(async () => {
 			isForceClosing = false;
 			mainWindow = null;
 		}
-		showMainWindow();
+		// Recording always runs in the HUD; `showMainWindow` would create the
+		// launch panel again now that it is the default idle window.
+		mainWindow = createHudOverlayWindow();
 	}
 
 	const { mcpController, mcpAppChannel } = registerIpcHandlers(

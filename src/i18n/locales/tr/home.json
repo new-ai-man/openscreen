@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "Ekranını kaydet veya kendi videonla düzenlemeye başla"
+	},
+	"actions": {
+		"startRecording": "Kaydı başlat",
+		"newProject": "Yeni boş proje",
+		"openProject": "Proje aç..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "Prompter",
+			"body": "Kayıttan önce metnini hazırla"
+		},
+		"ai": {
+			"title": "Yapay zekâ düzenleyici",
+			"body": "Kullanıma hazır"
+		}
+	},
+	"recent": {
+		"title": "Son açılanlar",
+		"all": "Tüm projeler",
+		"empty": "Henüz proje yok — ilk videonu çekmek için Kaydı başlat'a tıkla.",
+		"openProject": "Projeyi aç: {title}"
+	},
+	"setup": {
+		"back": "Geri",
+		"title": "Kayda hazırlan",
+		"subtitle": "Neyi kaydedeceğini ve hangi cihazları kullanacağını seç, ardından kaydı başlat. Kayıt bitince düzenleyici açılır."
+	},
+	"theme": {
+		"toLight": "Açık temaya geç",
+		"toDark": "Koyu temaya geç"
+	}
+}

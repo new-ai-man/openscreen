@@ -2047,7 +2047,7 @@ export async function exportDiagnosticFile(
 }
 
 export function registerIpcHandlers(
-	createEditorWindow: () => void,
+	createEditorWindow: (query?: Record<string, string>) => void,
 	createSourceSelectorWindow: () => BrowserWindow,
 	createCountdownOverlayWindow: () => BrowserWindow,
 	createNotesWindowWrapper: () => BrowserWindow,
@@ -2654,11 +2654,17 @@ export function registerIpcHandlers(
 		return { opened: true };
 	});
 
-	ipcMain.handle("switch-to-editor", () => {
+	ipcMain.handle("switch-to-editor", (_event, options?: unknown) => {
 		// createEditorWindow already closes the current mainWindow (the HUD) before
 		// opening the editor. Closing it here too double-closes, leaving ghost
 		// transparent windows and compounding the HUD shadow each cycle.
-		createEditorWindow();
+		const query: Record<string, string> = {};
+		if (options && typeof options === "object") {
+			const { projectId, intent } = options as { projectId?: unknown; intent?: unknown };
+			if (typeof projectId === "string" && projectId) query.projectId = projectId;
+			if (intent === "new" || intent === "open") query.intent = intent;
+		}
+		createEditorWindow(query);
 	});
 
 	ipcMain.handle("switch-to-hud", () => {

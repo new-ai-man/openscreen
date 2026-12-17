@@ -1,0 +1,35 @@
+{
+	"brand": {
+		"subtitle": "화면을 녹화하거나 내 동영상으로 편집을 시작하세요"
+	},
+	"actions": {
+		"startRecording": "녹화 시작",
+		"newProject": "새 빈 프로젝트",
+		"openProject": "프로젝트 열기..."
+	},
+	"cards": {
+		"prompter": {
+			"title": "프롬프터",
+			"body": "녹화 전에 대본을 준비하세요"
+		},
+		"ai": {
+			"title": "AI 편집",
+			"body": "사용 준비 완료"
+		}
+	},
+	"recent": {
+		"title": "최근 항목",
+		"all": "모든 프로젝트",
+		"empty": "프로젝트가 없습니다. 녹화 시작을 눌러 첫 영상을 만들어 보세요.",
+		"openProject": "프로젝트 열기: {title}"
+	},
+	"setup": {
+		"back": "뒤로",
+		"title": "녹화 준비",
+		"subtitle": "녹화할 화면과 장치를 선택한 뒤 녹화를 시작하세요. 녹화가 끝나면 자동으로 편집기가 열립니다."
+	},
+	"theme": {
+		"toLight": "라이트 테마로 전환",
+		"toDark": "다크 테마로 전환"
+	}
+}
