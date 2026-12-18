@@ -1,6 +1,7 @@
 import {
 	type AvatarGlbModel,
 	type AvatarRenderPose,
+	decodeAvatarGlbTextures,
 	parseAvatarGlb,
 	renderAvatarGlbFrame,
 } from "./avatarGlbPreview";
@@ -21,7 +22,9 @@ export function getAvatarModel(packId: string): Promise<AvatarGlbModel | null> {
 		try {
 			const bytes = await window.electronAPI?.readAvatarPack?.(packId);
 			if (!bytes || bytes.byteLength === 0) return null;
-			return parseAvatarGlb(bytes);
+			const model = parseAvatarGlb(bytes);
+			if (!model) return null;
+			return await decodeAvatarGlbTextures(model);
 		} catch {
 			return null;
 		}
@@ -44,7 +47,7 @@ export function clampAvatarSize(size: number | undefined): number {
 export function avatarPoseAt(timeMs: number): Required<AvatarRenderPose> {
 	const cycle = timeMs % 4200;
 	const blink = cycle > 3900 && cycle < 4040 ? Math.sin(((cycle - 3900) / 140) * Math.PI) : 0;
-	return { yaw: 0, pitch: 0, roll: 0, blink, mouth: 0.04, smile: 0.24 };
+	return { yaw: 0, pitch: 0, roll: 0, blink, mouth: 0, smile: 0.24 };
 }
 
 const rgb = (r: number, g: number, b: number, a = 1) =>

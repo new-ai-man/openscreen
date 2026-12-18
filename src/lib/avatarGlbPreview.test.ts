@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseAvatarGlb, renderAvatarGlbFrame } from "./avatarGlbPreview";
+import { decodeAvatarGlbTextures, parseAvatarGlb, renderAvatarGlbFrame } from "./avatarGlbPreview";
 
 function readPack(file: string): ArrayBuffer {
 	const buffer = readFileSync(path.join(process.cwd(), "public/avatars", file));
@@ -32,10 +32,11 @@ describe("avatar GLB preview renderer", () => {
 		expect(channels).toContain("smile");
 	});
 
-	it("rasterizes an opaque figure and reacts to a blink", () => {
+	it("rasterizes an opaque figure and reacts to a blink", async () => {
 		const model = parseAvatarGlb(readPack("original-amber.glb"));
 		expect(model).not.toBeNull();
 		if (!model) return;
+		await decodeAvatarGlbTextures(model);
 		const neutral = renderAvatarGlbFrame(model, 64, 64, {});
 		const blink = renderAvatarGlbFrame(model, 64, 64, { blink: 1 });
 		const covered = (pixels: Uint8ClampedArray) => {

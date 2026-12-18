@@ -27,6 +27,7 @@ import {
 	Trash2,
 	Undo2,
 	Video,
+	Wand2,
 	X,
 } from "lucide-react";
 
@@ -125,6 +126,7 @@ import {
 } from "@/lib/cursor/cursorThemes";
 import { gradientSeedColor, oneColorGradient } from "@/lib/gradientBuilder";
 import {
+	DEFAULT_WATERMARK,
 	DEFAULT_WEBCAM_AVATAR,
 	DEFAULT_WEBCAM_BEAUTY,
 	DEFAULT_WEBCAM_ROUNDNESS,
@@ -163,6 +165,7 @@ import { ColorField } from "./ColorField";
 import { insertionsEnabled } from "./insertionsEnabled";
 import styles from "./NewEditorShell.module.css";
 import { useRecordedCursorTypes } from "./recordedCursorTypes";
+import type { StudioToolsTab } from "./StudioToolsDialog";
 import { useTranscriptionLabel } from "./TranscriptionStatus";
 import { transcriptionBusyLabel } from "./transcriptionBusyLabel";
 import { AvatarPackPicker } from "./v4/AvatarPackPicker";
@@ -831,6 +834,33 @@ function CaptionSettingsButton({ onOpen }: { onOpen: () => void }) {
 	);
 }
 
+/** Desktop entry into the Studio tools dialog (edit plan, caption cleanup,
+ *  subtitle import, chapters). Shown only when the shell wires the handler in. */
+function StudioToolsButton({ onOpen }: { onOpen: () => void }) {
+	const te = useScopedT("editor");
+	return (
+		<button type="button" className={styles.paneHeadBtn} onClick={onOpen}>
+			<Wand2 size={14} />
+			{te("studioTools.open")}
+		</button>
+	);
+}
+
+function PaneActions({
+	onOpenCaptions,
+	onOpenStudioTools,
+}: {
+	onOpenCaptions: () => void;
+	onOpenStudioTools?: (tab?: StudioToolsTab) => void;
+}) {
+	return (
+		<>
+			{onOpenStudioTools ? <StudioToolsButton onOpen={() => onOpenStudioTools()} /> : null}
+			<CaptionSettingsButton onOpen={onOpenCaptions} />
+		</>
+	);
+}
+
 export function TranscriptPane({
 	clips,
 	audioTracks,
@@ -850,6 +880,7 @@ export function TranscriptPane({
 	canTranscribe,
 	isTranscribing,
 	blocked,
+	onOpenStudioTools,
 }: {
 	clips: AxcutClip[];
 	/** Every audio track on the timeline. Only the voiceover ones can be read from;
@@ -889,8 +920,13 @@ export function TranscriptPane({
 	 *  (`resolveTranscriptGate`). Silent media disable the button; anything else
 	 *  leaves it clickable. */
 	blocked?: { reason: TranscriptGateReason; message?: string };
+	/** Open the Studio tools dialog (edit plan, caption cleanup, subtitle import,
+	 *  chapters). Optional so standalone panes and older tests keep working without
+	 *  it; the shell wires it in. */
+	onOpenStudioTools?: (tab?: StudioToolsTab) => void;
 }) {
 	const ts = useScopedT("settings");
+	const te = useScopedT("editor");
 	// Subscribed here, not passed down: the playhead is rewritten every animation
 	// frame during playback, and reading it in NewEditorShell re-rendered the whole
 	// editor (timeline included) once per frame — see NativePlaybackSync there. Only
@@ -974,7 +1010,12 @@ export function TranscriptPane({
 				title={ts("transcript.title")}
 				icon={<FileText size={16} />}
 				helpText={helpText}
-				actions={<CaptionSettingsButton onOpen={() => setCaptionsOpen(true)} />}
+				actions={
+					<PaneActions
+						onOpenCaptions={() => setCaptionsOpen(true)}
+						onOpenStudioTools={onOpenStudioTools}
+					/>
+				}
 			>
 				{laneSwitch}
 				<div
@@ -1015,6 +1056,15 @@ export function TranscriptPane({
 					>
 						{paneBusyLabel ?? ts("transcript.transcribeNow")}
 					</button>
+					{onOpenStudioTools ? (
+						<button
+							type="button"
+							className={`${styles.btn} ${styles.btnSecondary}`}
+							onClick={() => onOpenStudioTools("subtitles")}
+						>
+							{te("studioTools.importSubtitlesShort")}
+						</button>
+					) : null}
 				</div>
 			</Pane>
 		);
@@ -1025,7 +1075,12 @@ export function TranscriptPane({
 			title={ts("transcript.title")}
 			icon={<FileText size={16} />}
 			helpText={helpText}
-			actions={<CaptionSettingsButton onOpen={() => setCaptionsOpen(true)} />}
+			actions={
+				<PaneActions
+					onOpenCaptions={() => setCaptionsOpen(true)}
+					onOpenStudioTools={onOpenStudioTools}
+				/>
+			}
 		>
 			{laneSwitch}
 			{/* The gestures are invisible until tried: nothing on a plain word stream says
@@ -2680,6 +2735,67 @@ export function VideoEffectsPane() {
 						onChange={(v) => void set({ depthOfField: v })}
 					/>
 				</div>
+			) : null}
+			<div className={styles.sectionLabel}>{ts("effects.watermark")}</div>
+			<div className={styles.paneRow}>
+				<span className={styles.label}>{ts("effects.watermark")}</span>
+				<Toggle
+					checked={settings.watermark.enabled}
+					ariaLabel={ts("effects.watermark")}
+					disabled={!hasDocument}
+					onChange={(v) => void set({ watermark: { enabled: v } })}
+				/>
+			</div>
+			{settings.watermark.enabled ? (
+				<>
+					<div className={styles.field}>
+						<input
+							type="text"
+							value={settings.watermark.text}
+							placeholder={ts("effects.watermarkText")}
+							aria-label={ts("effects.watermarkText")}
+							disabled={!hasDocument}
+							onChange={(e) => setLive({ watermark: { text: e.target.value } })}
+							onBlur={() => void commit()}
+						/>
+					</div>
+					<div className={styles.field}>
+						<select
+							aria-label={ts("effects.watermarkPosition")}
+							value={settings.watermark.position}
+							disabled={!hasDocument}
+							onChange={(e) =>
+								void set({
+									watermark: {
+										position: e.target.value as
+											| "top-left"
+											| "top-right"
+											| "bottom-left"
+											| "bottom-right",
+									},
+								})
+							}
+						>
+							<option value="top-left">{ts("watermarkPositions.topLeft")}</option>
+							<option value="top-right">{ts("watermarkPositions.topRight")}</option>
+							<option value="bottom-left">{ts("watermarkPositions.bottomLeft")}</option>
+							<option value="bottom-right">{ts("watermarkPositions.bottomRight")}</option>
+						</select>
+					</div>
+					<div className={styles.sliderGrid}>
+						<SliderCell
+							label={ts("effects.watermarkOpacity")}
+							value={Math.round(settings.watermark.opacity * 100)}
+							min={0}
+							max={100}
+							defaultValue={Math.round(DEFAULT_WATERMARK.opacity * 100)}
+							suffix="%"
+							disabled={!hasDocument}
+							onChange={(v) => setLive({ watermark: { opacity: v / 100 } })}
+							onCommit={() => void commit()}
+						/>
+					</div>
+				</>
 			) : null}
 		</Pane>
 	);

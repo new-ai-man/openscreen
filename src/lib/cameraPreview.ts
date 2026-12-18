@@ -59,3 +59,18 @@ export function resizedCameraPreviewBounds(
 		workArea,
 	);
 }
+
+/** Corner radius for the recording camera preview, following the recording look's shape
+ *  (square + roundness slider, or circle) exactly like the editor's camera mask. */
+export function cameraPreviewBorderRadius(
+	shape: "square" | "circle" | undefined,
+	roundness: number | undefined,
+): string {
+	const value =
+		shape === "circle"
+			? 1
+			: typeof roundness === "number" && Number.isFinite(roundness)
+				? Math.min(1, Math.max(0, roundness))
+				: 0.7;
+	return `${value * 50}%`;
+}

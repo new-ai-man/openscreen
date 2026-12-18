@@ -96,6 +96,26 @@ export async function segmentCameraFrame(rgba: Uint8Array): Promise<Uint8Array |
 	return mask;
 }
 
+/** Face boxes + jaw contour for one camera frame (`SEGMENTATION_WIDTH`×`SEGMENTATION_HEIGHT`
+ *  RGBA8). Layout: face[4], leftEye[4], rightEye[4], mouth[4], contourCount, contour[48] in
+ *  raw-frame uv (origin top-left). `null` when no face / unavailable. */
+export async function detectCameraFace(rgba: Uint8Array): Promise<Float32Array | null> {
+	try {
+		const { face } = await requireNativeBridgeData<{ face: Uint8Array | null }>({
+			domain: "compositor",
+			action: "detectFace",
+			payload: { rgba },
+		});
+		if (!face || face.byteLength < 65 * 4) return null;
+		const view = new DataView(face.buffer, face.byteOffset, face.byteLength);
+		const out = new Float32Array(65);
+		for (let i = 0; i < 65; i += 1) out[i] = view.getFloat32(i * 4, true);
+		return out;
+	} catch {
+		return null;
+	}
+}
+
 export function createCompositorView(
 	rect: CompositorViewRect,
 	sources?: { screenPath?: string; webcamPath?: string; cursorPath?: string },

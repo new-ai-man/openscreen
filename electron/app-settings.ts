@@ -6,6 +6,8 @@ import {
 	type WebcamQualityId,
 	webcamQualityFrom,
 } from "../src/hooks/webcamCaptureTarget";
+import { DEFAULT_AVATAR_PACK, normalizeAvatarPackId } from "../src/lib/avatarPacks";
+import { DEFAULT_WEBCAM_BEAUTY } from "../src/lib/projectDefaults";
 import type { CursorCaptureMode } from "../src/lib/recordingSession";
 import { renameSyncWithFallback } from "./atomic-rename";
 
@@ -23,10 +25,18 @@ export interface RecordingPreferences {
 	camQuality: WebcamQualityId;
 	/** Built-in camera beauty for the live self-view. Defaults on for new and old settings. */
 	camBeautyEnabled: boolean;
+	/** Beauty pass amounts (0..1), the same five the editor exposes. */
+	camBeautySmooth: number;
+	camBeautyBrighten: number;
+	camBeautyTone: number;
+	camBeautySlim: number;
+	camBeautyClarity: number;
 	/** Camera pip shape in recordings: square crop or fully round. */
 	camShape: RecordingCameraShape;
 	/** Corner rounding for the square camera pip, 0 square to 1 fully round. */
 	camRoundness: number;
+	/** Mirrors the camera horizontally, in preview and in the saved project. */
+	camMirrored: boolean;
 	/** In-app camera background (non-destructive: seeds the new project's editor look). */
 	camBackgroundMode: RecordingCameraBackground;
 	/** Blur strength for `camBackgroundMode: "blur"`, 0 sharp to 1 strongest. */
@@ -74,13 +84,19 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
 	camBeautyEnabled: true,
+	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
+	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
+	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
+	camBeautySlim: DEFAULT_WEBCAM_BEAUTY.slim,
+	camBeautyClarity: DEFAULT_WEBCAM_BEAUTY.clarity,
 	camShape: "square",
 	camRoundness: 0.7,
+	camMirrored: true,
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
 	camAvatarEnabled: false,
-	camAvatarPackId: "procedural",
+	camAvatarPackId: DEFAULT_AVATAR_PACK,
 	camAvatarSize: 1,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
@@ -175,8 +191,29 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 		// setting, and `webcamQualityFrom` answers those with the default.
 		camQuality: webcamQualityFrom(raw.camQuality),
 		camBeautyEnabled: bool(raw.camBeautyEnabled, DEFAULT_RECORDING_PREFERENCES.camBeautyEnabled),
+		camBeautySmooth: roundnessFraction(
+			raw.camBeautySmooth,
+			DEFAULT_RECORDING_PREFERENCES.camBeautySmooth,
+		),
+		camBeautyBrighten: roundnessFraction(
+			raw.camBeautyBrighten,
+			DEFAULT_RECORDING_PREFERENCES.camBeautyBrighten,
+		),
+		camBeautyTone: roundnessFraction(
+			raw.camBeautyTone,
+			DEFAULT_RECORDING_PREFERENCES.camBeautyTone,
+		),
+		camBeautySlim: roundnessFraction(
+			raw.camBeautySlim,
+			DEFAULT_RECORDING_PREFERENCES.camBeautySlim,
+		),
+		camBeautyClarity: roundnessFraction(
+			raw.camBeautyClarity,
+			DEFAULT_RECORDING_PREFERENCES.camBeautyClarity,
+		),
 		camShape: cameraShape(raw.camShape),
 		camRoundness: roundnessFraction(raw.camRoundness, DEFAULT_RECORDING_PREFERENCES.camRoundness),
+		camMirrored: bool(raw.camMirrored, DEFAULT_RECORDING_PREFERENCES.camMirrored),
 		camBackgroundMode: cameraBackgroundMode(raw.camBackgroundMode),
 		camBackgroundBlur: roundnessFraction(
 			raw.camBackgroundBlur,
@@ -187,10 +224,10 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 				? raw.camBackgroundWallpaper
 				: null,
 		camAvatarEnabled: bool(raw.camAvatarEnabled, DEFAULT_RECORDING_PREFERENCES.camAvatarEnabled),
-		camAvatarPackId:
-			typeof raw.camAvatarPackId === "string" && raw.camAvatarPackId
-				? raw.camAvatarPackId
-				: DEFAULT_RECORDING_PREFERENCES.camAvatarPackId,
+		camAvatarPackId: normalizeAvatarPackId(
+			raw.camAvatarPackId,
+			DEFAULT_RECORDING_PREFERENCES.camAvatarPackId,
+		),
 		camAvatarSize: avatarSize(raw.camAvatarSize),
 		camCenterStageEnabled: bool(
 			raw.camCenterStageEnabled,
@@ -290,6 +327,19 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 		}
 		if (key === "camShape" && value !== "square" && value !== "circle") {
 			throw new TypeError("camShape is invalid");
+		}
+		if (key === "camMirrored" && typeof value !== "boolean") {
+			throw new TypeError("camMirrored must be a boolean");
+		}
+		if (
+			(key === "camBeautySmooth" ||
+				key === "camBeautyBrighten" ||
+				key === "camBeautyTone" ||
+				key === "camBeautySlim" ||
+				key === "camBeautyClarity") &&
+			(typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+		) {
+			throw new TypeError(`${key} must be between 0 and 1`);
 		}
 		if (
 			key === "camRoundness" &&

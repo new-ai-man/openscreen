@@ -70,7 +70,9 @@ import {
 	addTrimsArgs,
 	addZoomArgs,
 	addZoomsArgs,
+	applyEditPlanArgs,
 	type CursorTelemetryLoad,
+	cleanupCaptionsArgs,
 	duplicateClipArgs,
 	effectImageToStore,
 	executeAgentTool,
@@ -78,10 +80,13 @@ import {
 	getEffectArgs,
 	getTranscriptArgs,
 	getTranscriptWordsArgs,
+	importSubtitlesArgs,
 	insertClipArgs,
 	isMutatingTool,
 	moveClipArgs,
 	moveLayoutBoundaryArgs,
+	proposeChaptersArgs,
+	proposeEditPlanArgs,
 	removeClipArgs,
 	removeModifierArgs,
 	removeTrimArgs,
@@ -91,6 +96,7 @@ import {
 	setAnnotationArgs,
 	setAspectRatioArgs,
 	setAudioArgs,
+	setChaptersArgs,
 	setClipRangeArgs,
 	setEffectArgs,
 	setEffectDefinitionArgs,
@@ -201,6 +207,10 @@ const BASE_SYSTEM_PROMPT = [
 	"- addAudio lays an imported voiceover or music file over a span. It plays an asset the project already has (kind 'audio'); importing or recording one is the editor's job, not a tool you have — so when the project has none, say so rather than naming an id that does not exist.",
 	"- moveClip changes the order of placed clips, one call per clip that moves, preserving ids, source ranges, trims and anchored effects. replaceTimeline rebuilds the timeline from kept intervals and sorts them, so it cannot reorder anything.",
 	"- Captions are the transcript drawn on the video, never typed in: setCaptionSettings turns them on, styles and places them, getCaptions reads them back. To caption in another language, read the phrases with getCaptionTranslationUnits, translate them yourself, store them with putCaptionTranslation, then show that language with setCaptionSettings. A translation never rewrites the transcript. For text the speaker did not say, use addAnnotation.",
+	"- Whole-take tightening is a plan the user approves first: proposeEditPlan suggests filler words, repeated words or phrases and long pauses as candidates (read-only, nothing changes). Show the candidates to the user and get a cut/keep answer for EVERY candidate, then call applyEditPlan with one decision per candidate — it verifies every candidate is covered before cutting anything. Never propose and apply in the same turn without the user's choices.",
+	"- cleanupCaptions harvests transcript text edits in one call: stripFillers (cuts filler words as trims), fixSplitWords (merges a word split across lines), dedupeRepeats (a word immediately repeated), fixCasing and ordered find→replace rules. It edits words, not caption styling, and reports every change.",
+	"- importSubtitles replaces an asset's transcript with the cues from an SRT or VTT file the user pasted: segments without word timings. Use it only when the user supplies the subtitle text.",
+	"- Chapters are on the exported programme's clock (like subtitle exports): proposeChapters suggests a chapter per topic shift from the transcript (read-only); setChapters writes the final titles and startSec; an empty list clears them.",
 	"- A visual effect the settings do not offer (a ripple on clicks, a glitch on a cut, a color grade) is written as a shader with addEffect; setEffect re-tunes or moves it, setEffectDefinition changes its code, getEffect reads its code.",
 	"- Deleting is a first-class action, not a workaround: removeTrim, removeModifier, removeClip. Never fake a deletion by re-adding an element or zeroing it out (span 0, speed 1×) — that leaves it in the document and misreports what you did.",
 	"If nothing in the list does what was asked, say so; do not approximate it with a bigger tool.",
@@ -292,6 +302,18 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
 		"List the style presets the editor's Style presets menu offers: the built-in OpenScreen look first, then the user's saved presets. Each comes with its id, name, builtIn, forNewProjects when new projects start from it, `look` (the settings it applies, in the editor's settings shape, embedded images elided) and `active`, true for the one preset whose look is the project's look now (at most one). Takes no arguments. `warning` says when the saved presets could not be read from here and only the built-in one is listed.",
 	applyStylePreset:
 		"Apply a style preset by its id from listStylePresets, as the editor's Style presets menu applies it: the whole look in one edit (background, frame, padding, corners, shadow, blur, output format, camera shape and style, cursor look). A preset is the project's look, never its content: clips, cuts, zooms, annotations, captions and audio are untouched. The result gives the project's settings after it, in getCurrentDocument's `settings` shape, and `inactive` for any setting the current state leaves without effect. setEditorSettings changes single settings afterwards.",
+	proposeEditPlan:
+		"Analyse the transcript and suggest pacing cuts as candidates — filler words, repeated words or phrases, long pauses (each with source and export-clock spans, text and a reason). Read-only: changes nothing. Show the candidates to the user and collect an explicit cut/keep for EVERY one, then call applyEditPlan with one decision per candidate. Use it for 'tighten this take', 'remove the ums' or 'cut dead air' when the user has not already named exact ranges.",
+	applyEditPlan:
+		"Apply the user's decisions on an edit plan: pass one {candidateId, action: cut|keep|review} per candidate proposeEditPlan returned, with the same options. Verified as a whole before any edit: every candidate must have exactly one valid decision, review is refused unless allowReview: true (only when the user wants items left undecided), and cut spans must not overlap. On success each cut becomes a trim, and the result lists every cut with its actual span and the resulting document. A failed verification changes nothing.",
+	cleanupCaptions:
+		"Clean up transcript text (and optionally cut fillers) in one call: stripFillers removes filler words as trims (like removeWords), fixSplitWords merges hyphen-split words, dedupeRepeats removes a word immediately repeated, fixCasing capitalises sentence starts and the pronoun I, rules apply ordered find→replace edits (literal by default, regex option, optional caseSensitive). Edits words with user-edit provenance. Refused when no operation is requested.",
+	importSubtitles:
+		"Replace the transcript of an asset (default: the primary asset) with the cues from an SRT or VTT file the user pasted as `content`. format auto-detects; language sets the transcript language (defaults to the existing one, else und). The cues become segments with no word timings; earlier words and translations keyed to old segment ids are lost. Only use it when the user has supplied the subtitle text.",
+	proposeChapters:
+		"Suggest chapters for the edited video from the transcript: one per topic shift or long pause, each with a title taken from its opening words and a startSec/endSec on the EXPORTED programme's clock (the same clock as subtitle exports). Read-only: nothing changes. Rewrite the titles or positions with setChapters.",
+	setChapters:
+		"Set the project's chapters: ordered {title, startSec} entries on the EXPORTED programme's clock (startSec 0 to the programme duration; the same clock as subtitle exports). The first chapter starts at 0; titles are trimmed and must be 1–80 characters; duplicate starts are refused. An empty list clears chapters. Refusal names the offending entry; nothing changes.",
 	addEffect:
 		"Write a visual effect as a shader and pose it over a span of the edited timeline (virtual seconds), or pose one of this project's effects again (effectId). Use it for a look the settings do not offer. `effect.code` is WGSL that defines `fn effect(uv: vec2<f32>) -> vec4<f32>`, called for every pixel; uv is 0..1 with (0,0) top-left. Available inside it: `frame(uv)` samples the composed picture; `footage(p)` samples the recording itself at its own resolution at point p of its surface (the space of `fx_to_footage`), transparent outside 0..1, with no cursor or webcam on it: read it for anything that magnifies, frame() for the rest; `image(p)` samples the effect's own image, when it was given one as `effect.image` (the absolute path of a PNG or JPEG, a logo or a texture, of which OpenScreen keeps a copy): p is the image's own uv, (0,0) its top-left and (1,1) its bottom-right, straight alpha, transparent outside 0..1, and `ctx.image` holds its size in pixels (xy), its width over height (z) and 1 when there is one (w); `params.<name>` reads each declared parameter; `ctx.time` is programme seconds; `ctx.region.x` goes 0 to 1 across the region (y its length in s, z seconds since it began); `ctx.resolution` and `ctx.aspect`; `ctx.cursor` (xy in uv, z = 1 when on screen); `ctx.clicks[0..3]`, the last four clicks, newest first (xy in uv where it happened, z seconds since, w = 1 when the slot holds one); `ctx.footage` and `ctx.camera`, the recording's and the webcam's rects (x, y, w, h in uv; camera zero-sized when absent) — all already placed through zoom and layout; `fx_to_footage(uv)` and `fx_from_footage(p)` map between output uv and the recording's own surface (0..1 across the recording) through the warp the compositor draws it with, zoom, layout and 3D camera included, and `ctx.footage_aspect` is its width over height: the effect works in whichever of the two spaces fits it; `fx_px(n)`, n pixels of a 1080p frame as a fraction of the height; `fx_hash(vec2<u32>)`, a random number in [0,1) identical on every GPU. Rules: the effect is a pure function of those inputs (no state between frames), so the preview and the export show the same pixels; reason in uv or fx_px, never raw pixels; every loop is a `for` with literal bounds (`for (var i = 0; i < 16; i++)`), at most 4096 iterations per pixel — the one hard rule. `params` declares up to 8 (recommended) parameters, each `{type: number|toggle|color|point, name, label, default}` (number also `min`, `max`); declare one only when moving it visibly changes the effect over its whole range. `target`: `image` (default: the picture under the annotations and captions), `text` (the annotations and captions alone, premultiplied alpha), `both` (everything); use text or both only when asked. One effect runs at a time: to combine two looks, write them in one shader. The result gives the cost tier, in frame() and footage() reads per pixel, with what a 1080p frame pays on a fast discrete GPU (RTX 4070 Ti) and on an integrated one (Apple M1): light ≤ 8, up to 0.06 ms and 1.3 ms; medium ≤ 32, 0.14 ms and 4.3 ms; heavy ≤ 128, 0.54 ms and 16 ms; very heavy beyond, 2 ms and 49 ms at 512 reads. It also gives a recommendation when the tier runs long: light anywhere, medium up to a minute, heavy up to 10 s, very heavy a few seconds. It is a recommendation, never a refusal. Code that does not compile is refused with the compiler's error at the line of your code: fix it and call again. When a parameter's motion is a timing decision (a fade in, a pulse on a beat), animate it with `animate: { <param>: [{ atSec, value, ease? }] }` (atSec from the region's start; ease linear, hold, ease-in, ease-out, ease-in-out, a cubic-bezier [x1, y1, x2, y2] or { spring: { bounce } }) instead of writing the timing into the shader: it stays tunable without new code. Check the result with getFrames.",
 	setEffect:
@@ -677,6 +699,12 @@ export const TOOL_ARG_SCHEMAS: ReadonlyArray<readonly [string, z.ZodObject]> = [
 	["setEditorSettings", setEditorSettingsArgs],
 	["listStylePresets", listStylePresetsArgs],
 	["applyStylePreset", applyStylePresetArgs],
+	["proposeEditPlan", proposeEditPlanArgs],
+	["applyEditPlan", applyEditPlanArgs],
+	["cleanupCaptions", cleanupCaptionsArgs],
+	["importSubtitles", importSubtitlesArgs],
+	["proposeChapters", proposeChaptersArgs],
+	["setChapters", setChaptersArgs],
 	["getCaptions", getCaptionsArgs],
 	["setCaptionSettings", setCaptionSettingsArgs],
 	["getCaptionTranslationUnits", getCaptionTranslationUnitsArgs],

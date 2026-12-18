@@ -11,6 +11,7 @@ import {
 	webContents,
 } from "electron";
 import type { ShaderEffectCheck } from "../../../src/lib/ai-edition/shaderEffects";
+import { BUILTIN_AVATAR_PREFIX } from "../../../src/lib/avatarPacks";
 import {
 	type CursorKind,
 	readCursorAsArrow,
@@ -166,6 +167,7 @@ export function resolveSceneAssetPaths(sceneJson: string): string {
 				modelPath?: string;
 				background?: { kind?: string; path?: string };
 			};
+			webcamAvatar?: { avatarPath?: string };
 		};
 		let changed = false;
 		// Both backgrounds go through this: the screen's, and the camera's under the "custom"
@@ -190,6 +192,19 @@ export function resolveSceneAssetPaths(sceneJson: string): string {
 		};
 		changed = resolveBackgroundImage(scene.background) || changed;
 		changed = resolveBackgroundImage(scene.webcamEffect?.background) || changed;
+		// Built-in avatar packs travel as stable `builtin:<file>` ids so saved settings
+		// survive across installs; the compositor needs the real on-disk GLB path.
+		const avatarPath = scene.webcamAvatar?.avatarPath;
+		if (typeof avatarPath === "string" && avatarPath.startsWith(BUILTIN_AVATAR_PREFIX)) {
+			const file = avatarPath.slice(BUILTIN_AVATAR_PREFIX.length);
+			if (file && path.basename(file) === file) {
+				const resolved = resolveSceneAssetPath(path.join("avatars", file));
+				if (resolved) {
+					scene.webcamAvatar!.avatarPath = resolved;
+					changed = true;
+				}
+			}
+		}
 		if (scene.cursor && typeof scene.cursor.theme === "string") {
 			scene.cursor.cursorSprites = resolveCursorSpritePaths(
 				scene.cursor.theme,
@@ -658,13 +673,25 @@ export class CompositorViewService {
 	async segmentFrame(rgba: Uint8Array): Promise<Uint8Array | null> {
 		const addon = this.ensureAddon();
 		const modelPath = resolveSceneAssetPath(SEGMENTATION_MODEL_ASSET);
-		if (!addon?.segmentFrame || !modelPath) {
+		// macOS Vision segmentation needs no model file; other platforms still do.
+		const hasVision = process.platform === "darwin";
+		if (!addon?.segmentFrame || (!hasVision && !modelPath)) {
 			return null;
 		}
 		return addon.segmentFrame(
-			modelPath,
+			modelPath ?? "",
 			Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength),
 		);
+	}
+
+	/** Face boxes/contour for a live camera preview frame — see `detectFaceFrame` in the addon. */
+	async detectFace(rgba: Uint8Array): Promise<Uint8Array | null> {
+		const addon = this.ensureAddon();
+		if (!addon?.detectFaceFrame) return null;
+		const buf = await addon.detectFaceFrame(
+			Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength),
+		);
+		return buf && buf.length > 0 ? new Uint8Array(buf) : null;
 	}
 
 	/** Allocates an offscreen compositor view sized to `rect.width`x`rect.height`.

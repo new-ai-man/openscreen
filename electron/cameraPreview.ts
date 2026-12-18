@@ -1,4 +1,4 @@
-import type { BrowserWindow, WebContents } from "electron";
+import { type BrowserWindow, screen, type WebContents } from "electron";
 import { CAMERA_PREVIEW_DEFAULT_SIZE, CAMERA_PREVIEW_SIZES } from "../src/lib/cameraPreview";
 
 /** One stable window per HUD: hiding it must not change the native capture exclusion id. */
@@ -14,6 +14,7 @@ export class CameraPreviewController {
 	private ready = false;
 	private onOwnerDestroyed: (() => void) | null = null;
 	private parked = false;
+	private dragOrigin: { x: number; y: number } | null = null;
 	private hud: BrowserWindow | null = null;
 	private hudListeners: Array<[string, () => void]> = [];
 
@@ -156,8 +157,44 @@ export class CameraPreviewController {
 	hide(sender: WebContents): void {
 		if (sender !== this.window?.webContents) return;
 		this.visible = false;
+		this.dragOrigin = null;
 		this.conceal(this.window);
 		this.owner?.send("camera-preview:hidden");
+	}
+
+	/** The preview is dragged manually so the whole surface can receive pointer events for the
+	 *  auto-hiding controls (a `-webkit-app-region: drag` surface swallows mouse events). */
+	beginDrag(sender: WebContents): void {
+		if (!this.window || this.window.isDestroyed() || sender !== this.window.webContents) return;
+		const [x, y] = this.window.getPosition();
+		this.dragOrigin = Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+	}
+
+	dragTo(sender: WebContents, deltaX: unknown, deltaY: unknown): void {
+		if (!this.window || this.window.isDestroyed() || sender !== this.window.webContents) return;
+		if (!this.dragOrigin) return;
+		if (
+			typeof deltaX !== "number" ||
+			!Number.isFinite(deltaX) ||
+			typeof deltaY !== "number" ||
+			!Number.isFinite(deltaY)
+		) {
+			return;
+		}
+		const bounds = this.window.getBounds();
+		const next = {
+			...bounds,
+			x: Math.round(this.dragOrigin.x + deltaX),
+			y: Math.round(this.dragOrigin.y + deltaY),
+		};
+		const area = screen.getDisplayMatching(next).workArea;
+		next.x = Math.min(area.x + area.width - next.width, Math.max(area.x, next.x));
+		next.y = Math.min(area.y + area.height - next.height, Math.max(area.y, next.y));
+		this.window.setBounds(next, false);
+	}
+
+	endDrag(sender: WebContents): void {
+		if (this.window && sender === this.window.webContents) this.dragOrigin = null;
 	}
 
 	resize(sender: WebContents, width: unknown): void {

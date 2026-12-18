@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AvatarGlbModel } from "../lib/avatarGlbPreview";
-import { isProceduralAvatarPack } from "../lib/avatarPacks";
+import {
+	DEFAULT_AVATAR_PACK,
+	isProceduralAvatarPack,
+	normalizeAvatarPackId,
+} from "../lib/avatarPacks";
 import {
 	avatarPoseAt,
 	clampAvatarSize,
@@ -8,6 +12,8 @@ import {
 	drawAvatarFigure,
 	getAvatarModel,
 } from "../lib/avatarPreview";
+import { cameraBackgroundBlurRadius, refineSubjectMask } from "../lib/cameraBackground";
+import { isProcessedCameraStream } from "../lib/cameraEffectsProcessor";
 import {
 	getLinearGradientPoints,
 	parseCssGradient,
@@ -34,7 +40,7 @@ type CameraAvatarConfig = {
 };
 
 const NO_BACKGROUND: CameraBackgroundConfig = { mode: "none", blur: 0.5, wallpaper: null };
-const NO_AVATAR: CameraAvatarConfig = { enabled: false, packId: "procedural", size: 1 };
+const NO_AVATAR: CameraAvatarConfig = { enabled: false, packId: DEFAULT_AVATAR_PACK, size: 1 };
 const wallpaperImages = new Map<string, Promise<HTMLImageElement | null>>();
 
 function wallpaperImage(value: string): Promise<HTMLImageElement | null> {
@@ -60,6 +66,31 @@ function wallpaperImage(value: string): Promise<HTMLImageElement | null> {
 	});
 	wallpaperImages.set(value, pending);
 	return pending;
+}
+
+function drawBlurredFrame(
+	context: CanvasRenderingContext2D,
+	video: HTMLVideoElement,
+	width: number,
+	height: number,
+	intensity: number,
+): void {
+	const radius = cameraBackgroundBlurRadius(width, intensity);
+	const margin = Math.ceil(radius * 3);
+	const overscan = 1 + (margin * 2) / width;
+	const drawWidth = width * overscan;
+	const drawHeight = height * overscan;
+	context.save();
+	context.clearRect(0, 0, width, height);
+	context.filter = `blur(${radius}px)`;
+	context.drawImage(
+		video,
+		(width - drawWidth) / 2,
+		(height - drawHeight) / 2,
+		drawWidth,
+		drawHeight,
+	);
+	context.restore();
 }
 
 function drawWallpaperCover(
@@ -113,10 +144,7 @@ export function useFloatingCameraPreview(
 			if (cancelled || !prefs) return;
 			setAvatar({
 				enabled: prefs.camAvatarEnabled === true,
-				packId:
-					typeof prefs.camAvatarPackId === "string" && prefs.camAvatarPackId
-						? prefs.camAvatarPackId
-						: "procedural",
+				packId: normalizeAvatarPackId(prefs.camAvatarPackId, DEFAULT_AVATAR_PACK),
 				size: clampAvatarSize(prefs.camAvatarSize),
 			});
 			setBackground({
@@ -164,7 +192,7 @@ export function useFloatingCameraPreview(
 		const canvas = document.createElement("canvas");
 		// 800px wide gives a 450px-tall 16:9 frame, so the centre square crop covers a
 		// 224px circle at 2x DPR (448px) without upscaling; 320px was 180px tall.
-		canvas.width = 800;
+		canvas.width = 1200;
 		canvas.height = 450;
 		const context = canvas.getContext("2d");
 		const maskCanvas = document.createElement("canvas");
@@ -180,6 +208,7 @@ export function useFloatingCameraPreview(
 		let avatarModel: AvatarGlbModel | null = null;
 		let cancelled = false;
 		let timer: ReturnType<typeof setTimeout>;
+		let maskSmoothing: Float32Array | null = null;
 		if (avatar.enabled && !isProceduralAvatarPack(avatar.packId)) {
 			void getAvatarModel(avatar.packId).then((loaded) => {
 				if (!cancelled) avatarModel = loaded;
@@ -224,21 +253,25 @@ export function useFloatingCameraPreview(
 				context.fillRect(0, 0, width, height);
 			}
 		};
+		const processed = isProcessedCameraStream(stream);
 		const draw = async () => {
 			try {
 				if (context && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-					canvas.height = Math.max(1, Math.round((800 * video.videoHeight) / video.videoWidth));
+					canvas.height = Math.max(
+						1,
+						Math.round((canvas.width * video.videoHeight) / video.videoWidth),
+					);
 					const width = canvas.width;
 					const height = canvas.height;
-					if (avatar.enabled) {
+					if (processed) {
+						// Live-processed stream already has beauty, background and avatar baked;
+						// draw it as-is instead of re-running the old 2D pipeline.
+						context.drawImage(video, 0, 0, width, height);
+					} else if (avatar.enabled) {
 						if (background.mode === "none") {
 							drawAvatarBackdrop(context, width, height);
 						} else if (background.mode === "blur") {
-							context.save();
-							context.filter = `blur(${background.blur * 60 + 6}px)`;
-							context.drawImage(video, -width * 0.06, -height * 0.06, width * 1.12, height * 1.12);
-							context.filter = "none";
-							context.restore();
+							drawBlurredFrame(context, video, width, height, background.blur);
 						} else {
 							paintCustomBackground(width, height);
 						}
@@ -250,7 +283,13 @@ export function useFloatingCameraPreview(
 						});
 					} else {
 						context.drawImage(video, 0, 0, canvas.width, canvas.height);
-						if (background.mode !== "none" && maskContext && subjectContext && blurredContext) {
+						if (
+							!processed &&
+							background.mode !== "none" &&
+							maskContext &&
+							subjectContext &&
+							blurredContext
+						) {
 							maskContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
 							const pixels = maskContext.getImageData(
 								0,
@@ -262,9 +301,11 @@ export function useFloatingCameraPreview(
 								() => null,
 							);
 							if (mask && !cancelled) {
+								const refined = refineSubjectMask(mask, maskSmoothing);
+								maskSmoothing = refined.state;
 								const alpha = maskContext.createImageData(SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
-								for (let i = 0; i < mask.length; i += 1) {
-									alpha.data[i * 4 + 3] = mask[i];
+								for (let i = 0; i < refined.alpha.length; i += 1) {
+									alpha.data[i * 4 + 3] = refined.alpha[i];
 								}
 								maskContext.putImageData(alpha, 0, 0);
 								if (subjectCanvas.width !== width || subjectCanvas.height !== height) {
@@ -281,16 +322,7 @@ export function useFloatingCameraPreview(
 										blurredCanvas.width = width;
 										blurredCanvas.height = height;
 									}
-									blurredContext.clearRect(0, 0, width, height);
-									blurredContext.filter = `blur(${background.blur * 60 + 6}px)`;
-									blurredContext.drawImage(
-										video,
-										-width * 0.06,
-										-height * 0.06,
-										width * 1.12,
-										height * 1.12,
-									);
-									blurredContext.filter = "none";
+									drawBlurredFrame(blurredContext, video, width, height, background.blur);
 									context.drawImage(blurredCanvas, 0, 0);
 								} else {
 									paintCustomBackground(width, height);
@@ -301,14 +333,14 @@ export function useFloatingCameraPreview(
 					}
 					// Await delivery: a slow renderer must not build a queue of stale frames.
 					await window.electronAPI?.sendCameraPreviewFrame?.(
-						canvas.toDataURL("image/jpeg", 0.85),
+						canvas.toDataURL("image/jpeg", 0.92),
 						video.videoWidth / video.videoHeight,
 					);
 				}
 			} catch (error) {
 				console.warn("Could not update camera preview:", error);
 			} finally {
-				if (!cancelled) timer = setTimeout(() => void draw(), 100);
+				if (!cancelled) timer = setTimeout(() => void draw(), 50);
 			}
 		};
 		void draw();

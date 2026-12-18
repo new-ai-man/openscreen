@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
 import {
 	type AvatarPackInfo,
+	DEFAULT_AVATAR_PACK,
 	isProceduralAvatarPack,
 	PROCEDURAL_AVATAR_PACK,
 } from "@/lib/avatarPacks";
@@ -22,7 +23,7 @@ export function AvatarPackPicker({
 }) {
 	const ts = useScopedT("settings");
 	const [packs, setPacks] = useState<AvatarPackInfo[]>([
-		{ id: PROCEDURAL_AVATAR_PACK, name: "", path: null, builtin: true },
+		{ id: DEFAULT_AVATAR_PACK, name: "Original Amber", path: null, builtin: true },
 	]);
 	const [importing, setImporting] = useState(false);
 

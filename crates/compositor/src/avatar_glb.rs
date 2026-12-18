@@ -10,7 +10,7 @@ use anyhow::{anyhow, Context, Result};
 use serde_json::Value;
 use std::path::Path;
 
-pub const AVATAR_TEX_SIZE: u32 = 192;
+pub const AVATAR_TEX_SIZE: u32 = 384;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AvatarRenderPose {
@@ -1039,6 +1039,10 @@ fn sample_texture(tex: &AvatarTexture, u: f32, v: f32) -> [f32; 4] {
         let bottom = c01[i] * (1.0 - fx) + c11[i] * fx;
         out[i] = top * (1.0 - fy) + bottom * fy;
     }
+    // The compositor shader expects premultiplied RGB (`at.rgb / at.a`).
+    out[0] *= out[3];
+    out[1] *= out[3];
+    out[2] *= out[3];
     out
 }
 

@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR_PACK } from "./avatarPacks";
 import type { CursorKind } from "./cursor/cursorThemes";
 
 /**
@@ -180,7 +181,30 @@ export interface WebcamAvatarSettings {
 export const DEFAULT_WEBCAM_AVATAR: WebcamAvatarSettings = {
 	enabled: false,
 	size: 1,
-	packId: "procedural",
+	packId: DEFAULT_AVATAR_PACK,
+};
+
+/** Where the chapter progress bar sits in the exported frame; `off` hides it. */
+export type ChapterProgressPosition = "off" | "top" | "bottom";
+
+export const DEFAULT_CHAPTER_PROGRESS_POSITION: ChapterProgressPosition = "bottom";
+
+/** Corner overlays for the text watermark burnt into preview and export. */
+export type WatermarkPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+export interface WatermarkSettings {
+	enabled: boolean;
+	text: string;
+	position: WatermarkPosition;
+	/** 0..1, applied to the white watermark text. */
+	opacity: number;
+}
+
+export const DEFAULT_WATERMARK: WatermarkSettings = {
+	enabled: false,
+	text: "",
+	position: "bottom-right",
+	opacity: 0.75,
 };
 
 /**

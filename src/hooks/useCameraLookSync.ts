@@ -21,6 +21,9 @@ export function useCameraLookSync(): void {
 		[document],
 	);
 	const signature = look ? cameraLookSignature(look) : "";
+	const baked =
+		(document as { legacyEditor?: { cameraFxBaked?: unknown } | null } | null)?.legacyEditor
+			?.cameraFxBaked === true;
 	const baseline = useRef<{ projectId: string | null; signature: string }>({
 		projectId: null,
 		signature: "",
@@ -29,6 +32,12 @@ export function useCameraLookSync(): void {
 	useEffect(() => {
 		if (!projectId || !look) {
 			baseline.current = { projectId: null, signature: "" };
+			return;
+		}
+		if (baked) {
+			// Fresh take: camera beauty/background/avatar are already baked into the file.
+			// Never write those disabled project defaults back over the recorder's presets.
+			baseline.current = { projectId, signature };
 			return;
 		}
 		if (baseline.current.projectId !== projectId) {
@@ -44,5 +53,5 @@ export function useCameraLookSync(): void {
 			);
 		}, 250);
 		return () => clearTimeout(timer);
-	}, [projectId, signature, look]);
+	}, [projectId, signature, look, baked]);
 }

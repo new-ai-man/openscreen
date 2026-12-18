@@ -99,6 +99,10 @@
 		"typeImage": "이미지"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}}개 클립",
 		"title": "컴포지션",
 		"shadow": "그림자",
@@ -471,5 +475,11 @@
 		"dark": "어둡게",
 		"light": "밝게",
 		"custom": "사용자 지정"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

@@ -173,6 +173,10 @@ export interface CompositorViewAddon {
 	 *  background with it. `rgba` is already at the model's size (256x144 RGBA8); resolves one
 	 *  byte per pixel, 0 = background, 255 = subject. Optional: an older `.node` predates it. */
 	segmentFrame?(modelPath: string, rgba: Buffer): Promise<Buffer>;
+	/** Face boxes + jaw contour for one 256×144 RGBA8 camera frame, little-endian f32
+	 *  (`face[4], leftEye[4], rightEye[4], mouth[4], contourCount, contour[48]`). Empty when
+	 *  no face is found or Vision is unavailable. Used by the live camera preview processor. */
+	detectFaceFrame?(rgba: Buffer): Promise<Buffer>;
 
 	/** Allocates an offscreen compositor view sized to `rect.width`x`rect.height` (the
 	 *  target preview resolution; `rect.x` / `rect.y` are vestigial and ignored native-side).

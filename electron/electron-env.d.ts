@@ -79,6 +79,9 @@ interface Window {
 		sendCameraPreviewFrame?: (jpeg: string, aspectRatio: number) => Promise<void>;
 		resizeCameraPreview?: (width: number) => Promise<void>;
 		hideCameraPreview?: () => Promise<void>;
+		beginCameraPreviewDrag?: () => void;
+		dragCameraPreviewTo?: (deltaX: number, deltaY: number) => void;
+		endCameraPreviewDrag?: () => void;
 		/** Presents the macOS Control Center "Video Effects" panel. Optional: shim/web
 		 *  contexts have no bridge. */
 		showSystemVideoEffects?: () => Promise<{
@@ -102,6 +105,11 @@ interface Window {
 		getAvatarPacks?: () => Promise<import("../src/lib/avatarPacks").AvatarPackInfo[]>;
 		importAvatarPack?: () => Promise<import("../src/lib/avatarPacks").AvatarPackImportResult>;
 		readAvatarPack?: (id: string) => Promise<ArrayBuffer | null>;
+		generateNarration?: (request: {
+			text: string;
+			voice?: string;
+			rate?: number;
+		}) => Promise<{ success: boolean; path?: string; error?: string }>;
 		getProjectThumbnail: (projectId: string) => Promise<string | null>;
 		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
 		selectSource: (

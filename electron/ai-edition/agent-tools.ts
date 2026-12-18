@@ -22,6 +22,19 @@ import {
 	DEFAULT_ANNOTATION_BOX,
 	fitTextInFrame,
 } from "../../src/lib/ai-edition/annotations/placement";
+import { cleanupTranscript, findFillerWordIds } from "../../src/lib/ai-edition/captions/cleanup";
+import {
+	parseSubtitleFile,
+	transcriptFromSubtitleCues,
+} from "../../src/lib/ai-edition/captions/subtitleImport";
+import {
+	CHAPTER_TITLE_MAX_CHARS,
+	chaptersForDocument,
+	MAX_CHAPTERS,
+	programmeDurationSec,
+	proposeChapters,
+	validateChapterDrafts,
+} from "../../src/lib/ai-edition/chapters";
 import { clipRotation } from "../../src/lib/ai-edition/clipRotation";
 import {
 	AUDIO_FADE_MAX_MS,
@@ -53,7 +66,15 @@ import {
 	setClipRotation,
 	setClipSourceRange,
 } from "../../src/lib/ai-edition/document/timeline";
-import { setDocumentWordText } from "../../src/lib/ai-edition/document/transcript";
+import { setDocumentWordText, withTranscript } from "../../src/lib/ai-edition/document/transcript";
+import {
+	detectEditPlan,
+	EDIT_CANDIDATE_KINDS,
+	EDIT_PLAN_STYLES,
+	type EditPlanDecision,
+	MAX_EDIT_PLAN_CANDIDATES,
+	verifyEditPlan,
+} from "../../src/lib/ai-edition/edit-plan";
 import {
 	type AxcutAnnotationRegion,
 	type AxcutDocument,
@@ -1143,6 +1164,73 @@ export const removeClipArgs = z.object({
 	clipId: z.string().min(1),
 });
 
+const editPlanOptionsSchema = z.object({
+	assetId: z.string().min(1).optional(),
+	fillers: z.array(z.string().min(1)).max(200).optional(),
+	minPauseSec: z.number().min(0.1).max(30).optional(),
+	keepPauseSec: z.number().min(0).max(2).optional(),
+	style: z.enum(EDIT_PLAN_STYLES).optional(),
+	include: z.array(z.enum(EDIT_CANDIDATE_KINDS)).min(1).optional(),
+	maxCandidates: z.number().int().min(1).max(MAX_EDIT_PLAN_CANDIDATES).optional(),
+});
+
+export const proposeEditPlanArgs = editPlanOptionsSchema;
+
+const editPlanDecisionSchema = z.object({
+	candidateId: z.string().min(1),
+	action: z.enum(["cut", "keep", "review"]),
+});
+
+export const applyEditPlanArgs = z.object({
+	decisions: z.array(editPlanDecisionSchema).max(MAX_EDIT_PLAN_CANDIDATES * 2),
+	allowReview: z.boolean().optional(),
+	options: editPlanOptionsSchema.optional(),
+});
+
+export const cleanupCaptionsArgs = z.object({
+	assetId: z.string().min(1).optional(),
+	stripFillers: z.boolean().optional(),
+	fillers: z.array(z.string().min(1)).max(200).optional(),
+	fixSplitWords: z.boolean().optional(),
+	dedupeRepeats: z.boolean().optional(),
+	fixCasing: z.boolean().optional(),
+	rules: z
+		.array(
+			z.object({
+				find: z.string().min(1),
+				replace: z.string(),
+				regex: z.boolean().optional(),
+				caseSensitive: z.boolean().optional(),
+			}),
+		)
+		.max(100)
+		.optional(),
+});
+
+export const importSubtitlesArgs = z.object({
+	assetId: z.string().min(1).optional(),
+	format: z.enum(["auto", "srt", "vtt", "ass", "ssa"]).optional(),
+	language: z.string().min(1).max(35).optional(),
+	content: z.string().min(1).max(500_000),
+});
+
+export const proposeChaptersArgs = z.object({
+	targetChapterSec: z.number().min(5).max(600).optional(),
+	minChapterSec: z.number().min(1).max(300).optional(),
+	maxChapters: z.number().int().min(1).max(MAX_CHAPTERS).optional(),
+});
+
+export const setChaptersArgs = z.object({
+	chapters: z
+		.array(
+			z.object({
+				title: z.string().min(1).max(CHAPTER_TITLE_MAX_CHARS),
+				startSec: z.number().min(0),
+			}),
+		)
+		.max(MAX_CHAPTERS),
+});
+
 /**
  * Every tool the model is handed, in the order `buildTools` builds them.
  *
@@ -1202,6 +1290,12 @@ export const OPENSCREEN_TOOL_NAMES = [
 	"setEditorSettings",
 	"listStylePresets",
 	"applyStylePreset",
+	"proposeEditPlan",
+	"applyEditPlan",
+	"cleanupCaptions",
+	"importSubtitles",
+	"proposeChapters",
+	"setChapters",
 	...CAPTION_TOOL_NAMES,
 ] as const;
 
@@ -1287,6 +1381,10 @@ export const MUTATING_TOOL_NAMES: ReadonlySet<string> = new Set([
 	"setAspectRatio",
 	"setEditorSettings",
 	"applyStylePreset",
+	"applyEditPlan",
+	"cleanupCaptions",
+	"importSubtitles",
+	"setChapters",
 	...MUTATING_CAPTION_TOOLS,
 ]);
 
@@ -1516,6 +1614,12 @@ export function documentSnapshotForModel(
 			endSec: s.endSec,
 			reason: s.reason,
 		})),
+		chapters: chaptersForDocument(document).map((c) => ({
+			title: c.title,
+			startSec: c.startSec,
+		})),
+		chapterNote:
+			"chapters[].startSec is on the EXPORTED programme's clock (the same clock as subtitle exports), not the source or ruler clock. Empty means no chapters have been set.",
 		zoomRanges: zoomTransitionsForAgent(document).map(
 			({ zoom: z, transitions, cut, panTo, panFromZoomId }) => ({
 				id: z.id,
@@ -2544,6 +2648,301 @@ export function executeAgentTool(
 					...cutTransitionsReport(document, current),
 				}),
 				summary: `removed ${removed.length} word${removed.length === 1 ? "" : "s"}`,
+			};
+		}
+
+		case "proposeEditPlan": {
+			const parsed = proposeEditPlanArgs.safeParse(args);
+			if (!parsed.success) return failure(parsed.error.message);
+			const candidates = detectEditPlan(document, parsed.data);
+			return {
+				ok: true,
+				resultJson: JSON.stringify({
+					total: candidates.length,
+					candidates,
+					note:
+						candidates.length === 0
+							? "No edit-plan candidates were found — nothing to suggest."
+							: "Candidates are in SOURCE seconds (sourceStartSec/sourceEndSec — the span addTrim takes); outputStartSec/outputEndSec are on the exported programme's clock for display. Show the list to the user and get an explicit cut/keep for EVERY candidate, then call applyEditPlan with one decision per candidate. Use allowReview only if the user wants items left undecided.",
+				}),
+			};
+		}
+
+		case "applyEditPlan": {
+			const parsed = applyEditPlanArgs.safeParse(args);
+			if (!parsed.success) return failure(parsed.error.message);
+			const candidates = detectEditPlan(document, parsed.data.options ?? {});
+			if (candidates.length === 0) {
+				return failure(
+					"The edit plan is empty — there are no candidates to apply, so nothing was modified.",
+				);
+			}
+			const verification = verifyEditPlan(candidates, parsed.data.decisions, {
+				allowReview: parsed.data.allowReview === true,
+			});
+			if (!verification.ok) {
+				const shown = verification.issues
+					.slice(0, 5)
+					.map((issue) => `- ${issue.message}`)
+					.join("\n");
+				const more =
+					verification.issues.length > 5 ? `\n… and ${verification.issues.length - 5} more.` : "";
+				return failure(
+					`The edit plan is not verified yet — nothing was modified:\n${shown}${more}`,
+				);
+			}
+			const decisions = new Map<string, EditPlanDecision["action"]>(
+				parsed.data.decisions.map((d) => [d.candidateId, d.action]),
+			);
+			let current = document;
+			const applied: Array<{
+				candidateId: string;
+				kind: string;
+				sourceStartSec: number;
+				sourceEndSec: number;
+				trimRangeId: string;
+				startSec: number;
+				endSec: number;
+			}> = [];
+			for (const candidate of candidates) {
+				if (decisions.get(candidate.id) !== "cut") continue;
+				const label = candidate.text ? ` "${candidate.text.slice(0, 40)}"` : "";
+				const execution = executeAgentTool(
+					current,
+					"addTrim",
+					JSON.stringify({
+						assetId: candidate.assetId,
+						clipId: candidate.clipId,
+						startSec: candidate.sourceStartSec,
+						endSec: candidate.sourceEndSec,
+						reason: `edit plan: ${candidate.kind}${label}`,
+					}),
+					options,
+				);
+				if (!execution.ok || !execution.document) {
+					return failure(
+						`Could not apply candidate ${candidate.id}: ${execution.resultJson}. Nothing was modified.`,
+					);
+				}
+				current = execution.document;
+				const result = JSON.parse(execution.resultJson) as {
+					trimRangeId: string;
+					startSec: number;
+					endSec: number;
+				};
+				applied.push({
+					candidateId: candidate.id,
+					kind: candidate.kind,
+					sourceStartSec: candidate.sourceStartSec,
+					sourceEndSec: candidate.sourceEndSec,
+					trimRangeId: result.trimRangeId,
+					startSec: result.startSec,
+					endSec: result.endSec,
+				});
+			}
+			const kept = candidates.filter((c) => decisions.get(c.id) === "keep").map((c) => c.id);
+			const reviewed = candidates.filter((c) => decisions.get(c.id) === "review").map((c) => c.id);
+			return {
+				ok: true,
+				document: current,
+				resultJson: JSON.stringify({
+					appliedCount: applied.length,
+					applied,
+					kept,
+					reviewed,
+					...cutTransitionsReport(document, current),
+				}),
+				summary: `applied ${applied.length} edit-plan cut${applied.length === 1 ? "" : "s"} (kept ${kept.length})`,
+			};
+		}
+
+		case "cleanupCaptions": {
+			const parsed = cleanupCaptionsArgs.safeParse(args);
+			if (!parsed.success) return failure(parsed.error.message);
+			const opts = parsed.data;
+			const hasOperation =
+				opts.stripFillers === true ||
+				opts.fixSplitWords === true ||
+				opts.dedupeRepeats === true ||
+				opts.fixCasing === true ||
+				(opts.rules?.length ?? 0) > 0;
+			if (!hasOperation) {
+				return failure(
+					"Nothing to do: pass stripFillers, fixSplitWords, dedupeRepeats, fixCasing, or at least one rule. Nothing was modified.",
+				);
+			}
+			const assetId = opts.assetId ?? document.project.primaryAssetId ?? document.assets[0]?.id;
+			if (!assetId) return failure("Project has no assets — no transcript to clean.");
+			if (!document.assets.some((a) => a.id === assetId)) {
+				return failure(`Unknown asset: ${assetId}. Nothing was modified.`);
+			}
+			const readTranscript = (doc: AxcutDocument) =>
+				doc.transcripts.find((t) => t.assetId === assetId) ??
+				(doc.transcript?.assetId === assetId ? doc.transcript : null);
+			let current = document;
+			let transcript = readTranscript(current);
+			if (!transcript) {
+				return failure(`Asset ${assetId} has no transcript to clean. Nothing was modified.`);
+			}
+			let fillerWordIds: string[] = [];
+			if (opts.stripFillers) {
+				fillerWordIds = findFillerWordIds(transcript, opts.fillers);
+				if (fillerWordIds.length > 0) {
+					const execution = executeAgentTool(
+						current,
+						"removeWords",
+						JSON.stringify({ assetId, wordIds: fillerWordIds }),
+						options,
+					);
+					if (!execution.ok || !execution.document) {
+						return failure(
+							`Could not cut the filler words: ${execution.resultJson}. Nothing was modified.`,
+						);
+					}
+					current = execution.document;
+					const refreshed = readTranscript(current);
+					if (!refreshed) {
+						return failure(
+							`Asset ${assetId} has no transcript after cutting fillers. Nothing was modified.`,
+						);
+					}
+					transcript = refreshed;
+				}
+			}
+			let cleaned: ReturnType<typeof cleanupTranscript>;
+			try {
+				cleaned = cleanupTranscript(transcript, {
+					fixSplitWords: opts.fixSplitWords === true,
+					dedupeRepeats: opts.dedupeRepeats === true,
+					fixCasing: opts.fixCasing === true,
+					rules: opts.rules,
+				});
+			} catch (error) {
+				return failure(
+					`Caption cleanup failed: ${error instanceof Error ? error.message : String(error)}. Nothing was modified.`,
+				);
+			}
+			if (cleaned.transcript !== transcript) {
+				current = withTranscript(current, cleaned.transcript);
+			}
+			return {
+				ok: true,
+				document: current,
+				resultJson: JSON.stringify({
+					assetId,
+					fillerWordsCut: fillerWordIds.length,
+					fillerWordIds,
+					splitWordsMerged: cleaned.splitWordsMerged,
+					repeatsRemoved: cleaned.repeatsRemoved,
+					rulesApplied: cleaned.rulesApplied,
+					casingFixed: cleaned.casingFixed,
+					changes: cleaned.changes,
+					...cutTransitionsReport(document, current),
+				}),
+				summary: `cleaned captions: cut ${fillerWordIds.length} filler word${fillerWordIds.length === 1 ? "" : "s"}, merged ${cleaned.splitWordsMerged}, removed ${cleaned.repeatsRemoved} repeat${cleaned.repeatsRemoved === 1 ? "" : "s"}, applied ${cleaned.rulesApplied} rule edit${cleaned.rulesApplied === 1 ? "" : "s"}, fixed ${cleaned.casingFixed} casing`,
+			};
+		}
+
+		case "importSubtitles": {
+			const parsed = importSubtitlesArgs.safeParse(args);
+			if (!parsed.success) return failure(parsed.error.message);
+			const format = parsed.data.format ?? "auto";
+			const assetId =
+				parsed.data.assetId ?? document.project.primaryAssetId ?? document.assets[0]?.id;
+			if (!assetId) {
+				return failure("Project has no assets — nothing to import subtitles into.");
+			}
+			const asset = document.assets.find((a) => a.id === assetId);
+			if (!asset) return failure(`Unknown asset: ${assetId}`);
+			if (isGeneratedAssetId(assetId)) {
+				return failure("Subtitles cannot be imported onto a generated asset.");
+			}
+			const existing = document.transcripts.find((t) => t.assetId === assetId) ?? null;
+			let parsedFile: ReturnType<typeof parseSubtitleFile>;
+			try {
+				parsedFile = parseSubtitleFile(parsed.data.content, format);
+			} catch (error) {
+				return failure(
+					error instanceof Error ? error.message : `Could not parse the subtitle file.`,
+				);
+			}
+			if (parsedFile.cues.length === 0) {
+				const warnings = parsedFile.warnings.length > 0 ? ` ${parsedFile.warnings.join(" ")}` : "";
+				return failure(
+					`No usable cues were found in the ${parsedFile.format.toUpperCase()} content.${warnings} Nothing was modified.`,
+				);
+			}
+			const transcript = transcriptFromSubtitleCues(
+				assetId,
+				parsedFile.cues,
+				parsed.data.language ?? existing?.language ?? "und",
+			);
+			const next = withTranscript(document, transcript);
+			return {
+				ok: true,
+				document: next,
+				resultJson: JSON.stringify({
+					assetId,
+					format: parsedFile.format,
+					cueCount: parsedFile.cues.length,
+					language: transcript.language,
+					firstCueSec: parsedFile.cues[0].startSec,
+					lastCueEndSec: parsedFile.cues[parsedFile.cues.length - 1].endSec,
+					replacedExisting: existing !== null,
+					previousSegmentCount: existing?.segments.length ?? 0,
+					previousWordCount: existing?.words.length ?? 0,
+					warnings: parsedFile.warnings,
+					note: "The imported cues are now the asset's transcript segments with no word timings; existing caption translations keyed by old segment ids no longer line up.",
+				}),
+				summary: `imported ${parsedFile.cues.length} subtitle cue${parsedFile.cues.length === 1 ? "" : "s"} as the ${asset.label} transcript`,
+			};
+		}
+
+		case "proposeChapters": {
+			const parsed = proposeChaptersArgs.safeParse(args);
+			if (!parsed.success) return failure(parsed.error.message);
+			const duration = programmeDurationSec(document);
+			const chapters = proposeChapters(document, parsed.data);
+			const note =
+				chapters.length === 0
+					? `The programme is ${duration.toFixed(1)}s on the export clock (or has no spoken words) — too short to split automatically; write chapters yourself with setChapters.`
+					: "Titles are the opening words of each chapter; rewrite them with setChapters. startSec values are on the EXPORTED programme's clock (the same clock as subtitle exports), not the source or ruler clock.";
+			return {
+				ok: true,
+				resultJson: JSON.stringify({
+					programmeDurationSec: Math.round(duration * 1000) / 1000,
+					chapters,
+					note,
+				}),
+			};
+		}
+
+		case "setChapters": {
+			const parsed = setChaptersArgs.safeParse(args);
+			if (!parsed.success) return failure(parsed.error.message);
+			const duration = programmeDurationSec(document);
+			const validation = validateChapterDrafts(parsed.data.chapters, duration);
+			if (!validation.ok) {
+				return failure(`${validation.error} Nothing was modified.`);
+			}
+			const { chapters: _previous, ...rest } = document;
+			const next: AxcutDocument =
+				validation.chapters.length > 0 ? { ...rest, chapters: validation.chapters } : rest;
+			return {
+				ok: true,
+				document: next,
+				resultJson: JSON.stringify({
+					chapters: validation.chapters,
+					programmeDurationSec: Math.round(duration * 1000) / 1000,
+					note:
+						validation.chapters.length === 0
+							? "Cleared all chapters."
+							: "startSec is on the exported programme's clock (the same clock as subtitle exports).",
+				}),
+				summary:
+					validation.chapters.length === 0
+						? "cleared chapters"
+						: `set ${validation.chapters.length} chapter${validation.chapters.length === 1 ? "" : "s"}`,
 			};
 		}
 

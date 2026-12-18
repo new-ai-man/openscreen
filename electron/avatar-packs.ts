@@ -5,7 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import {
 	type AvatarPackImportResult,
 	type AvatarPackInfo,
-	PROCEDURAL_AVATAR_PACK,
+	BUILTIN_AVATAR_PREFIX,
 } from "../src/lib/avatarPacks";
 
 const AVATAR_EXTENSIONS = new Set([".glb", ".vrm"]);
@@ -48,7 +48,7 @@ function listGlbs(dir: string, builtin: boolean): AvatarPackInfo[] {
 			continue;
 		}
 		packs.push({
-			id: absolute,
+			id: builtin ? `${BUILTIN_AVATAR_PREFIX}${entry}` : absolute,
 			name: displayName(entry),
 			path: absolute,
 			builtin,
@@ -58,10 +58,8 @@ function listGlbs(dir: string, builtin: boolean): AvatarPackInfo[] {
 }
 
 export function listAvatarPacks(): AvatarPackInfo[] {
-	const packs: AvatarPackInfo[] = [
-		{ id: PROCEDURAL_AVATAR_PACK, name: "", path: null, builtin: true },
-	];
-	const seen = new Set<string>([PROCEDURAL_AVATAR_PACK]);
+	const packs: AvatarPackInfo[] = [];
+	const seen = new Set<string>();
 	const dirs: Array<{ dir: string; builtin: boolean }> = [
 		...bundledAvatarDirs().map((dir) => ({ dir, builtin: true })),
 		{ dir: userAvatarDir(), builtin: false },
@@ -132,9 +130,11 @@ const MAX_AVATAR_BYTES = 30 * 1024 * 1024;
 /** Bytes of a known avatar pack, for in-browser live previews. Only ids the app itself lists
  *  are readable, so this cannot be pointed at arbitrary files. */
 async function readAvatarPack(id: string): Promise<ArrayBuffer | null> {
-	if (typeof id !== "string" || !listAvatarPacks().some((pack) => pack.id === id)) return null;
+	if (typeof id !== "string") return null;
+	const pack = listAvatarPacks().find((entry) => entry.id === id);
+	if (!pack?.path) return null;
 	try {
-		const buffer = await fsp.readFile(id);
+		const buffer = await fsp.readFile(pack.path);
 		if (buffer.byteLength === 0 || buffer.byteLength > MAX_AVATAR_BYTES) return null;
 		return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 	} catch {

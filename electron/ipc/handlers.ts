@@ -25,6 +25,7 @@ import {
 	parseDocumentFile,
 } from "../../src/lib/ai-edition/schema";
 import type { ShaderEffectImageStore } from "../../src/lib/ai-edition/shaderEffects";
+import { DEFAULT_AVATAR_PACK } from "../../src/lib/avatarPacks";
 import type { CliSourcesResult } from "../../src/lib/cliContracts";
 import { pickRecordingSource } from "../../src/lib/cliSourcePick";
 import { desktopSourceTimeoutMessage } from "../../src/lib/desktopSourceTimeout";
@@ -118,6 +119,7 @@ import {
 	probeImageSize,
 } from "../media/stillClip";
 import { showOpenDialogOver, showSaveDialogOver } from "../messageBox";
+import { registerNarrationIpc } from "../narration";
 import {
 	isPortalCancelled,
 	type LinuxCaptureSourceKind,
@@ -759,10 +761,17 @@ export interface RecordingPrefs {
 	camQuality: WebcamQualityId;
 	/** Built-in camera beauty: on by default so the self-view looks good with no setup. */
 	camBeautyEnabled?: boolean;
+	/** Beauty pass amounts (0..1), matching the editor's five sliders. */
+	camBeautySmooth?: number;
+	camBeautyBrighten?: number;
+	camBeautyTone?: number;
+	camBeautySlim?: number;
+	camBeautyClarity?: number;
 	/** Camera pip shape in recordings: square crop or a circle. */
 	camShape?: "square" | "circle";
 	/** Corner rounding for the square camera pip, 0 square to 1 fully round. */
 	camRoundness?: number;
+	camMirrored?: boolean;
 	/** In-app camera background (non-destructive; seeds the new project's editor look). */
 	camBackgroundMode?: "none" | "blur" | "custom";
 	camBackgroundBlur?: number;
@@ -797,13 +806,19 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
 	camBeautyEnabled: true,
+	camBeautySmooth: 0.35,
+	camBeautyBrighten: 0.25,
+	camBeautyTone: 0.15,
+	camBeautySlim: 0.1,
+	camBeautyClarity: 0.2,
 	camShape: "square",
 	camRoundness: 0.7,
+	camMirrored: true,
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
 	camAvatarEnabled: false,
-	camAvatarPackId: "procedural",
+	camAvatarPackId: DEFAULT_AVATAR_PACK,
 	camAvatarSize: 1,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
@@ -2732,6 +2747,11 @@ export function registerIpcHandlers(
 	ipcMain.handle("camera-preview:resize", (event, diameter: unknown) =>
 		cameraPreview.resize(event.sender, diameter),
 	);
+	ipcMain.on("camera-preview:drag-start", (event) => cameraPreview.beginDrag(event.sender));
+	ipcMain.on("camera-preview:drag-to", (event, deltaX: unknown, deltaY: unknown) =>
+		cameraPreview.dragTo(event.sender, deltaX, deltaY),
+	);
+	ipcMain.on("camera-preview:drag-end", (event) => cameraPreview.endDrag(event.sender));
 
 	// Presents the macOS Control Center "Video Effects" panel (Center Stage,
 	// Portrait, Studio Light, Edge Light, Reactions, Background Replacement).
@@ -2754,6 +2774,7 @@ export function registerIpcHandlers(
 
 	registerSystemAudioMeterIpc();
 	registerAvatarPackIpc();
+	registerNarrationIpc();
 
 	ipcMain.handle("open-notes", async () => {
 		const notesWindow = getNotesWindow();

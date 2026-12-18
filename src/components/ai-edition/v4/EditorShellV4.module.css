@@ -1106,6 +1106,7 @@
 	cursor: not-allowed;
 }
 .recAvatarPackPicker {
+	width: 100%;
 	padding: 0;
 }
 .avatarPackImportBtn {

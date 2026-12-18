@@ -62,6 +62,17 @@ pub struct LayerCB {
     pub trail_a: [f32; 4],
     pub trail_b: [f32; 4],
     pub trail_mb: [f32; 4],
+    /// Vision face / eye / mouth boxes in raw camera uv (origin top-left), for the
+    /// macOS beauty pass. Appended after the existing fields so other backends' shader
+    /// layouts keep their offsets; all zeros when tracking found no face.
+    pub face: [f32; 4],
+    pub eye_l: [f32; 4],
+    pub eye_r: [f32; 4],
+    pub mouth: [f32; 4],
+    /// B-spline slimming control grid (Oil-style): `slim_meta = [cols, rows, active, maxDisp]`,
+    /// `slim_pairs` packs 56 control displacements in face-normalized units, 2 per float4.
+    pub slim_meta: [f32; 4],
+    pub slim_pairs: [[f32; 4]; 28],
 }
 
 impl LayerCB {
@@ -8588,7 +8599,7 @@ mod tests {
     #[test]
     fn layer_cb_matches_the_shader_constant_buffer() {
         use std::mem::{align_of, offset_of, size_of};
-        assert_eq!(size_of::<LayerCB>(), 176);
+        assert_eq!(size_of::<LayerCB>(), 704);
         assert_eq!(align_of::<LayerCB>(), 16);
         for (name, got, want) in [
             ("dst", offset_of!(LayerCB, dst), 0),
@@ -8604,6 +8615,12 @@ mod tests {
             ("trail_a", offset_of!(LayerCB, trail_a), 128),
             ("trail_b", offset_of!(LayerCB, trail_b), 144),
             ("trail_mb", offset_of!(LayerCB, trail_mb), 160),
+            ("face", offset_of!(LayerCB, face), 176),
+            ("eye_l", offset_of!(LayerCB, eye_l), 192),
+            ("eye_r", offset_of!(LayerCB, eye_r), 208),
+            ("mouth", offset_of!(LayerCB, mouth), 224),
+            ("slim_meta", offset_of!(LayerCB, slim_meta), 240),
+            ("slim_pairs", offset_of!(LayerCB, slim_pairs), 256),
         ] {
             assert_eq!(got, want, "offset de `{name}`");
         }

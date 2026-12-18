@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_AVATAR_PACK } from "./avatarPacks";
 import {
 	cameraLookFromEditorSettings,
 	cameraLookFromRecordingPrefs,
@@ -24,10 +25,12 @@ describe("camera look mapping", () => {
 		expect(look).toEqual({
 			maskShape: "square",
 			roundness: 1,
+			mirrored: true,
 			backgroundMode: "blur",
 			blurIntensity: 0.8,
 			wallpaper: "",
 			beautyEnabled: false,
+			beauty: { smooth: 0.35, brighten: 0.25, tone: 0.15, slim: 0.1, clarity: 0.2 },
 			avatarEnabled: true,
 			avatarSize: 1.3,
 			avatarPackId: "/avatars/a.glb",
@@ -41,8 +44,13 @@ describe("camera look mapping", () => {
 			camRoundness: 0.7,
 			camBackgroundMode: "none",
 			camBeautyEnabled: true,
+			camBeautySmooth: 0.35,
+			camBeautyBrighten: 0.25,
+			camBeautyTone: 0.15,
+			camBeautySlim: 0.1,
+			camBeautyClarity: 0.2,
 			camAvatarEnabled: false,
-			camAvatarPackId: "procedural",
+			camAvatarPackId: DEFAULT_AVATAR_PACK,
 			camAvatarSize: 1,
 		});
 	});
@@ -62,11 +70,20 @@ describe("camera look mapping", () => {
 		expect(seed).toEqual({
 			webcamMaskShape: "square",
 			webcamRoundness: 1,
-			webcamBackgroundMode: "custom",
+			webcamMirrored: true,
+			webcamBackgroundMode: "none",
 			webcamBlurIntensity: 0.6,
 			webcamWallpaper: "rgb(1, 2, 3)",
-			webcamBeauty: { enabled: false },
-			webcamAvatar: { enabled: true, size: 1.5, packId: "/avatars/a.glb" },
+			webcamBeauty: {
+				enabled: false,
+				smooth: 0.35,
+				brighten: 0.25,
+				tone: 0.15,
+				slim: 0.1,
+				clarity: 0.2,
+			},
+			webcamAvatar: { enabled: false, size: 1.5, packId: "/avatars/a.glb" },
+			cameraFxBaked: true,
 		});
 	});
 
@@ -99,6 +116,12 @@ describe("camera look mapping", () => {
 				{ ...current, webcamRoundness: 1 },
 			),
 		).toEqual({ webcamRoundness: 0.7, webcamMaskShape: "square" });
+		expect(
+			editorCameraLookPatchFromRecordingPatch(
+				{ camBeautySmooth: 0.6, camBeautyClarity: 1.2 },
+				current,
+			),
+		).toEqual({ webcamBeauty: { smooth: 0.6, clarity: 1 } });
 	});
 
 	it("keeps editor-only values predictably degraded when syncing to recording", () => {

@@ -99,6 +99,10 @@
 		"typeImage": "تصویر"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} کلیپ",
 		"title": "ترکیب‌بندی",
 		"shadow": "سایه",
@@ -471,5 +475,11 @@
 		"dark": "تیره",
 		"light": "روشن",
 		"custom": "سفارشی"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

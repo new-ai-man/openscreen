@@ -422,3 +422,111 @@ impl Drop for SegmentationWorker {
         }
     }
 }
+
+// ---- macOS Vision segmentation bridge -------------------------------------
+//
+// macOS ships a far better person matte through Vision than the vendored
+// 256×144 selfie-segmentation ONNX model: `VNGeneratePersonSegmentationRequest`
+// runs on Apple's silicon (ANE/GPU), outputs a soft high-resolution mask, and
+// needs no ONNX Runtime or model file. The compositor and the live preview both
+// route through these helpers on macOS; other platforms keep the ONNX path.
+
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn os_person_mask(
+        pixel_buffer: *mut std::ffi::c_void,
+        out: *mut u8,
+        out_w: i32,
+        out_h: i32,
+    ) -> i32;
+    fn os_person_mask_rgba(
+        rgba: *const u8,
+        width: i32,
+        height: i32,
+        out: *mut u8,
+        out_w: i32,
+        out_h: i32,
+    ) -> i32;
+}
+
+/// Subject mask (255 = subject) from a camera CVPixelBuffer, resampled to `out_w`×`out_h`.
+#[cfg(target_os = "macos")]
+pub fn vision_mask_from_pixel_buffer(
+    pixel_buffer: *mut std::ffi::c_void,
+    out_w: u32,
+    out_h: u32,
+) -> Option<Vec<u8>> {
+    if pixel_buffer.is_null() || out_w == 0 || out_h == 0 {
+        return None;
+    }
+    let mut out = vec![0u8; (out_w as usize) * (out_h as usize)];
+    let ok = unsafe {
+        os_person_mask(pixel_buffer, out.as_mut_ptr(), out_w as i32, out_h as i32)
+    };
+    if ok != 0 { Some(out) } else { None }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn vision_mask_from_pixel_buffer(
+    _pixel_buffer: *mut std::ffi::c_void,
+    _out_w: u32,
+    _out_h: u32,
+) -> Option<Vec<u8>> {
+    None
+}
+
+/// Same mask from an RGBA8 bitmap, for the browser-side live self-view previews.
+#[cfg(target_os = "macos")]
+pub fn vision_mask_from_rgba(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+    if width == 0 || height == 0 || rgba.len() < (width as usize) * (height as usize) * 4 {
+        return None;
+    }
+    let mut out = vec![0u8; (width as usize) * (height as usize)];
+    let ok = unsafe {
+        os_person_mask_rgba(
+            rgba.as_ptr(),
+            width as i32,
+            height as i32,
+            out.as_mut_ptr(),
+            width as i32,
+            height as i32,
+        )
+    };
+    if ok != 0 { Some(out) } else { None }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn vision_mask_from_rgba(_rgba: &[u8], _width: u32, _height: u32) -> Option<Vec<u8>> {
+    None
+}
+
+
+// ---- macOS Vision face boxes/contour bridge --------------------------------
+
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn os_face_boxes_rgba(
+        rgba: *const u8,
+        width: i32,
+        height: i32,
+        out: *mut f32,
+        capacity: i32,
+    ) -> i32;
+}
+
+/// Face / eye / mouth boxes + jaw contour from an RGBA8 camera frame.
+/// Layout: face[4], left_eye[4], right_eye[4], mouth[4], contour_count, contour[48].
+#[cfg(target_os = "macos")]
+pub fn vision_face_from_rgba(rgba: &[u8], width: u32, height: u32) -> Option<Vec<f32>> {
+    if width == 0 || height == 0 || rgba.len() < (width as usize) * (height as usize) * 4 {
+        return None;
+    }
+    let mut out = [0.0f32; 65];
+    let ok = unsafe { os_face_boxes_rgba(rgba.as_ptr(), width as i32, height as i32, out.as_mut_ptr(), 65) };
+    if ok != 0 { Some(out.to_vec()) } else { None }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn vision_face_from_rgba(_rgba: &[u8], _width: u32, _height: u32) -> Option<Vec<f32>> {
+    None
+}

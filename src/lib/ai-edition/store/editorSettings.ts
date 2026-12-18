@@ -21,9 +21,13 @@ import {
 	type WebcamPosition,
 	type WebcamSizePreset,
 } from "@/components/video-editor/types";
+import { normalizeAvatarPackId } from "@/lib/avatarPacks";
 import { normalizeCursorThemeId, readCursorAsArrow } from "@/lib/cursor/cursorThemes";
 import {
+	type ChapterProgressPosition,
+	DEFAULT_CHAPTER_PROGRESS_POSITION,
 	DEFAULT_PROJECT_APPEARANCE,
+	DEFAULT_WATERMARK,
 	DEFAULT_WEBCAM_AVATAR,
 	DEFAULT_WEBCAM_BEAUTY,
 	type FrameTheme,
@@ -34,6 +38,8 @@ import {
 	readRecordingFrame,
 	readWebcamAnchor,
 	readWebcamMask,
+	type WatermarkPosition,
+	type WatermarkSettings,
 	type WebcamAnchor,
 	type WebcamAvatarSettings,
 	type WebcamBeautySettings,
@@ -137,6 +143,10 @@ export interface EditorSettingsSnapshot {
 	webcamBeauty: WebcamBeautySettings;
 	/** Virtual avatar replacing the camera image, rendered by the compositor's GPU shader. */
 	webcamAvatar: WebcamAvatarSettings;
+	/** Where the chapter progress bar draws once chapters exist; `off` hides it. */
+	chapterProgressPosition: ChapterProgressPosition;
+	/** Text watermark burnt into preview and export. */
+	watermark: WatermarkSettings;
 	cursor: CursorVisualSettings;
 	cursorShow: boolean;
 	cursorAutoHide: boolean;
@@ -157,6 +167,8 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettingsSnapshot = {
 	audioGainDb: 0,
 	recordingMuted: false,
 	formatFollowCursor: null,
+	chapterProgressPosition: DEFAULT_CHAPTER_PROGRESS_POSITION,
+	watermark: DEFAULT_WATERMARK,
 };
 
 interface LegacyShape {
@@ -196,6 +208,9 @@ interface LegacyShape {
 	/** Stored as one nested object; partial objects are merged over the defaults. */
 	webcamBeauty?: Partial<WebcamBeautySettings>;
 	webcamAvatar?: Partial<WebcamAvatarSettings>;
+	chapterProgressPosition?: ChapterProgressPosition;
+	/** Stored as one nested object; partial objects are merged over the defaults. */
+	watermark?: Partial<WatermarkSettings>;
 	cursorSize?: number;
 	cursorSmoothing?: number;
 	cursorMotionBlur?: number;
@@ -225,6 +240,27 @@ function isBoolean(v: unknown): v is boolean {
 }
 function isString(v: unknown): v is string {
 	return typeof v === "string";
+}
+
+function isWatermarkPosition(v: unknown): v is WatermarkPosition {
+	return v === "top-left" || v === "top-right" || v === "bottom-left" || v === "bottom-right";
+}
+
+function readWatermark(raw: unknown): WatermarkSettings {
+	const stored =
+		raw && typeof raw === "object" && !Array.isArray(raw)
+			? (raw as Partial<WatermarkSettings>)
+			: null;
+	const opacity =
+		typeof stored?.opacity === "number" && Number.isFinite(stored.opacity)
+			? Math.min(1, Math.max(0, stored.opacity))
+			: DEFAULT_WATERMARK.opacity;
+	return {
+		enabled: typeof stored?.enabled === "boolean" ? stored.enabled : DEFAULT_WATERMARK.enabled,
+		text: typeof stored?.text === "string" ? stored.text : DEFAULT_WATERMARK.text,
+		position: isWatermarkPosition(stored?.position) ? stored.position : DEFAULT_WATERMARK.position,
+		opacity,
+	};
 }
 
 export function getEditorSettings(doc: AxcutDocument | null | undefined): EditorSettingsSnapshot {
@@ -290,10 +326,7 @@ export function getEditorSettings(doc: AxcutDocument | null | undefined): Editor
 	const webcamAvatar: WebcamAvatarSettings = {
 		enabled: bool(avatarStored?.enabled, DEFAULT_WEBCAM_AVATAR.enabled),
 		size: readBounded(avatarStored?.size, "webcamAvatarSize", DEFAULT_WEBCAM_AVATAR.size),
-		packId:
-			typeof avatarStored?.packId === "string" && avatarStored.packId
-				? avatarStored.packId
-				: DEFAULT_WEBCAM_AVATAR.packId,
+		packId: normalizeAvatarPackId(avatarStored?.packId, DEFAULT_WEBCAM_AVATAR.packId),
 	};
 
 	const storedCrop = normaliseCropRegion(legacy?.webcamCropRegion);
@@ -378,6 +411,13 @@ export function getEditorSettings(doc: AxcutDocument | null | undefined): Editor
 		),
 		webcamBeauty,
 		webcamAvatar,
+		watermark: readWatermark(legacy?.watermark),
+		chapterProgressPosition:
+			legacy?.chapterProgressPosition === "off" ||
+			legacy?.chapterProgressPosition === "top" ||
+			legacy?.chapterProgressPosition === "bottom"
+				? legacy.chapterProgressPosition
+				: DEFAULT_EDITOR_SETTINGS.chapterProgressPosition,
 		cursor,
 		cursorShow: bool(legacy?.cursorShow, DEFAULT_EDITOR_SETTINGS.cursorShow),
 		cursorAutoHide: bool(legacy?.cursorAutoHide, DEFAULT_EDITOR_SETTINGS.cursorAutoHide),
@@ -419,6 +459,8 @@ export interface EditorSettingsPatch {
 	webcamBlurIntensity?: number;
 	webcamBeauty?: Partial<WebcamBeautySettings>;
 	webcamAvatar?: Partial<WebcamAvatarSettings>;
+	chapterProgressPosition?: ChapterProgressPosition;
+	watermark?: Partial<WatermarkSettings>;
 	cursor?: Partial<CursorVisualSettings> & { theme?: string; show?: boolean; autoHide?: boolean };
 	cursorAutoHide?: boolean;
 	autoFocusAll?: boolean;
@@ -433,11 +475,14 @@ function nextLegacy(current: LegacyShape | null, patch: EditorSettingsPatch): Le
 	// The Pick keeps what the 16 `if`s used to check: a patch key with no
 	// LegacyShape counterpart fails to compile instead of leaking into the
 	// persisted blob.
-	const { cursor: _cursor, webcamBeauty, webcamAvatar, ...rest } = patch;
+	const { cursor: _cursor, webcamBeauty, webcamAvatar, watermark, ...rest } = patch;
 	const defined = Object.fromEntries(
 		Object.entries(rest).filter(([, v]) => v !== undefined),
 	) as Partial<
-		Pick<LegacyShape, keyof Omit<EditorSettingsPatch, "cursor" | "webcamBeauty" | "webcamAvatar">>
+		Pick<
+			LegacyShape,
+			keyof Omit<EditorSettingsPatch, "cursor" | "webcamBeauty" | "webcamAvatar" | "watermark">
+		>
 	>;
 	const next: LegacyShape = { ...base, ...defined };
 	if (webcamBeauty) {
@@ -451,6 +496,16 @@ function nextLegacy(current: LegacyShape | null, patch: EditorSettingsPatch): Le
 		if (webcamBeauty.slim !== undefined) merged.slim = webcamBeauty.slim;
 		if (webcamBeauty.clarity !== undefined) merged.clarity = webcamBeauty.clarity;
 		next.webcamBeauty = merged;
+	}
+	if (watermark) {
+		const currentWatermark =
+			base.watermark && typeof base.watermark === "object" ? base.watermark : {};
+		const merged: Partial<WatermarkSettings> = { ...currentWatermark };
+		if (watermark.enabled !== undefined) merged.enabled = watermark.enabled;
+		if (watermark.text !== undefined) merged.text = watermark.text;
+		if (watermark.position !== undefined) merged.position = watermark.position;
+		if (watermark.opacity !== undefined) merged.opacity = watermark.opacity;
+		next.watermark = merged;
 	}
 	if (webcamAvatar) {
 		const currentAvatar =

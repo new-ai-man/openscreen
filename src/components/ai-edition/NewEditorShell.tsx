@@ -79,6 +79,7 @@ import {
 	isSeedingNativeRecording,
 	maybeSaveFreshRecordingAutoZooms,
 } from "./recordingImport";
+import { StudioToolsDialog, type StudioToolsTab } from "./StudioToolsDialog";
 import { AddAudioLayerDialog } from "./v4/AddAudioLayerDialog";
 import v4 from "./v4/EditorShellV4.module.css";
 import { type EditorMode, EditorTopBar } from "./v4/EditorTopBar";
@@ -302,6 +303,12 @@ export function NewEditorShell() {
 	// mounted per trigger site.
 	const [editClipTarget, setEditClipTarget] = useState<AxcutClip | null>(null);
 	const [exportOpen, setExportOpen] = useState(false);
+	const [studioToolsOpen, setStudioToolsOpen] = useState(false);
+	const [studioToolsTab, setStudioToolsTab] = useState<StudioToolsTab>("editPlan");
+	const openStudioTools = useCallback((tab: StudioToolsTab = "editPlan") => {
+		setStudioToolsTab(tab);
+		setStudioToolsOpen(true);
+	}, []);
 	const [unsavedPrompt, setUnsavedPrompt] = useState<{
 		action: "close" | "new" | "open" | "record";
 		resolve: (choice: UnsavedChoice) => void;
@@ -924,6 +931,26 @@ export function NewEditorShell() {
 			});
 		},
 		[enqueueTimelineWrite, saveDocument, te],
+	);
+
+	// Studio tools dialog → serialize its document write on the same chain as the
+	// transcript edits, so a cut applied here cannot overwrite a word correction
+	// queued a moment earlier. Undoable like any other user edit.
+	const handleStudioWrite = useCallback(
+		(mutate: (doc: AxcutDocument) => AxcutDocument): Promise<boolean> =>
+			enqueueTimelineWrite(async () => {
+				const doc = useProjectStore.getState().document ?? document;
+				if (!doc) return false;
+				try {
+					return await saveDocument(mutate(doc), { history: true });
+				} catch (err) {
+					toast.error(te("errors.studioToolsFailed"), {
+						description: err instanceof Error ? err.message : String(err),
+					});
+					return false;
+				}
+			}),
+		[enqueueTimelineWrite, saveDocument, te, document],
 	);
 
 	const handleSelectProject = useCallback(
@@ -1740,6 +1767,7 @@ export function NewEditorShell() {
 			transcriptGate.state === "blocked" && transcriptGate.reason
 				? { reason: transcriptGate.reason, message: transcriptGate.message }
 				: undefined,
+		onOpenStudioTools: openStudioTools,
 	};
 
 	return (
@@ -1994,6 +2022,14 @@ export function NewEditorShell() {
 				onChoose={handleConfirmUnsaved}
 			/>
 			<ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} document={document} />
+			<StudioToolsDialog
+				open={studioToolsOpen}
+				initialTab={studioToolsTab}
+				onClose={() => setStudioToolsOpen(false)}
+				document={document}
+				onWrite={handleStudioWrite}
+				onSeek={handleSeek}
+			/>
 			<AddAudioLayerDialog
 				open={voiceoverFlow !== null}
 				maxDurationSec={voiceoverFlow?.maxDurationSec ?? 0}

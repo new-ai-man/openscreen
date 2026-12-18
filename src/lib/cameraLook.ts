@@ -13,47 +13,76 @@ import type {
 	EditorSettingsPatch,
 	EditorSettingsSnapshot,
 } from "@/lib/ai-edition/store/editorSettings";
+import { DEFAULT_AVATAR_PACK, normalizeAvatarPackId } from "./avatarPacks";
 import { clampAvatarSize } from "./avatarPreview";
+import { DEFAULT_WEBCAM_BEAUTY, type WebcamBeautySettings } from "./projectDefaults";
 
 export type CameraLookBackgroundMode = "none" | "transparent" | "blur" | "custom";
+
+export interface CameraLookBeauty {
+	smooth: number;
+	brighten: number;
+	tone: number;
+	slim: number;
+	clarity: number;
+}
 
 export interface CameraLook {
 	maskShape: "square" | "rectangle";
 	roundness: number;
+	mirrored: boolean;
 	backgroundMode: CameraLookBackgroundMode;
 	blurIntensity: number;
 	wallpaper: string;
 	beautyEnabled: boolean;
+	beauty: CameraLookBeauty;
 	avatarEnabled: boolean;
 	avatarSize: number;
 	avatarPackId: string;
 }
 
-export interface RecordingCameraLookSource {
+export type RecordingCameraLookSource = {
 	camBeautyEnabled?: boolean;
+	camBeautySmooth?: number;
+	camBeautyBrighten?: number;
+	camBeautyTone?: number;
+	camBeautySlim?: number;
+	camBeautyClarity?: number;
 	camAvatarEnabled?: boolean;
 	camAvatarPackId?: string;
 	camAvatarSize?: number;
 	camShape?: "square" | "circle";
 	camRoundness?: number;
+	camMirrored?: boolean;
 	camBackgroundMode?: "none" | "blur" | "custom";
 	camBackgroundBlur?: number;
 	camBackgroundWallpaper?: string | null;
-}
+};
 
 export interface EditorCameraLookSource {
 	webcamMaskShape: "square" | "rectangle";
 	webcamRoundness: number;
+	webcamMirrored?: boolean;
 	webcamBackgroundMode: CameraLookBackgroundMode;
 	webcamBlurIntensity: number;
 	webcamWallpaper: string;
-	webcamBeauty: { enabled: boolean };
+	webcamBeauty: Partial<WebcamBeautySettings> & { enabled: boolean };
 	webcamAvatar: { enabled: boolean; size: number; packId: string };
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const clamp = (value: unknown, fallback: number) =>
 	typeof value === "number" && Number.isFinite(value) ? value : fallback;
+const beautyAmount = (value: unknown, fallback: number) =>
+	typeof value === "number" && Number.isFinite(value) ? clamp01(value) : fallback;
+
+const DEFAULT_LOOK_BEAUTY: CameraLookBeauty = {
+	smooth: DEFAULT_WEBCAM_BEAUTY.smooth,
+	brighten: DEFAULT_WEBCAM_BEAUTY.brighten,
+	tone: DEFAULT_WEBCAM_BEAUTY.tone,
+	slim: DEFAULT_WEBCAM_BEAUTY.slim,
+	clarity: DEFAULT_WEBCAM_BEAUTY.clarity,
+};
 
 /** The look currently configured for recording (what a fresh take starts from). */
 export function cameraLookFromRecordingPrefs(prefs: RecordingCameraLookSource): CameraLook {
@@ -61,6 +90,7 @@ export function cameraLookFromRecordingPrefs(prefs: RecordingCameraLookSource): 
 	return {
 		maskShape: "square",
 		roundness,
+		mirrored: prefs.camMirrored !== false,
 		backgroundMode:
 			prefs.camBackgroundMode === "blur" || prefs.camBackgroundMode === "custom"
 				? prefs.camBackgroundMode
@@ -69,12 +99,16 @@ export function cameraLookFromRecordingPrefs(prefs: RecordingCameraLookSource): 
 		wallpaper:
 			typeof prefs.camBackgroundWallpaper === "string" ? prefs.camBackgroundWallpaper.trim() : "",
 		beautyEnabled: prefs.camBeautyEnabled !== false,
+		beauty: {
+			smooth: beautyAmount(prefs.camBeautySmooth, DEFAULT_LOOK_BEAUTY.smooth),
+			brighten: beautyAmount(prefs.camBeautyBrighten, DEFAULT_LOOK_BEAUTY.brighten),
+			tone: beautyAmount(prefs.camBeautyTone, DEFAULT_LOOK_BEAUTY.tone),
+			slim: beautyAmount(prefs.camBeautySlim, DEFAULT_LOOK_BEAUTY.slim),
+			clarity: beautyAmount(prefs.camBeautyClarity, DEFAULT_LOOK_BEAUTY.clarity),
+		},
 		avatarEnabled: prefs.camAvatarEnabled === true,
 		avatarSize: clampAvatarSize(prefs.camAvatarSize),
-		avatarPackId:
-			typeof prefs.camAvatarPackId === "string" && prefs.camAvatarPackId.trim()
-				? prefs.camAvatarPackId
-				: "procedural",
+		avatarPackId: normalizeAvatarPackId(prefs.camAvatarPackId, DEFAULT_AVATAR_PACK),
 	};
 }
 
@@ -83,13 +117,21 @@ export function cameraLookFromEditorSettings(settings: EditorCameraLookSource): 
 	return {
 		maskShape: settings.webcamMaskShape,
 		roundness: clamp01(settings.webcamRoundness),
+		mirrored: settings.webcamMirrored !== false,
 		backgroundMode: settings.webcamBackgroundMode,
 		blurIntensity: clamp01(settings.webcamBlurIntensity),
 		wallpaper: settings.webcamWallpaper,
 		beautyEnabled: settings.webcamBeauty.enabled,
+		beauty: {
+			smooth: beautyAmount(settings.webcamBeauty.smooth, DEFAULT_LOOK_BEAUTY.smooth),
+			brighten: beautyAmount(settings.webcamBeauty.brighten, DEFAULT_LOOK_BEAUTY.brighten),
+			tone: beautyAmount(settings.webcamBeauty.tone, DEFAULT_LOOK_BEAUTY.tone),
+			slim: beautyAmount(settings.webcamBeauty.slim, DEFAULT_LOOK_BEAUTY.slim),
+			clarity: beautyAmount(settings.webcamBeauty.clarity, DEFAULT_LOOK_BEAUTY.clarity),
+		},
 		avatarEnabled: settings.webcamAvatar.enabled,
 		avatarSize: clampAvatarSize(settings.webcamAvatar.size),
-		avatarPackId: settings.webcamAvatar.packId || "procedural",
+		avatarPackId: normalizeAvatarPackId(settings.webcamAvatar.packId, DEFAULT_AVATAR_PACK),
 	};
 }
 
@@ -101,10 +143,16 @@ export function cameraLookSignature(look: CameraLook): string {
 	return JSON.stringify([
 		look.maskShape,
 		look.roundness,
+		look.mirrored,
 		look.backgroundMode,
 		look.blurIntensity,
 		look.wallpaper,
 		look.beautyEnabled,
+		look.beauty.smooth,
+		look.beauty.brighten,
+		look.beauty.tone,
+		look.beauty.slim,
+		look.beauty.clarity,
 		look.avatarEnabled,
 		look.avatarSize,
 		look.avatarPackId,
@@ -116,6 +164,7 @@ export function recordingCameraLookPatch(look: CameraLook): RecordingCameraLookS
 	return {
 		camShape: look.roundness >= 1 ? "circle" : "square",
 		camRoundness: clamp01(look.roundness),
+		camMirrored: look.mirrored,
 		camBackgroundMode:
 			look.backgroundMode === "blur" || look.backgroundMode === "custom"
 				? look.backgroundMode
@@ -123,8 +172,13 @@ export function recordingCameraLookPatch(look: CameraLook): RecordingCameraLookS
 		camBackgroundBlur: clamp01(look.blurIntensity),
 		camBackgroundWallpaper: look.wallpaper.trim() ? look.wallpaper : null,
 		camBeautyEnabled: look.beautyEnabled,
+		camBeautySmooth: look.beauty.smooth,
+		camBeautyBrighten: look.beauty.brighten,
+		camBeautyTone: look.beauty.tone,
+		camBeautySlim: look.beauty.slim,
+		camBeautyClarity: look.beauty.clarity,
 		camAvatarEnabled: look.avatarEnabled,
-		camAvatarPackId: look.avatarPackId || "procedural",
+		camAvatarPackId: normalizeAvatarPackId(look.avatarPackId, DEFAULT_AVATAR_PACK),
 		camAvatarSize: clampAvatarSize(look.avatarSize),
 	};
 }
@@ -137,7 +191,25 @@ export function editorCameraLookPatchFromRecordingPatch(
 	const has = (key: keyof RecordingCameraLookSource) => key in patch && patch[key] !== undefined;
 	const out: EditorSettingsPatch = {};
 
-	if (has("camBeautyEnabled")) out.webcamBeauty = { enabled: patch.camBeautyEnabled === true };
+	if (
+		has("camBeautyEnabled") ||
+		has("camBeautySmooth") ||
+		has("camBeautyBrighten") ||
+		has("camBeautyTone") ||
+		has("camBeautySlim") ||
+		has("camBeautyClarity")
+	) {
+		const beauty: Partial<WebcamBeautySettings> & { enabled?: boolean } = {
+			...(out.webcamBeauty ?? {}),
+		};
+		if (has("camBeautyEnabled")) beauty.enabled = patch.camBeautyEnabled === true;
+		if (has("camBeautySmooth")) beauty.smooth = clamp01(patch.camBeautySmooth as number);
+		if (has("camBeautyBrighten")) beauty.brighten = clamp01(patch.camBeautyBrighten as number);
+		if (has("camBeautyTone")) beauty.tone = clamp01(patch.camBeautyTone as number);
+		if (has("camBeautySlim")) beauty.slim = clamp01(patch.camBeautySlim as number);
+		if (has("camBeautyClarity")) beauty.clarity = clamp01(patch.camBeautyClarity as number);
+		out.webcamBeauty = beauty as EditorSettingsPatch["webcamBeauty"];
+	}
 
 	if (has("camAvatarEnabled") || has("camAvatarSize") || has("camAvatarPackId")) {
 		out.webcamAvatar = {};
@@ -153,6 +225,9 @@ export function editorCameraLookPatchFromRecordingPatch(
 		if (Object.keys(out.webcamAvatar).length === 0) delete out.webcamAvatar;
 	}
 
+	if (has("camMirrored")) {
+		out.webcamMirrored = patch.camMirrored !== false;
+	}
 	if (has("camShape") || has("camRoundness")) {
 		let roundness = current.webcamRoundness;
 		if (patch.camShape === "circle") roundness = 1;
@@ -184,20 +259,36 @@ export function editorCameraLookPatchFromRecordingPatch(
 	return Object.keys(out).length > 0 ? out : null;
 }
 
-/** The `legacyEditor` slice a freshly imported take starts from. */
+/**
+ * The `legacyEditor` slice a freshly imported take starts from.
+ *
+ * The live processor already bakes beauty/background/avatar into the webcam recording
+ * (preview and recorded file are the same frames), so the editor must NOT apply the
+ * same look a second time. Shape/mirror still come from the recording prefs because
+ * they are layout properties of the composited webcam, not baked pixels.
+ */
 export function editorLegacyCameraSeed(prefs: RecordingCameraLookSource): Record<string, unknown> {
 	const look = cameraLookFromRecordingPrefs(prefs);
 	return {
 		webcamMaskShape: look.maskShape,
 		webcamRoundness: look.roundness,
-		webcamBackgroundMode: look.backgroundMode,
+		webcamMirrored: look.mirrored,
+		webcamBackgroundMode: "none",
 		webcamBlurIntensity: look.blurIntensity,
 		...(look.wallpaper ? { webcamWallpaper: look.wallpaper } : {}),
-		webcamBeauty: { enabled: look.beautyEnabled },
+		webcamBeauty: {
+			enabled: false,
+			smooth: look.beauty.smooth,
+			brighten: look.beauty.brighten,
+			tone: look.beauty.tone,
+			slim: look.beauty.slim,
+			clarity: look.beauty.clarity,
+		},
 		webcamAvatar: {
-			enabled: look.avatarEnabled,
+			enabled: false,
 			size: look.avatarSize,
 			packId: look.avatarPackId,
 		},
+		cameraFxBaked: true,
 	};
 }

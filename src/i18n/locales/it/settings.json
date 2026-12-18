@@ -99,6 +99,10 @@
 		"typeImage": "Immagine"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} clip",
 		"title": "Composizione",
 		"shadow": "Ombra",
@@ -471,5 +475,11 @@
 		"dark": "Scura",
 		"light": "Chiara",
 		"custom": "Personalizzata"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

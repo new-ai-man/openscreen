@@ -5,24 +5,39 @@
  * (`crates/compositor/src/avatar_glb.rs`); the recording stage and the HUD
  * self-view only have the browser, so this mirrors that CPU rasterizer with a
  * small glTF 2.0 parser for static meshes + POSITION morph targets. Textures
- * and skinning are ignored — imported packs still preview from their base
- * colours and morph shapes, and preview geometry matches the real render.
+ * are decoded asynchronously from embedded PNGs (`decodeAvatarGlbTextures`) and
+ * sampled bilinearly with the same alpha-mask rules as the Rust renderer.
  */
 
 export type AvatarMorphChannel = "blink" | "mouth" | "smile" | "unknown";
 
+export interface AvatarGlbTexture {
+	width: number;
+	height: number;
+	data: Uint8ClampedArray;
+}
+
+export interface AvatarGlbImage {
+	bytes: Uint8Array;
+	mimeType: string;
+}
+
 export interface AvatarGlbPrimitive {
 	positions: Float32Array;
 	normals: Float32Array | null;
+	uvs: Float32Array | null;
 	colors: Float32Array | null;
 	indices: Uint32Array;
 	morphs: Array<{ deltas: Float32Array; channel: AvatarMorphChannel }>;
 	baseColor: [number, number, number, number];
 	alphaCutoff: number | null;
+	textureSource: number | null;
+	texture: AvatarGlbTexture | null;
 }
 
 export interface AvatarGlbModel {
 	primitives: AvatarGlbPrimitive[];
+	images: AvatarGlbImage[];
 }
 
 export interface AvatarRenderPose {
@@ -64,9 +79,21 @@ interface GltfMesh {
 }
 
 interface GltfMaterial {
-	pbrMetallicRoughness?: { baseColorFactor?: number[] };
+	pbrMetallicRoughness?: {
+		baseColorFactor?: number[];
+		baseColorTexture?: { index?: number };
+	};
 	alphaMode?: string;
 	alphaCutoff?: number;
+}
+
+interface GltfTexture {
+	source?: number;
+}
+
+interface GltfImage {
+	bufferView?: number;
+	mimeType?: string;
 }
 
 interface GltfNode {
@@ -81,6 +108,8 @@ interface GltfNode {
 interface GltfDocument {
 	meshes?: GltfMesh[];
 	materials?: GltfMaterial[];
+	textures?: GltfTexture[];
+	images?: GltfImage[];
 	accessors?: GltfAccessor[];
 	bufferViews?: GltfBufferView[];
 	nodes?: GltfNode[];
@@ -315,6 +344,11 @@ function readPrimitives(
 						}
 					}
 				}
+				let uvs: Float32Array | null = null;
+				if (primitive.attributes?.TEXCOORD_0 !== undefined) {
+					const raw = readAccessorFloats(doc, view, binOffset, primitive.attributes.TEXCOORD_0, 2);
+					if (raw) uvs = raw;
+				}
 				let colors: Float32Array | null = null;
 				if (primitive.attributes?.COLOR_0 !== undefined) {
 					const accessor = doc.accessors?.[primitive.attributes.COLOR_0];
@@ -364,7 +398,21 @@ function readPrimitives(
 						? [factor[0] ?? 1, factor[1] ?? 1, factor[2] ?? 1, factor[3] ?? 1]
 						: [1, 1, 1, 1];
 				const alphaCutoff = material?.alphaMode === "MASK" ? (material.alphaCutoff ?? 0.5) : null;
-				out.push({ positions, normals, colors, indices, morphs, baseColor, alphaCutoff });
+				const textureIndex = material?.pbrMetallicRoughness?.baseColorTexture?.index;
+				const textureSource =
+					textureIndex !== undefined ? (doc.textures?.[textureIndex]?.source ?? null) : null;
+				out.push({
+					positions,
+					normals,
+					uvs,
+					colors,
+					indices,
+					morphs,
+					baseColor,
+					alphaCutoff,
+					textureSource,
+					texture: null,
+				});
 			}
 		}
 		for (const child of node.children ?? []) visit(child, world);
@@ -414,7 +462,24 @@ function normalizeModel(primitives: AvatarGlbPrimitive[]): AvatarGlbModel | null
 			for (let i = 0; i < morph.deltas.length; i++) morph.deltas[i] *= scale;
 		}
 	}
-	return { primitives };
+	return { primitives, images: [] };
+}
+
+function readImages(doc: GltfDocument, view: DataView, binOffset: number): AvatarGlbImage[] {
+	const out: AvatarGlbImage[] = [];
+	for (const image of doc.images ?? []) {
+		const bufferView =
+			image.bufferView !== undefined ? doc.bufferViews?.[image.bufferView] : undefined;
+		if (!bufferView) continue;
+		const start = binOffset + (bufferView.byteOffset ?? 0);
+		const end = Math.min(start + bufferView.byteLength, binOffset + view.byteLength);
+		if (start < 0 || end <= start) continue;
+		out.push({
+			bytes: new Uint8Array(view.buffer, view.byteOffset + start, end - start),
+			mimeType: image.mimeType ?? "image/png",
+		});
+	}
+	return out;
 }
 
 export function parseAvatarGlb(buffer: ArrayBuffer): AvatarGlbModel | null {
@@ -444,7 +509,176 @@ export function parseAvatarGlb(buffer: ArrayBuffer): AvatarGlbModel | null {
 		offset += length;
 	}
 	if (!doc || binOffset === 0) return null;
-	return normalizeModel(readPrimitives(doc, view, binOffset));
+	const model = normalizeModel(readPrimitives(doc, view, binOffset));
+	if (!model) return null;
+	model.images = readImages(doc, view, binOffset);
+	return model;
+}
+
+/** Decode an 8-bit non-interlaced PNG (gray, RGB, gray+alpha or RGBA) into straight RGBA. */
+export async function decodePngRgba(
+	bytes: Uint8Array,
+): Promise<{ width: number; height: number; data: Uint8ClampedArray } | null> {
+	const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+	if (bytes.length < 33) return null;
+	for (let i = 0; i < signature.length; i++) if (bytes[i] !== signature[i]) return null;
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	let offset = 8;
+	let width = 0;
+	let height = 0;
+	let channels = 0;
+	const idat: Uint8Array[] = [];
+	let total = 0;
+	while (offset + 12 <= bytes.length) {
+		const length = view.getUint32(offset, false);
+		const type = String.fromCharCode(
+			bytes[offset + 4],
+			bytes[offset + 5],
+			bytes[offset + 6],
+			bytes[offset + 7],
+		);
+		const start = offset + 8;
+		const end = start + length;
+		if (end + 4 > bytes.length) return null;
+		if (type === "IHDR") {
+			width = view.getUint32(start, false);
+			height = view.getUint32(start + 4, false);
+			const bitDepth = bytes[start + 8];
+			const colorType = bytes[start + 9];
+			const compression = bytes[start + 10];
+			const filter = bytes[start + 11];
+			const interlace = bytes[start + 12];
+			if (bitDepth !== 8 || compression !== 0 || filter !== 0 || interlace !== 0) return null;
+			channels =
+				colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : colorType === 0 ? 1 : 0;
+			if (channels === 0 || width === 0 || height === 0) return null;
+		} else if (type === "IDAT") {
+			const chunk = bytes.subarray(start, end);
+			idat.push(chunk);
+			total += chunk.length;
+		} else if (type === "IEND") {
+			break;
+		}
+		offset = end + 4;
+	}
+	if (!width || !height || !channels || total === 0) return null;
+	const compressed = new Uint8Array(total);
+	let at = 0;
+	for (const chunk of idat) {
+		compressed.set(chunk, at);
+		at += chunk.length;
+	}
+	let inflated: Uint8Array;
+	try {
+		const stream = new Blob([compressed as BlobPart])
+			.stream()
+			.pipeThrough(new DecompressionStream("deflate"));
+		inflated = new Uint8Array(await new Response(stream).arrayBuffer());
+	} catch {
+		return null;
+	}
+	const stride = width * channels;
+	if (inflated.length < (stride + 1) * height) return null;
+	// Undo the per-scanline filters in place.
+	const paeth = (a: number, b: number, c: number) => {
+		const p = a + b - c;
+		const pa = Math.abs(p - a);
+		const pb = Math.abs(p - b);
+		const pc = Math.abs(p - c);
+		return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+	};
+	let prev = new Uint8Array(stride);
+	let cur = new Uint8Array(stride);
+	const decoded = new Uint8Array(stride * height);
+	for (let y = 0; y < height; y++) {
+		const rowStart = y * (stride + 1);
+		const filter = inflated[rowStart];
+		for (let x = 0; x < stride; x++) {
+			const value = inflated[rowStart + 1 + x];
+			const left = x >= channels ? cur[x - channels] : 0;
+			const up = y > 0 ? prev[x] : 0;
+			const upLeft = y > 0 && x >= channels ? prev[x - channels] : 0;
+			let restored: number;
+			if (filter === 1) restored = value + left;
+			else if (filter === 2) restored = value + up;
+			else if (filter === 3) restored = value + ((left + up) >> 1);
+			else if (filter === 4) restored = value + paeth(left, up, upLeft);
+			else restored = value;
+			cur[x] = restored & 0xff;
+		}
+		decoded.set(cur, y * stride);
+		const swap = prev;
+		prev = cur;
+		cur = swap;
+	}
+	const data = new Uint8ClampedArray(width * height * 4);
+	for (let i = 0, p = 0; i < width * height; i++, p += channels) {
+		if (channels === 4) {
+			data[i * 4] = decoded[p];
+			data[i * 4 + 1] = decoded[p + 1];
+			data[i * 4 + 2] = decoded[p + 2];
+			data[i * 4 + 3] = decoded[p + 3];
+		} else if (channels === 3) {
+			data[i * 4] = decoded[p];
+			data[i * 4 + 1] = decoded[p + 1];
+			data[i * 4 + 2] = decoded[p + 2];
+			data[i * 4 + 3] = 255;
+		} else if (channels === 2) {
+			data[i * 4] = decoded[p];
+			data[i * 4 + 1] = decoded[p];
+			data[i * 4 + 2] = decoded[p];
+			data[i * 4 + 3] = decoded[p + 1];
+		} else {
+			data[i * 4] = decoded[p];
+			data[i * 4 + 1] = decoded[p];
+			data[i * 4 + 2] = decoded[p];
+			data[i * 4 + 3] = 255;
+		}
+	}
+	return { width, height, data };
+}
+
+/** Decode embedded PNG textures and attach them to the primitives that reference them. */
+export async function decodeAvatarGlbTextures(model: AvatarGlbModel): Promise<AvatarGlbModel> {
+	const decoded = new Map<number, AvatarGlbTexture | null>();
+	for (const primitive of model.primitives) {
+		const source = primitive.textureSource;
+		if (source === null || source === undefined) continue;
+		if (!decoded.has(source)) {
+			const image = model.images[source];
+			const texture = image ? await decodePngRgba(image.bytes) : null;
+			decoded.set(source, texture);
+		}
+		primitive.texture = decoded.get(source) ?? null;
+	}
+	return model;
+}
+
+function sampleTexture(
+	tex: AvatarGlbTexture,
+	u: number,
+	v: number,
+): [number, number, number, number] {
+	const w = Math.max(1, tex.width);
+	const h = Math.max(1, tex.height);
+	const wrap = (value: number) => value - Math.floor(value);
+	const x = Math.min(Math.max(wrap(u) * (w - 1), 0), w - 1);
+	const y = Math.min(Math.max(wrap(v) * (h - 1), 0), h - 1);
+	const x0 = Math.floor(x);
+	const y0 = Math.floor(y);
+	const x1 = Math.min(x0 + 1, w - 1);
+	const y1 = Math.min(y0 + 1, h - 1);
+	const fx = x - x0;
+	const fy = y - y0;
+	const data = tex.data;
+	const out: [number, number, number, number] = [0, 0, 0, 0];
+	for (let c = 0; c < 4; c++) {
+		const at = (px: number, py: number) => data[(py * w + px) * 4 + c] / 255;
+		const top = at(x0, y0) * (1 - fx) + at(x1, y0) * fx;
+		const bottom = at(x0, y1) * (1 - fx) + at(x1, y1) * fx;
+		out[c] = top * (1 - fy) + bottom * fy;
+	}
+	return out;
 }
 
 const normalize3 = (v: [number, number, number]): [number, number, number] => {
@@ -501,6 +735,7 @@ export function renderAvatarGlbFrame(
 		if (vcount === 0 || primitive.indices.length < 3) continue;
 		const screen = new Float32Array(vcount * 3);
 		const worldN = new Float32Array(vcount * 3);
+		const screenUv = primitive.uvs ? new Float32Array(vcount * 2) : null;
 		for (let vi = 0; vi < vcount; vi++) {
 			let px = primitive.positions[vi * 3];
 			let py = primitive.positions[vi * 3 + 1];
@@ -528,6 +763,10 @@ export function renderAvatarGlbFrame(
 				worldN[vi * 3] = n[0];
 				worldN[vi * 3 + 1] = n[1];
 				worldN[vi * 3 + 2] = n[2];
+			}
+			if (screenUv && primitive.uvs) {
+				screenUv[vi * 2] = primitive.uvs[vi * 2];
+				screenUv[vi * 2 + 1] = primitive.uvs[vi * 2 + 1];
 			}
 		}
 		const [br, bg, bb, ba] = primitive.baseColor;
@@ -573,6 +812,16 @@ export function renderAvatarGlbFrame(
 					let cg0 = bg;
 					let cb0 = bb;
 					let ca0 = ba;
+					if (primitive.texture && screenUv) {
+						const u = screenUv[i0 * 2] * w0 + screenUv[i1 * 2] * w1 + screenUv[i2 * 2] * w2;
+						const v =
+							screenUv[i0 * 2 + 1] * w0 + screenUv[i1 * 2 + 1] * w1 + screenUv[i2 * 2 + 1] * w2;
+						const texel = sampleTexture(primitive.texture, u, v);
+						cr0 *= texel[0];
+						cg0 *= texel[1];
+						cb0 *= texel[2];
+						ca0 *= texel[3];
+					}
 					if (primitive.colors) {
 						const c0 = i0 * 4;
 						const c1 = i1 * 4;

@@ -44,7 +44,7 @@ describe("useCameraLookSync", () => {
 		act(() => {
 			useProjectStore.setState({
 				document: withDocument({
-					webcamAvatar: { enabled: true, size: 1.3, packId: "procedural" },
+					webcamAvatar: { enabled: true, size: 1.3, packId: "/packs/amber.glb" },
 				}),
 			});
 		});
@@ -55,7 +55,7 @@ describe("useCameraLookSync", () => {
 			expect.objectContaining({
 				camAvatarEnabled: true,
 				camAvatarSize: 1.3,
-				camAvatarPackId: "procedural",
+				camAvatarPackId: "/packs/amber.glb",
 			}),
 		);
 	});

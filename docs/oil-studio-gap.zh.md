@@ -1,5 +1,7 @@
 # Oil Studio × OpenScreen 差距对标与本地体验计划
 
+> **后续更新**：美颜、虚拟头像、章节、精剪计划、字幕清理/导入等已补落地，最新逐项对标见 [`oil-studio-parity.zh.md`](oil-studio-parity.zh.md) 的「二次复评」。本文以下内容保留为 2026-12-17 的初版基线。
+
 > 日期：2026-12-17
 > 对标基线：OpenScreen `main` @ `211cfab73`（v2.5.0，2026-12-12，工作副本 `/Users/bluer/Documents/_terminal/openscreen`）+ `/Applications/Openscreen.app` 2.5.0；Oil Studio 0.3.78（`/Applications/Oil Studio.app` 拆包 + 官网/对比页）。
 > 状态：初版。「体验/手感/资源占用」这类主观项尚未本机实测，见 §6 清单，跑完回填。

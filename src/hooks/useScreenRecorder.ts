@@ -22,6 +22,10 @@ import {
 import type { CursorCaptureMode, RecordedVideoAssetInput } from "@/lib/recordingSession";
 import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
 import { canRecordMicrophone } from "@/utils/platformUtils";
+import {
+	type CameraEffectsProcessor,
+	createCameraEffectsProcessor,
+} from "../lib/cameraEffectsProcessor";
 import { createRecorderHandle, type RecorderHandle } from "./recorderHandle";
 import {
 	DEFAULT_WEBCAM_QUALITY,
@@ -435,7 +439,11 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	const stream = useRef<MediaStream | null>(null);
 	const screenStream = useRef<MediaStream | null>(null);
 	const microphoneStream = useRef<MediaStream | null>(null);
+	/** Processed camera stream (live look baked in): used for previews AND recording. */
 	const webcamStream = useRef<MediaStream | null>(null);
+	/** Raw getUserMedia camera stream, owned for device identity and teardown. */
+	const webcamRawStream = useRef<MediaStream | null>(null);
+	const cameraProcessor = useRef<CameraEffectsProcessor | null>(null);
 	const [webcamPreviewGeneration, setWebcamPreviewGeneration] = useState(0);
 	const [webcamPreviewStream, setWebcamPreviewStream] = useState<MediaStream | null>(null);
 	const mixingContext = useRef<AudioContext | null>(null);
@@ -544,20 +552,28 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	 * front instead of at the point of use.
 	 */
 	const readWebcamDeviceIdentity = useCallback(
-		() => webcamDeviceIdentityFrom(webcamStream.current, webcamDeviceId, webcamDeviceName),
+		() => webcamDeviceIdentityFrom(webcamRawStream.current, webcamDeviceId, webcamDeviceName),
 		[webcamDeviceId, webcamDeviceName],
 	);
 
 	const stopWebcamPreviewStream = useCallback(() => {
-		if (!webcamStream.current) {
+		const raw = webcamRawStream.current;
+		const active = webcamStream.current;
+		if (!raw && !active) {
 			return;
 		}
 
 		webcamAcquireId.current++;
-		webcamStream.current.getTracks().forEach((track) => {
+		cameraProcessor.current?.stop();
+		cameraProcessor.current = null;
+		raw?.getTracks().forEach((track) => {
 			track.onended = null;
 			track.stop();
 		});
+		if (active && active !== raw) {
+			active.getTracks().forEach((track) => track.stop());
+		}
+		webcamRawStream.current = null;
 		webcamStream.current = null;
 		setWebcamPreviewStream(null);
 		webcamReady.current = true;
@@ -607,6 +623,9 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				acquiredStream = stream;
 				stream.getVideoTracks().forEach((track) => {
 					track.onended = () => {
+						cameraProcessor.current?.stop();
+						cameraProcessor.current = null;
+						webcamRawStream.current = null;
 						webcamStream.current = null;
 						setWebcamPreviewStream(null);
 						if (!restarting.current) {
@@ -615,8 +634,29 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 						}
 					};
 				});
-				webcamStream.current = stream;
-				setWebcamPreviewStream(stream);
+				webcamRawStream.current = stream;
+				cameraProcessor.current?.stop();
+				const processor = createCameraEffectsProcessor(stream);
+				cameraProcessor.current = processor;
+				if (processor) {
+					// The recorded camera file is this processed stream, so wait until the first
+					// frame/prefs exist instead of starting a take from an empty canvas.
+					await Promise.race([
+						processor.ready,
+						new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+					]);
+				}
+				if (cancelled || thisAcquireId !== webcamAcquireId.current) {
+					processor?.stop();
+					stream.getTracks().forEach((track) => {
+						track.onended = null;
+						track.stop();
+					});
+					return;
+				}
+				const activeStream = processor?.stream ?? stream;
+				webcamStream.current = activeStream;
+				setWebcamPreviewStream(activeStream);
 				webcamReady.current = true;
 			} catch (cameraError) {
 				if (isRecoverableWebcamConstraintError(cameraError, webcamDeviceName)) {
@@ -651,10 +691,17 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			cancelled = true;
 			webcamReady.current = false;
 			if (acquiredStream) {
+				cameraProcessor.current?.stop();
+				cameraProcessor.current = null;
+				const active = webcamStream.current;
 				acquiredStream.getTracks().forEach((track) => {
 					track.onended = null;
 					track.stop();
 				});
+				if (active && active !== acquiredStream) {
+					active.getTracks().forEach((track) => track.stop());
+				}
+				webcamRawStream.current = null;
 				webcamStream.current = null;
 				setWebcamPreviewStream(null);
 			}

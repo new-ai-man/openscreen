@@ -99,6 +99,10 @@
 		"typeImage": "Изображение"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} клипа",
 		"title": "Композиция",
 		"shadow": "Тень",
@@ -471,5 +475,11 @@
 		"dark": "Тёмная",
 		"light": "Светлая",
 		"custom": "Своя"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

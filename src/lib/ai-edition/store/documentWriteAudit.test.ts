@@ -166,6 +166,9 @@ const DECLARED: WritePath[] = [
 	// A word rewritten in the transcript pane. A correction, not a cut: it writes
 	// `transcript.words[].text` and leaves the timeline alone.
 	w("src/components/ai-edition/NewEditorShell.tsx", "handleSetWordText", "save", "gesture"),
+	// An explicit "Apply" in the Studio tools dialog: edit-plan trims, caption cleanup,
+	// subtitle import, or chapters. One undoable save per apply.
+	w("src/components/ai-edition/NewEditorShell.tsx", "handleStudioWrite", "save", "gesture"),
 	// Ctrl+V of a copied region: an audio track, zoom, annotation, or a legacy span.
 	w("src/components/ai-edition/NewEditorShell.tsx", "pasteRegion", "save", "gesture"),
 	w("src/components/ai-edition/NewEditorShell.tsx", "pasteRegion", "save", "gesture"),

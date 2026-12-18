@@ -99,6 +99,10 @@
 		"typeImage": "صورة"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} مقاطع",
 		"title": "التركيب",
 		"shadow": "ظل",
@@ -471,5 +475,11 @@
 		"dark": "داكنة",
 		"light": "فاتحة",
 		"custom": "مخصصة"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

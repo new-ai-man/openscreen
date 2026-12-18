@@ -778,6 +778,19 @@ export const layoutRegionSchema = endGteStart(
 	"startMs",
 );
 
+/**
+ * A chapter marker for the exported video. `startSec` is on the EXPORTED programme's
+ * clock — the same clock `subtitleCuesForExport` and the MP4 chapter track use (trims
+ * skipped, speed regions applied), not the editor ruler. Additive and optional, like
+ * `vocabulary`: a document without chapters carries no trace of them, and an older
+ * build drops the key on save.
+ */
+export const chapterSchema = z.object({
+	id: z.string().min(1),
+	title: z.string().min(1),
+	startSec: z.number().nonnegative(),
+});
+
 const documentSchemaShape = z.object({
 	schemaVersion: z.literal(axcutSchemaVersion),
 	project: z.object({
@@ -813,6 +826,9 @@ const documentSchemaShape = z.object({
 	audioTracks: z.array(audioTrackSchema).default([]),
 	// Absent/empty means one global layout; fragments are materialised on first change.
 	layoutRegions: z.array(layoutRegionSchema).optional(),
+	// Chapter markers for the exported video, on the export clock (`chapterSchema`).
+	// Absent/empty means no chapter track.
+	chapters: z.array(chapterSchema).optional(),
 	legacyEditor: legacyEditorSchema.nullable().default(null),
 });
 
@@ -1463,6 +1479,7 @@ export type AxcutClip = z.infer<typeof clipSchema>;
 export type AxcutClipCropRegion = z.infer<typeof clipCropRegionSchema>;
 export type AxcutGap = z.infer<typeof gapSchema>;
 export type AxcutTrimRange = z.infer<typeof trimRangeSchema>;
+export type AxcutChapter = z.infer<typeof chapterSchema>;
 export type AxcutTimeline = z.infer<typeof timelineSchema>;
 export type AxcutTimelineOperation = z.infer<typeof timelineOperationSchema>;
 export type AxcutAnnotationRegion = z.infer<typeof annotationRegionSchema>;

@@ -85,6 +85,10 @@ pub fn probe_backend() -> String {
 /// build de dev ou un `--dir` n'en ont pas davantage. Seul l'état réel de la machine le sait.
 #[napi]
 pub fn segmentation_runtime_available() -> bool {
+    // macOS uses Apple Vision person segmentation; it needs no ONNX Runtime or model file.
+    if cfg!(target_os = "macos") {
+        return true;
+    }
     openscreen_compositor::segmentation::runtime_available()
 }
 
@@ -98,6 +102,13 @@ impl Task for SegmentFrameTask {
     type JsValue = Buffer;
 
     fn compute(&mut self) -> Result<Self::Output> {
+        let width = openscreen_compositor::segmentation::MODEL_WIDTH;
+        let height = openscreen_compositor::segmentation::MODEL_HEIGHT;
+        if let Some(mask) =
+            openscreen_compositor::segmentation::vision_mask_from_rgba(&self.rgba, width, height)
+        {
+            return Ok(mask);
+        }
         let rgb: Vec<u8> = self
             .rgba
             .chunks_exact(4)
@@ -136,6 +147,42 @@ pub fn segment_frame(model_path: String, rgba: Buffer) -> AsyncTask<SegmentFrame
         model_path,
         rgba: rgba.to_vec(),
     })
+}
+
+pub struct DetectFaceTask {
+    rgba: Vec<u8>,
+}
+
+impl Task for DetectFaceTask {
+    type Output = Vec<u8>;
+    type JsValue = Buffer;
+
+    fn compute(&mut self) -> Result<Self::Output> {
+        let width = openscreen_compositor::segmentation::MODEL_WIDTH;
+        let height = openscreen_compositor::segmentation::MODEL_HEIGHT;
+        let Some(face) = openscreen_compositor::segmentation::vision_face_from_rgba(
+            &self.rgba, width, height,
+        ) else {
+            return Ok(Vec::new());
+        };
+        let mut bytes = Vec::with_capacity(face.len() * 4);
+        for v in face {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        Ok(bytes)
+    }
+
+    fn resolve(&mut self, _env: Env, bytes: Self::Output) -> Result<Self::JsValue> {
+        Ok(bytes.into())
+    }
+}
+
+/// Face boxes + jaw contour for ONE camera frame (256×144 RGBA8), little-endian f32:
+/// `face[4], left_eye[4], right_eye[4], mouth[4], contour_count, contour[48]`.
+/// Empty buffer when no face is found or on platforms without Apple Vision.
+#[napi]
+pub fn detect_face_frame(rgba: Buffer) -> AsyncTask<DetectFaceTask> {
+    AsyncTask::new(DetectFaceTask { rgba: rgba.to_vec() })
 }
 
 #[napi]

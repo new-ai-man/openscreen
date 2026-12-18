@@ -23,7 +23,7 @@ const OPENING_PUNCTUATION = /[([<{《「『【〔（]$/u;
 // that uses them. Gating it on the `language` tag would corrupt transcripts whose
 // stored tag is "auto" (a real persisted value — see transcribe.ts's language
 // fallback) or "yue": the join would inject ASCII spaces between Chinese runs.
-function joinSegmentText(texts: string[]): string {
+export function joinSegmentText(texts: string[]): string {
 	const tokens = texts.map((text) => text.trim()).filter((text) => text.length > 0);
 	return tokens.reduce((joined, token) => {
 		if (joined.length === 0) return token;

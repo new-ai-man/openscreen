@@ -99,6 +99,10 @@
 		"typeImage": "Obraz"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} klipy",
 		"title": "Kompozycja",
 		"shadow": "Cień",
@@ -471,5 +475,11 @@
 		"dark": "Ciemne",
 		"light": "Jasne",
 		"custom": "Własne"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

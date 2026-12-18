@@ -143,6 +143,16 @@ export const setEditorSettingsArgs = z
 		audioGainDb: z.number().min(-AUDIO_GAIN_DB_LIMIT).max(AUDIO_GAIN_DB_LIMIT),
 		recordingMuted: z.boolean(),
 		autoFocusAll: z.boolean(),
+		chapterProgressPosition: z.enum(["off", "top", "bottom"]),
+		watermark: z
+			.object({
+				enabled: z.boolean(),
+				text: z.string().max(120),
+				position: z.enum(["top-left", "top-right", "bottom-left", "bottom-right"]),
+				opacity: fraction,
+			})
+			.partial()
+			.strict(),
 		cursor: z
 			.object({
 				show: z.boolean(),
@@ -205,6 +215,8 @@ function settingsForModel(document: AxcutDocument) {
 		audioGainDb: s.audioGainDb,
 		recordingMuted: s.recordingMuted,
 		autoFocusAll: s.autoFocusAll,
+		chapterProgressPosition: s.chapterProgressPosition,
+		watermark: s.watermark,
 		cursor: {
 			show: s.cursorShow,
 			autoHide: s.cursorAutoHide,

@@ -294,7 +294,7 @@ describe("what the recording import leaves on the undo stack", () => {
 		});
 	});
 
-	it("seeds the non-destructive camera background chosen in recording settings", async () => {
+	it("keeps the recorded look baked instead of applying the background a second time", async () => {
 		stubRecordingPrefs({
 			camBackgroundMode: "blur",
 			camBackgroundBlur: 0.7,
@@ -304,12 +304,13 @@ describe("what the recording import leaves on the undo stack", () => {
 
 		const imported = useProjectStore.getState().document as AxcutDocument;
 		expect(imported.legacyEditor).toMatchObject({
-			webcamBackgroundMode: "blur",
+			webcamBackgroundMode: "none",
 			webcamBlurIntensity: 0.7,
+			cameraFxBaked: true,
 		});
 	});
 
-	it("seeds the virtual avatar chosen in recording settings", async () => {
+	it("keeps the avatar baked into the take instead of applying it a second time", async () => {
 		stubRecordingPrefs({
 			camAvatarEnabled: true,
 			camAvatarPackId: "/Users/me/avatar.glb",
@@ -321,10 +322,11 @@ describe("what the recording import leaves on the undo stack", () => {
 		const imported = useProjectStore.getState().document as AxcutDocument;
 		expect(imported.legacyEditor).toMatchObject({
 			webcamAvatar: {
-				enabled: true,
+				enabled: false,
 				packId: "/Users/me/avatar.glb",
 				size: 1.35,
 			},
+			cameraFxBaked: true,
 		});
 	});
 

@@ -99,6 +99,10 @@
 		"typeImage": "Afbeelding"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} clips",
 		"title": "Compositie",
 		"shadow": "Schaduw",
@@ -471,5 +475,11 @@
 		"dark": "Donker",
 		"light": "Licht",
 		"custom": "Aangepast"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }

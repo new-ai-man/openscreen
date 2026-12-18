@@ -167,6 +167,7 @@ export function ExportDialog({ open, onClose, document }: ExportDialogProps) {
 	const cpuCompositor = useIsCpuCompositor();
 	const [format, setFormat] = useState<ExportFormat>("mp4");
 	const [quality, setQuality] = useState<ExportQuality>("good");
+	const [codec, setCodec] = useState<"h264" | "h265">("h264");
 	const [fps, setFps] = useState<Mp4FrameRate>(60);
 	const [gifFrameRate, setGifFrameRate] = useState<GifFrameRate>(15);
 	const [gifSize, setGifSize] = useState<GifSizePreset>("medium");
@@ -444,10 +445,7 @@ export function ExportDialog({ open, onClose, document }: ExportDialogProps) {
 									width: outDims?.width,
 									height: outDims?.height,
 									fps,
-									// H.264 only. The native pipeline still encodes H.265, but nothing
-									// offers it: it is software-only on Linux, slower than software on the
-									// measured Macs, and the files half the players cannot open.
-									codec: "h264",
+									codec,
 									bitrate: outDims?.bitrate,
 								},
 								job.id,
@@ -621,6 +619,28 @@ export function ExportDialog({ open, onClose, document }: ExportDialogProps) {
 										style={segStyle(fps === r)}
 									>
 										{r}
+									</button>
+								))}
+							</div>
+						</div>
+						<div style={{ marginTop: 12 }}>
+							<div className={styles.groupLabel}>{t("exportDialog.codec")}</div>
+							<div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 }}>
+								{(
+									[
+										["h264", "exportDialog.codecH264"],
+										["h265", "exportDialog.codecH265"],
+									] as const
+								).map(([value, labelKey]) => (
+									<button
+										type="button"
+										key={value}
+										disabled={isBusy}
+										data-testid={`export-codec-${value}`}
+										onClick={() => setCodec(value)}
+										style={segStyle(codec === value)}
+									>
+										{t(labelKey)}
 									</button>
 								))}
 							</div>

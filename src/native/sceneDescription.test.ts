@@ -195,10 +195,14 @@ describe("virtual avatar scene contract", () => {
 				legacyEditor: { webcamAvatar: { enabled: true, size: 1.4 } } as never,
 			}),
 		);
-		expect(scene.webcamAvatar).toEqual({ enabled: true, size: 1.4 });
+		expect(scene.webcamAvatar).toEqual({
+			enabled: true,
+			size: 1.4,
+			avatarPath: "builtin:original-amber.glb",
+		});
 	});
 
-	it("passes a GLB pack path through and omits the procedural pack", () => {
+	it("passes a GLB pack path through and upgrades the legacy procedural value", () => {
 		const glbScene = buildSceneDescription(
 			makeDoc({
 				legacyEditor: {
@@ -218,7 +222,11 @@ describe("virtual avatar scene contract", () => {
 				} as never,
 			}),
 		);
-		expect(proceduralScene.webcamAvatar).toEqual({ enabled: true, size: 1 });
+		expect(proceduralScene.webcamAvatar).toEqual({
+			enabled: true,
+			size: 1,
+			avatarPath: "builtin:original-amber.glb",
+		});
 	});
 });
 

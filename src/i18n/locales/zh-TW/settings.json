@@ -99,6 +99,10 @@
 		"typeImage": "圖片"
 	},
 	"effects": {
+		"watermark": "浮水印",
+		"watermarkText": "浮水印文字",
+		"watermarkPosition": "浮水印位置",
+		"watermarkOpacity": "不透明度",
 		"fitClipFew": "{{count}} 個片段",
 		"title": "畫面合成",
 		"shadow": "陰影",
@@ -471,5 +475,11 @@
 		"dark": "深色",
 		"light": "淺色",
 		"custom": "自訂"
+	},
+	"watermarkPositions": {
+		"topLeft": "左上",
+		"topRight": "右上",
+		"bottomLeft": "左下",
+		"bottomRight": "右下"
 	}
 }

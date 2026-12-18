@@ -1,12 +1,13 @@
 .preview {
-	-webkit-app-region: drag;
 	position: relative;
 	display: grid;
 	place-items: center;
 	width: calc(100% - 16px);
 	height: calc(100% - 16px);
 	margin: 8px;
-	overflow: hidden;
+	/* Controls overlay the frame near the window edges; the image itself clips to the
+	   configured shape (inherits border-radius), so the buttons are not cut off by it. */
+	overflow: visible;
 	border-radius: 50%;
 	background: transparent;
 	color: #a1a1aa;
@@ -21,6 +22,7 @@
 	height: 100%;
 	object-fit: cover;
 	object-position: center;
+	border-radius: inherit;
 }
 
 .preview img.mirrored {
@@ -31,7 +33,7 @@
 .mirror {
 	-webkit-app-region: no-drag;
 	position: absolute;
-	top: 14%;
+	top: 6px;
 	display: grid;
 	place-items: center;
 	width: 28px;
@@ -40,14 +42,15 @@
 	background: #09090bbf;
 	color: #f4f4f5;
 	cursor: pointer;
+	transition: opacity 0.2s ease;
 }
 
 .hide {
-	right: 14%;
+	right: 6px;
 }
 
 .mirror {
-	left: 14%;
+	left: 6px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -75,22 +78,35 @@
 .sizeControls {
 	-webkit-app-region: no-drag;
 	position: absolute;
-	bottom: 10%;
 	left: 50%;
+	bottom: 6px;
 	display: flex;
-	gap: 4px;
+	gap: 6px;
 	transform: translateX(-50%);
+	opacity: 0.65;
+	transition: opacity 0.2s ease;
+}
+
+.sizeControls:hover {
+	opacity: 1;
 }
 
 .sizeControls button {
 	display: grid;
 	place-items: center;
-	width: 28px;
-	height: 28px;
+	width: 24px;
+	height: 24px;
 	border-radius: 50%;
 	background: #09090bbf;
 	color: #f4f4f5;
 	cursor: pointer;
+}
+
+.controlsHidden .hide,
+.controlsHidden .mirror,
+.controlsHidden .sizeControls {
+	opacity: 0;
+	pointer-events: none;
 }
 
 .sizeControls button:disabled {

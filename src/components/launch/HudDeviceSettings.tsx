@@ -6,6 +6,7 @@ import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
 import type { MicrophoneDevice } from "../../hooks/useMicrophoneDevices";
 import { WEBCAM_QUALITY_IDS, type WebcamQualityId } from "../../hooks/webcamCaptureTarget";
 import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
+import { DEFAULT_WEBCAM_BEAUTY } from "../../lib/projectDefaults";
 import { WALLPAPER_PATHS } from "../../lib/wallpaper";
 import { isMac } from "../../utils/platformUtils";
 import {
@@ -45,22 +46,32 @@ export interface HudDeviceSettingsLabels {
 
 interface HudEffectPrefs {
 	camBeautyEnabled: boolean;
+	camBeautySmooth: number;
+	camBeautyBrighten: number;
+	camBeautyTone: number;
+	camBeautyClarity: number;
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
 	micVoiceIsolation: boolean;
 	camBackgroundMode: CameraBackgroundMode;
 	camBackgroundBlur: number;
 	camBackgroundWallpaper: string | null;
+	camMirrored: boolean;
 }
 
 const DEFAULT_EFFECT_PREFS: HudEffectPrefs = {
 	camBeautyEnabled: true,
+	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
+	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
+	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
+	camBeautyClarity: DEFAULT_WEBCAM_BEAUTY.clarity,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
+	camMirrored: true,
 };
 
 type HudEffectKey = keyof HudEffectPrefs;
@@ -85,17 +96,27 @@ function CameraPreview({
 	error,
 	unavailableLabel,
 	beautyEnabled,
+	beautySmooth,
+	beautyBrighten,
+	beautyTone,
+	beautyClarity,
 	backgroundMode,
 	backgroundBlur,
 	backgroundWallpaper,
+	mirrored,
 }: {
 	stream: MediaStream | null;
 	error: string | null;
 	unavailableLabel: string;
 	beautyEnabled: boolean;
+	beautySmooth: number;
+	beautyBrighten: number;
+	beautyTone: number;
+	beautyClarity: number;
 	backgroundMode: CameraBackgroundMode;
 	backgroundBlur: number;
 	backgroundWallpaper: string | null;
+	mirrored: boolean;
 }) {
 	if (error || !stream) {
 		return (
@@ -112,8 +133,16 @@ function CameraPreview({
 			mode={backgroundMode}
 			blurIntensity={backgroundBlur}
 			wallpaper={backgroundWallpaper ?? WALLPAPER_PATHS[0]}
+			mirrored={mirrored}
 			className={styles.cameraPreview}
-			videoStyle={{ filter: beautyPreviewFilter(beautyEnabled) }}
+			videoStyle={{
+				filter: beautyPreviewFilter(beautyEnabled, {
+					smooth: beautySmooth,
+					brighten: beautyBrighten,
+					tone: beautyTone,
+					clarity: beautyClarity,
+				}),
+			}}
 		/>
 	);
 }
@@ -210,6 +239,22 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 			if (cancelled || !prefs) return;
 			setEffects({
 				camBeautyEnabled: prefs.camBeautyEnabled !== false,
+				camBeautySmooth:
+					typeof prefs.camBeautySmooth === "number"
+						? prefs.camBeautySmooth
+						: DEFAULT_EFFECT_PREFS.camBeautySmooth,
+				camBeautyBrighten:
+					typeof prefs.camBeautyBrighten === "number"
+						? prefs.camBeautyBrighten
+						: DEFAULT_EFFECT_PREFS.camBeautyBrighten,
+				camBeautyTone:
+					typeof prefs.camBeautyTone === "number"
+						? prefs.camBeautyTone
+						: DEFAULT_EFFECT_PREFS.camBeautyTone,
+				camBeautyClarity:
+					typeof prefs.camBeautyClarity === "number"
+						? prefs.camBeautyClarity
+						: DEFAULT_EFFECT_PREFS.camBeautyClarity,
 				camCenterStageEnabled: prefs.camCenterStageEnabled !== false,
 				camPortraitEnabled: prefs.camPortraitEnabled !== false,
 				micVoiceIsolation: prefs.micVoiceIsolation !== false,
@@ -225,6 +270,7 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 					typeof prefs.camBackgroundWallpaper === "string" && prefs.camBackgroundWallpaper
 						? prefs.camBackgroundWallpaper
 						: null,
+				camMirrored: prefs.camMirrored !== false,
 			});
 		};
 		void window.electronAPI
@@ -397,9 +443,14 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 						error={previewError}
 						unavailableLabel={labels.previewUnavailable}
 						beautyEnabled={effects.camBeautyEnabled}
+						beautySmooth={effects.camBeautySmooth}
+						beautyBrighten={effects.camBeautyBrighten}
+						beautyTone={effects.camBeautyTone}
+						beautyClarity={effects.camBeautyClarity}
 						backgroundMode={effects.camBackgroundMode}
 						backgroundBlur={effects.camBackgroundBlur}
 						backgroundWallpaper={effects.camBackgroundWallpaper}
+						mirrored={effects.camMirrored}
 					/>
 				</>
 			) : null}

@@ -1,0 +1,976 @@
+import {
+	detectCameraFace,
+	SEGMENTATION_HEIGHT,
+	SEGMENTATION_WIDTH,
+	segmentCameraFrame,
+} from "../native/compositorViewClient";
+import type { AvatarGlbModel } from "./avatarGlbPreview";
+import { DEFAULT_AVATAR_PACK, isProceduralAvatarPack, normalizeAvatarPackId } from "./avatarPacks";
+import {
+	avatarPoseAt,
+	clampAvatarSize,
+	drawAvatarBackdrop,
+	drawAvatarFigure,
+	getAvatarModel,
+} from "./avatarPreview";
+import {
+	getLinearGradientPoints,
+	parseCssGradient,
+	resolveLinearGradientAngle,
+} from "./exporter/gradientParser";
+import { classifyWallpaper, resolveImageWallpaperUrl } from "./wallpaper";
+
+/**
+ * Live camera look processor for the recording UI (settings preview, HUD self-view).
+ *
+ * Runs one WebGL2 pass over the raw camera stream with the same Oil-style pipeline the
+ * native editor compositor uses: B-spline face slimming, bilateral skin smoothing, Lab
+ * tone, eye/lip clarity, and linear-light background-only blur/custom backdrop. Vision
+ * supplies person masks + face/eye/mouth boxes (via the native bridge).
+ *
+ * The processed MediaStream is marked so preview components draw it as-is instead of
+ * applying a second, different approximation. The raw stream is never modified; the
+ * recording is stored raw and the editor applies the same look to it.
+ */
+
+export interface CameraLookPrefs {
+	bgMode: 0 | 1 | 2;
+	blur: number;
+	wallpaper: string | null;
+	beauty: boolean;
+	smooth: number;
+	brighten: number;
+	tone: number;
+	slim: number;
+	clarity: number;
+	avatarEnabled: boolean;
+	avatarPackId: string;
+	avatarSize: number;
+}
+
+export interface CameraEffectsProcessor {
+	stream: MediaStream;
+	/** Resolves once the camera frame size and the first prefs have loaded. */
+	ready: Promise<void>;
+	stop(): void;
+}
+
+const processedStreams = new WeakSet<MediaStream>();
+
+export function isProcessedCameraStream(stream: MediaStream | null | undefined): boolean {
+	return !!stream && processedStreams.has(stream);
+}
+
+const DEFAULT_LOOK: CameraLookPrefs = {
+	bgMode: 0,
+	blur: 0.5,
+	wallpaper: null,
+	beauty: true,
+	smooth: 0.35,
+	brighten: 0.25,
+	tone: 0.15,
+	slim: 0.1,
+	clarity: 0.2,
+	avatarEnabled: false,
+	avatarPackId: DEFAULT_AVATAR_PACK,
+	avatarSize: 1,
+};
+
+type RawPrefs = {
+	camBackgroundMode?: string;
+	camBackgroundBlur?: number;
+	camBackgroundWallpaper?: string | null;
+	camBeautyEnabled?: boolean;
+	camBeautySmooth?: number;
+	camBeautyBrighten?: number;
+	camBeautyTone?: number;
+	camBeautySlim?: number;
+	camBeautyClarity?: number;
+	camAvatarEnabled?: boolean;
+	camAvatarPackId?: string;
+	camAvatarSize?: number;
+};
+
+const clamp01 = (value: unknown, fallback: number): number =>
+	typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+
+function lookFromPrefs(prefs: RawPrefs | null | undefined): CameraLookPrefs {
+	if (!prefs) return { ...DEFAULT_LOOK };
+	const mode =
+		prefs.camBackgroundMode === "blur" ? 1 : prefs.camBackgroundMode === "custom" ? 2 : 0;
+	return {
+		bgMode: mode,
+		blur: clamp01(prefs.camBackgroundBlur, DEFAULT_LOOK.blur),
+		wallpaper:
+			typeof prefs.camBackgroundWallpaper === "string" ? prefs.camBackgroundWallpaper : null,
+		beauty: prefs.camBeautyEnabled !== false,
+		smooth: clamp01(prefs.camBeautySmooth, DEFAULT_LOOK.smooth),
+		brighten: clamp01(prefs.camBeautyBrighten, DEFAULT_LOOK.brighten),
+		tone: clamp01(prefs.camBeautyTone, DEFAULT_LOOK.tone),
+		slim: clamp01(prefs.camBeautySlim, DEFAULT_LOOK.slim),
+		clarity: clamp01(prefs.camBeautyClarity, DEFAULT_LOOK.clarity),
+		avatarEnabled: prefs.camAvatarEnabled === true,
+		avatarPackId: normalizeAvatarPackId(prefs.camAvatarPackId, DEFAULT_AVATAR_PACK),
+		avatarSize: clampAvatarSize(typeof prefs.camAvatarSize === "number" ? prefs.camAvatarSize : 1),
+	};
+}
+
+const VERTEX_SHADER = `#version 300 es
+in vec2 aPos;
+out vec2 vUv;
+void main() {
+	vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+	gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 outColor;
+
+uniform sampler2D uVideo;
+uniform sampler2D uMask;
+uniform sampler2D uWallpaper;
+uniform vec2 uSize;
+uniform vec4 uLook;        // smooth, brighten, tone, slim
+uniform float uClarity;
+uniform float uBeautyEnabled;
+uniform float uSlimActive;
+uniform float uMaxDisp;
+uniform vec4 uSlimPairs[28];
+uniform vec4 uFace;
+uniform vec4 uEyeL;
+uniform vec4 uEyeR;
+uniform vec4 uMouth;
+uniform float uFaceActive;
+uniform int uBgMode;       // 0 none, 1 blur, 2 custom
+uniform float uBlur;
+uniform float uMaskReady;
+uniform float uHasWallpaper;
+
+const int COLS = 8;
+const int ROWS = 7;
+
+float luma(vec3 c) {
+	return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+vec3 toLinear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+vec3 toGamma(vec3 c) {
+	c = max(c, vec3(0.0));
+	return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+
+vec3 rgbToLab(vec3 rgb) {
+	vec3 c = toLinear(rgb);
+	vec3 xyz = vec3(
+		dot(c, vec3(0.4124564, 0.3575761, 0.1804375)) / 0.95047,
+		dot(c, vec3(0.2126729, 0.7151522, 0.0721750)),
+		dot(c, vec3(0.0193339, 0.1191920, 0.9503041)) / 1.08883
+	);
+	vec3 f = mix(7.787037 * xyz + 16.0 / 116.0, pow(max(xyz, vec3(0.0)), vec3(1.0 / 3.0)), step(vec3(0.008856), xyz));
+	return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
+}
+
+vec3 labToRgb(vec3 lab) {
+	float y = (lab.x + 16.0) / 116.0;
+	vec3 f = vec3(y + lab.y / 500.0, y, y - lab.z / 200.0);
+	vec3 xyz = mix((f - 16.0 / 116.0) / 7.787037, f * f * f, step(vec3(6.0 / 29.0), f)) * vec3(0.95047, 1.0, 1.08883);
+	vec3 rgb = vec3(
+		dot(xyz, vec3(3.2404542, -1.5371385, -0.4985314)),
+		dot(xyz, vec3(-0.9692660, 1.8760108, 0.0415560)),
+		dot(xyz, vec3(0.0556434, -0.2040259, 1.0572252))
+	);
+	return clamp(toGamma(rgb), 0.0, 1.0);
+}
+
+float rectMask(vec4 rect, vec2 uv, float expand) {
+	if (rect.z <= rect.x + 1e-4 || rect.w <= rect.y + 1e-4) return 0.0;
+	vec2 c = (rect.xy + rect.zw) * 0.5;
+	vec2 h = abs(rect.zw - rect.xy) * 0.5 * expand;
+	vec2 d = abs(uv - c) / max(h, vec2(1e-4));
+	return 1.0 - smoothstep(0.72, 1.15, max(d.x, d.y));
+}
+
+float basis4(float t, int i) {
+	float c = clamp(t, 0.0, 1.0);
+	float om = 1.0 - c;
+	float c2 = c * c;
+	float c3 = c2 * c;
+	if (i == 0) return om * om * om / 6.0;
+	if (i == 1) return (3.0 * c3 - 6.0 * c2 + 4.0) / 6.0;
+	if (i == 2) return (-3.0 * c3 + 3.0 * c2 + 3.0 * c + 1.0) / 6.0;
+	return c3 / 6.0;
+}
+
+vec3 videoAt(vec2 uv) {
+	return texture(uVideo, clamp(uv, 0.0, 1.0)).rgb;
+}
+
+void main() {
+	vec2 uv = vUv;
+	vec2 q = max(uSize, vec2(1.0));
+	vec2 sampleUv = uv;
+	vec3 outRgb = videoAt(uv);
+
+	bool hasFace = uFaceActive > 0.5 && uFace.z > uFace.x + 0.02 && uFace.w > uFace.y + 0.02;
+	vec2 faceCenter = vec2(0.5, 0.45);
+	vec2 faceHalf = vec2(0.16, 0.20);
+	if (hasFace) {
+		faceCenter = (uFace.xy + uFace.zw) * 0.5;
+		faceHalf = max((uFace.zw - uFace.xy) * 0.5, vec2(0.03));
+	}
+
+	if (uBeautyEnabled > 0.5) {
+		// 1. B-spline slimming grid (same 8x7 control grid as the native compositor).
+		if (uLook.w > 0.001 && uSlimActive > 0.5) {
+			vec2 f = (uv - faceCenter) / max(faceHalf, vec2(1e-4));
+			vec2 dom = (f + 1.25) / 2.5;
+			if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0) {
+				vec2 s = dom * vec2(float(COLS - 3), float(ROWS - 3));
+				ivec2 i0 = ivec2(clamp(floor(s), vec2(0.0), vec2(float(COLS - 4), float(ROWS - 4))));
+				float tx = s.x - float(i0.x);
+				float ty = s.y - float(i0.y);
+				float bx[4];
+				float by[4];
+				for (int k = 0; k < 4; k++) {
+					bx[k] = basis4(tx, k);
+					by[k] = basis4(ty, k);
+				}
+				vec2 disp = vec2(0.0);
+				for (int dj = 0; dj < 4; dj++) {
+					for (int di = 0; di < 4; di++) {
+						int idx = (i0.y + dj) * COLS + (i0.x + di);
+						vec4 pair = uSlimPairs[idx >> 1];
+						vec2 delta = ((idx & 1) == 0) ? pair.xy : pair.zw;
+						disp += delta * (bx[di] * by[dj]);
+					}
+				}
+				disp *= uLook.w;
+				float mag = length(disp);
+				if (mag > uMaxDisp && mag > 1e-6) disp *= uMaxDisp / mag;
+				sampleUv = uv + disp * faceHalf;
+			}
+		}
+
+		vec3 c0 = videoAt(sampleUv);
+		vec3 cc = clamp(c0, 0.0, 1.0);
+		float yl = luma(cc);
+		float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
+		float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
+		vec2 skinDelta = (vec2(cb, cr) - vec2(0.43, 0.60)) / 0.085;
+		float skin = exp(-0.5 * dot(skinDelta, skinDelta));
+		vec2 fbDelta = (vec2(cb, cr) - vec2(0.46, 0.59)) / 0.12;
+		float fallback = exp(-0.5 * dot(fbDelta, fbDelta));
+		float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl)) * smoothstep(0.02, 0.07, cr - cb);
+		skin *= light;
+		fallback *= light;
+
+		float faceMask = 1.0;
+		float protect = 0.0;
+		if (hasFace) {
+			vec2 radius = max(faceHalf * vec2(1.15, 1.45), vec2(0.03));
+			float ellipse = length((uv - faceCenter) / radius);
+			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+			protect = max(rectMask(uEyeL, uv, 1.85), max(rectMask(uEyeR, uv, 1.85), rectMask(uMouth, uv, 1.5)));
+		}
+		float baseSkin = mix(fallback, skin, hasFace ? 0.72 : 0.35);
+		float smoothMask = hasFace ? baseSkin * faceMask * (1.0 - 0.82 * protect) : baseSkin * 0.75;
+		float toneMask = hasFace ? baseSkin * faceMask : baseSkin * 0.75;
+
+		outRgb = c0;
+		// 2. Bilateral skin smoothing (5x5, spatial + colour weights, detail retained).
+		if (uLook.x > 0.001 && smoothMask > 0.001) {
+			float faceWpx = max(faceHalf.x * 2.0 * q.x, 24.0);
+			float radf = clamp(round(faceWpx * 0.025), 1.0, 4.0);
+			float r2 = radf * radf + 0.5;
+			vec3 sum = c0;
+			float wsum = 1.0;
+			for (int dy = -4; dy <= 4; dy++) {
+				for (int dx = -4; dx <= 4; dx++) {
+					if (dx == 0 && dy == 0) continue;
+					vec2 off = vec2(float(dx), float(dy)) / q;
+					vec3 s = videoAt(sampleUv + off);
+					vec3 d = s - c0;
+					float w = exp(-0.5 * (float(dx * dx + dy * dy) / r2 + dot(d, d) / 0.005625));
+					sum += s * w;
+					wsum += w;
+				}
+			}
+			float retain = 0.30 - 0.10 * uLook.x;
+			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * (1.0 - retain));
+		}
+		// 3. Lab tone (brighten + warm/rosy, shadow + highlight protection).
+		if (uLook.y > 0.001 || uLook.z > 0.001) {
+			vec3 lab = rgbToLab(outRgb);
+			float eb = sqrt(clamp(uLook.y, 0.0, 1.0));
+			float et = clamp(uLook.z, 0.0, 1.0);
+			float shadow = smoothstep(12.0, 40.0, lab.x);
+			float peak = max(lab.x, max(outRgb.r, max(outRgb.g, outRgb.b)) * 100.0 * 0.86);
+			float roll = 1.0 - smoothstep(72.0, 98.0, peak);
+			float lift = eb * 22.0 * shadow * roll;
+			float chromaScale = 1.0 - 0.08 * clamp(lift / 22.0, 0.0, 1.0);
+			lab.x += lift;
+			lab.y = lab.y * chromaScale + et * 6.0 * shadow * roll;
+			lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
+			outRgb = mix(outRgb, labToRgb(lab), toneMask);
+		}
+		// 4. Clarity only on eyes/lips.
+		if (uClarity > 0.001 || hasFace) {
+			float ec = sqrt(clamp(uClarity, 0.0, 1.0));
+			float feat = hasFace
+				? max(max(rectMask(uEyeL, uv, 1.5), rectMask(uEyeR, uv, 1.5)), max(rectMask(uMouth, uv, 1.3), skin * 0.55))
+				: max(skin, 0.001);
+			if (feat > 0.001) {
+				vec2 px = 1.0 / q;
+				vec3 n = 0.25 * (
+					videoAt(sampleUv + vec2(-px.x, 0.0)) +
+					videoAt(sampleUv + vec2(px.x, 0.0)) +
+					videoAt(sampleUv + vec2(0.0, -px.y)) +
+					videoAt(sampleUv + vec2(0.0, px.y))
+				);
+				float detail = luma(outRgb - n);
+				float soft = detail / (1.0 + abs(detail) * 4.0);
+				outRgb += vec3(soft * (0.12 + ec) * 1.35 * feat);
+			}
+		}
+		outRgb = clamp(outRgb, 0.0, 1.0);
+	}
+
+	// 5. Background effect after beauty, linear light, background-only weighted blur.
+	if (uBgMode != 0 && uMaskReady > 0.5) {
+		vec2 maskUv = clamp(sampleUv, 0.0, 1.0);
+		float person = clamp(texture(uMask, maskUv).r, 0.0, 1.0);
+		float alpha = smoothstep(0.02, 0.98, person);
+		vec3 fg = toLinear(outRgb);
+		if (uBgMode == 1) {
+			float qmin = min(q.x, q.y);
+			float maxRPx = max(2.0, qmin * (0.02 + 0.10 * uBlur));
+			vec3 bg = vec3(0.0);
+			float wsum = 0.0;
+			for (int k = 0; k < 24; k++) {
+				float fk = float(k);
+				float rk = sqrt((fk + 0.5) / 24.0);
+				float ak = fk * 2.39996323;
+				vec2 off = vec2(cos(ak), sin(ak)) * rk * maxRPx / q;
+				vec2 suv = clamp(uv + off, 0.0, 1.0);
+				float ps = clamp(texture(uMask, suv).r, 0.0, 1.0);
+				float w = (1.0 - smoothstep(0.05, 0.35, ps)) * exp(-1.6 * rk * rk);
+				if (w > 1e-4) {
+					bg += toLinear(videoAt(suv)) * w;
+					wsum += w;
+				}
+			}
+			if (wsum < 1e-5) {
+				bg = toLinear(videoAt(uv));
+				wsum = 1.0;
+			}
+			bg /= wsum;
+			outRgb = toGamma(mix(bg, fg, alpha));
+		} else if (uBgMode == 2) {
+			vec3 bg = uHasWallpaper > 0.5 ? texture(uWallpaper, uv).rgb : vec3(0.07, 0.09, 0.15);
+			outRgb = toGamma(mix(toLinear(bg), fg, alpha));
+		}
+	}
+
+	outColor = vec4(clamp(outRgb, 0.0, 1.0), 1.0);
+}`;
+
+function compileShader(
+	gl: WebGL2RenderingContext,
+	type: number,
+	source: string,
+): WebGLShader | null {
+	const shader = gl.createShader(type);
+	if (!shader) return null;
+	gl.shaderSource(shader, source);
+	gl.compileShader(shader);
+	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+		console.error("[camera-fx] shader compile failed:", gl.getShaderInfoLog(shader));
+		gl.deleteShader(shader);
+		return null;
+	}
+	return shader;
+}
+
+/** Port of the native build_slim_pairs: 8×7 control displacements in face units. */
+export function computeSlimGrid(faceData: Float32Array | null): {
+	pairs: Float32Array;
+	active: number;
+} {
+	const COLS = 8;
+	const ROWS = 7;
+	const pairs = new Float32Array(28 * 4);
+	const smooth = (t: number) => {
+		const c = Math.min(1, Math.max(0, t));
+		return c * c * (3 - 2 * c);
+	};
+	const hasFace =
+		!!faceData &&
+		faceData.length >= 17 &&
+		faceData[2] > faceData[0] + 0.01 &&
+		faceData[3] > faceData[1] + 0.01;
+	let face: [number, number, number, number];
+	let contour: Array<[number, number]> = [];
+	if (hasFace && faceData) {
+		face = [faceData[0], faceData[1], faceData[2], faceData[3]];
+		const count = Math.max(0, Math.min(24, Math.round(faceData[16] || 0)));
+		const cx = (face[0] + face[2]) * 0.5;
+		const cy = (face[1] + face[3]) * 0.5;
+		const hx = (face[2] - face[0]) * 0.5 || 1;
+		const hy = (face[3] - face[1]) * 0.5 || 1;
+		for (let i = 0; i < count; i += 1) {
+			const u = faceData[17 + i * 2];
+			const v = faceData[17 + i * 2 + 1];
+			const fy = (v - cy) / hy;
+			if (Number.isFinite(u) && Number.isFinite(v) && fy > -0.6 && fy < 1.4) {
+				contour.push([(u - cx) / hx, fy]);
+			}
+		}
+	} else {
+		face = [0.34, 0.25, 0.66, 0.65];
+		const cx = 0.5;
+		const cy = 0.45;
+		const hx = 0.16;
+		const hy = 0.2;
+		for (const [fx, fy] of [
+			[-0.72, 0.15],
+			[-0.62, 0.65],
+			[0.72, 0.15],
+			[0.62, 0.65],
+		]) {
+			contour.push([cx + fx * hx, cy + fy * hy]);
+		}
+	}
+	if (contour.length === 0) {
+		for (const [fx, fy] of [
+			[-0.72, 0.15],
+			[-0.62, 0.65],
+			[0.72, 0.15],
+			[0.62, 0.65],
+		]) {
+			contour.push([
+				(face[0] + face[2]) * 0.5 + fx * ((face[2] - face[0]) * 0.5),
+				(face[1] + face[3]) * 0.5 + fy * ((face[3] - face[1]) * 0.5),
+			]);
+		}
+	}
+	const cx = (face[0] + face[2]) * 0.5;
+	const cy = (face[1] + face[3]) * 0.5;
+	const hx = (face[2] - face[0]) * 0.5 || 1;
+	const hy = (face[3] - face[1]) * 0.5 || 1;
+	const pts: Array<[number, number]> = contour.map(([u, v]) => [(u - cx) / hx, (v - cy) / hy]);
+	const disp = new Float32Array(COLS * ROWS * 2);
+	for (let j = 0; j < ROWS; j += 1) {
+		for (let i = 0; i < COLS; i += 1) {
+			const gx = -1.25 + 2.5 * (i / (COLS - 1));
+			const gy = -1.25 + 2.5 * (j / (ROWS - 1));
+			let w = 0;
+			for (const p of pts) {
+				const dx = (gx - p[0]) / 0.55;
+				const dy = (gy - p[1]) / 0.65;
+				const e = Math.exp(-0.5 * (dx * dx + dy * dy));
+				if (e > w) w = e;
+			}
+			const side = smooth((Math.abs(gx) - 0.18) / 0.42);
+			const vert = smooth((gy + 0.35) / 0.5) * (1 - smooth((gy - 0.7) / 0.45));
+			const mag = 0.16 * w * side * vert;
+			const base = (j * COLS + i) * 2;
+			disp[base] = (gx >= 0 ? 1 : -1) * mag;
+			disp[base + 1] = 0;
+		}
+	}
+	for (let pass = 0; pass < 2; pass += 1) {
+		const prev = disp.slice();
+		for (let j = 0; j < ROWS; j += 1) {
+			for (let i = 0; i < COLS; i += 1) {
+				let sx = 0;
+				let sy = 0;
+				let n = 0;
+				for (let dj = -1; dj <= 1; dj += 1) {
+					for (let di = -1; di <= 1; di += 1) {
+						const ii = i + di;
+						const jj = j + dj;
+						if (ii >= 0 && ii < COLS && jj >= 0 && jj < ROWS) {
+							const off = (jj * COLS + ii) * 2;
+							sx += prev[off];
+							sy += prev[off + 1];
+							n += 1;
+						}
+					}
+				}
+				const out = (j * COLS + i) * 2;
+				disp[out] = sx / n;
+				disp[out + 1] = sy / n;
+			}
+		}
+	}
+	for (let idx = 0; idx < COLS * ROWS; idx += 1) {
+		const vi = idx >> 1;
+		const d0 = disp[idx * 2];
+		const d1 = disp[idx * 2 + 1];
+		if ((idx & 1) === 0) {
+			pairs[vi * 4] = d0;
+			pairs[vi * 4 + 1] = d1;
+		} else {
+			pairs[vi * 4 + 2] = d0;
+			pairs[vi * 4 + 3] = d1;
+		}
+	}
+	return { pairs, active: 1 };
+}
+
+export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsProcessor | null {
+	if (typeof document === "undefined") return null;
+	const video = document.createElement("video");
+	video.muted = true;
+	video.playsInline = true;
+	video.autoplay = true;
+	video.srcObject = raw;
+	const canvas = document.createElement("canvas");
+	canvas.width = 1920;
+	canvas.height = 1080;
+	const outCanvas = document.createElement("canvas");
+	outCanvas.width = 1920;
+	outCanvas.height = 1080;
+	const outCtx = outCanvas.getContext("2d");
+	if (!outCtx) return null;
+	const gl = canvas.getContext("webgl2", {
+		alpha: false,
+		antialias: false,
+		depth: false,
+		stencil: false,
+		preserveDrawingBuffer: false,
+	});
+	if (!gl) return null;
+
+	const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+	const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+	const program = gl.createProgram();
+	if (!vs || !fs || !program) {
+		if (vs) gl.deleteShader(vs);
+		if (fs) gl.deleteShader(fs);
+		video.srcObject = null;
+		return null;
+	}
+	gl.attachShader(program, vs);
+	gl.attachShader(program, fs);
+	gl.linkProgram(program);
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+		console.error("[camera-fx] program link failed:", gl.getProgramInfoLog(program));
+		gl.deleteProgram(program);
+		gl.deleteShader(vs);
+		gl.deleteShader(fs);
+		video.srcObject = null;
+		return null;
+	}
+	const bindProgram = gl.useProgram.bind(gl);
+	bindProgram(program);
+
+	const buffer = gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+	const aPos = gl.getAttribLocation(program, "aPos");
+	gl.enableVertexAttribArray(aPos);
+	gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+	const makeTexture = (unit: number): WebGLTexture | null => {
+		const tex = gl.createTexture();
+		gl.activeTexture(gl.TEXTURE0 + unit);
+		gl.bindTexture(gl.TEXTURE_2D, tex);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		return tex;
+	};
+	const videoTex = makeTexture(0);
+	const maskTex = makeTexture(1);
+	const wallpaperTex = makeTexture(2);
+	if (!videoTex || !maskTex || !wallpaperTex) return null;
+	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+	gl.bindTexture(gl.TEXTURE_2D, maskTex);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+	gl.bindTexture(gl.TEXTURE_2D, wallpaperTex);
+	gl.texImage2D(
+		gl.TEXTURE_2D,
+		0,
+		gl.RGBA,
+		1,
+		1,
+		0,
+		gl.RGBA,
+		gl.UNSIGNED_BYTE,
+		new Uint8Array([20, 24, 38, 255]),
+	);
+
+	const u = (name: string) => gl.getUniformLocation(program, name);
+	const uniforms = {
+		video: u("uVideo"),
+		mask: u("uMask"),
+		wallpaper: u("uWallpaper"),
+		size: u("uSize"),
+		look: u("uLook"),
+		clarity: u("uClarity"),
+		beauty: u("uBeautyEnabled"),
+		slimActive: u("uSlimActive"),
+		maxDisp: u("uMaxDisp"),
+		slimPairs: u("uSlimPairs"),
+		face: u("uFace"),
+		eyeL: u("uEyeL"),
+		eyeR: u("uEyeR"),
+		mouth: u("uMouth"),
+		faceActive: u("uFaceActive"),
+		bgMode: u("uBgMode"),
+		blur: u("uBlur"),
+		maskReady: u("uMaskReady"),
+		hasWallpaper: u("uHasWallpaper"),
+	};
+	gl.uniform1i(uniforms.video, 0);
+	gl.uniform1i(uniforms.mask, 1);
+	gl.uniform1i(uniforms.wallpaper, 2);
+
+	let look: CameraLookPrefs = { ...DEFAULT_LOOK };
+	let faceData: Float32Array | null = null;
+	let faceHoldUntil = 0;
+	let slimPairs = new Float32Array(28 * 4);
+	let slimActive = 0;
+	let maskData: Uint8Array | null = null;
+	let uploadedMask: Uint8Array | null = null;
+	let maskReady = false;
+	let wallpaperPainted = false;
+	let wallpaperImage: HTMLImageElement | null = null;
+	let wallpaperRequested = false;
+	let wallpaperCanvas: HTMLCanvasElement | null = null;
+	let avatarModel: AvatarGlbModel | null = null;
+	let avatarModelId = "";
+	let alive = true;
+	let analysisBusy = false;
+	let analysisTimer: ReturnType<typeof setInterval> | null = null;
+	let rafId = 0;
+
+	const paintWallpaper = () => {
+		if (!alive) return;
+		const w = canvas.width;
+		const h = canvas.height;
+		if (!wallpaperCanvas) wallpaperCanvas = document.createElement("canvas");
+		wallpaperCanvas.width = w;
+		wallpaperCanvas.height = h;
+		const wc = wallpaperCanvas;
+		const ctx = wc.getContext("2d");
+		if (!ctx) return;
+		const paint = look.wallpaper ?? "";
+		const piece = classifyWallpaper(paint);
+		if (piece.kind === "color") {
+			ctx.fillStyle = piece.value;
+			ctx.fillRect(0, 0, w, h);
+		} else if (piece.kind === "gradient") {
+			const parsed = parseCssGradient(piece.value);
+			if (parsed && parsed.type === "linear") {
+				const angle = resolveLinearGradientAngle(parsed.descriptor);
+				const points = getLinearGradientPoints(angle, w, h);
+				const gradient = ctx.createLinearGradient(points.x0, points.y0, points.x1, points.y1);
+				for (const stop of parsed.stops) gradient.addColorStop(stop.offset, stop.color);
+				ctx.fillStyle = gradient;
+			} else {
+				ctx.fillStyle = "rgb(17, 24, 39)";
+			}
+			ctx.fillRect(0, 0, w, h);
+		} else if (piece.kind === "image") {
+			if (!wallpaperRequested) {
+				wallpaperRequested = true;
+				let url: string | null = null;
+				try {
+					url = resolveImageWallpaperUrl(piece.path);
+				} catch {
+					url = null;
+				}
+				if (url) {
+					const image = new Image();
+					image.onload = () => {
+						if (!alive) return;
+						wallpaperImage = image;
+						paintWallpaper();
+					};
+					image.onerror = () => undefined;
+					image.src = url;
+				}
+			}
+			if (wallpaperImage && wallpaperImage.naturalWidth > 0) {
+				const scale = Math.max(w / wallpaperImage.naturalWidth, h / wallpaperImage.naturalHeight);
+				const dw = wallpaperImage.naturalWidth * scale;
+				const dh = wallpaperImage.naturalHeight * scale;
+				ctx.drawImage(wallpaperImage, (w - dw) / 2, (h - dh) / 2, dw, dh);
+			} else {
+				ctx.fillStyle = "rgb(17, 24, 39)";
+				ctx.fillRect(0, 0, w, h);
+			}
+		} else {
+			ctx.fillStyle = "rgb(17, 24, 39)";
+			ctx.fillRect(0, 0, w, h);
+		}
+		if (!alive || !gl.isContextLost()) {
+			gl.activeTexture(gl.TEXTURE2);
+			gl.bindTexture(gl.TEXTURE_2D, wallpaperTex);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wc);
+			wallpaperPainted = true;
+		}
+	};
+
+	const applyPrefs = (prefs: RawPrefs | null | undefined) => {
+		const next = lookFromPrefs(prefs);
+		const wallpaperChanged = next.wallpaper !== look.wallpaper || next.bgMode !== look.bgMode;
+		look = next;
+		slimActive = look.beauty && look.slim > 0.001 ? 1 : 0;
+		if (look.bgMode === 2 && (wallpaperChanged || !wallpaperPainted)) {
+			wallpaperImage = null;
+			wallpaperRequested = false;
+			paintWallpaper();
+		}
+		if (look.avatarEnabled && !isProceduralAvatarPack(look.avatarPackId)) {
+			if (avatarModelId !== look.avatarPackId) {
+				avatarModelId = look.avatarPackId;
+				avatarModel = null;
+				void getAvatarModel(look.avatarPackId)
+					.then((loaded) => {
+						if (alive && avatarModelId === look.avatarPackId) avatarModel = loaded;
+					})
+					.catch(() => undefined);
+			}
+		} else if (isProceduralAvatarPack(look.avatarPackId)) {
+			avatarModel = null;
+			avatarModelId = look.avatarPackId;
+		}
+	};
+
+	const updateSlimGrid = () => {
+		const grid = computeSlimGrid(faceData);
+		slimPairs = new Float32Array(grid.pairs);
+	};
+
+	const analyze = async () => {
+		if (!alive || analysisBusy || video.readyState < 2) return;
+		if (look.avatarEnabled) return;
+		if (look.bgMode === 0 && !look.beauty) return;
+		analysisBusy = true;
+		try {
+			const analysisCanvas = analysisCanvasRef;
+			if (!analysisCanvas || !analysisContext) return;
+			analysisContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
+			const image = analysisContext.getImageData(0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
+			const rgba = new Uint8Array(image.data.buffer);
+			const tasks: Promise<void>[] = [];
+			if (look.bgMode !== 0) {
+				tasks.push(
+					segmentCameraFrame(rgba)
+						.then((mask) => {
+							if (alive && mask) maskData = mask;
+						})
+						.catch(() => undefined),
+				);
+			}
+			if (look.beauty) {
+				tasks.push(
+					detectCameraFace(rgba)
+						.then((face) => {
+							if (!alive) return;
+							if (face && face.length >= 17) {
+								// Smooth boxes/contour across detections: without this, tiny per-frame
+								// Vision jitter moves the skin ellipse and brightness mask, which reads
+								// as a pulsing/flickering face.
+								if (faceData && faceData.length === face.length) {
+									const next = new Float32Array(face.length);
+									for (let i = 0; i < face.length; i += 1) {
+										next[i] = faceData[i] + (face[i] - faceData[i]) * 0.45;
+									}
+									faceData = next;
+								} else {
+									faceData = new Float32Array(face);
+								}
+								faceHoldUntil = performance.now() + 1200;
+								updateSlimGrid();
+							} else if (faceData && performance.now() > faceHoldUntil) {
+								// Only drop the face after a sustained loss; a single missed detection
+								// must not switch the tone/smoothing mask off for a frame.
+								faceData = null;
+								updateSlimGrid();
+							}
+						})
+						.catch(() => undefined),
+				);
+			}
+			await Promise.all(tasks);
+		} catch {
+			// Analysis failures simply leave the previous mask/face in place.
+		} finally {
+			analysisBusy = false;
+		}
+	};
+
+	const analysisCanvasRef = document.createElement("canvas");
+	analysisCanvasRef.width = SEGMENTATION_WIDTH;
+	analysisCanvasRef.height = SEGMENTATION_HEIGHT;
+	const analysisContext = analysisCanvasRef.getContext("2d", { willReadFrequently: true });
+
+	const draw = () => {
+		if (!alive) return;
+		rafId = requestAnimationFrame(draw);
+		if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) return;
+		const targetW = Math.min(1920, video.videoWidth);
+		const targetH = Math.max(1, Math.round((targetW * video.videoHeight) / video.videoWidth));
+		if (outCanvas.width !== targetW || outCanvas.height !== targetH) {
+			outCanvas.width = targetW;
+			outCanvas.height = targetH;
+		}
+		if (canvas.width !== targetW || canvas.height !== targetH) {
+			canvas.width = targetW;
+			canvas.height = targetH;
+			if (look.bgMode === 2) paintWallpaper();
+		}
+		if (look.avatarEnabled) {
+			// Virtual avatar replaces the camera person entirely: the recording is baked from
+			// the same drawing as the settings preview (custom wallpaper or avatar backdrop).
+			outCtx.clearRect(0, 0, targetW, targetH);
+			if (look.bgMode === 2 && wallpaperCanvas) {
+				outCtx.drawImage(wallpaperCanvas, 0, 0, targetW, targetH);
+			} else {
+				drawAvatarBackdrop(outCtx, targetW, targetH);
+			}
+			drawAvatarFigure(outCtx, targetW, targetH, {
+				packId: look.avatarPackId,
+				model: avatarModel,
+				size: look.avatarSize,
+				pose: avatarPoseAt(performance.now()),
+			});
+			return;
+		}
+		gl.viewport(0, 0, canvas.width, canvas.height);
+		gl.activeTexture(gl.TEXTURE0);
+		gl.bindTexture(gl.TEXTURE_2D, videoTex);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+		if (maskData && maskData !== uploadedMask) {
+			uploadedMask = maskData;
+			gl.activeTexture(gl.TEXTURE1);
+			gl.bindTexture(gl.TEXTURE_2D, maskTex);
+			gl.texImage2D(
+				gl.TEXTURE_2D,
+				0,
+				gl.R8,
+				SEGMENTATION_WIDTH,
+				SEGMENTATION_HEIGHT,
+				0,
+				gl.RED,
+				gl.UNSIGNED_BYTE,
+				maskData,
+			);
+			maskReady = true;
+		}
+		gl.uniform2f(uniforms.size, canvas.width, canvas.height);
+		gl.uniform4f(uniforms.look, look.smooth, look.brighten, look.tone, look.slim);
+		gl.uniform1f(uniforms.clarity, look.clarity);
+		gl.uniform1f(uniforms.beauty, look.beauty ? 1 : 0);
+		gl.uniform1f(uniforms.slimActive, slimActive);
+		gl.uniform1f(uniforms.maxDisp, 0.22);
+		gl.uniform4fv(uniforms.slimPairs, slimPairs);
+		const face = faceData;
+		const hasFace = !!face && face.length >= 17 && face[2] > face[0] + 0.02;
+		gl.uniform4f(uniforms.face, face?.[0] ?? 0, face?.[1] ?? 0, face?.[2] ?? 0, face?.[3] ?? 0);
+		gl.uniform4f(uniforms.eyeL, face?.[4] ?? 0, face?.[5] ?? 0, face?.[6] ?? 0, face?.[7] ?? 0);
+		gl.uniform4f(uniforms.eyeR, face?.[8] ?? 0, face?.[9] ?? 0, face?.[10] ?? 0, face?.[11] ?? 0);
+		gl.uniform4f(
+			uniforms.mouth,
+			face?.[12] ?? 0,
+			face?.[13] ?? 0,
+			face?.[14] ?? 0,
+			face?.[15] ?? 0,
+		);
+		gl.uniform1f(uniforms.faceActive, hasFace ? 1 : 0);
+		gl.uniform1i(uniforms.bgMode, look.bgMode);
+		gl.uniform1f(uniforms.blur, look.blur);
+		gl.uniform1f(uniforms.maskReady, maskReady ? 1 : 0);
+		gl.uniform1f(uniforms.hasWallpaper, wallpaperPainted ? 1 : 0);
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		outCtx.drawImage(canvas, 0, 0, targetW, targetH);
+	};
+
+	let resolveReady: (() => void) | null = null;
+	const ready = new Promise<void>((resolve) => {
+		resolveReady = resolve;
+	});
+	let metadataReady = false;
+	let prefsReady = false;
+	const maybeReady = () => {
+		if (metadataReady && prefsReady) resolveReady?.();
+	};
+	let prefsUnsubscribe: (() => void) | undefined;
+	const initialPrefs = window.electronAPI?.getRecordingPrefs?.();
+	if (initialPrefs && typeof initialPrefs.then === "function") {
+		void initialPrefs
+			.then((prefs) => applyPrefs(prefs as RawPrefs))
+			.catch(() => undefined)
+			.finally(() => {
+				prefsReady = true;
+				maybeReady();
+			});
+	} else {
+		prefsReady = true;
+	}
+	prefsUnsubscribe = window.electronAPI?.onRecordingPrefsChanged?.((prefs) =>
+		applyPrefs(prefs as RawPrefs),
+	);
+
+	const startPlayback = () => {
+		if (!alive) return;
+		const width = video.videoWidth || 1280;
+		const height = video.videoHeight || 720;
+		const targetW = Math.min(1920, width);
+		const targetH = Math.max(1, Math.round((targetW * height) / width));
+		if (outCanvas.width !== targetW || outCanvas.height !== targetH) {
+			outCanvas.width = targetW;
+			outCanvas.height = targetH;
+		}
+		if (canvas.width !== targetW || canvas.height !== targetH) {
+			canvas.width = targetW;
+			canvas.height = targetH;
+		}
+		metadataReady = true;
+		maybeReady();
+		if (!rafId) rafId = requestAnimationFrame(draw);
+		if (!analysisTimer) analysisTimer = setInterval(() => void analyze(), 60);
+	};
+	video.addEventListener("loadedmetadata", startPlayback);
+	if (video.readyState >= 1) startPlayback();
+	void video.play().catch(() => undefined);
+
+	const stream = outCanvas.captureStream(30);
+	processedStreams.add(stream);
+
+	return {
+		stream,
+		ready,
+		stop() {
+			if (!alive) return;
+			alive = false;
+			if (rafId) cancelAnimationFrame(rafId);
+			if (analysisTimer) clearInterval(analysisTimer);
+			video.removeEventListener("loadedmetadata", startPlayback);
+			prefsUnsubscribe?.();
+			stream.getTracks().forEach((track) => track.stop());
+			processedStreams.delete(stream);
+			video.pause();
+			video.srcObject = null;
+			gl.deleteProgram(program);
+			gl.deleteShader(vs);
+			gl.deleteShader(fs);
+			gl.deleteTexture(videoTex);
+			gl.deleteTexture(maskTex);
+			gl.deleteTexture(wallpaperTex);
+			analysisCanvasRef.width = 0;
+			analysisCanvasRef.height = 0;
+		},
+	};
+}

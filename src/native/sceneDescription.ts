@@ -22,12 +22,14 @@ import type {
 } from "@/components/video-editor/types";
 import { DEFAULT_CROP_REGION, getZoomScale } from "@/components/video-editor/types";
 import { annotationFontSizeFraction } from "@/lib/ai-edition/annotationScale";
+import { watermarkAnnotation } from "@/lib/ai-edition/annotations/watermark";
 import {
 	captionCuesToTextRegions,
 	deriveCaptionCues,
 	getCaptionSettings,
 	getCaptionTranslations,
 } from "@/lib/ai-edition/captions";
+import { chapterProgressAnnotations } from "@/lib/ai-edition/chapters/overlay";
 import { clickSoundForDocument } from "@/lib/ai-edition/clickSound";
 import { clipRotation } from "@/lib/ai-edition/clipRotation";
 import { takesByHeadFragment } from "@/lib/ai-edition/document/audioTracks";
@@ -36,6 +38,7 @@ import { legacyCameraRegions, materializeLayouts } from "@/lib/ai-edition/docume
 import { isFormatFillActive, pickOutputDims } from "@/lib/ai-edition/document/outputFormat";
 import {
 	type PlaybackSegment,
+	projectPlaybackSecToRawTimeline,
 	projectRawTimelineSecToPlayback,
 	readSpeedRegions,
 	resolvePlaybackSegments,
@@ -1208,10 +1211,48 @@ export function buildSceneDescription(
 		captionSettings,
 		captionAspect,
 	);
+	// Chapters are stored on the exported programme's clock; the scene projects annotations
+	// from the raw ruler, so map each chapter overlay back through the same trims and speed
+	// regions the export uses before handing it to the projection.
+	const chapterOverlays = chapterProgressAnnotations(
+		document,
+		settings.chapterProgressPosition,
+	).map((overlay) => {
+		const rawStart = projectPlaybackSecToRawTimeline(
+			document.timeline.clips,
+			document.timeline.trimRanges,
+			overlay.startMs / 1000,
+			rawSpeedRegions,
+		);
+		const rawEnd = projectPlaybackSecToRawTimeline(
+			document.timeline.clips,
+			document.timeline.trimRanges,
+			overlay.endMs / 1000,
+			rawSpeedRegions,
+		);
+		return {
+			...overlay,
+			startMs: Math.round(rawStart * 1000),
+			endMs: Math.round(Math.max(rawStart, rawEnd) * 1000),
+		};
+	});
+	const rawEndSec = document.timeline.clips.reduce((max, clip) => {
+		const extent = Math.max(
+			clip.timelineEndSec ?? 0,
+			clip.timelineStartSec +
+				Math.max(0, (clip.sourceEndSec ?? clip.sourceStartSec) - clip.sourceStartSec),
+		);
+		return Math.max(max, extent);
+	}, 0);
+	const watermark = watermarkAnnotation(settings.watermark, rawEndSec * 1000);
 	const projectedAnnotations = projectRegionsToSource(
 		[
 			...(document.annotations ?? []),
 			...(captionRegions as unknown as NonNullable<AxcutDocument["annotations"]>),
+			...(chapterOverlays as unknown as NonNullable<AxcutDocument["annotations"]>),
+			...(watermark
+				? [watermark as unknown as NonNullable<AxcutDocument["annotations"]>[number]]
+				: []),
 		],
 		visibleClips,
 		document.timeline.clips,

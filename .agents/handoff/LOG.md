@@ -11,3 +11,6 @@
 - 2026-12-17 | feat/glb-virtual-avatar | [done] 设计系统接入 AI 机制 → archive/2026-12-17-设计系统接入-ai-机制.md
 - 2026-12-17 | feat/glb-virtual-avatar | 设计门禁补全（TS/TSX 内联 hex、文档 61 处引用、baseline 462）与 design 品牌收尾，反例验证通过；全量门禁被并行会话 i18n/STT 阻断
 - 2026-12-17 | feat/glb-virtual-avatar | [done] 设计门禁补全与品牌收尾 → archive/2026-12-17-设计门禁补全与品牌收尾.md
+- 2026-12-18 | feat/glb-virtual-avatar | 补齐 Oil Studio 4 项短板（编辑计划/字幕清理/SRT-VTT 导入/章节），AI 工具+测试+文档已落地
+- 2026-12-18 | feat/glb-virtual-avatar | 补齐 4 项能力的桌面 Studio tools 对话框（4 标签页 + 18 语言包 + 26 个新测试），check.mjs 7/7 通过
+- 2026-12-18 | feat/glb-virtual-avatar | check:full 全绿（446 files / 6389 passed + plugin 13 pass）；补 documentWriteAudit 的 handleStudioWrite 声明；手动 UI 验收待人工

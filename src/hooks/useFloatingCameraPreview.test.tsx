@@ -57,13 +57,13 @@ describe("floating camera publisher", () => {
 		expect(configure).toHaveBeenLastCalledWith(true, true);
 		expect(send).toHaveBeenCalledOnce();
 		expect(send).toHaveBeenCalledWith("data:image/jpeg;base64,frame", 1280 / 720);
-		expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 800, 450);
-		expect(toDataURL).toHaveBeenCalledWith("image/jpeg", 0.85);
+		expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1200, 675);
+		expect(toDataURL).toHaveBeenCalledWith("image/jpeg", 0.92);
 		await act(() => vi.advanceTimersByTimeAsync(300));
-		expect(send).toHaveBeenCalledTimes(4);
+		expect(send).toHaveBeenCalledTimes(7);
 		unmount();
 		await vi.advanceTimersByTimeAsync(500);
-		expect(send).toHaveBeenCalledTimes(4);
+		expect(send).toHaveBeenCalledTimes(7);
 		expect(stop).not.toHaveBeenCalled();
 		expect(configure).toHaveBeenLastCalledWith(false, false);
 		expect(unsubscribe).toHaveBeenCalledOnce();
@@ -93,7 +93,7 @@ describe("floating camera publisher", () => {
 		await act(async () => {
 			delivered?.();
 		});
-		await act(() => vi.advanceTimersByTimeAsync(100));
+		await act(() => vi.advanceTimersByTimeAsync(50));
 		expect(send).toHaveBeenCalledTimes(2);
 	});
 

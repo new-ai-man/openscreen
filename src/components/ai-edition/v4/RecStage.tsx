@@ -56,11 +56,14 @@ import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { applySettingsPatch } from "@/lib/ai-edition/store/settingsPatch";
 import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
 import { getAssetPath } from "@/lib/assetPath";
+import { DEFAULT_AVATAR_PACK, normalizeAvatarPackId } from "@/lib/avatarPacks";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
 import { beautyPreviewFilter } from "@/lib/cameraBeautyPreview";
 import { editorCameraLookPatchFromRecordingPatch } from "@/lib/cameraLook";
+import { cameraPreviewBorderRadius } from "@/lib/cameraPreview";
 import { splitFolderPath } from "@/lib/folderPath";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
+import { DEFAULT_WEBCAM_BEAUTY } from "@/lib/projectDefaults";
 import {
 	classifyWallpaper,
 	WALLPAPER_PATHS,
@@ -81,8 +84,14 @@ interface RecordingPrefsState {
 	camDeviceId: string | null;
 	camDeviceName: string | null;
 	camBeautyEnabled: boolean;
+	camBeautySmooth: number;
+	camBeautyBrighten: number;
+	camBeautyTone: number;
+	camBeautySlim: number;
+	camBeautyClarity: number;
 	camShape: "square" | "circle";
 	camRoundness: number;
+	camMirrored: boolean;
 	camBackgroundMode: CameraBackgroundMode;
 	camBackgroundBlur: number;
 	camBackgroundWallpaper: string | null;
@@ -110,13 +119,19 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camBeautyEnabled: true,
+	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
+	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
+	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
+	camBeautySlim: DEFAULT_WEBCAM_BEAUTY.slim,
+	camBeautyClarity: DEFAULT_WEBCAM_BEAUTY.clarity,
 	camShape: "square",
 	camRoundness: 0.7,
+	camMirrored: true,
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
 	camAvatarEnabled: false,
-	camAvatarPackId: "procedural",
+	camAvatarPackId: DEFAULT_AVATAR_PACK,
 	camAvatarSize: 1,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
@@ -229,10 +244,26 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 	return {
 		...next,
 		micEnabled: next.micEnabled && canRecordMicrophone(),
+		camBeautySmooth: Number.isFinite(next.camBeautySmooth)
+			? Math.min(1, Math.max(0, next.camBeautySmooth))
+			: DEFAULT_PREFS.camBeautySmooth,
+		camBeautyBrighten: Number.isFinite(next.camBeautyBrighten)
+			? Math.min(1, Math.max(0, next.camBeautyBrighten))
+			: DEFAULT_PREFS.camBeautyBrighten,
+		camBeautyTone: Number.isFinite(next.camBeautyTone)
+			? Math.min(1, Math.max(0, next.camBeautyTone))
+			: DEFAULT_PREFS.camBeautyTone,
+		camBeautySlim: Number.isFinite(next.camBeautySlim)
+			? Math.min(1, Math.max(0, next.camBeautySlim))
+			: DEFAULT_PREFS.camBeautySlim,
+		camBeautyClarity: Number.isFinite(next.camBeautyClarity)
+			? Math.min(1, Math.max(0, next.camBeautyClarity))
+			: DEFAULT_PREFS.camBeautyClarity,
 		camShape: next.camShape === "circle" ? "circle" : "square",
 		camRoundness: Number.isFinite(next.camRoundness)
 			? Math.min(1, Math.max(0, next.camRoundness))
 			: DEFAULT_PREFS.camRoundness,
+		camMirrored: next.camMirrored !== false,
 		camBackgroundMode:
 			next.camBackgroundMode === "blur" || next.camBackgroundMode === "custom"
 				? next.camBackgroundMode
@@ -245,10 +276,7 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 				? next.camBackgroundWallpaper
 				: null,
 		camAvatarEnabled: next.camAvatarEnabled === true,
-		camAvatarPackId:
-			typeof next.camAvatarPackId === "string" && next.camAvatarPackId
-				? next.camAvatarPackId
-				: DEFAULT_PREFS.camAvatarPackId,
+		camAvatarPackId: normalizeAvatarPackId(next.camAvatarPackId, DEFAULT_PREFS.camAvatarPackId),
 		camAvatarSize: Number.isFinite(next.camAvatarSize)
 			? Math.min(1.8, Math.max(0.6, next.camAvatarSize))
 			: DEFAULT_PREFS.camAvatarSize,
@@ -317,8 +345,14 @@ export function RecStage({
 			"camDeviceId" in patch ||
 			"camDeviceName" in patch ||
 			"camBeautyEnabled" in patch ||
+			"camBeautySmooth" in patch ||
+			"camBeautyBrighten" in patch ||
+			"camBeautyTone" in patch ||
+			"camBeautySlim" in patch ||
+			"camBeautyClarity" in patch ||
 			"camShape" in patch ||
 			"camRoundness" in patch ||
+			"camMirrored" in patch ||
 			"camBackgroundMode" in patch ||
 			"camBackgroundBlur" in patch ||
 			"camBackgroundWallpaper" in patch ||
@@ -997,6 +1031,52 @@ export function RecStage({
 						</div>
 					) : null}
 
+					{prefs.camEnabled && prefs.camBeautyEnabled ? (
+						<>
+							{(
+								[
+									["camBeautySmooth", "webcamBeautySmooth"],
+									["camBeautyBrighten", "webcamBeautyBrighten"],
+									["camBeautyTone", "webcamBeautyTone"],
+									["camBeautySlim", "webcamBeautySlim"],
+									["camBeautyClarity", "webcamBeautyClarity"],
+								] as const
+							).map(([prefKey, labelKey]) => {
+								const value = Math.round(prefs[prefKey] * 100);
+								return (
+									<div key={prefKey} className={`${styles.recRow} ${styles.recSubRow}`}>
+										<div className={styles.recRowLabel}>
+											<Circle size={15} />
+											{settingsT(`layout.${labelKey}`)}
+											<RecHelp
+												title={settingsT(`layout.${labelKey}`)}
+												helpKey="beauty"
+												testId={`rec-help-${labelKey}`}
+											/>
+										</div>
+										<div className={styles.recRowControl}>
+											<input
+												type="range"
+												min={0}
+												max={100}
+												step={1}
+												data-testid={`rec-${prefKey}`}
+												className={styles.recRange}
+												style={{ "--range-progress": `${value}%` } as CSSProperties}
+												aria-label={settingsT(`layout.${labelKey}`)}
+												value={value}
+												onChange={(event) =>
+													updatePrefs({ [prefKey]: Number(event.target.value) / 100 })
+												}
+											/>
+											<span className={styles.recRangeValue}>{value}%</span>
+										</div>
+									</div>
+								);
+							})}
+						</>
+					) : null}
+
 					{prefs.camEnabled ? (
 						<>
 							<div className={`${styles.recRow} ${styles.recSubRow}`}>
@@ -1103,7 +1183,9 @@ export function RecStage({
 													<span className={styles.recRangeValue}>{camAvatarSizePercent}%</span>
 												</div>
 											</div>
-											<div className={`${styles.recRow} ${styles.recFolderRow}`}>
+											<div
+												className={`${styles.recRow} ${styles.recSubRow} ${styles.recFolderRow}`}
+											>
 												<div className={styles.recRowLabel}>
 													<Sparkles size={15} />
 													{settingsT("layout.webcamAvatarPack")}
@@ -1622,28 +1704,42 @@ export function RecStage({
 								data-preview-active={pulsingPreview === "camera" ? "true" : undefined}
 								aria-label={`${t("rec.preview")} · ${t("rec.camera")}`}
 								style={{
-									borderRadius: `${(prefs.camShape === "circle" ? 1 : prefs.camRoundness) * 50}%`,
+									borderRadius: cameraPreviewBorderRadius(prefs.camShape, prefs.camRoundness),
 									...(isMac() && prefs.camAvatarEnabled && prefs.camBackgroundMode === "custom"
 										? wallpaperStyle(prefs.camBackgroundWallpaper ?? "")
 										: {}),
 								}}
 								onClick={() => focusConfig("camera")}
 							>
-								{isMac() && prefs.camAvatarEnabled ? (
-									<AvatarPreview
-										packId={prefs.camAvatarPackId}
-										size={prefs.camAvatarSize}
-										backdrop={prefs.camBackgroundMode !== "custom"}
-										style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-									/>
-								) : cameraStream ? (
+								{cameraStream ? (
 									<CameraBackgroundPreview
 										stream={cameraStream}
 										mode={effectiveBackgroundMode}
 										blurIntensity={prefs.camBackgroundBlur}
 										wallpaper={prefs.camBackgroundWallpaper ?? WALLPAPER_PATHS[0]}
+										mirrored={prefs.camMirrored}
 										style={{ position: "absolute", inset: 0 }}
-										videoStyle={{ filter: beautyPreviewFilter(prefs.camBeautyEnabled) }}
+										videoStyle={{
+											filter: beautyPreviewFilter(prefs.camBeautyEnabled, {
+												smooth: prefs.camBeautySmooth,
+												brighten: prefs.camBeautyBrighten,
+												tone: prefs.camBeautyTone,
+												clarity: prefs.camBeautyClarity,
+											}),
+										}}
+									/>
+								) : isMac() && prefs.camAvatarEnabled ? (
+									<AvatarPreview
+										packId={prefs.camAvatarPackId}
+										size={prefs.camAvatarSize}
+										backdrop={prefs.camBackgroundMode !== "custom"}
+										style={{
+											position: "absolute",
+											inset: 0,
+											width: "100%",
+											height: "100%",
+											transform: prefs.camMirrored ? "scaleX(-1)" : undefined,
+										}}
 									/>
 								) : cameraError ? (
 									<div className={styles.recCameraPipFallback} title={t("rec.cameraAccessError")}>

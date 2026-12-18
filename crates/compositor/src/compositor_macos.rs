@@ -323,10 +323,22 @@ struct OsFaceState {
     right_eye_closed: f32,
     mouth_open: f32,
     smile: f32,
+    face: [f32; 4],
+    left_eye: [f32; 4],
+    right_eye: [f32; 4],
+    mouth: [f32; 4],
+    contour_count: i32,
+    contour: [[f32; 2]; 24],
 }
 
 extern "C" {
     fn os_face_detect(pixel_buffer: *mut std::ffi::c_void, out: *mut OsFaceState) -> i32;
+    fn os_person_mask(
+        pixel_buffer: *mut std::ffi::c_void,
+        out: *mut u8,
+        out_w: i32,
+        out_h: i32,
+    ) -> i32;
 }
 
 /// Pose lissée transmise au shader de l'avatar. Angles en radians ; blink/mouth 0..1.
@@ -338,6 +350,103 @@ struct AvatarPose {
     blink: f32,
     mouth: f32,
     smile: f32,
+    /// Face / eye / mouth boxes in raw camera uv (origin top-left): [x0, y0, x1, y1].
+    face: [f32; 4],
+    left_eye: [f32; 4],
+    right_eye: [f32; 4],
+    mouth_box: [f32; 4],
+    /// Vision face contour points (raw uv top-left), up to 24.
+    contour_count: i32,
+    contour: [[f32; 2]; 24],
+    /// B-spline slimming control displacements (8×7 grid, 56 pairs) in face units.
+    slim_pairs: [[f32; 4]; 28],
+}
+
+fn smoothstep01(t: f32) -> f32 {
+    let c = t.clamp(0.0, 1.0);
+    c * c * (3.0 - 2.0 * c)
+}
+
+/// Oil-style beauty slimming field: control-point displacements laid over the face
+/// contour, sampled in the shader with a uniform cubic B-spline basis.
+fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [[f32; 4]; 28] {
+    const COLS: usize = 8;
+    const ROWS: usize = 7;
+    let mut out = [[0.0f32; 4]; 28];
+    let (x0, y0, x1, y1) = (face[0], face[1], face[2], face[3]);
+    if !(x1 > x0 + 0.01 && y1 > y0 + 0.01) {
+        return out;
+    }
+    let cx = (x0 + x1) * 0.5;
+    let cy = (y0 + y1) * 0.5;
+    let hx = (x1 - x0) * 0.5;
+    let hy = (y1 - y0) * 0.5;
+    let mut pts: Vec<[f32; 2]> = Vec::with_capacity(count + 4);
+    for i in 0..count.min(24) {
+        let fx = (contour[i][0] - cx) / hx;
+        let fy = (contour[i][1] - cy) / hy;
+        if fx.is_finite() && fy.is_finite() && fy > -0.6 && fy < 1.4 {
+            pts.push([fx, fy]);
+        }
+    }
+    if pts.is_empty() {
+        pts = vec![[-0.72, 0.15], [-0.62, 0.65], [0.72, 0.15], [0.62, 0.65]];
+    }
+    let mut disp = vec![[0.0f32; 2]; COLS * ROWS];
+    for j in 0..ROWS {
+        for i in 0..COLS {
+            let gx = -1.25 + 2.5 * (i as f32 / (COLS - 1) as f32);
+            let gy = -1.25 + 2.5 * (j as f32 / (ROWS - 1) as f32);
+            let mut w = 0.0f32;
+            for p in &pts {
+                let dx = (gx - p[0]) / 0.55;
+                let dy = (gy - p[1]) / 0.65;
+                let e = (-0.5 * (dx * dx + dy * dy)).exp();
+                if e > w {
+                    w = e;
+                }
+            }
+            let side = smoothstep01((gx.abs() - 0.18) / 0.42);
+            let vert = smoothstep01((gy + 0.35) / 0.50) * (1.0 - smoothstep01((gy - 0.70) / 0.45));
+            let mag = 0.16 * w * side * vert;
+            let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
+            disp[j * COLS + i] = [dir * mag, 0.0];
+        }
+    }
+    for _ in 0..2 {
+        let prev = disp.clone();
+        for j in 0..ROWS {
+            for i in 0..COLS {
+                let mut sx = 0.0f32;
+                let mut sy = 0.0f32;
+                let mut n = 0.0f32;
+                for dj in -1i32..=1 {
+                    for di in -1i32..=1 {
+                        let ii = i as i32 + di;
+                        let jj = j as i32 + dj;
+                        if ii >= 0 && ii < COLS as i32 && jj >= 0 && jj < ROWS as i32 {
+                            let d = prev[(jj as usize) * COLS + ii as usize];
+                            sx += d[0];
+                            sy += d[1];
+                            n += 1.0;
+                        }
+                    }
+                }
+                disp[j * COLS + i] = [sx / n, sy / n];
+            }
+        }
+    }
+    for (idx, d) in disp.iter().enumerate() {
+        let vec_i = idx / 2;
+        if idx % 2 == 0 {
+            out[vec_i][0] = d[0];
+            out[vec_i][1] = d[1];
+        } else {
+            out[vec_i][2] = d[0];
+            out[vec_i][3] = d[1];
+        }
+    }
+    out
 }
 
 /// Suivi de visage de l'avatar virtuel. Une analyse Vision par frame distincte (le même
@@ -347,11 +456,14 @@ struct AvatarTracker {
     pose: AvatarPose,
     last_frame: Option<f32>,
     enabled: bool,
+    /// Consecutive frames without a detected face; holds the last boxes briefly so a
+    /// transient Vision miss does not pulse the beauty tone/smoothing mask.
+    missed: u32,
 }
 
 impl AvatarTracker {
     fn new() -> Self {
-        Self { pose: AvatarPose::default(), last_frame: None, enabled: false }
+        Self { pose: AvatarPose::default(), last_frame: None, enabled: false, missed: 0 }
     }
 
     fn update(
@@ -363,6 +475,7 @@ impl AvatarTracker {
         if !enabled {
             self.enabled = false;
             self.last_frame = None;
+            self.missed = 0;
             self.pose = AvatarPose::default();
             return self.pose;
         }
@@ -371,15 +484,18 @@ impl AvatarTracker {
             self.last_frame = None;
             self.pose = AvatarPose::default();
         }
-        if self.last_frame == Some(frame) {
-            return self.pose;
-        }
-        self.last_frame = Some(frame);
+        // Always re-detect while enabled: a paused frame recomposes the same `frame` index
+        // (e.g. while dragging a beauty slider), and caching by that index would keep the
+        // empty pose captured before the webcam frame existed.
+        let _ = frame;
+        self.last_frame = None;
 
         let mut raw = AvatarPose::default();
+        let mut found_any = false;
         if let Some(pb) = pixel_buffer {
             let mut out = OsFaceState::default();
             let found = unsafe { os_face_detect(pb, &mut out) != 0 };
+            found_any = found;
             if found {
                 let finite = |v: f32, fallback: f32| if v.is_finite() { v } else { fallback };
                 raw.yaw = finite(out.yaw, 0.0).clamp(-0.8, 0.8);
@@ -390,11 +506,81 @@ impl AvatarTracker {
                     .clamp(0.0, 1.0);
                 raw.mouth = finite(out.mouth_open, 0.0).clamp(0.0, 1.0);
                 raw.smile = finite(out.smile, 0.0).clamp(0.0, 1.0);
+                let sanitize = |r: [f32; 4]| {
+                    [
+                        finite(r[0], 0.0).clamp(0.0, 1.0),
+                        finite(r[1], 0.0).clamp(0.0, 1.0),
+                        finite(r[2], 0.0).clamp(0.0, 1.0),
+                        finite(r[3], 0.0).clamp(0.0, 1.0),
+                    ]
+                };
+                raw.face = sanitize(out.face);
+                raw.left_eye = sanitize(out.left_eye);
+                raw.right_eye = sanitize(out.right_eye);
+                raw.mouth_box = sanitize(out.mouth);
+                let n = out.contour_count.clamp(0, 24) as usize;
+                raw.contour_count = n as i32;
+                for i in 0..n {
+                    raw.contour[i] = [
+                        finite(out.contour[i][0], 0.5).clamp(0.0, 1.0),
+                        finite(out.contour[i][1], 0.5).clamp(0.0, 1.0),
+                    ];
+                }
+            }
+        }
+        if found_any {
+            self.missed = 0;
+        } else if pixel_buffer.is_some() {
+            self.missed = self.missed.saturating_add(1);
+            if self.missed <= 20 {
+                // Hold the last boxes/pose across short detection gaps (about 0.5 s at 30 fps)
+                // so brightness/smoothing never flickers frame-to-frame.
+                raw = self.pose;
             }
         }
         // 0.5 : réagit en ~2 frames, garde assez de lissage pour ne pas trembler.
         let k = 0.5;
         let mix = |cur: f32, target: f32| cur + (target - cur) * k;
+        let mix4 = |cur: [f32; 4], target: [f32; 4]| -> [f32; 4] {
+            [
+                mix(cur[0], target[0]),
+                mix(cur[1], target[1]),
+                mix(cur[2], target[2]),
+                mix(cur[3], target[3]),
+            ]
+        };
+        let face = mix4(self.pose.face, raw.face);
+        let n = raw.contour_count.clamp(0, 24) as i32;
+        let mut contour = [[0.0f32; 2]; 24];
+        let same_count = self.pose.contour_count == n && n > 0;
+        for i in 0..(n as usize) {
+            contour[i] = if same_count {
+                [
+                    mix(self.pose.contour[i][0], raw.contour[i][0]),
+                    mix(self.pose.contour[i][1], raw.contour[i][1]),
+                ]
+            } else {
+                raw.contour[i]
+            };
+        }
+        // When no face is tracked, still provide a fallback slimming grid matching the
+        // shader's fallback face ellipse (centre 0.5/0.45, half-size 0.16/0.20).
+        let (grid_face, grid_contour, grid_count) = if raw.face[2] > raw.face[0] + 0.02 {
+            (face, contour, n.max(0) as usize)
+        } else {
+            let fb = [0.34, 0.25, 0.66, 0.65];
+            let cx = 0.5f32;
+            let cy = 0.45f32;
+            let hx = 0.16f32;
+            let hy = 0.20f32;
+            let mut anchors = [[0.0f32; 2]; 24];
+            let fpts: [[f32; 2]; 4] = [[-0.72, 0.15], [-0.62, 0.65], [0.72, 0.15], [0.62, 0.65]];
+            for (i, p) in fpts.iter().enumerate() {
+                anchors[i] = [cx + p[0] * hx, cy + p[1] * hy];
+            }
+            (fb, anchors, 4usize)
+        };
+        let slim_pairs = build_slim_pairs(grid_face, &grid_contour, grid_count);
         self.pose = AvatarPose {
             yaw: mix(self.pose.yaw, raw.yaw),
             pitch: mix(self.pose.pitch, raw.pitch),
@@ -402,6 +588,13 @@ impl AvatarTracker {
             blink: mix(self.pose.blink, raw.blink),
             mouth: mix(self.pose.mouth, raw.mouth),
             smile: mix(self.pose.smile, raw.smile),
+            face,
+            left_eye: mix4(self.pose.left_eye, raw.left_eye),
+            right_eye: mix4(self.pose.right_eye, raw.right_eye),
+            mouth_box: mix4(self.pose.mouth_box, raw.mouth_box),
+            contour_count: n,
+            contour,
+            slim_pairs,
         };
         self.pose
     }
@@ -569,6 +762,8 @@ pub struct Compositor {
     seg_scratch: RefCell<Vec<u8>>,
     /// Le chargement du modèle a échoué : ne pas réessayer à chaque frame.
     seg_failed: RefCell<bool>,
+    /// Previous refined matte for light temporal stabilization (dims + bytes).
+    seg_prev_mask: RefCell<Option<(u32, u32, Vec<u8>)>>,
     /// Suivi de visage Vision pour l'avatar virtuel.
     avatar_tracker: RefCell<AvatarTracker>,
     /// GLB avatar pack loaded for the current `avatarPath` (cached by path + mtime).
@@ -1090,6 +1285,7 @@ impl Compositor {
             seg_rate: RefCell::new(crate::segmentation::RateLimiter::new(SEGMENTATION_HZ)),
             seg_scratch: RefCell::new(Vec::new()),
             seg_failed: RefCell::new(false),
+            seg_prev_mask: RefCell::new(None),
             avatar_tracker: RefCell::new(AvatarTracker::new()),
             avatar_model: RefCell::new(None),
             avatar_texture: RefCell::new(None),
@@ -2842,96 +3038,64 @@ impl Compositor {
     /// cette conception cherche à ne pas payer.
     unsafe fn pump_segmentation(
         &self,
-        wy: &metal::Texture,
-        wuv: &metal::Texture,
-        valid: [f32; 2],
+        _wy: &metal::Texture,
+        _wuv: &metal::Texture,
+        _valid: [f32; 2],
+        pixel_buffer: Option<*mut std::ffi::c_void>,
+        frame_size: [f32; 2],
     ) -> Result<()> {
         if *self.seg_failed.borrow() {
             return Ok(());
         }
         // Rien à faire si aucun effet n'est demandé : ni capture, ni inférence, ni masque.
-        // Le coût de la fonctionnalité est alors exactement nul.
-        let (wants_effect, model_path) = {
+        let wants_effect = {
             let scene = self.scene.borrow();
             match scene.as_ref().and_then(|s| s.webcam_effect.as_ref()) {
-                Some(e) if e.shader_code() > 0.0 => (true, e.model_path.clone()),
-                _ => (false, None),
+                Some(e) if e.shader_code() > 0.0 => true,
+                _ => false,
             }
         };
         if !wants_effect {
             return Ok(());
         }
-
-        // Démarrage paresseux, piloté par la scène : personne n'a à appeler
-        // `enable_segmentation` à la main, et un modèle introuvable éteint l'effet au lieu
-        // de faire tomber le rendu.
-        if self.seg_worker.borrow().is_none() && self.seg_sync.borrow().is_none() {
-            let Some(path) = model_path else { return Ok(()) };
-            if let Err(e) = self.enable_segmentation(std::path::Path::new(&path)) {
-                eprintln!("[segmentation] disabled: {e}");
-                // Une scène qui reste identique retenterait à chaque frame ; on lève le
-                // verrou plutôt que de journaliser 60 fois par seconde.
-                *self.seg_failed.borrow_mut() = true;
-                return Ok(());
-            }
-            // En preview on rend cette frame sans masque : le worker vient de démarrer et
-            // l'effet apparaîtra dans quelques millisecondes, ce que personne ne voit. À
-            // l'export cette frame part dans le fichier — on enchaîne donc sur la capture et
-            // l'inférence plutôt que de la laisser sortir non détourée.
-            if !self.seg_deterministic.get() {
-                return Ok(());
-            }
-        }
-
-        if let Some(mask) = self.seg_inbox.lock().unwrap().take() {
-            self.set_webcam_mask(
-                &mask,
-                crate::segmentation::MODEL_WIDTH,
-                crate::segmentation::MODEL_HEIGHT,
-            )?;
-        }
-
-        // La cadence horloge est le bon réglage en preview et le mauvais à l'export, où les
-        // frames défilent aussi vite que la machine décode : le nombre de frames couvertes par
-        // un masque dépendrait alors de la charge. En déterministe, une inférence par frame.
+        // macOS: Apple Vision person segmentation reads the decoded camera
+        // CVPixelBuffer directly (ANE/GPU), replacing the low-resolution 256×144
+        // ONNX selfie model and its worker/lag. Export runs synchronously every
+        // frame; preview is rate-limited like the old worker.
+        let Some(pb) = pixel_buffer else { return Ok(()); };
         if !self.seg_deterministic.get()
             && !self.seg_rate.borrow_mut().should_run(std::time::Instant::now())
         {
             return Ok(());
         }
-        let mut scratch = self.seg_scratch.borrow_mut();
-        // La frame ENTIÈRE, pas le sous-rect dessiné : un crop utilisateur serré amputerait
-        // le sujet en entrée du modèle, et le masque serait faux là où il compte le plus.
-        // Le shader ramène ses coordonnées dans cet espace via `fx.xy`.
-        self.capture_webcam_rgb(
-            wy,
-            wuv,
-            [0.0, 0.0, valid[0], valid[1]],
-            crate::segmentation::MODEL_WIDTH,
-            crate::segmentation::MODEL_HEIGHT,
-            &mut scratch,
-        )?;
-        if self.seg_deterministic.get() {
-            // Synchrone : le masque doit exister avant que cette frame ne soit composée, sinon
-            // on retombe sur le défaut qu'on corrige. Une inférence ratée laisse le masque
-            // précédent, comme le fait le worker.
-            let mut sync = self.seg_sync.borrow_mut();
-            if let Some(seg) = sync.as_mut() {
-                match seg.run(&scratch) {
-                    Ok(mask) => {
-                        let mask = mask.to_vec();
-                        drop(sync);
-                        self.set_webcam_mask(
-                            &mask,
-                            crate::segmentation::MODEL_WIDTH,
-                            crate::segmentation::MODEL_HEIGHT,
-                        )?;
+        let aspect = if frame_size[0] > 1.0 && frame_size[1] > 1.0 {
+            frame_size[1] / frame_size[0]
+        } else {
+            9.0 / 16.0
+        };
+        let out_w = 480u32;
+        let out_h = ((out_w as f32 * aspect).round() as u32).clamp(160, 640);
+        let mut out = vec![0u8; (out_w as usize) * (out_h as usize)];
+        let ok = os_person_mask(pb, out.as_mut_ptr(), out_w as i32, out_h as i32);
+        if ok != 0 {
+            // Motion-adaptive temporal blend: static areas settle (no flicker), moving edges
+            // follow quickly. Export stays deterministic because the blend is per-frame state
+            // seeded identically from the first frame.
+            let mut prev_guard = self.seg_prev_mask.borrow_mut();
+            let mut blended = out;
+            if let Some((pw, ph, prev)) = prev_guard.as_ref() {
+                if *pw == out_w && *ph == out_h && prev.len() == blended.len() {
+                    let fast = if self.seg_deterministic.get() { 0.85 } else { 0.75 };
+                    for i in 0..blended.len() {
+                        let n = blended[i] as f32;
+                        let p = prev[i] as f32;
+                        let alpha = if (n - p).abs() > 28.0 { fast } else { 0.45 };
+                        blended[i] = (p + (n - p) * alpha).round().clamp(0.0, 255.0) as u8;
                     }
-                    Err(e) => eprintln!("[segmentation] frame skipped: {e}"),
                 }
             }
-        } else if let Some(w) = self.seg_worker.borrow().as_ref() {
-            w.submit(&scratch);
+            *prev_guard = Some((out_w, out_h, blended.clone()));
+            self.set_webcam_mask(&blended, out_w, out_h)?;
         }
         Ok(())
     }
@@ -3199,7 +3363,13 @@ impl Compositor {
         // Dernier point où `wtw/wth/wcw/wch` sont en portée sans emprunt de `self.scene` —
         // `pump_segmentation` emprunte la scène lui-même.
         if let Some((wy, wuv)) = webcam_tex.as_ref() {
-            self.pump_segmentation(wy, wuv, w_valid)?;
+            self.pump_segmentation(
+                wy,
+                wuv,
+                w_valid,
+                Self::pixel_buffer_of(webcam),
+                [wcw, wch],
+            )?;
         }
 
         let scene_ref = self.scene.borrow();
@@ -3226,13 +3396,15 @@ impl Compositor {
             .as_ref()
             .and_then(|s| s.webcam_avatar.as_ref())
             .and_then(|a| a.avatar_path.clone());
-        let avatar_pb = if avatar_enabled && webcam_tex.is_some() {
+        let beauty_on = lp.webcam_beauty.iter().any(|v| *v > 0.001);
+        let track_faces = avatar_enabled || beauty_on;
+        let avatar_pb = if track_faces && webcam_tex.is_some() {
             Self::pixel_buffer_of(webcam)
         } else {
             None
         };
         let avatar_pose =
-            self.avatar_tracker.borrow_mut().update(avatar_pb, frame, avatar_enabled);
+            self.avatar_tracker.borrow_mut().update(avatar_pb, frame, track_faces);
         let avatar_on = avatar_enabled && webcam_tex.is_some();
         let g = crate::frame_geometry::plan_frame(&FrameGeometryInput {
             render_px: [rw, rh],
@@ -3892,6 +4064,21 @@ impl Compositor {
                         [avatar_pose.yaw, avatar_pose.pitch, avatar_pose.roll, avatar_pose.mouth]
                     } else {
                         [0.0; 4]
+                    },
+                    // Vision face / eye / mouth boxes (raw uv, top-left origin) for beauty.
+                    face: if beauty_on { avatar_pose.face } else { [0.0; 4] },
+                    eye_l: if beauty_on { avatar_pose.left_eye } else { [0.0; 4] },
+                    eye_r: if beauty_on { avatar_pose.right_eye } else { [0.0; 4] },
+                    mouth: if beauty_on { avatar_pose.mouth_box } else { [0.0; 4] },
+                    slim_meta: if beauty_on {
+                        [8.0, 7.0, 1.0, 0.22]
+                    } else {
+                        [8.0, 7.0, 0.0, 0.22]
+                    },
+                    slim_pairs: if beauty_on {
+                        avatar_pose.slim_pairs
+                    } else {
+                        [[0.0; 4]; 28]
                     },
                     ..Default::default()
                 },

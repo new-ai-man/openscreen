@@ -5,6 +5,7 @@ import {
 	DEFAULT_WEBCAM_LAYOUT_PRESET,
 	DEFAULT_WEBCAM_MASK_SHAPE,
 } from "@/components/video-editor/types";
+import { DEFAULT_AVATAR_PACK } from "@/lib/avatarPacks";
 import { DEFAULT_CURSOR_THEME_ID } from "@/lib/cursor/cursorThemes";
 import { SETTING_BOUNDS } from "@/lib/projectDefaults";
 import { ROUNDNESS_SLIDER_MAX_PX } from "@/native/paramUnits";
@@ -416,7 +417,7 @@ describe("patchEditorSettings", () => {
 		expect(getEditorSettings(baseDoc).webcamAvatar).toEqual({
 			enabled: false,
 			size: 1,
-			packId: "procedural",
+			packId: DEFAULT_AVATAR_PACK,
 		});
 		const patched = patchEditorSettings(baseDoc, {
 			webcamAvatar: { enabled: true, size: 1.4, packId: "/Users/me/avatar.glb" },
@@ -431,7 +432,7 @@ describe("patchEditorSettings", () => {
 			legacyEditor: { webcamAvatar: { enabled: true, size: 5 } },
 		} as typeof baseDoc;
 		expect(getEditorSettings(outOfRange).webcamAvatar.size).toBe(1.8);
-		expect(getEditorSettings(outOfRange).webcamAvatar.packId).toBe("procedural");
+		expect(getEditorSettings(outOfRange).webcamAvatar.packId).toBe(DEFAULT_AVATAR_PACK);
 	});
 
 	// `legacyEditor` is user-writable JSON. An unknown mode used to flow straight through

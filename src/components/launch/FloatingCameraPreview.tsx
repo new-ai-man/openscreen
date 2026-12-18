@@ -1,8 +1,13 @@
 import { FlipHorizontal2, Minus, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+	type PointerEvent as ReactPointerEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { useScopedT } from "../../contexts/I18nContext";
-import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
-import { CAMERA_PREVIEW_SIZES } from "../../lib/cameraPreview";
+import { CAMERA_PREVIEW_SIZES, cameraPreviewBorderRadius } from "../../lib/cameraPreview";
 import styles from "./FloatingCameraPreview.module.css";
 
 export function FloatingCameraPreview() {
@@ -11,17 +16,71 @@ export function FloatingCameraPreview() {
 	const [ready, setReady] = useState(false);
 	const [sizeIndex, setSizeIndex] = useState(1);
 	const [mirrored, setMirrored] = useState(true);
-	const [beautyEnabled, setBeautyEnabled] = useState(true);
-	const [avatarEnabled, setAvatarEnabled] = useState(false);
+	const [cameraShape, setCameraShape] = useState<"square" | "circle">("square");
+	const [cameraRoundness, setCameraRoundness] = useState(0.7);
+	const [controlsVisible, setControlsVisible] = useState(true);
+	const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const dragStart = useRef<{ x: number; y: number } | null>(null);
+
+	const armHide = useCallback(() => {
+		if (hideTimer.current) clearTimeout(hideTimer.current);
+		hideTimer.current = setTimeout(() => setControlsVisible(false), 5000);
+	}, []);
+	const showControls = useCallback(() => {
+		setControlsVisible(true);
+		armHide();
+	}, [armHide]);
+
+	useEffect(() => {
+		armHide();
+		return () => {
+			if (hideTimer.current) clearTimeout(hideTimer.current);
+		};
+	}, [armHide]);
+
+	const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+		dragStart.current = { x: event.screenX, y: event.screenY };
+		event.currentTarget.setPointerCapture?.(event.pointerId);
+		window.electronAPI?.beginCameraPreviewDrag?.();
+	};
+	const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+		showControls();
+		if (!dragStart.current) return;
+		window.electronAPI?.dragCameraPreviewTo?.(
+			event.screenX - dragStart.current.x,
+			event.screenY - dragStart.current.y,
+		);
+	};
+	const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (!dragStart.current) return;
+		dragStart.current = null;
+		if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+			event.currentTarget.releasePointerCapture?.(event.pointerId);
+		}
+		window.electronAPI?.endCameraPreviewDrag?.();
+	};
 	useEffect(() => {
 		let cancelled = false;
 		const apply = (
-			prefs: { camBeautyEnabled?: boolean; camAvatarEnabled?: boolean } | null | undefined,
+			prefs:
+				| {
+						camAvatarEnabled?: boolean;
+						camShape?: "square" | "circle";
+						camRoundness?: number;
+						camMirrored?: boolean;
+				  }
+				| null
+				| undefined,
 		) => {
-			if (!cancelled && prefs) {
-				setBeautyEnabled(prefs.camBeautyEnabled !== false);
-				setAvatarEnabled(prefs.camAvatarEnabled === true);
-			}
+			if (cancelled || !prefs) return;
+			if (typeof prefs.camMirrored === "boolean") setMirrored(prefs.camMirrored);
+			setCameraShape(prefs.camShape === "circle" ? "circle" : "square");
+			setCameraRoundness(
+				typeof prefs.camRoundness === "number" && Number.isFinite(prefs.camRoundness)
+					? prefs.camRoundness
+					: 0.7,
+			);
 		};
 		void window.electronAPI
 			?.getRecordingPrefs?.()
@@ -49,11 +108,25 @@ export function FloatingCameraPreview() {
 	);
 
 	return (
-		<div className={styles.preview} data-testid="floating-camera-preview">
+		<div
+			className={`${styles.preview}${controlsVisible ? "" : ` ${styles.controlsHidden}`}`}
+			style={{ borderRadius: cameraPreviewBorderRadius(cameraShape, cameraRoundness) }}
+			data-testid="floating-camera-preview"
+			onPointerEnter={showControls}
+			onPointerMove={handlePointerMove}
+			onPointerDown={handlePointerDown}
+			onPointerUp={handlePointerEnd}
+			onPointerCancel={handlePointerEnd}
+			onPointerLeave={() => {
+				if (!dragStart.current) armHide();
+			}}
+		>
+			{/* Frames arrive already beauty/background-processed from the live camera processor
+			    (and the avatar is drawn there too when enabled), so no second CSS filter here.
+			    Avatar frames stay unmirrored to match the recording-settings preview. */}
 			<img
 				ref={image}
 				className={mirrored ? styles.mirrored : undefined}
-				style={{ filter: beautyEnabled && !avatarEnabled ? beautyPreviewFilter(true) : undefined }}
 				alt={t("floatingCamera.title")}
 				hidden={!ready}
 				draggable={false}
@@ -65,7 +138,13 @@ export function FloatingCameraPreview() {
 				aria-label={t("floatingCamera.mirror")}
 				aria-pressed={mirrored}
 				data-testid="floating-camera-preview-mirror"
-				onClick={() => setMirrored((value) => !value)}
+				onClick={() => {
+					const next = !mirrored;
+					setMirrored(next);
+					void window.electronAPI
+						?.setRecordingPrefs?.({ camMirrored: next })
+						.catch((error: unknown) => console.warn("Could not persist camera mirror:", error));
+				}}
 			>
 				<FlipHorizontal2 size={14} aria-hidden="true" />
 				<span>{t("floatingCamera.mirror")}</span>
@@ -85,7 +164,7 @@ export function FloatingCameraPreview() {
 					disabled={sizeIndex === 0}
 					onClick={() => resize(sizeIndex - 1)}
 				>
-					<Minus size={16} aria-hidden="true" />
+					<Minus size={14} aria-hidden="true" />
 				</button>
 				<button
 					type="button"
@@ -93,7 +172,7 @@ export function FloatingCameraPreview() {
 					disabled={sizeIndex === CAMERA_PREVIEW_SIZES.length - 1}
 					onClick={() => resize(sizeIndex + 1)}
 				>
-					<Plus size={16} aria-hidden="true" />
+					<Plus size={14} aria-hidden="true" />
 				</button>
 			</div>
 		</div>

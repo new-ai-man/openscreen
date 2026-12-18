@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	type CameraEffectsProcessor,
+	createCameraEffectsProcessor,
+} from "../lib/cameraEffectsProcessor";
 import { webcamVideoConstraints } from "./webcamCaptureTarget";
 
 export interface CameraPreviewStreamOptions {
@@ -16,11 +20,18 @@ export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStrea
 	const [stream, setStream] = useState<MediaStream | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const streamRef = useRef<MediaStream | null>(null);
+	const processorRef = useRef<CameraEffectsProcessor | null>(null);
+
+	const stopAll = useCallback(() => {
+		processorRef.current?.stop();
+		processorRef.current = null;
+		streamRef.current?.getTracks().forEach((track) => track.stop());
+		streamRef.current = null;
+	}, []);
 
 	useEffect(() => {
 		if (!enabled) {
-			streamRef.current?.getTracks().forEach((track) => track.stop());
-			streamRef.current = null;
+			stopAll();
 			setStream(null);
 			setError(null);
 			return;
@@ -44,7 +55,11 @@ export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStrea
 					return;
 				}
 				streamRef.current = s;
-				setStream(s);
+				// The preview shows the same Oil-style live look that will be written
+				// to the project by the editor, so recording settings are WYSIWYG.
+				const processor = createCameraEffectsProcessor(s);
+				processorRef.current = processor;
+				setStream(processor?.stream ?? s);
 				setError(null);
 			})
 			.catch((err) => {
@@ -55,10 +70,9 @@ export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStrea
 
 		return () => {
 			cancelled = true;
-			streamRef.current?.getTracks().forEach((track) => track.stop());
-			streamRef.current = null;
+			stopAll();
 		};
-	}, [enabled, deviceId]);
+	}, [enabled, deviceId, stopAll]);
 
 	return { stream, error };
 }

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_AVATAR_PACK } from "../src/lib/avatarPacks";
 import { AppSettingsStore, DEFAULT_RECORDING_PREFERENCES } from "./app-settings";
 
 const dirs: string[] = [];
@@ -67,7 +68,7 @@ describe("app settings store", () => {
 		const store = new AppSettingsStore(dir);
 		expect(store.getSnapshot().recording).toMatchObject({
 			camAvatarEnabled: false,
-			camAvatarPackId: "procedural",
+			camAvatarPackId: DEFAULT_AVATAR_PACK,
 			camAvatarSize: 1,
 		});
 		store.setRecordingPreferences({
@@ -83,6 +84,27 @@ describe("app settings store", () => {
 		expect(() => store.setRecordingPreferences({ camAvatarSize: 3 })).toThrow(TypeError);
 		expect(() => store.setRecordingPreferences({ camAvatarPackId: "" })).toThrow(TypeError);
 		expect(() => store.setRecordingPreferences({ camAvatarEnabled: "yes" as never })).toThrow(
+			TypeError,
+		);
+	});
+
+	it("persists the five beauty amounts and validates their bounds", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+		expect(store.getSnapshot().recording).toMatchObject({
+			camBeautySmooth: 0.35,
+			camBeautyBrighten: 0.25,
+			camBeautyTone: 0.15,
+			camBeautySlim: 0.1,
+			camBeautyClarity: 0.2,
+		});
+		store.setRecordingPreferences({ camBeautySmooth: 0.7, camBeautySlim: 0.4 });
+		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
+			camBeautySmooth: 0.7,
+			camBeautySlim: 0.4,
+		});
+		expect(() => store.setRecordingPreferences({ camBeautySmooth: 2 })).toThrow(TypeError);
+		expect(() => store.setRecordingPreferences({ camBeautyClarity: "x" as never })).toThrow(
 			TypeError,
 		);
 	});

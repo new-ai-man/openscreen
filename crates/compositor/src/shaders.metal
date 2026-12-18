@@ -74,6 +74,12 @@ struct Layer
     float4 trail_a;   // mode 8 : coins TL, TR du plan à la frame précédente (px locaux, comme fx) ; mode 18 incliné : en fractions de sortie
     float4 trail_b;   // mode 8 : coins BR, BL du plan à la frame précédente (comme src_prev) ; mode 18 incliné : en fractions de sortie
     float4 trail_mb;  // mode 8 : x = taps, y = force du flou de mouvement (ceux du mode 0) ; 0 ailleurs
+    float4 face;      // mode 0 beauté : boîte visage Vision en uv brute (origine haut-gauche)
+    float4 eye_l;     // mode 0 beauté : boîte œil gauche (uv brute)
+    float4 eye_r;     // mode 0 beauté : boîte œil droit (uv brute)
+    float4 mouth;     // mode 0 beauté : boîte bouche (uv brute)
+    float4 slim_meta; // beauté : [cols, rows, actif, déplacement max]
+    float4 slim_pairs[28]; // grille B-spline (56 paires de déplacements, 2 par float4)
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
 // de la section « Curseur modélisé » (`cursor_model_cb`). Mode 17 (appareil modelé) : en tête de
@@ -497,42 +503,24 @@ inline float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 loca
                              texture2d<float, access::sample> texY,
                              texture2d<float, access::sample> texUV)
 {
-    float max_r_px = max(intensity, 0.0) * 22.0 + 1.5;
-    float2 step = max_r_px / max(qpx, float2(1.0));
-    float noise = fract(52.9829189 * fract(0.06711056 * local_px.x + 0.00583715 * local_px.y));
-    float angle = noise * 6.2831853;
-    float s = sin(angle);
-    float c = cos(angle);
-    float2 p0 = VOGEL_TAPS[0].xy;
-    float w0 = VOGEL_TAPS[0].z;
-    float2 rot0 = float2(p0.x * c - p0.y * s, p0.x * s + p0.y * c);
-    float2 uv0 = saturate(uv + rot0 * step);
-    float4 y0 = texY.sample(samp, uv0);
-    float4 c0 = texUV.sample(samp, uv0);
-    bool fast709 = (y0.g <= 0.5 && y0.b <= 0.5 && c0.b <= 0.5);
-    float3 sum = (fast709 ? yuv709_limited(y0.r, c0.rg) : sample_yuv(uv0, texY, texUV)) * w0;
-    float total = w0;
-    if (fast709)
+    float qmin = min(max(qpx.x, 1.0), max(qpx.y, 1.0));
+    // Background blur radius scales with the rendered camera bubble, so a small PiP and a
+    // full-frame camera get the same perceptual strength (the old fixed 23 px was noisy in big
+    // frames and barely visible in small ones).
+    float max_r_px = max(2.0, qmin * (0.012 + 0.065 * max(intensity, 0.0)));
+    float2 step_uv = float2(max_r_px) / max(qpx, float2(1.0));
+    float3 sum = float3(0.0);
+    float total = 0.0;
+    // 28-point sunflower spiral with Gaussian weights: smoother than the old 20-tap noisy
+    // Vogel disk and without the per-pixel rotation grain.
+    for (int k = 0; k < 28; k++)
     {
-        for (int k = 1; k < 21; k++)
-        {
-            float2 p = VOGEL_TAPS[k].xy;
-            float w = VOGEL_TAPS[k].z;
-            float2 rot_p = float2(p.x * c - p.y * s, p.x * s + p.y * c);
-            sum += sample_yuv_709_limited(saturate(uv + rot_p * step), texY, texUV) * w;
-            total += w;
-        }
-    }
-    else
-    {
-        for (int k = 1; k < 21; k++)
-        {
-            float2 p = VOGEL_TAPS[k].xy;
-            float w = VOGEL_TAPS[k].z;
-            float2 rot_p = float2(p.x * c - p.y * s, p.x * s + p.y * c);
-            sum += sample_yuv(saturate(uv + rot_p * step), texY, texUV) * w;
-            total += w;
-        }
+        float rk = sqrt((float(k) + 0.5) / 28.0);
+        float ak = float(k) * 2.39996323;
+        float2 off = float2(cos(ak), sin(ak)) * rk * step_uv;
+        float w = exp(-2.4 * rk * rk);
+        sum += sample_yuv(saturate(uv + off), texY, texUV) * w;
+        total += w;
     }
     return sum / max(total, 1e-4);
 }
@@ -557,6 +545,66 @@ inline float3 beauty_sample_yuv(constant Layer &layer, float2 local_px,
 inline float beauty_luma(float3 c)
 {
     return dot(c, float3(0.299, 0.587, 0.114));
+}
+
+// Linear / sRGB / Lab helpers for the beauty pass (standard colour math, display-referred).
+inline float3 bs_linear(float3 c)
+{
+    return select(c / 12.92, pow((c + 0.055) / 1.055, float3(2.4)), c > 0.04045);
+}
+
+inline float3 bs_gamma(float3 c)
+{
+    c = max(c, 0.0);
+    return select(12.92 * c, 1.055 * pow(c, float3(1.0 / 2.4)) - 0.055, c > 0.0031308);
+}
+
+inline float3 bs_lab(float3 rgb)
+{
+    float3 c = bs_linear(rgb);
+    float3 xyz = float3(dot(c, float3(0.4124564, 0.3575761, 0.1804375)) / 0.95047,
+                        dot(c, float3(0.2126729, 0.7151522, 0.0721750)),
+                        dot(c, float3(0.0193339, 0.1191920, 0.9503041)) / 1.08883);
+    float3 f = select(7.787037 * xyz + 16.0 / 116.0, pow(max(xyz, 0.0), float3(1.0 / 3.0)), xyz > 0.008856);
+    return float3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
+}
+
+inline float3 bs_rgb(float3 lab)
+{
+    float y = (lab.x + 16.0) / 116.0;
+    float3 f = float3(y + lab.y / 500.0, y, y - lab.z / 200.0);
+    float3 xyz = select((f - 16.0 / 116.0) / 7.787037, f * f * f, f > 6.0 / 29.0) * float3(0.95047, 1.0, 1.08883);
+    float3 rgb = float3(dot(xyz, float3(3.2404542, -1.5371385, -0.4985314)),
+                        dot(xyz, float3(-0.9692660, 1.8760108, 0.0415560)),
+                        dot(xyz, float3(0.0556434, -0.2040259, 1.0572252)));
+    return clamp(bs_gamma(rgb), 0.0, 1.0);
+}
+
+// Uniform cubic B-spline basis weights (4 control points).
+inline float4 bs_basis4(float t)
+{
+    float c = clamp(t, 0.0, 1.0);
+    float om = 1.0 - c;
+    float c2 = c * c;
+    float c3 = c2 * c;
+    return float4(om * om * om / 6.0,
+                  (3.0 * c3 - 6.0 * c2 + 4.0) / 6.0,
+                  (-3.0 * c3 + 3.0 * c2 + 3.0 * c + 1.0) / 6.0,
+                  c3 / 6.0);
+}
+
+// 1 inside (or near) a normalized uv rect, fading softly to 0 outside. Used to protect
+// eyes and mouth from smoothing and to boost clarity there.
+inline float beauty_rect_mask(constant Layer &layer, float4 rect, float2 l01, float expand)
+{
+    if (rect.z <= rect.x + 1e-4 || rect.w <= rect.y + 1e-4) return 0.0;
+    float2 s0 = layer.src.xy;
+    float2 ds = layer.src.zw - layer.src.xy;
+    if (abs(ds.x) < 1e-5 || abs(ds.y) < 1e-5) return 0.0;
+    float2 c = ((rect.xy + rect.zw) * 0.5 - s0) / ds;
+    float2 h = abs((rect.zw - rect.xy) * 0.5 / ds) * expand;
+    float2 d = abs(l01 - c) / max(h, float2(1e-4));
+    return 1.0 - smoothstep(0.72, 1.15, max(d.x, d.y));
 }
 
 // Hash 2D -> [0,1) sans sin(). Miroir de `hash12` côté HLSL.
@@ -4405,30 +4453,10 @@ fragment float4 ps_main(VSOut i [[stage_in]],
         else
         {
 
-        // Effet d'arriere-plan webcam. Miroir exact de la branche HLSL : fx.z porte le mode
-        // (1 = detourage, 2 = flou, 3 = fond plat), fx.w l'intensite du flou, fx.xy l'etendue
-        // valide de la texture webcam pour ramener uv dans l'espace du masque.
-        float effect = layer.fx.z;
-        if (effect > 0.5)
-        {
-            float2 mask_uv = uv_now / max(layer.fx.xy, float2(1e-6));
-            float person = saturate(texMask.sample(samp, mask_uv).r);
-            if (effect > 2.5)
-            {
-                rgb = mix(layer.color.rgb, rgb, person);
-            }
-            else if (effect > 1.5)
-            {
-                rgb = mix(blur_webcam_bg(uv_now, layer.fx.w, layer.quad_px, i.local, texY, texUV), rgb, person);
-            }
-            else
-            {
-                alpha_mask = person;
-            }
-        }
-
-        // Beauté webcam (mode 0) : trail_a = [lissage, éclat, teint, amincissement],
-        // trail_b.x = clarté. Tous à 0 (valeur par défaut) => branche ignorée, image intacte.
+        // Beauté webcam (mode 0) — Oil-style pipeline: skin masks first, bilateral skin
+        // smoothing (detail-retaining), Lab tone with shadow/highlight protection, eye/lip-only
+        // clarity, then a cheek/jaw slimming field local to the tracked face.
+        float2 fg_mask_uv = uv_now;
         float bs_smooth = saturate(layer.trail_a.x);
         float bs_bright = saturate(layer.trail_a.y);
         float bs_tone = saturate(layer.trail_a.z);
@@ -4437,86 +4465,207 @@ fragment float4 ps_main(VSOut i [[stage_in]],
         if (max(max(max(bs_smooth, bs_bright), max(bs_tone, bs_slim)), bs_clarity) > 0.001)
         {
             float2 qpx = max(layer.quad_px, float2(1.0));
+            float2 s0 = layer.src.xy;
+            float2 ds = layer.src.zw - layer.src.xy;
+            bool has_face = (layer.face.z > layer.face.x + 0.02 && layer.face.w > layer.face.y + 0.02
+                             && abs(ds.x) > 1e-5 && abs(ds.y) > 1e-5);
+            float2 face_c = float2(0.5, 0.45);
+            float2 face_h = float2(0.16, 0.20);
+            if (has_face)
+            {
+                face_c = ((layer.face.xy + layer.face.zw) * 0.5 - s0) / ds;
+                face_h = max(abs((layer.face.zw - layer.face.xy) * 0.5 / ds), float2(0.03));
+            }
+            float2 local01 = i.local / qpx;
+
+            // 1. Slimming: Oil-style B-spline control grid over the face contour. Control
+            //    displacements were laid out on the CPU (8×7 grid, 56 pairs) and are evaluated
+            //    here with a uniform cubic B-spline; max displacement is clamped.
             float2 bp = i.local;
-            // Amincissement : micro-rétreint horizontal autour de la zone du visage
-            // (centre haut du cadre), atténué en douceur vers les bords. 0 => aucun déplacement.
-            if (bs_slim > 0.001)
+            if (bs_slim > 0.001 && layer.slim_meta.z > 0.5)
             {
-                float aspect = qpx.x / qpx.y;
-                float2 f = float2((bp.x - 0.5 * qpx.x) / qpx.y,
-                                  (bp.y - 0.43 * qpx.y) / qpx.y);
-                float rx = max(0.26 * aspect, 0.18);
-                float r = length(float2(f.x / rx, f.y / 0.42));
-                float w = 1.0 - smoothstep(0.35, 1.0, r);
-                float pull = 1.0 + bs_slim * 0.24 * w;
-                bp.x = 0.5 * qpx.x + (bp.x - 0.5 * qpx.x) * pull;
+                float2 f = (local01 - face_c) / max(face_h, float2(1e-4));
+                float2 dom = (f + 1.25) / 2.5;
+                if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0)
+                {
+                    int cols = int(round(layer.slim_meta.x));
+                    int rows = int(round(layer.slim_meta.y));
+                    float sx = dom.x * float(cols - 3);
+                    float sy = dom.y * float(rows - 3);
+                    int i0 = clamp(int(floor(sx)), 0, cols - 4);
+                    int j0 = clamp(int(floor(sy)), 0, rows - 4);
+                    float4 bx = bs_basis4(sx - float(i0));
+                    float4 by = bs_basis4(sy - float(j0));
+                    float2 disp = float2(0.0);
+                    for (int dj = 0; dj < 4; dj++)
+                    {
+                        for (int di = 0; di < 4; di++)
+                        {
+                            int idx = (j0 + dj) * cols + (i0 + di);
+                            float4 pair = layer.slim_pairs[idx >> 1];
+                            float2 delta = ((idx & 1) == 0) ? pair.xy : pair.zw;
+                            disp += delta * (bx[di] * by[dj]);
+                        }
+                    }
+                    disp *= bs_slim;
+                    float mag = length(disp);
+                    float maxD = layer.slim_meta.w;
+                    if (mag > maxD && mag > 1e-6)
+                    {
+                        disp *= maxD / mag;
+                    }
+                    bp = (local01 + disp * face_h) * qpx;
+                }
             }
-
+            // Matte follows the slimming warp so the background fills the vacated contour.
+            fg_mask_uv = layer.src.xy + (bp / qpx) * (layer.src.zw - layer.src.xy);
             float3 c0 = beauty_sample_yuv(layer, bp, texY, texUV);
+
+            // 2. Skin masks: chroma-Gaussian skin probability + fallback, gated by luma,
+            //    intersected with the face ellipse and eye/lip protection when a face exists.
+            float3 cc = saturate(c0);
+            float yl = beauty_luma(cc);
+            float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
+            float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
+            float2 chroma = float2(cb, cr);
+            float2 skinDelta = (chroma - float2(0.43, 0.60)) / 0.085;
+            float skin = exp(-0.5 * dot(skinDelta, skinDelta));
+            float2 fallbackDelta = (chroma - float2(0.46, 0.59)) / 0.12;
+            float fallback = exp(-0.5 * dot(fallbackDelta, fallbackDelta));
+            float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl))
+                        * smoothstep(0.02, 0.07, cr - cb);
+            skin *= light;
+            fallback *= light;
+            float faceMask = 1.0;
+            float protect = 0.0;
+            if (has_face)
+            {
+                float2 radius = max(face_h * float2(1.15, 1.45), float2(0.03));
+                float ellipse = length((local01 - face_c) / radius);
+                faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+                protect = max(beauty_rect_mask(layer, layer.eye_l, local01, 1.85),
+                              max(beauty_rect_mask(layer, layer.eye_r, local01, 1.85),
+                                  beauty_rect_mask(layer, layer.mouth, local01, 1.5)));
+            }
+            // Broader skin base: include the relaxed fallback mask so shaded cheeks, the neck
+            // and slightly off-hue skin are smoothed/brightened together instead of staying dark.
+            float baseSkin = mix(fallback, skin, has_face ? 0.72 : 0.35);
+            float smoothMask = has_face ? baseSkin * faceMask * (1.0 - 0.82 * protect) : baseSkin * 0.75;
+            float toneMask = has_face ? baseSkin * faceMask : baseSkin * 0.75;
+
             float3 out_rgb = c0;
-            float3 blur = c0;
-            if (bs_smooth > 0.001 || bs_clarity > 0.001)
+            // 3. Bilateral skin smoothing on valid skin pixels only (spatial + colour distance
+            //    weights); retain a share of the original texture so skin never looks blurred.
+            if (bs_smooth > 0.001 && smoothMask > 0.001)
             {
-                float radius = 1.1 + 3.4 * bs_smooth + 1.2 * bs_clarity;
-                float3 acc = c0;
-                float total = 1.0;
-                for (int k = 0; k < 12; k++)
+                float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
+                int rad = int(clamp(round(face_w_px * 0.025), 1.0, 4.0));
+                float r2 = float(rad * rad) + 0.5;
+                float sigmaC = 0.075;
+                float3 sum = c0;
+                float wsum = 1.0;
+                for (int dy = -rad; dy <= rad; dy++)
                 {
-                    float rk = sqrt((float(k) + 0.5) / 12.0);
-                    float ak = float(k) * 2.39996323 + 0.7;
-                    float2 off = float2(cos(ak), sin(ak)) * rk * radius;
-                    acc += beauty_sample_yuv(layer, bp + off, texY, texUV);
-                    total += 1.0;
+                    for (int dx = -rad; dx <= rad; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        float3 s = beauty_sample_yuv(layer, bp + float2(float(dx), float(dy)), texY, texUV);
+                        float3 d = s - c0;
+                        float w = exp(-0.5 * (float(dx * dx + dy * dy) / r2 + dot(d, d) / (sigmaC * sigmaC)));
+                        sum += s * w;
+                        wsum += w;
+                    }
                 }
-                blur = acc / total;
-
-                // Masque de peau en YCbCr, doux, indépendant de la luminosité globale.
-                float3 cc = saturate(c0);
-                float y0 = beauty_luma(cc);
-                float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
-                float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
-                float skin = smoothstep(0.52, 0.57, cr) * (1.0 - smoothstep(0.69, 0.74, cr))
-                           * smoothstep(0.34, 0.40, cb) * (1.0 - smoothstep(0.55, 0.60, cb))
-                           * smoothstep(0.08, 0.20, y0)
-                           * smoothstep(0.0, 0.06, cc.r - cc.b);
-                // Protection des contours : un fort écart local (yeux, bouche, sourcils)
-                // réduit le lissage à cet endroit.
-                float edge = 1.0 - smoothstep(0.06, 0.22, abs(y0 - beauty_luma(saturate(blur))));
-                float ws = saturate(bs_smooth) * skin * edge * 0.9;
-                out_rgb = mix(c0, blur, ws);
-                if (bs_clarity > 0.001)
+                // Keep natural skin texture: even at 100% the bilateral result only replaces
+                // part of the pixel (and the tighter colour sigma keeps edges/features sharp).
+                float retain = 0.30 - 0.10 * bs_smooth;
+                out_rgb = mix(c0, sum / max(wsum, 1e-4), smoothMask * bs_smooth * (1.0 - retain));
+            }
+            // 4. Lab tone: brighten + warm/rosy skin with shadow preservation and highlight
+            //    roll-off (no washed-out highlights, no crushed shadows).
+            if (bs_bright > 0.001 || bs_tone > 0.001)
+            {
+                float3 lab = bs_lab(out_rgb);
+                float eb = sqrt(saturate(bs_bright));
+                float et = saturate(bs_tone);
+                float shadow = smoothstep(12.0, 40.0, lab.x);
+                float peak = max(lab.x, max(out_rgb.r, max(out_rgb.g, out_rgb.b)) * 100.0 * 0.86);
+                float roll = 1.0 - smoothstep(72.0, 98.0, peak);
+                float lift = eb * 22.0 * shadow * roll;
+                float chromaScale = 1.0 - 0.08 * clamp(lift / 22.0, 0.0, 1.0);
+                lab.x += lift;
+                lab.y = lab.y * chromaScale + et * 6.0 * shadow * roll;
+                lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
+                out_rgb = mix(out_rgb, bs_rgb(lab), toneMask);
+            }
+            // 5. Clarity: small luma-detail boost ONLY on eyes/lips (never whole-face sharpening).
+            if (bs_clarity > 0.001 || has_face)
+            {
+                float ec = sqrt(saturate(bs_clarity));
+                float feat = has_face
+                    ? max(max(beauty_rect_mask(layer, layer.eye_l, local01, 1.5),
+                              beauty_rect_mask(layer, layer.eye_r, local01, 1.5)),
+                          max(beauty_rect_mask(layer, layer.mouth, local01, 1.3), skin * 0.55))
+                    : max(skin, 0.001);
+                if (feat > 0.001)
                 {
-                    out_rgb += (c0 - blur) * (bs_clarity * 0.85);
+                    float3 n = 0.25 * (
+                        beauty_sample_yuv(layer, bp + float2(-1.0, 0.0), texY, texUV) +
+                        beauty_sample_yuv(layer, bp + float2(1.0, 0.0), texY, texUV) +
+                        beauty_sample_yuv(layer, bp + float2(0.0, -1.0), texY, texUV) +
+                        beauty_sample_yuv(layer, bp + float2(0.0, 1.0), texY, texUV));
+                    float detail = beauty_luma(out_rgb - n);
+                    float soft = detail / (1.0 + abs(detail) * 4.0);
+                    out_rgb += float3(soft * (0.12 + ec) * 1.35 * feat);
                 }
             }
-
-            // Éclat : gain multiplicatif qui lève les tons moyens et les ombres sans toucher
-            // les hautes lumières (le gain tend vers 1 quand Y -> 1), sans dériver la teinte.
-            if (bs_bright > 0.001)
-            {
-                float y = max(beauty_luma(saturate(out_rgb)), 1e-4);
-                float lift = bs_bright * 0.34 * (1.0 - y) * smoothstep(0.0, 0.12, y);
-                float gain = min(y + lift, 1.0) / y;
-                out_rgb *= gain;
-            }
-
-            // Teint : voile chaud et rosé, surtout sur la peau.
-            if (bs_tone > 0.001)
-            {
-                float3 ct = saturate(c0);
-                float y0 = beauty_luma(ct);
-                float cb = -0.168736 * ct.r - 0.331264 * ct.g + 0.5 * ct.b + 0.5;
-                float cr = 0.5 * ct.r - 0.418688 * ct.g - 0.081312 * ct.b + 0.5;
-                float skin = smoothstep(0.52, 0.57, cr) * (1.0 - smoothstep(0.69, 0.74, cr))
-                           * smoothstep(0.34, 0.40, cb) * (1.0 - smoothstep(0.55, 0.60, cb))
-                           * smoothstep(0.08, 0.20, y0);
-                float tw = bs_tone * (0.35 + 0.65 * skin);
-                out_rgb.r += tw * 0.07 * (1.0 - out_rgb.r);
-                out_rgb.g += tw * 0.015 * (1.0 - out_rgb.g);
-                out_rgb.b *= 1.0 - tw * 0.05;
-            }
-
             rgb = clamp(out_rgb, 0.0, 1.0);
+        }
+
+        // 6. Background effect AFTER beauty: background-only weighted blur in linear light
+        //    (foreground colours never bleed into the blurred backdrop), linear matte mix.
+        float effect = layer.fx.z;
+        if (effect > 0.5)
+        {
+            float2 mask_extent = max(layer.fx.xy, float2(1e-6));
+            float2 mask_uv = fg_mask_uv / mask_extent;
+            float person = saturate(texMask.sample(samp, mask_uv).r);
+            if (effect > 2.5)
+            {
+                rgb = bs_gamma(mix(bs_linear(layer.color.rgb), bs_linear(rgb), smoothstep(0.02, 0.98, person)));
+            }
+            else if (effect > 1.5)
+            {
+                float qmin = min(max(layer.quad_px.x, 1.0), max(layer.quad_px.y, 1.0));
+                float max_r_px = max(2.0, qmin * (0.02 + 0.10 * max(layer.fx.w, 0.0)));
+                float2 step_uv = float2(max_r_px) / max(layer.quad_px, float2(1.0));
+                float3 bg = float3(0.0);
+                float wsum = 0.0;
+                for (int k = 0; k < 24; k++)
+                {
+                    float rk = sqrt((float(k) + 0.5) / 24.0);
+                    float ak = float(k) * 2.39996323;
+                    float2 suv = clamp(uv_now + float2(cos(ak), sin(ak)) * rk * step_uv, 0.0, 1.0);
+                    float ps = saturate(texMask.sample(samp, suv / mask_extent).r);
+                    float w = (1.0 - smoothstep(0.05, 0.35, ps)) * exp(-1.6 * rk * rk);
+                    if (w > 1e-4)
+                    {
+                        bg += bs_linear(sample_yuv(suv, texY, texUV)) * w;
+                        wsum += w;
+                    }
+                }
+                if (wsum < 1e-5)
+                {
+                    bg = bs_linear(sample_yuv(uv_now, texY, texUV));
+                    wsum = 1.0;
+                }
+                bg /= wsum;
+                rgb = bs_gamma(mix(bg, bs_linear(rgb), smoothstep(0.02, 0.98, person)));
+            }
+            else
+            {
+                alpha_mask = person;
+            }
         }
         }
     }

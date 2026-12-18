@@ -215,6 +215,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	resizeCameraPreview: (width: number): Promise<void> =>
 		ipcRenderer.invoke("camera-preview:resize", width),
 	hideCameraPreview: (): Promise<void> => ipcRenderer.invoke("camera-preview:hide"),
+	beginCameraPreviewDrag: (): void => {
+		ipcRenderer.send("camera-preview:drag-start");
+	},
+	dragCameraPreviewTo: (deltaX: number, deltaY: number): void => {
+		ipcRenderer.send("camera-preview:drag-to", deltaX, deltaY);
+	},
+	endCameraPreviewDrag: (): void => {
+		ipcRenderer.send("camera-preview:drag-end");
+	},
 	showSystemVideoEffects: (): Promise<{
 		shown: boolean;
 		supported: boolean;
@@ -253,6 +262,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		>,
 	readAvatarPack: (id: string) =>
 		ipcRenderer.invoke("avatars:read", id) as Promise<ArrayBuffer | null>,
+	generateNarration: (request: { text: string; voice?: string; rate?: number }) =>
+		ipcRenderer.invoke("narration:generate", request) as Promise<{
+			success: boolean;
+			path?: string;
+			error?: string;
+		}>,
 	onSystemAudioLevel: (callback: (level: number) => void) => {
 		const listener = (_event: unknown, level: unknown) =>
 			callback(typeof level === "number" && Number.isFinite(level) ? level : 0);

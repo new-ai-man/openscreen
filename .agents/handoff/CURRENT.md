@@ -1,45 +1,43 @@
-# 交接：提词器跟随与相机同步收尾
+# 交接：补齐 Oil Studio 差距短板
 
 scope: project:openscreen
 state: 待验收
 receiver: agent
-owner: trae · 2026-12-18
+owner: opencode · 2026-12-18
 
 ## 目标
 
-- 做完：提词器跟随与相机同步改动收尾；验收：`node scripts/check.mjs` 通过，用户实测朗读正常。
+- 4 项 Oil Studio 短板（编辑计划/字幕清理/SRT·VTT 导入/章节）已有库 + AI 工具 + 桌面 Studio tools 对话框；验收见 docs/oil-studio-parity.zh.md。
 
 ## 现在在哪
 
 | 文件 | 进度 | 未保存的判断 |
 |---|---|---|
-| `/Users/bluer/Documents/_terminal/openscreen` | 工作提交 `c98e2c580` 已完成，待推送 | 无 |
-| `electron/native/bin/darwin-arm64/whisper-stt-server` | Large-v3 Turbo DTW 修复已重编（未入 git） | 无 |
+| /Users/bluer/Documents/_terminal/openscreen/src/components/ai-edition/StudioToolsDialog.tsx | 4 标签页对话框完成，入口在 TranscriptPane 标题栏 | 无 |
+| /Users/bluer/Documents/_terminal/openscreen/src/lib/ai-edition/document/cuts.ts、captions/cleanupDocument.ts、edit-plan/applyPlan.ts | 无 Electron 依赖的写回逻辑 + 测试 | 无 |
+| /Users/bluer/Documents/_terminal/openscreen/docs/oil-studio-parity.zh.md | 已更新桌面 UI 章节并登记 docs/README.md | 无 |
 
 ## 已验证
 
-| 命令 | 结果（贴输出原文关键行） |
+| 命令 | 结果 |
 |---|---|
-| `node scripts/check.mjs` | 门禁全部通过（7 项） |
-| 提词器 4 个相关测试文件 | 4 passed, 84 passed（appimage/documentAudit 另 36 passed） |
+| 新测试 vitest（5 文件） | Test Files 5 passed (5), Tests 26 passed (26) |
+| 相关回归 vitest（23 文件） | Test Files 23 passed (23), Tests 233 passed (233) |
+| npm run check:full | exit 0：门禁 7/7、446 files / 6389 passed、2 skipped、plugin 13 pass |
+| npm run dev 手动走 Studio tools 四标签页 | **存疑**：未做，本环境无 computer-use MCP，需人工或带桌面工具时验收 |
 
 ## 下一步
 
-| # | 动作（能直接开始做） | 产出 |
+| # | 动作 | 产出 |
 |---|---|---|
-| 1 | 用户实测语音/音量跟随；如需微调，改 `notesTeleprompter.ts` 的音量基准 | 验收反馈 |
+| 1 | 人工在 npm run dev 里走 Studio tools 四标签页写回 | 手动验收记录 |
 
 ## 不要做
 
 | 别做 | 原因 |
 |---|---|
-| 不要把音量跟随改回 `settings.speed` 直乘音量系数 | 默认会到 50 px/s，明显快于朗读 |
+| 默认导出 H.265 | Linux 仅软编、Mac 更慢、播放器兼容差 |
 
 ## 落点
 
-- `/Users/bluer/Documents/_terminal/openscreen/src/components/launch/notesTeleprompter.ts` —— 跟随对齐、音量速度与设置归一化
-- `/Users/bluer/Documents/_terminal/openscreen/src/components/launch/NotesWindow.tsx` —— 跟随滚动、末段红线对齐与工具栏接线
-
-## 背景（receiver 是 human 时必填）
-
-本轮打磨提词器跟随、工具栏和 Large-v3 Turbo 默认模型，并提交相机背景/镜头同步等未提交改动；推送后等用户实测反馈再决定是否微调。
+- /Users/bluer/Documents/_terminal/openscreen/docs/oil-studio-parity.zh.md —— 落地清单、桌面 UI 说明与未做项

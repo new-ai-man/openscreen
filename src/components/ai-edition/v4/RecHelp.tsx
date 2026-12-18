@@ -4,7 +4,15 @@ import { useScopedT } from "@/contexts/I18nContext";
 import styles from "./EditorShellV4.module.css";
 
 /** Clickable info icon explaining what a setting does, when to use it, and its effect. */
-export function RecHelp({ title, helpKey }: { title: string; helpKey: string }) {
+export function RecHelp({
+	title,
+	helpKey,
+	testId,
+}: {
+	title: string;
+	helpKey: string;
+	testId?: string;
+}) {
 	const t = useScopedT("editor");
 	return (
 		<Popover>
@@ -12,7 +20,7 @@ export function RecHelp({ title, helpKey }: { title: string; helpKey: string }) 
 				<button
 					type="button"
 					className={styles.recHelpBtn}
-					data-testid={`rec-help-${helpKey}`}
+					data-testid={testId ?? `rec-help-${helpKey}`}
 					aria-label={`${title} · ${t("rec.help.button")}`}
 				>
 					<Info size={13} />

@@ -99,6 +99,10 @@
 		"typeImage": "Obrázek"
 	},
 	"effects": {
+		"watermark": "Watermark",
+		"watermarkText": "Watermark text",
+		"watermarkPosition": "Watermark position",
+		"watermarkOpacity": "Opacity",
 		"fitClipFew": "{{count}} klipy",
 		"title": "Kompozice",
 		"shadow": "Stín",
@@ -471,5 +475,11 @@
 		"dark": "Tmavý",
 		"light": "Světlý",
 		"custom": "Vlastní"
+	},
+	"watermarkPositions": {
+		"topLeft": "Top left",
+		"topRight": "Top right",
+		"bottomLeft": "Bottom left",
+		"bottomRight": "Bottom right"
 	}
 }
