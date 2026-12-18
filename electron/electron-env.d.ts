@@ -101,6 +101,7 @@ interface Window {
 		onSystemAudioLevel?: (callback: (level: number) => void) => () => void;
 		getAvatarPacks?: () => Promise<import("../src/lib/avatarPacks").AvatarPackInfo[]>;
 		importAvatarPack?: () => Promise<import("../src/lib/avatarPacks").AvatarPackImportResult>;
+		readAvatarPack?: (id: string) => Promise<ArrayBuffer | null>;
 		getProjectThumbnail: (projectId: string) => Promise<string | null>;
 		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
 		selectSource: (

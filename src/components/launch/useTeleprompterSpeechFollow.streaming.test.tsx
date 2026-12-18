@@ -135,6 +135,8 @@ describe("useTeleprompterSpeechFollow rolling window", () => {
 
 		expect(transcribe).toHaveBeenCalledTimes(1);
 		expect(transcribe.mock.calls[0][0].samples.length).toBe(5 * BATCH_SAMPLES);
+		expect(transcribe.mock.calls[0][0].prompt).toBe("甲乙丙丁");
+		expect(transcribe.mock.calls[0][0].language).toBe("zh");
 		expect(onAdvance).toHaveBeenLastCalledWith(2);
 
 		// More speech arrives; after the interval another rolling window is transcribed.
@@ -155,6 +157,33 @@ describe("useTeleprompterSpeechFollow rolling window", () => {
 		expect(onAdvance).toHaveBeenLastCalledWith(4);
 		expect(onEnd).toHaveBeenCalled();
 
+		unmount();
+	});
+
+	it("only opens the microphone meter when the volume driver is selected", async () => {
+		const tokensRef = { current: [..."甲乙丙丁"] };
+		const cursorRef = { current: 0 };
+		const onAdvance = vi.fn();
+
+		const { unmount } = renderHook(() =>
+			useTeleprompterSpeechFollow({
+				enabled: true,
+				driver: "volume",
+				tokensRef,
+				cursorRef,
+				voiceMeterRef: { current: null },
+				onAdvance,
+				onEnd: vi.fn(),
+			}),
+		);
+
+		await act(async () => {
+			await flushAsync();
+		});
+		expect(FakeAudioContext.latest).not.toBeNull();
+		expect(FakeAudioContext.latest?.processor).toBeNull();
+		expect(transcribe).not.toHaveBeenCalled();
+		expect(onAdvance).not.toHaveBeenCalled();
 		unmount();
 	});
 });

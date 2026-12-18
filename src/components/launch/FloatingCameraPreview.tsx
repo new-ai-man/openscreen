@@ -12,10 +12,16 @@ export function FloatingCameraPreview() {
 	const [sizeIndex, setSizeIndex] = useState(1);
 	const [mirrored, setMirrored] = useState(true);
 	const [beautyEnabled, setBeautyEnabled] = useState(true);
+	const [avatarEnabled, setAvatarEnabled] = useState(false);
 	useEffect(() => {
 		let cancelled = false;
-		const apply = (prefs: { camBeautyEnabled?: boolean } | null | undefined) => {
-			if (!cancelled && prefs) setBeautyEnabled(prefs.camBeautyEnabled !== false);
+		const apply = (
+			prefs: { camBeautyEnabled?: boolean; camAvatarEnabled?: boolean } | null | undefined,
+		) => {
+			if (!cancelled && prefs) {
+				setBeautyEnabled(prefs.camBeautyEnabled !== false);
+				setAvatarEnabled(prefs.camAvatarEnabled === true);
+			}
 		};
 		void window.electronAPI
 			?.getRecordingPrefs?.()
@@ -47,7 +53,7 @@ export function FloatingCameraPreview() {
 			<img
 				ref={image}
 				className={mirrored ? styles.mirrored : undefined}
-				style={{ filter: beautyPreviewFilter(beautyEnabled) }}
+				style={{ filter: beautyEnabled && !avatarEnabled ? beautyPreviewFilter(true) : undefined }}
 				alt={t("floatingCamera.title")}
 				hidden={!ready}
 				draggable={false}

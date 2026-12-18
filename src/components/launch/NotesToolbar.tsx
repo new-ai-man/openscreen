@@ -1,16 +1,13 @@
 import type { Editor } from "@tiptap/react";
 import {
+	ArrowLeftRight,
 	ArrowUpToLine,
 	Bold,
 	Check,
-	ChevronDown,
 	Code,
-	Gauge,
-	Hand,
 	Italic,
 	List,
 	ListOrdered,
-	Mic,
 	Minus,
 	Pause,
 	Pencil,
@@ -21,15 +18,14 @@ import {
 	Sparkles,
 	Strikethrough,
 } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useMemo, useReducer } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useReducer } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import { cn } from "@/lib/utils";
 import {
-	MAX_NOTES_FONT_SIZE,
 	MAX_TELEPROMPTER_SPEED,
-	MIN_NOTES_FONT_SIZE,
 	MIN_TELEPROMPTER_SPEED,
+	type TeleprompterFollowDriver,
 	type TeleprompterMode,
 } from "./notesTeleprompter";
 
@@ -118,133 +114,179 @@ const MODE_OPTIONS: readonly {
 		| "tooltips.notesToolbar.modeFollowTip"
 		| "tooltips.notesToolbar.modeConstantTip"
 		| "tooltips.notesToolbar.modeManualTip";
-	Icon: typeof Mic;
 }[] = [
 	{
 		mode: "follow",
 		labelKey: "tooltips.notesToolbar.modeFollow",
 		tipKey: "tooltips.notesToolbar.modeFollowTip",
-		Icon: Mic,
 	},
 	{
 		mode: "constant",
 		labelKey: "tooltips.notesToolbar.modeConstant",
 		tipKey: "tooltips.notesToolbar.modeConstantTip",
-		Icon: Gauge,
 	},
 	{
 		mode: "manual",
 		labelKey: "tooltips.notesToolbar.modeManual",
 		tipKey: "tooltips.notesToolbar.modeManualTip",
-		Icon: Hand,
 	},
 ];
 
+/** Compact mode selector and follow-driver toggle, rendered inside the single bottom bar. */
 export type NotesToolbarProps = {
 	mode: TeleprompterMode;
-	isEditing: boolean;
-	settingsOpen: boolean;
+	followDriver?: TeleprompterFollowDriver;
 	onSelectMode: (mode: TeleprompterMode) => void;
-	onToggleEditing: () => void;
-	onToggleSettings: () => void;
-	onOpenAi: () => void;
-	/** Collapses the bottom control bars to a compact play/expand pill. */
-	onToggleCollapsed?: () => void;
+	onSelectFollowDriver?: (driver: TeleprompterFollowDriver) => void;
 };
 
-/** Top bar: the teleprompter's mode switch plus the display/edit/AI entry points. */
 export function NotesToolbar({
 	mode,
-	isEditing,
-	settingsOpen,
+	followDriver,
 	onSelectMode,
-	onToggleEditing,
-	onToggleSettings,
-	onOpenAi,
-	onToggleCollapsed,
+	onSelectFollowDriver,
 }: NotesToolbarProps) {
 	const t = useScopedT("launch");
-	const tCommon = useScopedT("common");
-	const editLabel = isEditing ? tCommon("actions.done") : tCommon("actions.edit");
+	const driverLabelKey =
+		followDriver === "volume"
+			? "tooltips.notesToolbar.followDriverVolume"
+			: "tooltips.notesToolbar.followDriverSpeech";
+	const driverShortKey =
+		followDriver === "volume"
+			? "tooltips.notesToolbar.followDriverVolumeShort"
+			: "tooltips.notesToolbar.followDriverSpeechShort";
+	const driverHintKey =
+		followDriver === "volume"
+			? "tooltips.notesToolbar.followDriverVolumeHint"
+			: "tooltips.notesToolbar.followDriverSpeechHint";
 
 	return (
 		<div
-			data-testid="notes-top-bar"
-			className="pointer-events-auto flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/45 p-1.5 backdrop-blur-md"
+			data-testid="notes-toolbar"
+			className="notes-no-drag flex min-w-0 shrink items-center gap-0.5"
 		>
-			<div className="flex min-w-0 items-center gap-1">
-				<div
-					role="group"
-					aria-label={t("tooltips.notesToolbar.modeGroup")}
-					data-testid="notes-mode-controls"
-					className="notes-no-drag flex min-w-0 items-center gap-0.5 rounded-lg bg-white/[0.06] p-0.5"
-				>
-					{MODE_OPTIONS.map(({ mode: optionMode, labelKey, tipKey, Icon }) => {
-						const active = mode === optionMode;
-						const label = t(labelKey);
-						return (
-							<Tooltip key={optionMode} content={t(tipKey)}>
+			<div
+				role="group"
+				aria-label={t("tooltips.notesToolbar.modeGroup")}
+				data-testid="notes-mode-controls"
+				className="notes-no-drag flex shrink-0 items-center gap-0.5 rounded-lg bg-white/[0.06] p-0.5"
+			>
+				{MODE_OPTIONS.map(({ mode: optionMode, labelKey, tipKey }) => {
+					const active = mode === optionMode;
+					const label = t(labelKey);
+					return (
+						<Fragment key={optionMode}>
+							{optionMode === "follow" &&
+							mode === "follow" &&
+							followDriver &&
+							onSelectFollowDriver ? (
+								<Tooltip
+									content={`${t("tooltips.notesToolbar.followDriver")}: ${t(driverHintKey)}`}
+								>
+									<button
+										type="button"
+										aria-label={t(driverLabelKey)}
+										data-testid="notes-follow-driver-toggle"
+										onClick={() =>
+											onSelectFollowDriver(followDriver === "speech" ? "volume" : "speech")
+										}
+										className="notes-no-drag inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full border-0 bg-sky-400/15 px-1.5 text-[10px] font-medium text-sky-100 transition-colors hover:bg-sky-400/25 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+									>
+										<ArrowLeftRight size={10} aria-hidden="true" />
+										<span>{t(driverShortKey)}</span>
+									</button>
+								</Tooltip>
+							) : null}
+							<Tooltip content={t(tipKey)}>
 								<button
 									type="button"
 									aria-label={label}
 									aria-pressed={active}
 									onClick={() => onSelectMode(optionMode)}
 									className={cn(
-										"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
+										"inline-flex h-7 shrink-0 items-center rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
 										active && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
 									)}
 								>
-									<Icon size={15} />
-									<span>{label}</span>
+									{label}
 								</button>
 							</Tooltip>
-						);
-					})}
-				</div>
+							{optionMode === "follow" &&
+							mode === "follow" &&
+							followDriver &&
+							onSelectFollowDriver ? (
+								<span className="mx-0.5 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
+							) : null}
+						</Fragment>
+					);
+				})}
 			</div>
+		</div>
+	);
+}
 
-			<div className="notes-no-drag flex shrink-0 items-center gap-0.5">
-				<ToolbarButton
+export type NotesWindowActionsProps = {
+	isEditing: boolean;
+	settingsOpen: boolean;
+	onToggleEditing: () => void;
+	onToggleSettings: () => void;
+	onOpenAi: () => void;
+};
+
+/** Secondary window actions pinned to the top drag bar instead of crowding the bottom bar. */
+export function NotesWindowActions({
+	isEditing,
+	settingsOpen,
+	onToggleEditing,
+	onToggleSettings,
+	onOpenAi,
+}: NotesWindowActionsProps) {
+	const t = useScopedT("launch");
+	const tCommon = useScopedT("common");
+	const editLabel = isEditing ? tCommon("actions.done") : tCommon("actions.edit");
+	const actionClass =
+		"inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70";
+
+	return (
+		<div data-testid="notes-window-actions" className="flex items-center gap-0.5">
+			<Tooltip content={t("tooltips.notesToolbar.aiGenerate")}>
+				<button
+					type="button"
 					aria-label={t("tooltips.notesToolbar.aiGenerate")}
-					tooltipContent={t("tooltips.notesToolbar.aiGenerate")}
 					onClick={onOpenAi}
+					className={actionClass}
 				>
-					<Sparkles size={15} />
-					<span>AI</span>
-				</ToolbarButton>
-				<ToolbarButton
+					<Sparkles size={13} />
+				</button>
+			</Tooltip>
+			<Tooltip content={editLabel}>
+				<button
+					type="button"
 					aria-label={editLabel}
-					tooltipContent={editLabel}
-					active={isEditing}
+					aria-pressed={isEditing}
 					onClick={onToggleEditing}
+					className={cn(
+						actionClass,
+						isEditing && "bg-white text-slate-900 hover:bg-white/90 hover:text-slate-900",
+					)}
 				>
-					{isEditing ? <Check size={16} /> : <Pencil size={16} />}
-				</ToolbarButton>
-				<Tooltip content={t("tooltips.notesToolbar.settings")}>
-					<button
-						type="button"
-						aria-label={t("tooltips.notesToolbar.settings")}
-						aria-expanded={settingsOpen}
-						onClick={onToggleSettings}
-						className={cn(
-							"inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
-							settingsOpen && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
-						)}
-					>
-						<Settings2 size={16} />
-					</button>
-				</Tooltip>
-				{onToggleCollapsed ? (
-					<ToolbarButton
-						aria-label={t("tooltips.notesToolbar.collapseControls")}
-						tooltipContent={t("tooltips.notesToolbar.collapseControls")}
-						testId="notes-collapse-controls"
-						onClick={onToggleCollapsed}
-					>
-						<ChevronDown size={16} />
-					</ToolbarButton>
-				) : null}
-			</div>
+					{isEditing ? <Check size={14} /> : <Pencil size={13} />}
+				</button>
+			</Tooltip>
+			<Tooltip content={t("tooltips.notesToolbar.settings")}>
+				<button
+					type="button"
+					aria-label={t("tooltips.notesToolbar.settings")}
+					aria-expanded={settingsOpen}
+					onClick={onToggleSettings}
+					className={cn(
+						actionClass,
+						settingsOpen && "bg-white text-slate-900 hover:bg-white/90 hover:text-slate-900",
+					)}
+				>
+					<Settings2 size={14} />
+				</button>
+			</Tooltip>
 		</div>
 	);
 }
@@ -252,32 +294,26 @@ export function NotesToolbar({
 export type NotesControlDockProps = {
 	editor: Editor | null;
 	mode: TeleprompterMode;
+	followDriver: TeleprompterFollowDriver;
 	isPlaying: boolean;
 	speed: number;
-	fontSize: number;
-	voiceMeterRef?: RefObject<HTMLDivElement>;
 	onTogglePlaying: () => void;
 	onBackToTop: () => void;
 	onDecreaseSpeed: () => void;
 	onIncreaseSpeed: () => void;
-	onDecreaseFontSize: () => void;
-	onIncreaseFontSize: () => void;
 };
 
-/** Bottom dock: the transport, speed and font size controls that stay one tap away. */
+/** Inline transport controls inside the single bottom bar: play/pause, and speed in constant mode. */
 export function NotesControlDock({
 	editor,
 	mode,
+	followDriver,
 	isPlaying,
 	speed,
-	fontSize,
-	voiceMeterRef,
 	onTogglePlaying,
 	onBackToTop,
 	onDecreaseSpeed,
 	onIncreaseSpeed,
-	onDecreaseFontSize,
-	onIncreaseFontSize,
 }: NotesControlDockProps) {
 	const { locale } = useI18n();
 	const t = useScopedT("launch");
@@ -293,24 +329,8 @@ export function NotesControlDock({
 	return (
 		<div
 			data-testid="notes-teleprompter-controls"
-			className="pointer-events-auto mx-auto flex w-fit max-w-full items-center gap-1.5 rounded-2xl border border-white/10 bg-black/45 px-2 py-1.5 backdrop-blur-md"
+			className="notes-no-drag flex min-w-0 shrink-0 items-center gap-0.5"
 		>
-			{mode === "follow" && (
-				<div
-					ref={voiceMeterRef}
-					data-testid="notes-voice-meter"
-					aria-hidden="true"
-					className="notes-voice-meter"
-				>
-					<Mic size={14} />
-					<span className="notes-voice-meter-bars">
-						<span />
-						<span />
-						<span />
-					</span>
-				</div>
-			)}
-
 			<Tooltip content={primaryLabel}>
 				<button
 					type="button"
@@ -318,78 +338,49 @@ export function NotesControlDock({
 					disabled={!editor}
 					data-teleprompter-control=""
 					onClick={manualMode ? onBackToTop : onTogglePlaying}
-					className={cn(
-						"inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30",
-						isPlaying && !manualMode
-							? "bg-white text-slate-900 hover:bg-white/90"
-							: "bg-white text-slate-900 hover:bg-white/90",
-					)}
+					className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-0 bg-white text-slate-900 transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30"
 				>
 					{manualMode ? (
-						<ArrowUpToLine size={18} />
+						<ArrowUpToLine size={15} />
 					) : isPlaying ? (
-						<Pause size={18} />
+						<Pause size={15} />
 					) : (
-						<Play size={18} />
+						<Play size={15} />
 					)}
 				</button>
 			</Tooltip>
 
-			<div
-				role="group"
-				aria-label={t("tooltips.notesToolbar.speed")}
-				className="flex shrink-0 items-center gap-0.5"
-			>
-				<ToolbarButton
-					aria-label={t("tooltips.notesToolbar.decreaseSpeed")}
-					tooltipContent={t("tooltips.notesToolbar.decreaseSpeed")}
-					disabled={speed <= MIN_TELEPROMPTER_SPEED}
-					teleprompterControl
-					onClick={onDecreaseSpeed}
+			{(mode === "constant" || (mode === "follow" && followDriver === "volume")) && (
+				<div
+					role="group"
+					aria-label={t("tooltips.notesToolbar.speed")}
+					className="flex shrink-0 items-center gap-0"
 				>
-					<Minus size={16} />
-				</ToolbarButton>
-				<output className="min-w-14 text-center text-xs tabular-nums text-white/85">
-					{tCommon("units.pixelsPerSecond", { value: numberFormatter.format(speed) })}
-				</output>
-				<ToolbarButton
-					aria-label={t("tooltips.notesToolbar.increaseSpeed")}
-					tooltipContent={t("tooltips.notesToolbar.increaseSpeed")}
-					disabled={speed >= MAX_TELEPROMPTER_SPEED}
-					teleprompterControl
-					onClick={onIncreaseSpeed}
-				>
-					<Plus size={16} />
-				</ToolbarButton>
-			</div>
-
-			<div
-				role="group"
-				aria-label={t("tooltips.notesToolbar.fontSize")}
-				className="flex shrink-0 items-center gap-0.5"
-			>
-				<ToolbarButton
-					aria-label={t("tooltips.notesToolbar.decreaseFontSize")}
-					tooltipContent={t("tooltips.notesToolbar.decreaseFontSize")}
-					disabled={fontSize <= MIN_NOTES_FONT_SIZE}
-					teleprompterControl
-					onClick={onDecreaseFontSize}
-				>
-					<Minus size={16} />
-				</ToolbarButton>
-				<output className="min-w-10 text-center text-xs tabular-nums text-white/85">
-					{tCommon("units.pixels", { value: numberFormatter.format(fontSize) })}
-				</output>
-				<ToolbarButton
-					aria-label={t("tooltips.notesToolbar.increaseFontSize")}
-					tooltipContent={t("tooltips.notesToolbar.increaseFontSize")}
-					disabled={fontSize >= MAX_NOTES_FONT_SIZE}
-					teleprompterControl
-					onClick={onIncreaseFontSize}
-				>
-					<Plus size={16} />
-				</ToolbarButton>
-			</div>
+					<ToolbarButton
+						aria-label={t("tooltips.notesToolbar.decreaseSpeed")}
+						tooltipContent={t("tooltips.notesToolbar.decreaseSpeed")}
+						disabled={speed <= MIN_TELEPROMPTER_SPEED}
+						teleprompterControl
+						className="h-7 min-w-5 w-5 px-0"
+						onClick={onDecreaseSpeed}
+					>
+						<Minus size={13} />
+					</ToolbarButton>
+					<output className="min-w-10 whitespace-nowrap text-center text-[11px] tabular-nums text-white/85">
+						{tCommon("units.pixelsPerSecond", { value: numberFormatter.format(speed) })}
+					</output>
+					<ToolbarButton
+						aria-label={t("tooltips.notesToolbar.increaseSpeed")}
+						tooltipContent={t("tooltips.notesToolbar.increaseSpeed")}
+						disabled={speed >= MAX_TELEPROMPTER_SPEED}
+						teleprompterControl
+						className="h-7 min-w-5 w-5 px-0"
+						onClick={onIncreaseSpeed}
+					>
+						<Plus size={13} />
+					</ToolbarButton>
+				</div>
+			)}
 		</div>
 	);
 }

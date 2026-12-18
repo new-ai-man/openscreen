@@ -1,17 +1,16 @@
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { ArrowUpToLine, ChevronUp, GripHorizontal, Pause, Play, X } from "lucide-react";
+import { GripHorizontal, TriangleAlert, X } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
-import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import type { NotesGenerateScriptResult } from "@/lib/notesAi";
 import { NotesAiPanel } from "./NotesAiPanel";
 import { NotesSettingsPanel } from "./NotesSettingsPanel";
-import { NotesControlDock, NotesFormatBar, NotesToolbar } from "./NotesToolbar";
+import { NotesControlDock, NotesFormatBar, NotesToolbar, NotesWindowActions } from "./NotesToolbar";
 import {
-	clampNotesFontSize,
 	clampTeleprompterSpeed,
-	getFollowSpeechFactor,
+	type FollowSpeechState,
+	getFollowVolumeScrollSpeed,
 	getNextTeleprompterScrollTopForSpeed,
 	getRmsLevel,
 	getTeleprompterFontStack,
@@ -24,7 +23,6 @@ import {
 	isVerticalTeleprompterDirection,
 	loadInitialNotesContent,
 	loadNotesTeleprompterSettings,
-	NOTES_FONT_SIZE_STEP,
 	type NotesTeleprompterSettings,
 	normalizeNotesTeleprompterSettings,
 	plainTextToNotesHtml,
@@ -47,6 +45,8 @@ const DRAG_BAR_HEIGHT_PX = 28;
 const DIVIDER_TOP_GAP_PX = 4;
 /** Gap between the red divider and the line being spoken. */
 const DIVIDER_CONTENT_GAP_PX = 4;
+/** Height of the persistent follow-status banner under the drag bar. */
+const FOLLOW_NOTICE_HEIGHT_PX = 30;
 
 export function NotesWindow() {
 	const { locale } = useI18n();
@@ -60,11 +60,18 @@ export function NotesWindow() {
 	const initiallyEmpty = isEmptyNotesHtml(initialContent);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useState(false);
-	const [controlsCollapsed, setControlsCollapsed] = useState(false);
 	const [followCursor, setFollowCursor] = useState(0);
 	const followCursorRef = useRef(0);
 	const followTokensRef = useRef<string[]>([]);
+	const followPacingRef = useRef(0);
+	const followSpeechStateRef = useRef<FollowSpeechState>({
+		lastVoiceAt: Number.NEGATIVE_INFINITY,
+		lastResultAt: Number.NEGATIVE_INFINITY,
+		latencyMs: 0,
+	});
 	const voiceMeterRef = useRef<HTMLDivElement>(null);
+	const [sttWarming, setSttWarming] = useState(false);
+	const sttPrewarmStateRef = useRef<"idle" | "checking" | "warming" | "ready" | "failed">("idle");
 	const dragStateRef = useRef<{
 		pointerId: number;
 		startX: number;
@@ -96,17 +103,50 @@ export function NotesWindow() {
 
 	const lineHeightPx = settings.fontSize * settings.lineHeight;
 	const verticalDirection = isVerticalTeleprompterDirection(settings.textDirection);
-	const dividerOffsetPx = verticalDirection
-		? DIVIDER_TOP_GAP_PX + lineHeightPx
-		: DRAG_BAR_HEIGHT_PX + DIVIDER_TOP_GAP_PX + lineHeightPx;
-	const focusInsetPx = dividerOffsetPx + DIVIDER_CONTENT_GAP_PX;
-	const followVisual = settings.mode === "follow" && !isEditing;
 	const followListening = settings.mode === "follow" && isPlaying;
 
 	const setFollowCursorBoth = useCallback((index: number) => {
 		followCursorRef.current = index;
 		setFollowCursor(index);
 	}, []);
+
+	const { analyserRef, microphoneFailed, recognitionFailed } = useTeleprompterSpeechFollow({
+		enabled: followListening,
+		driver: settings.followDriver,
+		tokensRef: followTokensRef,
+		cursorRef: followCursorRef,
+		voiceMeterRef,
+		pacingRef: followPacingRef,
+		speechStateRef: followSpeechStateRef,
+		onAdvance: setFollowCursorBoth,
+		onEnd: () => setIsPlaying(false),
+	});
+
+	// Follow mode has two drivers: speech recognition (word-level highlight) and a light
+	// volume-only scroll. When speech recognition fails it falls back to the volume scroll.
+	// The word-highlight hook's own line scroll must stay off then — with the cursor pinned
+	// at 0 it would pull the view back to the first line every frame and freeze the fallback.
+	const followDriver = settings.followDriver;
+	const followSpeechMode = settings.mode === "follow" && followDriver === "speech";
+	const volumeOnlyFollow = settings.mode === "follow" && followDriver === "volume";
+	const followFallback =
+		settings.mode === "follow" && !microphoneFailed && (volumeOnlyFollow || recognitionFailed);
+	const followVisual =
+		settings.mode === "follow" && !isEditing && followDriver === "speech" && !recognitionFailed;
+	// The red reading line is the spatial reference in every follow driver (including
+	// volume-driven and recognition fallback); only the word-level highlighting is speech-only.
+	const followDividerVisible = settings.mode === "follow" && !isEditing;
+	const showMicError = settings.mode === "follow" && microphoneFailed;
+	const showFallbackNotice =
+		followSpeechMode && isPlaying && recognitionFailed && !microphoneFailed;
+	const showWarmNotice =
+		followSpeechMode && isPlaying && sttWarming && !microphoneFailed && !recognitionFailed;
+	const noticeVisible = showMicError || showFallbackNotice || showWarmNotice;
+	const noticeOffsetPx = noticeVisible && !verticalDirection ? FOLLOW_NOTICE_HEIGHT_PX : 0;
+	const dividerOffsetPx = verticalDirection
+		? DIVIDER_TOP_GAP_PX + lineHeightPx
+		: DRAG_BAR_HEIGHT_PX + DIVIDER_TOP_GAP_PX + lineHeightPx + noticeOffsetPx;
+	const focusInsetPx = dividerOffsetPx + DIVIDER_CONTENT_GAP_PX;
 
 	useFollowWordHighlight(
 		editor,
@@ -119,17 +159,70 @@ export function NotesWindow() {
 			direction: settings.textDirection,
 			isPlaying,
 			tokensRef: followTokensRef,
+			pacingRef: followPacingRef,
+			speechStateRef: followSpeechStateRef,
 		},
 	);
 
-	const { analyserRef, microphoneFailed, recognitionFailed } = useTeleprompterSpeechFollow({
-		enabled: followListening,
-		tokensRef: followTokensRef,
-		cursorRef: followCursorRef,
-		voiceMeterRef,
-		onAdvance: setFollowCursorBoth,
-		onEnd: () => setIsPlaying(false),
-	});
+	// Warm the local STT model/server as soon as the teleprompter opens (when the speech
+	// driver is active and the model already exists on disk). Otherwise the first Play press
+	// pays for cache verification + model load + helper spawn while the user is already
+	// reading. A missing model is left to the explicit download path so opening the
+	// teleprompter never starts a large background download on its own.
+	useEffect(() => {
+		if (settings.followDriver !== "speech") {
+			return;
+		}
+		const api = window.electronAPI?.stt;
+		if (!api?.getRuntimeStatus || !api?.prepare) {
+			return;
+		}
+		if (sttPrewarmStateRef.current === "checking" || sttPrewarmStateRef.current === "warming") {
+			return;
+		}
+		if (sttPrewarmStateRef.current === "ready") {
+			return;
+		}
+		if (settings.mode === "follow" && sttPrewarmStateRef.current === "failed") {
+			sttPrewarmStateRef.current = "idle";
+		}
+		let cancelled = false;
+		sttPrewarmStateRef.current = "checking";
+		void (async () => {
+			try {
+				const status = await api.getRuntimeStatus();
+				if (cancelled) {
+					return;
+				}
+				if (!status.engine.available || !status.models.ready) {
+					sttPrewarmStateRef.current = "idle";
+					return;
+				}
+				sttPrewarmStateRef.current = "warming";
+				setSttWarming(true);
+				await api.prepare();
+				if (cancelled) {
+					return;
+				}
+				sttPrewarmStateRef.current = "ready";
+				setSttWarming(false);
+			} catch (error) {
+				if (cancelled) {
+					return;
+				}
+				sttPrewarmStateRef.current = "failed";
+				setSttWarming(false);
+				console.warn("[notes] speech recognition prewarm failed:", error);
+			}
+		})();
+		return () => {
+			cancelled = true;
+			setSttWarming(false);
+			if (sttPrewarmStateRef.current !== "ready") {
+				sttPrewarmStateRef.current = "idle";
+			}
+		};
+	}, [settings.followDriver, settings.mode]);
 
 	// Writing back the settings that were just loaded would create the storage key before the
 	// user has touched a single control. Keying off the identity of the initial state rather
@@ -150,7 +243,6 @@ export function NotesWindow() {
 
 	// Speech tracking drives follow scrolling and the voice meter. Only when it cannot run
 	// (no streaming capture or no local STT engine) does the old voice-gated scroll take over.
-	const followFallback = settings.mode === "follow" && recognitionFailed;
 
 	useEffect(() => {
 		if (!isPlaying || !editor || settings.mode === "manual") {
@@ -163,6 +255,8 @@ export function NotesWindow() {
 		const scrollElement = editor.view.dom;
 		const mode = settings.mode;
 		const speed = settings.speed;
+		const fontSize = settings.fontSize;
+		const lineHeight = settings.lineHeight;
 		const direction = settings.textDirection;
 
 		// Starting from the bottom — the end of a previous run, or a manual scroll —
@@ -198,7 +292,7 @@ export function NotesWindow() {
 						analyser.getFloatTimeDomainData(samples);
 						level = getRmsLevel(samples);
 					}
-					effectiveSpeed = speed * getFollowSpeechFactor(level);
+					effectiveSpeed = getFollowVolumeScrollSpeed(fontSize, lineHeight, level, speed);
 					voiceMeterRef.current?.style.setProperty(
 						"--voice-level",
 						String(Math.min(1, level / TELEPROMPTER_FOLLOW_FULL_LEVEL)),
@@ -244,6 +338,8 @@ export function NotesWindow() {
 		isPlaying,
 		settings.mode,
 		settings.speed,
+		settings.fontSize,
+		settings.lineHeight,
 		settings.textDirection,
 	]);
 
@@ -348,13 +444,6 @@ export function NotesWindow() {
 		}));
 	}, []);
 
-	const changeFontSize = useCallback((delta: number) => {
-		setSettings((current) => ({
-			...current,
-			fontSize: clampNotesFontSize(current.fontSize + delta),
-		}));
-	}, []);
-
 	const selectMode = useCallback((mode: TeleprompterMode) => {
 		setSettings((current) => ({ ...current, mode }));
 		if (mode === "manual") {
@@ -362,6 +451,13 @@ export function NotesWindow() {
 			setIsEditing(false);
 		}
 	}, []);
+
+	const selectFollowDriver = useCallback(
+		(followDriver: NotesTeleprompterSettings["followDriver"]) => {
+			setSettings((current) => ({ ...current, followDriver }));
+		},
+		[],
+	);
 
 	const toggleEditing = useCallback(() => {
 		if (isEditing) {
@@ -512,7 +608,7 @@ export function NotesWindow() {
 				/>
 			</div>
 
-			{followVisual ? (
+			{followDividerVisible ? (
 				<div
 					data-testid="notes-follow-divider"
 					aria-hidden="true"
@@ -533,21 +629,61 @@ export function NotesWindow() {
 			<div
 				data-testid="notes-drag-bar"
 				title={t("tooltips.notesToolbar.dragWindow")}
-				className="notes-drag-region absolute inset-x-0 top-0 z-20 flex h-7 cursor-grab select-none items-center justify-center gap-1.5 border-b border-white/10 bg-black/45 text-[11px] font-medium tracking-wide text-white/65 backdrop-blur-md active:cursor-grabbing"
+				className="notes-drag-region absolute inset-x-0 top-0 z-20 flex h-7 cursor-grab select-none items-center justify-between gap-2 border-b border-white/10 bg-black/45 px-2.5 text-[11px] font-medium tracking-wide text-white/65 backdrop-blur-md active:cursor-grabbing"
 			>
-				<GripHorizontal size={14} aria-hidden="true" />
-				<span>{t("tooltips.notesToolbar.dragWindow")}</span>
-				<button
-					type="button"
-					data-testid="notes-close-button"
-					aria-label={tCommon("actions.close")}
-					title={tCommon("actions.close")}
-					onClick={() => window.close()}
-					className="notes-no-drag absolute right-2 inline-flex h-5 w-5 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
-				>
-					<X size={14} aria-hidden="true" />
-				</button>
+				<span className="flex min-w-0 items-center gap-1.5 truncate">
+					<GripHorizontal size={14} aria-hidden="true" className="shrink-0" />
+					<span className="truncate">{t("tooltips.notesToolbar.dragWindow")}</span>
+				</span>
+				<div className="notes-no-drag flex shrink-0 items-center gap-0.5">
+					<NotesWindowActions
+						isEditing={isEditing}
+						settingsOpen={settingsOpen}
+						onToggleEditing={toggleEditing}
+						onToggleSettings={() => setSettingsOpen((open) => !open)}
+						onOpenAi={() => setAiOpen(true)}
+					/>
+					<button
+						type="button"
+						data-testid="notes-close-button"
+						aria-label={tCommon("actions.close")}
+						title={tCommon("actions.close")}
+						onClick={() => window.close()}
+						className="notes-no-drag inline-flex h-6 w-6 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+					>
+						<X size={14} aria-hidden="true" />
+					</button>
+				</div>
 			</div>
+
+			{noticeVisible && (
+				<div
+					role="alert"
+					data-testid={
+						showMicError
+							? "notes-follow-mic-error"
+							: showFallbackNotice
+								? "notes-follow-fallback"
+								: "notes-follow-warming"
+					}
+					className={`notes-follow-notice pointer-events-none absolute inset-x-0 top-7 z-[25] flex h-[30px] items-center justify-center gap-1.5 px-3 text-xs font-medium backdrop-blur-md ${
+						showMicError
+							? "border-b border-red-400/40 bg-red-500/30 text-red-50"
+							: showFallbackNotice
+								? "border-b border-amber-400/40 bg-amber-500/25 text-amber-50"
+								: "border-b border-sky-400/40 bg-sky-500/25 text-sky-50"
+					}`}
+				>
+					<TriangleAlert size={13} aria-hidden="true" />
+					<span>
+						{showMicError
+							? t("tooltips.notesToolbar.followMicError")
+							: showFallbackNotice
+								? t("tooltips.notesToolbar.followFallback")
+								: t("tooltips.notesToolbar.followWarming")}
+					</span>
+				</div>
+			)}
 
 			{!hasContent && !isEditing && !aiOpen && (
 				<div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6">
@@ -582,107 +718,34 @@ export function NotesWindow() {
 			)}
 
 			<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1.5 px-2 pb-2">
-				{controlsCollapsed ? (
-					<div
-						data-testid="notes-collapsed-controls"
-						className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-white/10 bg-black/45 px-1.5 py-1 backdrop-blur-md"
-					>
-						<Tooltip
-							content={
-								settings.mode === "manual"
-									? t("tooltips.notesToolbar.manualBackToTop")
-									: isPlaying
-										? t("tooltips.notesToolbar.pause")
-										: t("tooltips.notesToolbar.play")
-							}
-						>
-							<button
-								type="button"
-								aria-label={
-									settings.mode === "manual"
-										? t("tooltips.notesToolbar.manualBackToTop")
-										: isPlaying
-											? t("tooltips.notesToolbar.pause")
-											: t("tooltips.notesToolbar.play")
-								}
-								disabled={!editor}
-								data-testid="notes-compact-play"
-								onClick={settings.mode === "manual" ? scrollToTop : togglePlaying}
-								className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-0 bg-white text-slate-900 transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30"
-							>
-								{settings.mode === "manual" ? (
-									<ArrowUpToLine size={16} />
-								) : isPlaying ? (
-									<Pause size={16} />
-								) : (
-									<Play size={16} />
-								)}
-							</button>
-						</Tooltip>
-						<Tooltip content={t("tooltips.notesToolbar.expandControls")}>
-							<button
-								type="button"
-								aria-label={t("tooltips.notesToolbar.expandControls")}
-								title={t("tooltips.notesToolbar.expandControls")}
-								data-testid="notes-expand-controls"
-								onClick={() => setControlsCollapsed(false)}
-								className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
-							>
-								<ChevronUp size={16} />
-							</button>
-						</Tooltip>
+				{isEditing && <NotesFormatBar editor={editor} />}
+				{settings.mode === "manual" && !isEditing && (
+					<div className="rounded-full border border-white/10 bg-black/45 px-3 py-1 text-[11px] text-white/70 backdrop-blur-md">
+						{t("tooltips.notesToolbar.manualHint")}
 					</div>
-				) : (
-					<>
-						<NotesToolbar
-							mode={settings.mode}
-							isEditing={isEditing}
-							settingsOpen={settingsOpen}
-							onSelectMode={selectMode}
-							onToggleEditing={toggleEditing}
-							onToggleSettings={() => setSettingsOpen((open) => !open)}
-							onOpenAi={() => setAiOpen(true)}
-							onToggleCollapsed={() => setControlsCollapsed(true)}
-						/>
-						{isEditing && <NotesFormatBar editor={editor} />}
-						{settings.mode === "follow" && microphoneFailed && (
-							<div
-								role="status"
-								className="rounded-full border border-red-400/25 bg-red-500/25 px-3 py-1 text-[11px] text-red-50 backdrop-blur-md"
-							>
-								{t("tooltips.notesToolbar.followMicError")}
-							</div>
-						)}
-						{settings.mode === "follow" && isPlaying && recognitionFailed && (
-							<div
-								role="status"
-								data-testid="notes-follow-fallback"
-								className="rounded-full border border-amber-400/25 bg-amber-500/20 px-3 py-1 text-[11px] text-amber-50 backdrop-blur-md"
-							>
-								{t("tooltips.notesToolbar.followFallback")}
-							</div>
-						)}
-						{settings.mode === "manual" && !isEditing && (
-							<div className="rounded-full border border-white/10 bg-black/45 px-3 py-1 text-[11px] text-white/70 backdrop-blur-md">
-								{t("tooltips.notesToolbar.manualHint")}
-							</div>
-						)}
-						<NotesControlDock
-							editor={editor}
-							mode={settings.mode}
-							isPlaying={isPlaying}
-							speed={settings.speed}
-							fontSize={settings.fontSize}
-							voiceMeterRef={voiceMeterRef}
-							onTogglePlaying={togglePlaying}
-							onBackToTop={scrollToTop}
-							onDecreaseSpeed={() => changeSpeed(-TELEPROMPTER_SPEED_STEP)}
-							onIncreaseSpeed={() => changeSpeed(TELEPROMPTER_SPEED_STEP)}
-							onDecreaseFontSize={() => changeFontSize(-NOTES_FONT_SIZE_STEP)}
-							onIncreaseFontSize={() => changeFontSize(NOTES_FONT_SIZE_STEP)}
-						/>
-					</>
 				)}
+				<div
+					data-testid="notes-top-bar"
+					className="pointer-events-auto flex max-w-full items-center gap-1 overflow-hidden rounded-2xl border border-white/10 bg-black/45 px-1 py-1 backdrop-blur-md"
+				>
+					<NotesToolbar
+						mode={settings.mode}
+						followDriver={settings.followDriver}
+						onSelectMode={selectMode}
+						onSelectFollowDriver={selectFollowDriver}
+					/>
+					<NotesControlDock
+						editor={editor}
+						mode={settings.mode}
+						followDriver={settings.followDriver}
+						isPlaying={isPlaying}
+						speed={settings.speed}
+						onTogglePlaying={togglePlaying}
+						onBackToTop={scrollToTop}
+						onDecreaseSpeed={() => changeSpeed(-TELEPROMPTER_SPEED_STEP)}
+						onIncreaseSpeed={() => changeSpeed(TELEPROMPTER_SPEED_STEP)}
+					/>
+				</div>
 			</div>
 
 			{aiOpen && (

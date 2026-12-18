@@ -96,7 +96,16 @@
 			"colorCream": "크림",
 			"colorAmber": "호박색",
 			"settingsDisplay": "표시",
-			"settingsTypography": "글자"
+			"settingsTypography": "글자",
+			"settingsFollow": "따라가기",
+			"followDriver": "따라가기 방식",
+			"followDriverSpeech": "음성 인식",
+			"followDriverVolume": "볼륨 스크롤",
+			"followDriverSpeechHint": "읽는 내용을 로컬에서 인식해 현재 단어를 강조 표시합니다. 가장 정확하지만 모델을 불러오고 CPU/GPU를 더 사용합니다.",
+			"followDriverVolumeHint": "마이크 볼륨만으로 스크롤합니다. 모델이나 인식 요청이 없어 저사양 컴퓨터에 가볍습니다.",
+			"followWarming": "음성 인식 모델을 준비 중…",
+			"followDriverSpeechShort": "음성",
+			"followDriverVolumeShort": "볼륨"
 		}
 	},
 	"audio": {

@@ -44,7 +44,9 @@
 		"toLight": "Přepnout na světlé téma",
 		"toDark": "Přepnout na tmavé téma",
 		"light": "Světlé téma",
-		"dark": "Tmavé téma"
+		"dark": "Tmavé téma",
+		"system": "Systémové téma",
+		"toSystem": "Přepnout na systémové téma"
 	},
 	"ai": {
 		"title": "AI editace",

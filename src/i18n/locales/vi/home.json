@@ -44,7 +44,9 @@
 		"toLight": "Chuyển sang giao diện sáng",
 		"toDark": "Chuyển sang giao diện tối",
 		"light": "Giao diện sáng",
-		"dark": "Giao diện tối"
+		"dark": "Giao diện tối",
+		"system": "Giao diện hệ thống",
+		"toSystem": "Chuyển sang giao diện hệ thống"
 	},
 	"ai": {
 		"title": "Biên tập AI",

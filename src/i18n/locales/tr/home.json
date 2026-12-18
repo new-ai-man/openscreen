@@ -44,7 +44,9 @@
 		"toLight": "Açık temaya geç",
 		"toDark": "Koyu temaya geç",
 		"light": "Açık tema",
-		"dark": "Koyu tema"
+		"dark": "Koyu tema",
+		"system": "Sistem teması",
+		"toSystem": "Sistem temasına geç"
 	},
 	"ai": {
 		"title": "Yapay zekâ ile düzenleme",

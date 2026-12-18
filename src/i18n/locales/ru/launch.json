@@ -96,7 +96,16 @@
 			"colorCream": "Кремовый",
 			"colorAmber": "Янтарный",
 			"settingsDisplay": "Отображение",
-			"settingsTypography": "Текст"
+			"settingsTypography": "Текст",
+			"settingsFollow": "Следование",
+			"followDriver": "Режим следования",
+			"followDriverSpeech": "Распознавание речи",
+			"followDriverVolume": "Прокрутка по громкости",
+			"followDriverSpeechHint": "Локально распознаёт прочитанное и подсвечивает текущее слово. Точнее всего, но загружает модель и нагружает CPU/GPU.",
+			"followDriverVolumeHint": "Прокручивает только по громкости микрофона. Без модели и запросов распознавания — легче для слабых компьютеров.",
+			"followWarming": "Подготовка распознавания речи…",
+			"followDriverSpeechShort": "Голос",
+			"followDriverVolumeShort": "Громкость"
 		}
 	},
 	"audio": {

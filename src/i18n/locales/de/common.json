@@ -94,6 +94,7 @@
 		"hudLayout": "Ausrichtung der schwebenden Leiste",
 		"usagePingHint": "Anonyme Nutzungszahlen senden, um Bluer Screen zu verbessern. Es werden keine persönlichen Daten gesammelt.",
 		"softwareEncoder": "Software-Encoder bevorzugen",
-		"softwareEncoderHint": "Software-H.264-Encoding verwenden, wenn der GPU-Encoder Probleme hat. Kann die CPU-Auslastung erhöhen."
+		"softwareEncoderHint": "Software-H.264-Encoding verwenden, wenn der GPU-Encoder Probleme hat. Kann die CPU-Auslastung erhöhen.",
+		"themeSystem": "System"
 	}
 }

@@ -13,6 +13,8 @@ import {
 	NotesFormatBar,
 	NotesToolbar,
 	type NotesToolbarProps,
+	NotesWindowActions,
+	type NotesWindowActionsProps,
 } from "./NotesToolbar";
 
 vi.mock("@/components/ui/tooltip", () => ({
@@ -51,9 +53,19 @@ function createEditor(): Editor {
 function createToolbarProps(overrides: Partial<NotesToolbarProps> = {}): NotesToolbarProps {
 	return {
 		mode: "constant",
+		followDriver: "speech",
+		onSelectMode: vi.fn(),
+		onSelectFollowDriver: vi.fn(),
+		...overrides,
+	};
+}
+
+function createActionProps(
+	overrides: Partial<NotesWindowActionsProps> = {},
+): NotesWindowActionsProps {
+	return {
 		isEditing: false,
 		settingsOpen: false,
-		onSelectMode: vi.fn(),
 		onToggleEditing: vi.fn(),
 		onToggleSettings: vi.fn(),
 		onOpenAi: vi.fn(),
@@ -65,15 +77,13 @@ function createDockProps(overrides: Partial<NotesControlDockProps> = {}): NotesC
 	return {
 		editor: createEditor(),
 		mode: "constant",
+		followDriver: "speech",
 		isPlaying: false,
 		speed: 40,
-		fontSize: 16,
 		onTogglePlaying: vi.fn(),
 		onBackToTop: vi.fn(),
 		onDecreaseSpeed: vi.fn(),
 		onIncreaseSpeed: vi.fn(),
-		onDecreaseFontSize: vi.fn(),
-		onIncreaseFontSize: vi.fn(),
 		...overrides,
 	};
 }
@@ -97,82 +107,63 @@ function renderWithI18n(children: ReactNode, locale = "en") {
 }
 
 describe("NotesToolbar mode bar", () => {
-	it("selects a teleprompter mode and exposes the edit/settings/AI actions", async () => {
+	it("selects a teleprompter mode and toggles the follow driver", async () => {
 		const user = userEvent.setup();
-		const props = createToolbarProps();
+		const props = createToolbarProps({ mode: "follow" });
 		renderWithI18n(<NotesToolbar {...props} />);
 
 		const modes = within(screen.getByRole("group", { name: "Teleprompter mode" }));
-		expect(modes.getByRole("button", { name: "Constant" })).toHaveAttribute("aria-pressed", "true");
-		expect(modes.getByRole("button", { name: "Follow" })).toHaveAttribute("aria-pressed", "false");
-		expect(modes.getByRole("button", { name: "Manual" })).toBeEnabled();
+		expect(modes.getByRole("button", { name: "Follow" })).toHaveAttribute("aria-pressed", "true");
+		expect(modes.getByRole("button", { name: "Constant" })).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
 
-		await user.click(modes.getByRole("button", { name: "Follow" }));
+		await user.click(modes.getByRole("button", { name: "Constant" }));
 		await user.click(modes.getByRole("button", { name: "Manual" }));
-		await user.click(screen.getByRole("button", { name: "Generate with AI" }));
-		await user.click(screen.getByRole("button", { name: "Edit" }));
-		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
+		await user.click(screen.getByTestId("notes-follow-driver-toggle"));
 
-		expect(props.onSelectMode).toHaveBeenNthCalledWith(1, "follow");
+		expect(props.onSelectMode).toHaveBeenNthCalledWith(1, "constant");
 		expect(props.onSelectMode).toHaveBeenNthCalledWith(2, "manual");
+		expect(props.onSelectFollowDriver).toHaveBeenCalledWith("volume");
+	});
+});
+
+describe("NotesWindowActions", () => {
+	it("exposes the edit/settings/AI actions and switches the edit label to Done", async () => {
+		const user = userEvent.setup();
+		const props = createActionProps({ isEditing: true, settingsOpen: true });
+		renderWithI18n(<NotesWindowActions {...props} />);
+
+		expect(screen.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
+		expect(screen.getByRole("button", { name: "Teleprompter settings" })).toHaveAttribute(
+			"aria-expanded",
+			"true",
+		);
+		await user.click(screen.getByRole("button", { name: "Generate with AI" }));
+		await user.click(screen.getByRole("button", { name: "Done" }));
+		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
 		expect(props.onOpenAi).toHaveBeenCalledOnce();
 		expect(props.onToggleEditing).toHaveBeenCalledOnce();
 		expect(props.onToggleSettings).toHaveBeenCalledOnce();
 	});
 
-	it("switches the edit button to Done and announces the open settings panel", () => {
-		const { rerender } = renderWithI18n(<ToolbarWithLocale isEditing settingsOpen={false} />);
-		const done = screen.getByRole("button", { name: "Done" });
-		expect(done).toHaveAttribute("aria-pressed", "true");
-		expect(screen.getByRole("button", { name: "Teleprompter settings" })).toHaveAttribute(
-			"aria-expanded",
-			"false",
-		);
-
-		rerender(
-			<I18nProvider>
-				<ActiveLocale locale="en">
-					<ToolbarWithLocale isEditing={false} settingsOpen />
-				</ActiveLocale>
-			</I18nProvider>,
-		);
+	it("has no collapse control", () => {
+		renderWithI18n(<NotesWindowActions {...createActionProps()} />);
 		expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "false");
-		expect(screen.getByRole("button", { name: "Teleprompter settings" })).toHaveAttribute(
-			"aria-expanded",
-			"true",
-		);
+		expect(screen.queryByRole("button", { name: "Collapse controls" })).not.toBeInTheDocument();
 	});
 });
 
-function ToolbarWithLocale({
-	isEditing,
-	settingsOpen,
-}: {
-	isEditing: boolean;
-	settingsOpen: boolean;
-}) {
-	return (
-		<NotesToolbar
-			{...createToolbarProps({
-				isEditing,
-				settingsOpen,
-			})}
-		/>
-	);
-}
-
 describe("NotesControlDock teleprompter controls", () => {
-	it("exposes speed and font values and dispatches every manual control", async () => {
+	it("exposes the speed value and dispatches transport controls", async () => {
 		const user = userEvent.setup();
 		const props = createDockProps();
 		renderWithI18n(<NotesControlDock {...props} />);
 
 		const speed = within(screen.getByRole("group", { name: "Scroll speed" })).getByRole("status");
-		const fontSize = within(screen.getByRole("group", { name: "Font size" })).getByRole("status");
 		expect(speed).not.toHaveAccessibleName();
 		expect(speed).toHaveTextContent("40 px/s");
-		expect(fontSize).not.toHaveAccessibleName();
-		expect(fontSize).toHaveTextContent("16 px");
 		expect(screen.getByRole("button", { name: "Decrease scroll speed" })).not.toHaveAttribute(
 			"aria-pressed",
 		);
@@ -180,14 +171,10 @@ describe("NotesControlDock teleprompter controls", () => {
 		await user.click(screen.getByRole("button", { name: "Start auto-scroll" }));
 		await user.click(screen.getByRole("button", { name: "Decrease scroll speed" }));
 		await user.click(screen.getByRole("button", { name: "Increase scroll speed" }));
-		await user.click(screen.getByRole("button", { name: "Decrease font size" }));
-		await user.click(screen.getByRole("button", { name: "Increase font size" }));
 
 		expect(props.onTogglePlaying).toHaveBeenCalledOnce();
 		expect(props.onDecreaseSpeed).toHaveBeenCalledOnce();
 		expect(props.onIncreaseSpeed).toHaveBeenCalledOnce();
-		expect(props.onDecreaseFontSize).toHaveBeenCalledOnce();
-		expect(props.onIncreaseFontSize).toHaveBeenCalledOnce();
 	});
 
 	it("turns the primary control into Back to top in manual mode", async () => {
@@ -201,11 +188,41 @@ describe("NotesControlDock teleprompter controls", () => {
 		expect(props.onTogglePlaying).not.toHaveBeenCalled();
 	});
 
-	it("shows the voice meter only in follow-voice mode", () => {
+	it("shows speed controls in constant and volume-follow modes only", () => {
+		const { rerender } = renderWithI18n(
+			<NotesControlDock {...createDockProps({ mode: "constant" })} />,
+		);
+		expect(screen.getByRole("group", { name: "Scroll speed" })).toBeInTheDocument();
+
+		for (const overrides of [
+			{ mode: "follow" as const, followDriver: "speech" as const },
+			{ mode: "manual" as const, followDriver: "speech" as const },
+		]) {
+			rerender(
+				<I18nProvider>
+					<ActiveLocale locale="en">
+						<NotesControlDock {...createDockProps(overrides)} />
+					</ActiveLocale>
+				</I18nProvider>,
+			);
+			expect(screen.queryByRole("group", { name: "Scroll speed" })).not.toBeInTheDocument();
+		}
+
+		rerender(
+			<I18nProvider>
+				<ActiveLocale locale="en">
+					<NotesControlDock {...createDockProps({ mode: "follow", followDriver: "volume" })} />
+				</ActiveLocale>
+			</I18nProvider>,
+		);
+		expect(screen.getByRole("group", { name: "Scroll speed" })).toBeInTheDocument();
+	});
+
+	it("does not render a voice meter beside the primary control", () => {
 		const { rerender } = renderWithI18n(
 			<NotesControlDock {...createDockProps({ mode: "follow" })} />,
 		);
-		expect(screen.getByTestId("notes-voice-meter")).toBeInTheDocument();
+		expect(screen.queryByTestId("notes-voice-meter")).not.toBeInTheDocument();
 
 		rerender(
 			<I18nProvider>
@@ -225,21 +242,17 @@ describe("NotesControlDock teleprompter controls", () => {
 	});
 
 	it("disables controls at their bounds", () => {
-		const { rerender } = renderWithI18n(
-			<NotesControlDock {...createDockProps({ speed: 10, fontSize: 14 })} />,
-		);
+		const { rerender } = renderWithI18n(<NotesControlDock {...createDockProps({ speed: 10 })} />);
 		expect(screen.getByRole("button", { name: "Decrease scroll speed" })).toBeDisabled();
-		expect(screen.getByRole("button", { name: "Decrease font size" })).toBeDisabled();
 
 		rerender(
 			<I18nProvider>
 				<ActiveLocale locale="en">
-					<NotesControlDock {...createDockProps({ speed: 100, fontSize: 96 })} />
+					<NotesControlDock {...createDockProps({ speed: 100 })} />
 				</ActiveLocale>
 			</I18nProvider>,
 		);
 		expect(screen.getByRole("button", { name: "Increase scroll speed" })).toBeDisabled();
-		expect(screen.getByRole("button", { name: "Increase font size" })).toBeDisabled();
 	});
 
 	it("disables the primary control until the editor is ready", () => {
@@ -250,10 +263,8 @@ describe("NotesControlDock teleprompter controls", () => {
 	it("formats readout values for the active locale", () => {
 		renderWithI18n(<NotesControlDock {...createDockProps()} />, "ar");
 		const speed = within(screen.getByRole("group", { name: "سرعة التمرير" })).getByRole("status");
-		const fontSize = within(screen.getByRole("group", { name: "حجم الخط" })).getByRole("status");
 
 		expect(speed).toHaveTextContent(`${new Intl.NumberFormat("ar").format(40)} بكسل/ثانية`);
-		expect(fontSize).toHaveTextContent(`${new Intl.NumberFormat("ar").format(16)} بكسل`);
 	});
 });
 
@@ -298,7 +309,7 @@ describe("NotesControlDock keyboard reachability", () => {
 		const controls = Array.from(
 			container.querySelectorAll<HTMLButtonElement>("[data-teleprompter-control]"),
 		);
-		expect(controls).toHaveLength(5);
+		expect(controls).toHaveLength(3);
 
 		controls[0]?.focus();
 		expect(document.activeElement).toBe(controls[0]);

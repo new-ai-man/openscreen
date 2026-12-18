@@ -79,6 +79,20 @@ export type TeleprompterMode = "follow" | "constant" | "manual";
 export const TELEPROMPTER_MODES: readonly TeleprompterMode[] = ["follow", "constant", "manual"];
 export const DEFAULT_TELEPROMPTER_MODE: TeleprompterMode = "constant";
 
+/**
+ * How follow mode advances:
+ * - `speech`: local speech recognition aligns recognized words to the script and highlights
+ *   the current word (accurate, but loads the STT model and costs more CPU/GPU);
+ * - `volume`: only maps microphone volume to scroll speed (no model, no recognition requests;
+ *   the light option for lower-end machines or when recognition feels too heavy).
+ */
+export type TeleprompterFollowDriver = "speech" | "volume";
+export const TELEPROMPTER_FOLLOW_DRIVERS: readonly TeleprompterFollowDriver[] = [
+	"speech",
+	"volume",
+];
+export const DEFAULT_TELEPROMPTER_FOLLOW_DRIVER: TeleprompterFollowDriver = "speech";
+
 export type TeleprompterFontFamily = "sans" | "serif" | "mono";
 export const TELEPROMPTER_FONT_FAMILIES: readonly TeleprompterFontFamily[] = [
 	"sans",
@@ -118,6 +132,7 @@ export const DEFAULT_NOTES_BACKGROUND_OPACITY = 0.88;
 
 export type NotesTeleprompterSettings = {
 	mode: TeleprompterMode;
+	followDriver: TeleprompterFollowDriver;
 	speed: number;
 	fontSize: number;
 	fontFamily: TeleprompterFontFamily;
@@ -131,6 +146,7 @@ export type NotesTeleprompterSettings = {
 
 export const DEFAULT_NOTES_TELEPROMPTER_SETTINGS: NotesTeleprompterSettings = {
 	mode: DEFAULT_TELEPROMPTER_MODE,
+	followDriver: DEFAULT_TELEPROMPTER_FOLLOW_DRIVER,
 	speed: 40,
 	fontSize: 16,
 	fontFamily: "sans",
@@ -214,6 +230,11 @@ export function normalizeNotesTeleprompterSettings(value: unknown): NotesTelepro
 		mode: TELEPROMPTER_MODES.includes(candidate.mode as TeleprompterMode)
 			? (candidate.mode as TeleprompterMode)
 			: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.mode,
+		followDriver: TELEPROMPTER_FOLLOW_DRIVERS.includes(
+			candidate.followDriver as TeleprompterFollowDriver,
+		)
+			? (candidate.followDriver as TeleprompterFollowDriver)
+			: DEFAULT_NOTES_TELEPROMPTER_SETTINGS.followDriver,
 		speed: clampTeleprompterSpeed(candidate.speed ?? Number.NaN),
 		fontSize: clampNotesFontSize(candidate.fontSize ?? Number.NaN),
 		fontFamily: TELEPROMPTER_FONT_FAMILIES.includes(candidate.fontFamily as TeleprompterFontFamily)
@@ -361,6 +382,133 @@ export function getFollowSpeechFactor(level: number): number {
 	return (
 		TELEPROMPTER_FOLLOW_MIN_FACTOR +
 		progress * (TELEPROMPTER_FOLLOW_MAX_FACTOR - TELEPROMPTER_FOLLOW_MIN_FACTOR)
+	);
+}
+
+/** Lines of script per second at full voice — paced for reading aloud, not skimming. */
+export const TELEPROMPTER_VOLUME_FOLLOW_LINES_PER_SECOND = 0.16;
+
+/**
+ * Volume-follow scroll speed in px/s: paced against the rendered line height and scaled
+ * relative to the speed setting's default, so the visible speed control stays meaningful
+ * without letting the default setting race through the script.
+ */
+export function getFollowVolumeScrollSpeed(
+	fontSize: number,
+	lineHeight: number,
+	level: number,
+	speed: number = DEFAULT_NOTES_TELEPROMPTER_SETTINGS.speed,
+): number {
+	const factor = getFollowSpeechFactor(level);
+	const lineHeightPx = fontSize * lineHeight;
+	if (factor <= 0 || !Number.isFinite(lineHeightPx) || lineHeightPx <= 0) {
+		return 0;
+	}
+	const speedScale = clampTeleprompterSpeed(speed) / DEFAULT_NOTES_TELEPROMPTER_SETTINGS.speed;
+	return lineHeightPx * TELEPROMPTER_VOLUME_FOLLOW_LINES_PER_SECOND * factor * speedScale;
+}
+
+export const FOLLOW_CURSOR_DEFAULT_RATE = 4;
+export const FOLLOW_CURSOR_MIN_RATE = 1.5;
+/** Floor for the displayed cursor so a batch never crawls at reading speed and adds lag. */
+export const FOLLOW_CURSOR_VISUAL_FLOOR_RATE = 8;
+export const FOLLOW_CURSOR_MAX_RATE = 40;
+export const FOLLOW_CURSOR_CATCHUP_ACCELERATION = 4;
+
+/** Voice activity is treated as ongoing for this long after the last above-threshold batch. */
+export const FOLLOW_VOICE_HOLD_MS = 240;
+/** Speculative lead stops growing when the last recognition result is older than this. */
+export const FOLLOW_RESULT_FRESH_MS = 3_000;
+/** Cap for the speculative visual lead that compensates recognition latency. */
+export const FOLLOW_MAX_SPECULATIVE_TOKENS = 3;
+export const FOLLOW_SPECULATION_FACTOR = 0.8;
+
+/**
+ * Shared state written by the speech tracker and read by the highlight animator to hide
+ * recognition latency: while the reader is still speaking, the highlight can lead the last
+ * confirmed cursor by roughly `rate * recognition latency` tokens.
+ */
+export interface FollowSpeechState {
+	/** Clock time (ms, same timebase as `getFollowClockMs`) of the last voice-active batch. */
+	lastVoiceAt: number;
+	/** Clock time of the last accepted recognition result. */
+	lastResultAt: number;
+	/** Duration of the last recognition request in ms. */
+	latencyMs: number;
+}
+
+export function getFollowClockMs(): number {
+	return typeof performance !== "undefined" && typeof performance.now === "function"
+		? performance.now()
+		: Date.now();
+}
+
+/**
+ * Visual cursor speed in tokens per second. Results from the recogniser arrive in batches,
+ * so the highlight glides through the newly matched tokens instead of jumping; the floor
+ * and acceleration keep that sweep short (~100–150 ms) so smoothing adds almost no lag.
+ */
+export function getFollowCursorSpeed(gap: number, baseRate?: number): number {
+	const safeBase =
+		typeof baseRate === "number" && Number.isFinite(baseRate) && baseRate > 0
+			? Math.min(14, Math.max(FOLLOW_CURSOR_MIN_RATE, baseRate))
+			: FOLLOW_CURSOR_DEFAULT_RATE;
+	const safeGap = Number.isFinite(gap) ? Math.max(0, gap) : 0;
+	const speed =
+		Math.max(FOLLOW_CURSOR_VISUAL_FLOOR_RATE, safeBase) +
+		Math.max(0, safeGap - 1) * FOLLOW_CURSOR_CATCHUP_ACCELERATION;
+	return Math.min(FOLLOW_CURSOR_MAX_RATE, speed);
+}
+
+/** Advance the visual cursor toward `target` for one frame; never passes the target. */
+export function advanceFollowCursor(
+	position: number,
+	target: number,
+	elapsedMs: number,
+	baseRate?: number,
+): number {
+	const safePosition = Number.isFinite(position) ? Math.max(0, position) : 0;
+	const safeTarget = Number.isFinite(target) ? Math.max(0, target) : 0;
+	if (safeTarget <= safePosition) {
+		return safeTarget;
+	}
+	const safeElapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+	const speed = getFollowCursorSpeed(safeTarget - safePosition, baseRate);
+	return Math.min(safeTarget, safePosition + (speed * safeElapsed) / 1000);
+}
+
+/** Upper bound on tokens an average speaker can produce per second (used for sanity caps). */
+export const FOLLOW_MAX_TOKENS_PER_SECOND = 10;
+
+/**
+ * Largest normal cursor advance new speech can plausibly justify. A larger jump with an
+ * alignment starting at the cursor is treated as a transcription artifact (for example
+ * Whisper echoing the prompt) rather than real reading progress.
+ */
+export function getPlausibleFollowAdvance(freshSpeechMs: number): number {
+	const safeMs = Number.isFinite(freshSpeechMs) ? Math.max(0, freshSpeechMs) : 0;
+	return Math.max(4, Math.ceil((safeMs / 1000) * FOLLOW_MAX_TOKENS_PER_SECOND) + 2);
+}
+
+/**
+ * Speculative lead (in tokens) added ahead of the confirmed cursor while the reader is
+ * speaking. It compensates the recognition request's latency plus the time waited since the
+ * last result, bounded so a slow round cannot run away ahead of the actual speech.
+ */
+export function getFollowSpeculativeLead(
+	rate: number,
+	latencyMs: number,
+	sinceResultMs: number,
+): number {
+	const safeRate =
+		typeof rate === "number" && Number.isFinite(rate) && rate > 0
+			? Math.min(14, Math.max(FOLLOW_CURSOR_MIN_RATE, rate))
+			: FOLLOW_CURSOR_DEFAULT_RATE;
+	const latencySec = Math.min(0.9, Math.max(0, Number.isFinite(latencyMs) ? latencyMs : 0) / 1000);
+	const sinceSec = Math.max(0, Number.isFinite(sinceResultMs) ? sinceResultMs : 0) / 1000;
+	return Math.min(
+		FOLLOW_MAX_SPECULATIVE_TOKENS,
+		safeRate * (latencySec + sinceSec) * FOLLOW_SPECULATION_FACTOR,
 	);
 }
 

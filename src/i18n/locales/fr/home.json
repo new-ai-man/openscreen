@@ -44,7 +44,9 @@
 		"toLight": "Passer au thème clair",
 		"toDark": "Passer au thème sombre",
 		"light": "Thème clair",
-		"dark": "Thème sombre"
+		"dark": "Thème sombre",
+		"system": "Thème système",
+		"toSystem": "Passer au thème système"
 	},
 	"ai": {
 		"title": "Montage IA",

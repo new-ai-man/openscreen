@@ -1,26 +1,40 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { alignFollowTranscript } from "./notesFollowAlign";
 import {
+	acceptFollowTarget,
+	alignFollowWords,
+	buildFollowPrompt,
+	clearPendingFollowTarget,
+	createFollowStabilityGate,
+	detectScriptLanguage,
+	estimateFollowRate,
+	type FollowRecognizedWord,
+} from "./notesFollowAlign";
+import {
+	type FollowSpeechState,
+	getFollowClockMs,
+	getPlausibleFollowAdvance,
 	getRmsLevel,
+	getTeleprompterWords,
 	TELEPROMPTER_FOLLOW_FULL_LEVEL,
 	TELEPROMPTER_FOLLOW_THRESHOLD,
+	type TeleprompterFollowDriver,
 } from "./notesTeleprompter";
 
 /** Mono samples the local whisper server expects; Chromium resamples the mic for us. */
 export const TELEPROMPTER_ASR_SAMPLE_RATE = 16_000;
 
-/** ScriptProcessor batch size at 16 kHz (~64 ms). */
-const PROCESSOR_BUFFER_SIZE = 1024;
+/** ScriptProcessor batch size at 16 kHz (~32 ms) for the shortest capture-to-send path. */
+const PROCESSOR_BUFFER_SIZE = 512;
 /** Silence after which the tail of the last phrase is flushed for recognition. */
-const FLUSH_SILENCE_MS = 350;
+const FLUSH_SILENCE_MS = 280;
 /** Minimum new speech before another rolling-window inference is worth running. */
-const MIN_NEW_SPEECH_MS = 280;
+const MIN_NEW_SPEECH_MS = 220;
 /** How much recent audio each rolling-window inference sees. */
-const MAX_WINDOW_MS = 1_800;
+const MAX_WINDOW_MS = 2_800;
 /** Audio kept from just before speech starts, so the first syllable is not clipped. */
 const PREROLL_MS = 300;
 /** Floor between two inferences so a fast machine does not hammer the helper. */
-const MIN_REQUEST_INTERVAL_MS = 400;
+const MIN_REQUEST_INTERVAL_MS = 250;
 
 const SAMPLE_RATE = TELEPROMPTER_ASR_SAMPLE_RATE;
 const MAX_WINDOW_SAMPLES = Math.round((MAX_WINDOW_MS / 1000) * SAMPLE_RATE);
@@ -30,11 +44,17 @@ const MIN_NEW_SPEECH_SAMPLES = Math.round((MIN_NEW_SPEECH_MS / 1000) * SAMPLE_RA
 type Options = {
 	/** True while the teleprompter is following by voice (follow mode + playing). */
 	enabled: boolean;
+	/** `speech` runs local recognition + alignment; `volume` only opens the microphone meter. */
+	driver?: TeleprompterFollowDriver;
 	/** Script tokens in reading order, updated whenever the layout is measured. */
 	tokensRef: { current: string[] };
 	/** Shared cursor (next token to read) read and written by alignment. */
 	cursorRef: { current: number };
 	voiceMeterRef: RefObject<HTMLDivElement | null>;
+	/** Shared speaking-rate estimate (script tokens per second) read by the highlight animator. */
+	pacingRef?: { current: number };
+	/** Shared voice-activity / recognition-latency state for speculative highlight lead. */
+	speechStateRef?: { current: FollowSpeechState };
 	onAdvance: (nextIndex: number) => void;
 	onEnd: () => void;
 };
@@ -59,13 +79,38 @@ export function transcriptText(result: Awaited<ReturnType<SttApi["transcribe"]>>
 }
 
 /**
+ * Flatten the recogniser's words/phrases into the script's token units, keeping word
+ * timings so alignment can map each matched token back to when it was spoken.
+ */
+export function recognizedFollowWords(
+	result: Awaited<ReturnType<SttApi["transcribe"]>>,
+): FollowRecognizedWord[] {
+	const words: FollowRecognizedWord[] = [];
+	const pushText = (text: string, startSec?: number, endSec?: number) => {
+		for (const { start, end } of getTeleprompterWords(text)) {
+			words.push({ text: text.slice(start, end), startSec, endSec });
+		}
+	};
+	if (result.wordSegments && result.wordSegments.length > 0) {
+		for (const word of result.wordSegments) {
+			pushText(word.word, word.startSec, word.endSec);
+		}
+	} else {
+		for (const segment of result.segments ?? []) {
+			pushText(segment.text, segment.startSec, segment.endSec);
+		}
+	}
+	return words;
+}
+
+/**
  * Follow mode's speech tracking: records the microphone into a rolling window, repeatedly
- * transcribes the most recent ~1.8 s with the app's local whisper engine, and aligns the
+ * transcribes the most recent ~2.8 s with the app's local whisper engine, and aligns the
  * tail of each transcript against the script to move the cursor to what the reader has
  * actually said. Re-transcribing overlapping windows every few hundred milliseconds keeps
- * the cursor close to real time without waiting for a whole phrase to end. When speech
- * tracking is unavailable the caller falls back to voice-volume scrolling
- * (`recognitionFailed`).
+ * the cursor close to real time without waiting for a whole phrase to end; the wider window
+ * gives Whisper enough context that short clips are not cut mid-word. When speech tracking
+ * is unavailable the caller falls back to voice-volume scrolling (`recognitionFailed`).
  */
 export function useTeleprompterSpeechFollow(options: Options): {
 	analyserRef: RefObject<AnalyserNode | null>;
@@ -79,12 +124,26 @@ export function useTeleprompterSpeechFollow(options: Options): {
 	const [recognitionFailed, setRecognitionFailed] = useState(false);
 
 	useEffect(() => {
+		const resetFollowState = () => {
+			const current = optionsRef.current;
+			if (current.pacingRef) {
+				current.pacingRef.current = 0;
+			}
+			if (current.speechStateRef) {
+				current.speechStateRef.current.lastVoiceAt = Number.NEGATIVE_INFINITY;
+				current.speechStateRef.current.lastResultAt = Number.NEGATIVE_INFINITY;
+				current.speechStateRef.current.latencyMs = 0;
+			}
+		};
 		if (!options.enabled) {
 			analyserRef.current = null;
+			resetFollowState();
 			setMicrophoneFailed(false);
 			setRecognitionFailed(false);
 			return;
 		}
+		const driver = options.driver ?? "speech";
+		resetFollowState();
 
 		let cancelled = false;
 		let stream: MediaStream | null = null;
@@ -107,6 +166,7 @@ export function useTeleprompterSpeechFollow(options: Options): {
 		let timer: ReturnType<typeof setTimeout> | null = null;
 		let lastSentAt = 0;
 		let lastDurationMs = 0;
+		const stabilityGate = createFollowStabilityGate();
 
 		function trimWindow(targetSamples: number): void {
 			while (windowChunks.length > 0 && windowSamples - windowChunks[0].length >= targetSamples) {
@@ -139,7 +199,7 @@ export function useTeleprompterSpeechFollow(options: Options): {
 		}
 
 		function minIntervalMs(): number {
-			return Math.max(MIN_REQUEST_INTERVAL_MS, Math.round(lastDurationMs * 1.15));
+			return Math.max(MIN_REQUEST_INTERVAL_MS, Math.round(lastDurationMs + 50));
 		}
 
 		function schedule(force: boolean): void {
@@ -191,6 +251,7 @@ export function useTeleprompterSpeechFollow(options: Options): {
 			if (samples.length === 0) {
 				return;
 			}
+			const requestSpeechSamples = newSpeechSamples;
 			newSpeechSamples = 0;
 			processing = true;
 			lastSentAt = Date.now();
@@ -199,32 +260,75 @@ export function useTeleprompterSpeechFollow(options: Options): {
 				if (!api?.transcribe) {
 					throw new Error("speech recognition unavailable");
 				}
-				const request: { samples: Float32Array; language?: string } = { samples };
+				const current = optionsRef.current;
+				const tokens = current.tokensRef.current;
+				if (!language) {
+					const hint = detectScriptLanguage(tokens);
+					if (hint) {
+						language = hint;
+					}
+				}
+				const prompt = buildFollowPrompt(tokens, current.cursorRef.current);
+				const request: { samples: Float32Array; language?: string; prompt?: string } = {
+					samples,
+				};
 				if (language) {
 					request.language = language;
+				}
+				if (prompt) {
+					request.prompt = prompt;
 				}
 				const result = await api.transcribe(request);
 				if (cancelled) {
 					return;
 				}
 				lastDurationMs = Date.now() - lastSentAt;
+				if (current.speechStateRef) {
+					current.speechStateRef.current.latencyMs = lastDurationMs;
+					current.speechStateRef.current.lastResultAt = getFollowClockMs();
+				}
 				if (result.detectedLanguage) {
 					language = result.detectedLanguage;
 				}
-				const transcript = transcriptText(result);
-				const current = optionsRef.current;
-				const tokens = current.tokensRef.current;
-				if (!transcript.trim() || tokens.length === 0) {
+				const recognized = recognizedFollowWords(result);
+				if (recognized.length === 0 || tokens.length === 0) {
 					return;
 				}
 				const cursor = current.cursorRef.current;
-				const alignment = alignFollowTranscript(tokens, transcript, cursor);
+				const alignment = alignFollowWords(tokens, recognized, cursor);
+				// A normal advance (alignment starting at/near the cursor) cannot meaningfully
+				// outpace the new speech captured since the last request. Rejecting an implausible
+				// jump guards against Whisper echoing the prompt glossary on thin audio; a far
+				// recovery (cursor fell behind) is exempt because it is catching up on a backlog.
+				const farRecovery = alignment.originIndex > cursor + 6;
+				const freshSpeechMs = (requestSpeechSamples / SAMPLE_RATE) * 1000;
+				if (
+					!farRecovery &&
+					alignment.nextIndex - cursor > getPlausibleFollowAdvance(freshSpeechMs)
+				) {
+					clearPendingFollowTarget(stabilityGate);
+					return;
+				}
+				if (alignment.nextIndex === cursor) {
+					clearPendingFollowTarget(stabilityGate);
+					return;
+				}
+				const now = getFollowClockMs();
+				if (!acceptFollowTarget(stabilityGate, cursor, alignment.nextIndex, now)) {
+					return;
+				}
 				if (alignment.nextIndex > cursor) {
-					current.cursorRef.current = alignment.nextIndex;
-					current.onAdvance(alignment.nextIndex);
-					if (alignment.nextIndex >= tokens.length) {
-						current.onEnd();
+					const rate = estimateFollowRate(alignment.matches, cursor);
+					if (rate !== null && current.pacingRef) {
+						const previous = current.pacingRef.current;
+						current.pacingRef.current =
+							Number.isFinite(previous) && previous > 0 ? previous * 0.55 + rate * 0.45 : rate;
 					}
+				}
+				current.cursorRef.current = alignment.nextIndex;
+				current.onAdvance(alignment.nextIndex);
+				if (alignment.nextIndex >= tokens.length) {
+					current.onEnd();
 				}
 			} catch (error) {
 				if (cancelled) {
@@ -239,8 +343,12 @@ export function useTeleprompterSpeechFollow(options: Options): {
 				}
 			} finally {
 				processing = false;
-				if (!cancelled && !recognitionDisabled && newSpeechSamples > 0) {
+				if (cancelled || recognitionDisabled) {
+					pendingForce = false;
+				} else if (newSpeechSamples > 0) {
 					schedule(pendingForce);
+				} else {
+					pendingForce = false;
 				}
 			}
 		}
@@ -287,7 +395,18 @@ export function useTeleprompterSpeechFollow(options: Options): {
 					gain.gain.value = 0;
 					muted = gain;
 					source.connect(gain);
+					// The analyser only gets processed while a path reaches the destination;
+					// without this the volume-gated fallback reads silence and never scrolls.
+					if (typeof analyser.connect === "function") {
+						analyser.connect(gain);
+					}
 					gain.connect(context.destination);
+				}
+
+				if (driver !== "speech") {
+					// Volume-driven follow only needs the live analyser; skip the local STT model
+					// and every recognition request so low-end machines stay light.
+					return;
 				}
 
 				const api = getSttApi();
@@ -332,6 +451,9 @@ export function useTeleprompterSpeechFollow(options: Options): {
 						if (!speaking) {
 							speaking = true;
 							trimWindow(PREROLL_SAMPLES);
+						}
+						if (current.speechStateRef) {
+							current.speechStateRef.current.lastVoiceAt = getFollowClockMs();
 						}
 						silenceSamples = 0;
 						newSpeechSamples += batch.length;
@@ -380,7 +502,7 @@ export function useTeleprompterSpeechFollow(options: Options): {
 			}
 			optionsRef.current.voiceMeterRef.current?.style.setProperty("--voice-level", "0");
 		};
-	}, [options.enabled]);
+	}, [options.driver, options.enabled]);
 
 	return { analyserRef, microphoneFailed, recognitionFailed };
 }

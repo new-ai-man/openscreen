@@ -1,15 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+	advanceFollowCursor,
 	clampNotesBackgroundOpacity,
 	clampNotesFontSize,
 	clampNotesLineHeight,
 	clampTeleprompterSpeed,
 	DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+	FOLLOW_CURSOR_MAX_RATE,
+	FOLLOW_CURSOR_VISUAL_FLOOR_RATE,
+	FOLLOW_MAX_SPECULATIVE_TOKENS,
 	findTeleprompterWordIndex,
+	getFollowCursorSpeed,
+	getFollowSpeculativeLead,
 	getFollowSpeechFactor,
+	getFollowVolumeScrollSpeed,
 	getMaxScrollTop,
 	getNextTeleprompterScrollTop,
 	getNextTeleprompterScrollTopForSpeed,
+	getPlausibleFollowAdvance,
 	getRmsLevel,
 	getTeleprompterFontStack,
 	getTeleprompterFrame,
@@ -41,6 +49,7 @@ import {
 	TELEPROMPTER_FOLLOW_MIN_FACTOR,
 	TELEPROMPTER_FOLLOW_THRESHOLD,
 	TELEPROMPTER_SCROLL_TOLERANCE_PX,
+	TELEPROMPTER_VOLUME_FOLLOW_LINES_PER_SECOND,
 } from "./notesTeleprompter";
 
 describe("Notes teleprompter settings", () => {
@@ -76,6 +85,7 @@ describe("Notes teleprompter settings", () => {
 		});
 		expect(loadNotesTeleprompterSettings({ getItem: () => stored })).toEqual({
 			mode: "constant",
+			followDriver: "speech",
 			speed: MAX_TELEPROMPTER_SPEED,
 			fontSize: MIN_NOTES_FONT_SIZE,
 			fontFamily: "sans",
@@ -98,6 +108,16 @@ describe("Notes teleprompter settings", () => {
 		});
 	});
 
+	it("normalizes the follow driver and defaults to speech recognition", () => {
+		expect(DEFAULT_NOTES_TELEPROMPTER_SETTINGS.followDriver).toBe("speech");
+		expect(normalizeNotesTeleprompterSettings({ followDriver: "volume" }).followDriver).toBe(
+			"volume",
+		);
+		expect(normalizeNotesTeleprompterSettings({ followDriver: "bogus" }).followDriver).toBe(
+			"speech",
+		);
+	});
+
 	it("accepts all four text directions", () => {
 		for (const textDirection of [
 			"horizontal-ltr",
@@ -115,6 +135,7 @@ describe("Notes teleprompter settings", () => {
 	it("round-trips every setting", () => {
 		const settings = {
 			mode: "follow" as const,
+			followDriver: "volume" as const,
 			speed: 70,
 			fontSize: 24,
 			fontFamily: "serif" as const,
@@ -280,6 +301,53 @@ describe("Notes follow-voice scrolling", () => {
 		expect(getFollowSpeechFactor(TELEPROMPTER_FOLLOW_FULL_LEVEL * 3)).toBeCloseTo(
 			TELEPROMPTER_FOLLOW_MAX_FACTOR,
 		);
+	});
+
+	it("paces volume-follow scrolling by line height and the visible speed setting", () => {
+		expect(getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL)).toBeCloseTo(
+			24 * TELEPROMPTER_VOLUME_FOLLOW_LINES_PER_SECOND * TELEPROMPTER_FOLLOW_MAX_FACTOR,
+		);
+		expect(getFollowVolumeScrollSpeed(32, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL)).toBeCloseTo(
+			2 * getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL),
+		);
+		expect(getFollowVolumeScrollSpeed(16, 1.5, 0)).toBe(0);
+		expect(getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL)).toBeLessThan(10);
+		expect(getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL, 80)).toBeCloseTo(
+			2 * getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL),
+		);
+		expect(getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL, 20)).toBeCloseTo(
+			0.5 * getFollowVolumeScrollSpeed(16, 1.5, TELEPROMPTER_FOLLOW_FULL_LEVEL),
+		);
+	});
+
+	it("paces the visual cursor quickly and accelerates when far behind", () => {
+		expect(getFollowCursorSpeed(1, 4)).toBe(FOLLOW_CURSOR_VISUAL_FLOOR_RATE);
+		expect(getFollowCursorSpeed(4, 4)).toBeGreaterThan(getFollowCursorSpeed(1, 4));
+		expect(getFollowCursorSpeed(1_000, 4)).toBe(FOLLOW_CURSOR_MAX_RATE);
+		expect(getFollowCursorSpeed(4, Number.NaN)).toBe(getFollowCursorSpeed(4, undefined) as number);
+	});
+
+	it("advances the visual cursor without passing the target", () => {
+		expect(advanceFollowCursor(2, 6, 100, 4)).toBeCloseTo(4);
+		expect(advanceFollowCursor(5.9, 6, 100, 4)).toBe(6);
+		expect(advanceFollowCursor(6, 6, 100, 4)).toBe(6);
+		expect(advanceFollowCursor(6, 2, 100, 4)).toBe(2);
+		expect(advanceFollowCursor(2, 6, Number.NaN, 4)).toBe(2);
+	});
+
+	it("computes a bounded speculative highlight lead from latency and speaking rate", () => {
+		expect(getFollowSpeculativeLead(4, 0, 0)).toBe(0);
+		expect(getFollowSpeculativeLead(4, 500, 0)).toBeCloseTo(1.6);
+		expect(getFollowSpeculativeLead(4, 5_000, 5_000)).toBe(FOLLOW_MAX_SPECULATIVE_TOKENS);
+		expect(getFollowSpeculativeLead(Number.NaN, 500, 0)).toBeCloseTo(1.6);
+		expect(getFollowSpeculativeLead(4, Number.NaN, Number.NaN)).toBe(0);
+	});
+
+	it("caps plausible cursor advances by the amount of new speech", () => {
+		expect(getPlausibleFollowAdvance(0)).toBe(4);
+		expect(getPlausibleFollowAdvance(500)).toBe(7);
+		expect(getPlausibleFollowAdvance(1_000)).toBe(12);
+		expect(getPlausibleFollowAdvance(Number.NaN)).toBe(4);
 	});
 });
 

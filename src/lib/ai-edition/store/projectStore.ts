@@ -443,11 +443,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 				// is reported from the editor, long after.
 				console.warn("[project] camera auto-link failed:", err);
 				const name = addedAsset.originalPath.split(/[\\/]/).pop() ?? addedAsset.originalPath;
-				void import("sonner").then(({ toast }) =>
-					toast.error(`Could not check for a camera recording near ${name}`, {
-						description: err instanceof Error ? err.message : String(err),
-					}),
-				);
+				toast.error(`Could not check for a camera recording near ${name}`, {
+					description: err instanceof Error ? err.message : String(err),
+				});
 			}
 		}
 

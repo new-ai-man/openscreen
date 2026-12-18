@@ -4,6 +4,7 @@ import { toFileUrl } from "@/components/video-editor/projectPersistence";
 import { useEditorDialogActions } from "@/contexts/EditorDialogsContext";
 import { useScopedT } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
+import { useCameraLookSync } from "@/hooks/useCameraLookSync";
 import {
 	AUDIO_ROW_EXPANSION_PX,
 	computeAudioRowCount,
@@ -215,6 +216,7 @@ export async function runLoadedMetadataWrite(
 export function NewEditorShell() {
 	const te = useScopedT("editor");
 	useMcpDocumentHost();
+	useCameraLookSync();
 	const document = useProjectStore((s) => s.document);
 	const projectId = useProjectStore((s) => s.projectId);
 	const dirty = useProjectStore((s) => s.dirty);

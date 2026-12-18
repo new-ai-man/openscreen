@@ -106,7 +106,8 @@
 			"media": "Media",
 			"edit": "Bewerken",
 			"rec": "Opnemen"
-		}
+		},
+		"switchToSystemTheme": "Overschakelen naar systeemthema"
 	},
 	"rec": {
 		"source": "Bron",
@@ -252,6 +253,71 @@
 				"what": "Houdt bureaubladpictogrammen uit de schermopname.",
 				"when": "Voor een schoon bureaublad zonder je echte pictogrammen te verwijderen.",
 				"effect": "Aan: alleen in de opname verborgen. Uit: gewoon zichtbaar."
+			},
+			"source": {
+				"what": "Kiest of de hele scherm of één venster wordt opgenomen.",
+				"when": "Als je maar één app wilt tonen of de hele desktop wilt opnemen.",
+				"effect": "De gekozen bron wordt de hoofdinhoud van de opname en wordt gebruikt bij het starten."
+			},
+			"camera": {
+				"what": "Legt het beeld van je frontcamera over de opname.",
+				"when": "Als je naast een demo voor de camera presenteert of lessen en commentaar opneemt.",
+				"effect": "Aan: camera-opties verschijnen en het beeld wordt in de video gelegd. Uit: geen camerabeeld."
+			},
+			"cameraShape": {
+				"what": "Bepaalt de vorm van het kleine camera-venster.",
+				"when": "Als je wilt dat het camera-venster bij de uitstraling van de video past.",
+				"effect": "Vierkant: hoekradius instelbaar. Cirkel: uitgesneden tot een perfecte cirkel."
+			},
+			"cameraRoundness": {
+				"what": "Regelt hoe rond de hoeken van het camera-venster zijn.",
+				"when": "Bij de vierkante vorm, als de hoeken beter bij het kader moeten passen.",
+				"effect": "Hogere waarden ronden sterker af; in cirkelmodus is de afronding maximaal."
+			},
+			"cameraBackground": {
+				"what": "Scheidt de persoon van de cameravoorgrond om de achtergrond te vervagen of vervangen.",
+				"when": "Als de kamer achter je rommelig is of je wilt dat de spreker opvalt.",
+				"effect": "Geen: originele achtergrond. Vervagen: achtergrond wordt zacht. Aangepast: kleur, verloop of afbeelding."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Regelt hoe sterk de camera-achtergrond vervaagt.",
+				"when": "Bij achtergrondvervaging, als je privacy en natuurlijke uitstraling afweegt.",
+				"effect": "Hogere waarden vervagen sterker; bij 0 % blijft de achtergrond bijna scherp."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Kiest een vervangende achtergrond voor het camerabeeld.",
+				"when": "Bij een aangepaste achtergrond, als je een kleur, verloop, ingebouwde wallpaper of eigen afbeelding wilt.",
+				"effect": "De gekozen achtergrond vervangt in de opname de echte omgeving achter je."
+			},
+			"systemBackground": {
+				"what": "Gebruikt de achtergrondvervanging van de macOS-video-effecten.",
+				"when": "Als je al een achtergrond in Systeeminstellingen hebt ingesteld of de systeemvervaging verkiest.",
+				"effect": "Toont de huidige systeemachtergrond en opent het paneel voor systeemvideo-effecten."
+			},
+			"autoTranscribe": {
+				"what": "Zet na het stoppen spraak in de opname automatisch om naar ondertitels.",
+				"when": "Als je ondertitels of een transcript nodig hebt, of via tekst wilt monteren.",
+				"effect": "Aan: lokale transcriptie start na afloop van de opname. Uit: je kunt later transcriberen in de editor."
+			},
+			"recordingsFolder": {
+				"what": "Bepaalt in welke map op schijf opnames worden bewaard.",
+				"when": "Als de standaardlocatie vol raakt of je opnames in een bepaalde map wilt archiveren.",
+				"effect": "Nieuwe opnames gaan naar de gekozen map, bestaande verplaatsen niet; openen, wijzigen of terugzetten kan."
+			},
+			"cameraAvatar": {
+				"what": "Vervangt de persoon in het camerabeeld door een virtuele avatar.",
+				"when": "Als je je gezicht liever niet toont of een eenduidige virtuele figuur wilt.",
+				"effect": "Aan: avatarformaat en keuze verschijnen, en in opnamevoorbeeld en project wordt je beeld vervangen door de avatar. Uit: het echte camerabeeld."
+			},
+			"cameraAvatarSize": {
+				"what": "Schaalt de virtuele avatar binnen het camerakader.",
+				"when": "Als de avatar te klein of te groot lijkt voor het kader.",
+				"effect": "Hogere waarden maken de avatar groter; na import kun je hem in de editor verder aanpassen."
+			},
+			"cameraAvatarPack": {
+				"what": "Kiest het uiterlijk van de virtuele avatar, met ondersteuning voor een eigen GLB-model.",
+				"when": "Bij wisselen tussen de ingebouwde cartoonavatar, meegeleverde GLB-pakketten of je eigen model.",
+				"effect": "De gekozen avatar vervangt de standaard en wordt gebruikt in het opnamevoorbeeld en het project."
 			}
 		}
 	},

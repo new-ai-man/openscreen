@@ -44,7 +44,9 @@
 		"toLight": "Zum hellen Design wechseln",
 		"toDark": "Zum dunklen Design wechseln",
 		"light": "Helles Design",
-		"dark": "Dunkles Design"
+		"dark": "Dunkles Design",
+		"system": "Systemthema",
+		"toSystem": "Zum Systemthema wechseln"
 	},
 	"ai": {
 		"title": "KI-Bearbeitung",

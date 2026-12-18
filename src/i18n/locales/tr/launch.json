@@ -96,7 +96,16 @@
 			"colorCream": "Krem",
 			"colorAmber": "Kehribar",
 			"settingsDisplay": "Görünüm",
-			"settingsTypography": "Tipografi"
+			"settingsTypography": "Tipografi",
+			"settingsFollow": "Takip",
+			"followDriver": "Takip yöntemi",
+			"followDriverSpeech": "Konuşma tanıma",
+			"followDriverVolume": "Sesle kaydırma",
+			"followDriverSpeechHint": "Okuduğunuzu yerel olarak tanır ve geçerli sözcüğü vurgular. En doğrusu; ancak modeli yükler ve daha fazla CPU/GPU kullanır.",
+			"followDriverVolumeHint": "Yalnızca mikrofon sesine göre kaydırır. Model veya tanıma isteği yoktur; düşük donanımlı bilgisayarlar için daha hafiftir.",
+			"followWarming": "Konuşma tanıma hazırlanıyor…",
+			"followDriverSpeechShort": "Ses",
+			"followDriverVolumeShort": "Hacim"
 		}
 	},
 	"audio": {

@@ -96,7 +96,16 @@
 			"colorCream": "Krémová",
 			"colorAmber": "Jantarová",
 			"settingsDisplay": "Zobrazení",
-			"settingsTypography": "Typografie"
+			"settingsTypography": "Typografie",
+			"settingsFollow": "Sledování",
+			"followDriver": "Způsob sledování",
+			"followDriverSpeech": "Rozpoznávání řeči",
+			"followDriverVolume": "Posun podle hlasitosti",
+			"followDriverSpeechHint": "Lokálně rozpozná čtený text a zvýrazní aktuální slovo. Nejpřesnější, ale načítá model a více zatěžuje CPU/GPU.",
+			"followDriverVolumeHint": "Posouvá pouze podle hlasitosti mikrofonu. Bez modelu a rozpoznávacích požadavků – lehčí pro slabší počítače.",
+			"followWarming": "Příprava rozpoznávání řeči…",
+			"followDriverSpeechShort": "Hlas",
+			"followDriverVolumeShort": "Hlasitost"
 		}
 	},
 	"audio": {

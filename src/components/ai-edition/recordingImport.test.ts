@@ -309,6 +309,25 @@ describe("what the recording import leaves on the undo stack", () => {
 		});
 	});
 
+	it("seeds the virtual avatar chosen in recording settings", async () => {
+		stubRecordingPrefs({
+			camAvatarEnabled: true,
+			camAvatarPackId: "/Users/me/avatar.glb",
+			camAvatarSize: 1.35,
+		});
+
+		await importPendingRecording();
+
+		const imported = useProjectStore.getState().document as AxcutDocument;
+		expect(imported.legacyEditor).toMatchObject({
+			webcamAvatar: {
+				enabled: true,
+				packId: "/Users/me/avatar.glb",
+				size: 1.35,
+			},
+		});
+	});
+
 	it.each([
 		8.226667, 125.25,
 	])("seeds a %s-second native take without browser metadata", async (seconds) => {

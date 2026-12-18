@@ -77,6 +77,7 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.notesToolbar.manualHint": "Manual mode hint",
 			"tooltips.notesToolbar.followMicError": "Microphone unavailable",
 			"tooltips.notesToolbar.followFallback": "Speech tracking unavailable",
+			"tooltips.notesToolbar.followWarming": "Preparing speech recognition",
 			"tooltips.notesToolbar.aiGenerate": "Generate with AI",
 			"tooltips.notesToolbar.aiTitle": "Generate a script with AI",
 			"tooltips.notesToolbar.aiPromptLabel": "What is it about?",
@@ -93,6 +94,12 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.notesToolbar.emptyTitle": "No script yet",
 			"tooltips.notesToolbar.emptyInput": "Start typing",
 			"tooltips.notesToolbar.settings": "Teleprompter settings",
+			"tooltips.notesToolbar.settingsFollow": "Follow",
+			"tooltips.notesToolbar.followDriver": "Follow method",
+			"tooltips.notesToolbar.followDriverSpeech": "Speech recognition",
+			"tooltips.notesToolbar.followDriverVolume": "Volume scroll",
+			"tooltips.notesToolbar.followDriverSpeechHint": "Speech follow hint",
+			"tooltips.notesToolbar.followDriverVolumeHint": "Volume follow hint",
 			"tooltips.notesToolbar.settingsAppearance": "Appearance",
 			"tooltips.notesToolbar.settingsTypography": "Typography",
 			"tooltips.notesToolbar.settingsDisplay": "Display",
@@ -324,19 +331,6 @@ describe("NotesWindow teleprompter behavior", () => {
 		expect(scrollElement.scrollTop).toBe(3);
 	});
 
-	it("collapses the bottom controls into a compact play/expand pill", async () => {
-		const user = userEvent.setup();
-		render(<NotesWindow />);
-
-		await user.click(screen.getByRole("button", { name: "Collapse controls" }));
-		expect(screen.queryByTestId("notes-top-bar")).not.toBeInTheDocument();
-		expect(screen.getByTestId("notes-collapsed-controls")).toBeInTheDocument();
-
-		await user.click(screen.getByTestId("notes-expand-controls"));
-		expect(screen.getByTestId("notes-top-bar")).toBeInTheDocument();
-		expect(screen.queryByTestId("notes-collapsed-controls")).not.toBeInTheDocument();
-	});
-
 	it("shows the red reading divider in follow mode", () => {
 		localStorage.setItem("notes", "<p>Read me</p>");
 		localStorage.setItem(
@@ -346,6 +340,20 @@ describe("NotesWindow teleprompter behavior", () => {
 		render(<NotesWindow />);
 		expect(screen.getByTestId("notes-follow-divider")).toBeInTheDocument();
 		expect(screen.getByTestId("notes-follow-divider").style.top).not.toBe("");
+	});
+
+	it("keeps the red reading divider in volume-driven follow mode", () => {
+		localStorage.setItem("notes", "<p>Read me</p>");
+		localStorage.setItem(
+			NOTES_TELEPROMPTER_STORAGE_KEY,
+			JSON.stringify({
+				...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
+				mode: "follow",
+				followDriver: "volume",
+			}),
+		);
+		render(<NotesWindow />);
+		expect(screen.getByTestId("notes-follow-divider")).toBeInTheDocument();
 	});
 
 	it("turns the follow divider vertical for vertical text directions", () => {
@@ -576,7 +584,7 @@ describe("NotesWindow follow-voice mode", () => {
 		await user.click(screen.getByRole("button", { name: "Play" }));
 
 		expect(await screen.findByText("Microphone unavailable")).toBeInTheDocument();
-		expect(screen.getByTestId("notes-voice-meter")).toBeInTheDocument();
+		expect(screen.queryByTestId("notes-voice-meter")).not.toBeInTheDocument();
 	});
 
 	it("scrolls with the speed scaled by the microphone level and holds still in silence", async () => {
@@ -626,18 +634,21 @@ describe("NotesWindow follow-voice mode", () => {
 		await waitFor(() => expect(analyserCreated).toBe(true));
 		// Without streaming capture / STT this run falls back to the volume-gated scroll.
 		expect(await screen.findByTestId("notes-follow-fallback")).toBeInTheDocument();
+		// The divider stays as the visual reading reference; only the word-level auto-scroll
+		// must be off so it does not pull the view back to line 1 and fight the volume scroll.
+		expect(screen.getByTestId("notes-follow-divider")).toBeInTheDocument();
 
-		// Voice above the threshold advances at speed * getFollowSpeechFactor(level).
+		// Voice above the threshold advances at the line-height paced volume speed.
 		sampleValue = 0.09;
 		flushNextFrame(0);
 		flushNextFrame(100);
-		// 0.09 is the full level → factor 1.25 → 40 * 1.25 * 0.1s = 5px.
-		expect(scrollElement.scrollTop).toBeCloseTo(5);
+		// 16px font * 1.5 line height * 0.16 lines/s * 1.25 factor * 0.1s = 0.48px.
+		expect(scrollElement.scrollTop).toBeCloseTo(0.48);
 
 		// Silence holds the scroll position.
 		sampleValue = 0;
 		flushNextFrame(200);
-		expect(scrollElement.scrollTop).toBeCloseTo(5);
+		expect(scrollElement.scrollTop).toBeCloseTo(0.48);
 
 		await user.click(screen.getByRole("button", { name: "Pause" }));
 		expect(tracksStopped).toBeGreaterThan(0);
@@ -705,14 +716,10 @@ describe("NotesWindow settings panel", () => {
 		expect(shell.style.color).toBe("rgb(251, 191, 36)");
 		expect(shell.style.fontFamily).toContain("Georgia");
 
-		// Font size +/- in the dock stays wired to the same setting.
-		await user.click(screen.getByRole("button", { name: "Increase font size" }));
-		expect(content).toHaveStyle({ fontSize: "30px" });
-
 		await waitFor(() => {
 			expect(JSON.parse(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY) ?? "")).toEqual({
 				...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
-				fontSize: 30,
+				fontSize: 28,
 				fontFamily: "serif",
 				fontWeight: "bold",
 				lineHeight: 1.8,
@@ -720,6 +727,95 @@ describe("NotesWindow settings panel", () => {
 				backgroundOpacity: 0.5,
 				textColor: "#fbbf24",
 				textDirection: "vertical-rl",
+			});
+		});
+	});
+
+	it("prewarms the local speech model when the teleprompter opens", async () => {
+		const prepare = vi.fn().mockResolvedValue({});
+		const getRuntimeStatus = vi.fn().mockResolvedValue({
+			engine: {
+				available: true,
+				path: "/fake/whisper-stt-server",
+				backend: "whispercpp-metal",
+				customPath: false,
+				running: false,
+				lastError: null,
+			},
+			models: {
+				dir: "/models",
+				ready: true,
+				whisper: { path: "/models/whisper.bin", present: true, bytes: 1 },
+				vad: { path: "/models/vad.bin", present: true, bytes: 1 },
+			},
+			whisperModels: [],
+		});
+		Object.defineProperty(window, "electronAPI", {
+			configurable: true,
+			value: { stt: { getRuntimeStatus, prepare } },
+		});
+		render(<NotesWindow />);
+		await waitFor(() => expect(prepare).toHaveBeenCalled());
+		expect(getRuntimeStatus).toHaveBeenCalled();
+	});
+
+	it("does not start a model download when the model is missing", async () => {
+		const prepare = vi.fn().mockResolvedValue({});
+		const getRuntimeStatus = vi.fn().mockResolvedValue({
+			engine: {
+				available: true,
+				path: "/fake/whisper-stt-server",
+				backend: "whispercpp-metal",
+				customPath: false,
+				running: false,
+				lastError: null,
+			},
+			models: {
+				dir: "/models",
+				ready: false,
+				whisper: { path: "/models/whisper.bin", present: false, bytes: 0 },
+				vad: { path: "/models/vad.bin", present: true, bytes: 1 },
+			},
+			whisperModels: [],
+		});
+		Object.defineProperty(window, "electronAPI", {
+			configurable: true,
+			value: { stt: { getRuntimeStatus, prepare } },
+		});
+		render(<NotesWindow />);
+		await waitFor(() => expect(getRuntimeStatus).toHaveBeenCalled());
+		await Promise.resolve();
+		expect(prepare).not.toHaveBeenCalled();
+	});
+
+	it("lets the user switch the follow driver from the toolbar", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+		await user.click(screen.getByRole("button", { name: "Follow" }));
+		const toggle = screen.getByTestId("notes-follow-driver-toggle");
+		expect(toggle).toHaveAccessibleName("Speech recognition");
+		await user.click(toggle);
+		expect(screen.getByTestId("notes-follow-driver-toggle")).toHaveAccessibleName("Volume scroll");
+		await waitFor(() => {
+			expect(JSON.parse(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY) ?? "")).toMatchObject({
+				mode: "follow",
+				followDriver: "volume",
+			});
+		});
+	});
+
+	it("lets the user pick the follow driver and persists it", async () => {
+		const user = userEvent.setup();
+		render(<NotesWindow />);
+		await user.click(screen.getByRole("button", { name: "Teleprompter settings" }));
+		const panel = screen.getByTestId("notes-settings-panel");
+		await user.click(within(panel).getByRole("tab", { name: "Follow" }));
+		expect(within(panel).getByText("Speech follow hint")).toBeInTheDocument();
+		await user.click(within(panel).getByRole("button", { name: "Volume scroll" }));
+		expect(within(panel).getByText("Volume follow hint")).toBeInTheDocument();
+		await waitFor(() => {
+			expect(JSON.parse(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY) ?? "")).toMatchObject({
+				followDriver: "volume",
 			});
 		});
 	});
@@ -933,11 +1029,10 @@ describe("NotesWindow empty state and persistence", () => {
 		expect(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY)).toBeNull();
 	});
 
-	it("persists mode and font changes without persisting playback", async () => {
+	it("persists mode changes without persisting playback", async () => {
 		const user = userEvent.setup();
 		render(<NotesWindow />);
 
-		await user.click(screen.getByRole("button", { name: "Increase font size" }));
 		await user.click(screen.getByRole("button", { name: "Follow" }));
 		await user.click(screen.getByRole("button", { name: "Play" }));
 
@@ -945,7 +1040,6 @@ describe("NotesWindow empty state and persistence", () => {
 			expect(JSON.parse(localStorage.getItem(NOTES_TELEPROMPTER_STORAGE_KEY) ?? "")).toEqual({
 				...DEFAULT_NOTES_TELEPROMPTER_SETTINGS,
 				mode: "follow",
-				fontSize: 18,
 			});
 		});
 	});
@@ -972,7 +1066,7 @@ describe("NotesWindow stylesheet", () => {
 		expect(body).toMatch(/overflow-x:\s*auto/);
 		expect(body).toMatch(/padding-block-start:\s*var\(--notes-focus-inset,\s*2rem\)/);
 		expect(body).toMatch(/padding-inline:\s*1\.25rem/);
-		expect(body).toMatch(/padding-block-end:\s*55vh/);
+		expect(body).toMatch(/padding-block-end:\s*calc\(100vh - var\(--notes-focus-inset,\s*2rem\)\)/);
 		// The mode/format toolbar lives at the bottom with the transport dock, not above the script.
 		expect(source.indexOf("<NotesToolbar")).toBeGreaterThan(source.indexOf("bottom-0"));
 	});

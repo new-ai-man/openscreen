@@ -41,6 +41,23 @@ export function topEdgeOpeningHeight(displayHeights: readonly number[]): number 
 	return Math.max(0, ...displayHeights) + 1;
 }
 
+export type NotesPlacementRect = { x: number; y: number; width: number; height: number };
+
+/**
+ * Default Notes opening position on platforms that let us place the window: horizontally
+ * centred at the top of the display's work area, as close as the window manager allows to
+ * the built-in camera, without pushing the window past the bottom or left edge.
+ */
+export function notesWindowPosition(
+	workArea: NotesPlacementRect,
+	size: { width: number; height: number },
+	edgeGap = 8,
+): { x: number; y: number } {
+	const x = Math.round(workArea.x + Math.max(0, (workArea.width - size.width) / 2));
+	const y = Math.round(workArea.y + Math.min(edgeGap, Math.max(0, workArea.height - size.height)));
+	return { x, y };
+}
+
 /**
  * For a window just shown at `topEdgeOpeningHeight`: brings it to the size `settled` gives, and
  * its limits with it, once the compositor has placed it. Its first configure, the `resize` that

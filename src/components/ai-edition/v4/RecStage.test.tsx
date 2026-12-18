@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { createEmptyDocument } from "@/lib/ai-edition/schema";
+import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
 import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
 import { RecStage } from "./RecStage";
@@ -340,6 +342,35 @@ describe("RecStage controls", () => {
 		expect(screen.getByText("rec.help.countdown.effect")).toBeTruthy();
 	});
 
+	it("gives every settings row an info icon, including the camera and folder rows", async () => {
+		segmentation.ready = true;
+		stubRecordingPrefs({
+			micEnabled: false,
+			camEnabled: true,
+			camBackgroundMode: "blur",
+		});
+		renderRecStage();
+
+		for (const key of [
+			"source",
+			"systemAudio",
+			"microphone",
+			"beauty",
+			"camera",
+			"cameraShape",
+			"cameraRoundness",
+			"cameraBackground",
+			"cameraBackgroundBlur",
+			"autoStartRecording",
+			"countdown",
+			"editableCursor",
+			"autoZoom",
+			"autoTranscribe",
+		]) {
+			expect(await screen.findByTestId(`rec-help-${key}`)).toBeTruthy();
+		}
+	});
+
 	it("writes autoZoomEnabled through setRecordingPrefs on click", async () => {
 		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
 			micEnabled: false,
@@ -602,6 +633,62 @@ describe("RecStage controls", () => {
 		fireEvent.change(screen.getByTestId("rec-cam-roundness"), { target: { value: "80" } });
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ camShape: "square" });
 		expect(setRecordingPrefs).toHaveBeenCalledWith({ camRoundness: 0.8 });
+	});
+
+	it("configures the recording virtual avatar and exposes its controls", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			camAvatarEnabled: false,
+		});
+		Object.assign(window.electronAPI as object, {
+			getPlatform: () => "darwin",
+			getSystemVersion: () => "15.0",
+			getAvatarPacks: vi.fn(async () => [
+				{ id: "procedural", name: "", path: null, builtin: true },
+			]),
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const toggle = await screen.findByTestId("rec-camera-avatar-button");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+		expect(screen.queryByTestId("rec-camera-avatar-size")).toBeNull();
+		fireEvent.click(toggle);
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ camAvatarEnabled: true });
+		expect(await screen.findByTestId("rec-camera-avatar-size")).toBeTruthy();
+		expect(screen.getByTestId("rec-help-cameraAvatar")).toBeTruthy();
+		expect(screen.getByTestId("rec-help-cameraAvatarSize")).toBeTruthy();
+		expect(screen.getByTestId("rec-help-cameraAvatarPack")).toBeTruthy();
+	});
+
+	it("mirrors recording camera look edits into the open project's editor look", async () => {
+		const base = createEmptyDocument({ projectId: "p1", title: "T" });
+		useProjectStore.setState({
+			projectId: base.project.id,
+			document: base,
+			status: "ready",
+		});
+		const { getRecordingPrefs } = stubRecordingPrefs({
+			camEnabled: true,
+			camAvatarEnabled: false,
+		});
+		Object.assign(window.electronAPI as object, {
+			getPlatform: () => "darwin",
+			getSystemVersion: () => "15.0",
+			getAvatarPacks: vi.fn(async () => [
+				{ id: "procedural", name: "", path: null, builtin: true },
+			]),
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		fireEvent.click(await screen.findByTestId("rec-camera-avatar-button"));
+		await waitFor(() =>
+			expect(useProjectStore.getState().document?.legacyEditor).toMatchObject({
+				webcamAvatar: { enabled: true },
+			}),
+		);
+		useProjectStore.getState().clear();
 	});
 
 	it("pulses the matching preview block when a setting changes on the left", async () => {

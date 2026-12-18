@@ -136,7 +136,7 @@ export class SttManager {
 	/** Kept from `prepare()` so a chunk retry can respawn a helper that died mid-run. */
 	private modelPath: string | null = null;
 	private vadModelPath: string | null = null;
-	/** Whisper GGML preset the engine loads; defaults to the bundled `small-q8_0`. */
+	/** Whisper GGML preset the engine loads; defaults to the Chinese-first `large-v3-turbo-q5_0`. */
 	private whisperModelId: WhisperModelId = DEFAULT_WHISPER_MODEL_ID;
 	/**
 	 * Bumped by `cancel()`. The chunk loop compares it against the value it

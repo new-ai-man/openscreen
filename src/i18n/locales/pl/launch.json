@@ -96,7 +96,16 @@
 			"colorCream": "Kremowy",
 			"colorAmber": "Bursztynowy",
 			"settingsDisplay": "Wyświetlanie",
-			"settingsTypography": "Typografia"
+			"settingsTypography": "Typografia",
+			"settingsFollow": "Podążanie",
+			"followDriver": "Sposób podążania",
+			"followDriverSpeech": "Rozpoznawanie mowy",
+			"followDriverVolume": "Przewijanie według głośności",
+			"followDriverSpeechHint": "Rozpoznaje lokalnie czytany tekst i podświetla bieżące słowo. Najdokładniejsze, ale ładuje model i zużywa więcej CPU/GPU.",
+			"followDriverVolumeHint": "Przewija tylko na podstawie głośności mikrofonu. Bez modelu i zapytań rozpoznawania — lżejsze na słabszych komputerach.",
+			"followWarming": "Przygotowywanie rozpoznawania mowy…",
+			"followDriverSpeechShort": "Głos",
+			"followDriverVolumeShort": "Głośność"
 		}
 	},
 	"audio": {

@@ -96,7 +96,16 @@
 			"colorCream": "Cream",
 			"colorAmber": "Amber",
 			"settingsDisplay": "Display",
-			"settingsTypography": "Typography"
+			"settingsTypography": "Typography",
+			"settingsFollow": "Follow",
+			"followDriver": "Follow method",
+			"followDriverSpeech": "Speech recognition",
+			"followDriverVolume": "Volume scroll",
+			"followDriverSpeechHint": "Recognizes what you read and highlights the current word. Most accurate; loads the local model and uses more CPU/GPU.",
+			"followDriverVolumeHint": "Scrolls only by microphone volume. No model or recognition requests, so it is lighter on low-end machines.",
+			"followWarming": "Preparing speech recognition…",
+			"followDriverSpeechShort": "Speech",
+			"followDriverVolumeShort": "Volume"
 		}
 	},
 	"audio": {

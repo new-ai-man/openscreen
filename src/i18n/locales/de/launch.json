@@ -96,7 +96,16 @@
 			"colorCream": "Creme",
 			"colorAmber": "Bernstein",
 			"settingsDisplay": "Anzeige",
-			"settingsTypography": "Typografie"
+			"settingsTypography": "Typografie",
+			"settingsFollow": "Folgen",
+			"followDriver": "Folgen-Methode",
+			"followDriverSpeech": "Spracherkennung",
+			"followDriverVolume": "Lautstärke-Scrollen",
+			"followDriverSpeechHint": "Erkennt das Gelesene lokal und hebt das aktuelle Wort hervor. Am genauesten, lädt aber das Modell und nutzt mehr CPU/GPU.",
+			"followDriverVolumeHint": "Scrollt nur anhand der Mikrofonlautstärke. Kein Modell und keine Erkennungsanfragen – leichter für schwächere Computer.",
+			"followWarming": "Spracherkennung wird vorbereitet…",
+			"followDriverSpeechShort": "Stimme",
+			"followDriverVolumeShort": "Pegel"
 		}
 	},
 	"audio": {

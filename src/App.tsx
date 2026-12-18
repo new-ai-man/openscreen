@@ -5,6 +5,7 @@ import { installBrowserShims } from "./native/browserShim";
 
 installBrowserShims();
 
+import { ProviderSettingsDialog } from "./components/ai-edition/AiSettingsPanel";
 import { RecSettingsWindow } from "./components/ai-edition/v4/RecSettingsWindow";
 import { CountdownOverlay } from "./components/launch/CountdownOverlay.tsx";
 import { FloatingCameraPreview } from "./components/launch/FloatingCameraPreview";
@@ -36,12 +37,6 @@ const ShortcutsConfigDialog = lazy(() =>
 		default: module.ShortcutsConfigDialog,
 	})),
 );
-const ProviderSettingsDialog = lazy(() =>
-	import("./components/ai-edition/AiSettingsPanel").then((module) => ({
-		default: module.ProviderSettingsDialog,
-	})),
-);
-
 export default function App() {
 	const [windowType, setWindowType] = useState(
 		() => new URLSearchParams(window.location.search).get("windowType") || "",

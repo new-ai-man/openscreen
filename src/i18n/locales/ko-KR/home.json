@@ -44,7 +44,9 @@
 		"toLight": "라이트 테마로 전환",
 		"toDark": "다크 테마로 전환",
 		"light": "라이트 테마",
-		"dark": "다크 테마"
+		"dark": "다크 테마",
+		"system": "시스템 테마",
+		"toSystem": "시스템 테마로 전환"
 	},
 	"ai": {
 		"title": "AI 편집",

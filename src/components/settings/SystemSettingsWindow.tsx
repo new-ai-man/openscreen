@@ -14,6 +14,7 @@ import {
 	SlidersHorizontal,
 	Sparkles,
 	Sun,
+	SunMoon,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -48,7 +49,7 @@ export function SystemSettingsWindow() {
 	const tShortcuts = useScopedT("shortcuts");
 	const { openConfig: openShortcutsConfig } = useShortcuts();
 	const { locale, setLocale } = useI18n();
-	const { theme, setTheme } = useTheme();
+	const { preference, setTheme } = useTheme();
 	const updateBadge = useUpdateBadge();
 	const platform = getPlatform();
 	const isMac = platform === "darwin";
@@ -215,7 +216,13 @@ export function SystemSettingsWindow() {
 									<div className={styles.row}>
 										<div className={styles.rowText}>
 											<span className={styles.rowIcon} aria-hidden="true">
-												{theme === "dark" ? <Moon size={15} /> : <Sun size={15} />}
+												{preference === "dark" ? (
+													<Moon size={15} />
+												) : preference === "system" ? (
+													<SunMoon size={15} />
+												) : (
+													<Sun size={15} />
+												)}
 											</span>
 											<span className={styles.rowLabel}>{t("systemSettings.appearance")}</span>
 										</div>
@@ -226,8 +233,8 @@ export function SystemSettingsWindow() {
 										>
 											<button
 												type="button"
-												className={`${styles.segButton}${theme === "light" ? ` ${styles.segButtonActive}` : ""}`}
-												aria-pressed={theme === "light"}
+												className={`${styles.segButton}${preference === "light" ? ` ${styles.segButtonActive}` : ""}`}
+												aria-pressed={preference === "light"}
 												data-testid="system-theme-light"
 												onClick={() => setTheme("light")}
 											>
@@ -236,13 +243,23 @@ export function SystemSettingsWindow() {
 											</button>
 											<button
 												type="button"
-												className={`${styles.segButton}${theme === "dark" ? ` ${styles.segButtonActive}` : ""}`}
-												aria-pressed={theme === "dark"}
+												className={`${styles.segButton}${preference === "dark" ? ` ${styles.segButtonActive}` : ""}`}
+												aria-pressed={preference === "dark"}
 												data-testid="system-theme-dark"
 												onClick={() => setTheme("dark")}
 											>
 												<Moon size={14} aria-hidden="true" />
 												{t("systemSettings.themeDark")}
+											</button>
+											<button
+												type="button"
+												className={`${styles.segButton}${preference === "system" ? ` ${styles.segButtonActive}` : ""}`}
+												aria-pressed={preference === "system"}
+												data-testid="system-theme-system"
+												onClick={() => setTheme("system")}
+											>
+												<SunMoon size={14} aria-hidden="true" />
+												{t("systemSettings.themeSystem")}
 											</button>
 										</div>
 									</div>

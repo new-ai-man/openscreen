@@ -14,6 +14,7 @@ import {
 	NOTES_FONT_SIZE_STEP,
 	NOTES_LINE_HEIGHT_STEP,
 	type NotesTeleprompterSettings,
+	type TeleprompterFollowDriver,
 	type TeleprompterFontFamily,
 	type TeleprompterFontWeight,
 	type TeleprompterTextDirection,
@@ -40,7 +41,7 @@ type NotesSettingsPanelProps = {
 	onClose: () => void;
 };
 
-type SettingsTab = "text" | "appearance";
+type SettingsTab = "text" | "follow" | "appearance";
 
 function Row({
 	label,
@@ -183,6 +184,10 @@ export function NotesSettingsPanel({ settings, onChange, onClose }: NotesSetting
 			label: t("tooltips.notesToolbar.directionVerticalLr"),
 		},
 	];
+	const followDriverOptions: readonly { value: TeleprompterFollowDriver; label: string }[] = [
+		{ value: "speech", label: t("tooltips.notesToolbar.followDriverSpeech") },
+		{ value: "volume", label: t("tooltips.notesToolbar.followDriverVolume") },
+	];
 	const backgroundSwatches = BACKGROUND_SWATCHES.map((swatch) => ({
 		value: swatch.value,
 		labelKey: t(swatch.labelKey),
@@ -234,6 +239,7 @@ export function NotesSettingsPanel({ settings, onChange, onClose }: NotesSetting
 				className="mx-4 mb-3 flex items-center gap-1 rounded-xl bg-white/[0.06] p-1"
 			>
 				{tabButton("text", t("tooltips.notesToolbar.settingsTypography"))}
+				{tabButton("follow", t("tooltips.notesToolbar.settingsFollow"))}
 				{tabButton("appearance", t("tooltips.notesToolbar.settingsAppearance"))}
 			</div>
 
@@ -242,11 +248,29 @@ export function NotesSettingsPanel({ settings, onChange, onClose }: NotesSetting
 				aria-label={
 					tab === "text"
 						? t("tooltips.notesToolbar.settingsTypography")
-						: t("tooltips.notesToolbar.settingsAppearance")
+						: tab === "follow"
+							? t("tooltips.notesToolbar.settingsFollow")
+							: t("tooltips.notesToolbar.settingsAppearance")
 				}
 				className="notes-settings-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4"
 			>
-				{tab === "text" ? (
+				{tab === "follow" ? (
+					<>
+						<Row label={t("tooltips.notesToolbar.followDriver")}>
+							<ChipGroup
+								label={t("tooltips.notesToolbar.followDriver")}
+								value={settings.followDriver}
+								options={followDriverOptions}
+								onChange={(followDriver) => onChange({ followDriver })}
+							/>
+						</Row>
+						<p className="text-[11.5px] leading-relaxed text-white/55">
+							{settings.followDriver === "speech"
+								? t("tooltips.notesToolbar.followDriverSpeechHint")
+								: t("tooltips.notesToolbar.followDriverVolumeHint")}
+						</p>
+					</>
+				) : tab === "text" ? (
 					<>
 						<Row label={t("tooltips.notesToolbar.fontFamily")}>
 							<ChipGroup

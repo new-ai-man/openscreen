@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import type { AvatarGlbModel } from "../lib/avatarGlbPreview";
+import { isProceduralAvatarPack } from "../lib/avatarPacks";
+import {
+	avatarPoseAt,
+	clampAvatarSize,
+	drawAvatarBackdrop,
+	drawAvatarFigure,
+	getAvatarModel,
+} from "../lib/avatarPreview";
 import {
 	getLinearGradientPoints,
 	parseCssGradient,
@@ -18,7 +27,14 @@ type CameraBackgroundConfig = {
 	wallpaper: string | null;
 };
 
+type CameraAvatarConfig = {
+	enabled: boolean;
+	packId: string;
+	size: number;
+};
+
 const NO_BACKGROUND: CameraBackgroundConfig = { mode: "none", blur: 0.5, wallpaper: null };
+const NO_AVATAR: CameraAvatarConfig = { enabled: false, packId: "procedural", size: 1 };
 const wallpaperImages = new Map<string, Promise<HTMLImageElement | null>>();
 
 function wallpaperImage(value: string): Promise<HTMLImageElement | null> {
@@ -74,6 +90,7 @@ export function useFloatingCameraPreview(
 	const [visible, setVisible] = useState(true);
 	const [available, setAvailable] = useState(true);
 	const [background, setBackground] = useState<CameraBackgroundConfig>(NO_BACKGROUND);
+	const [avatar, setAvatar] = useState<CameraAvatarConfig>(NO_AVATAR);
 	useEffect(() => window.electronAPI?.onCameraPreviewAvailability?.(setAvailable), []);
 
 	useEffect(() => window.electronAPI?.onCameraPreviewHidden?.(() => setVisible(false)), []);
@@ -86,11 +103,22 @@ export function useFloatingCameraPreview(
 						camBackgroundMode?: string;
 						camBackgroundBlur?: number;
 						camBackgroundWallpaper?: string | null;
+						camAvatarEnabled?: boolean;
+						camAvatarPackId?: string;
+						camAvatarSize?: number;
 				  }
 				| null
 				| undefined,
 		) => {
 			if (cancelled || !prefs) return;
+			setAvatar({
+				enabled: prefs.camAvatarEnabled === true,
+				packId:
+					typeof prefs.camAvatarPackId === "string" && prefs.camAvatarPackId
+						? prefs.camAvatarPackId
+						: "procedural",
+				size: clampAvatarSize(prefs.camAvatarSize),
+			});
 			setBackground({
 				mode:
 					prefs.camBackgroundMode === "blur" || prefs.camBackgroundMode === "custom"
@@ -149,99 +177,126 @@ export function useFloatingCameraPreview(
 		const blurredContext = blurredCanvas.getContext("2d");
 		let wallpaper: HTMLImageElement | null = null;
 		let wallpaperRequested = false;
+		let avatarModel: AvatarGlbModel | null = null;
 		let cancelled = false;
 		let timer: ReturnType<typeof setTimeout>;
+		if (avatar.enabled && !isProceduralAvatarPack(avatar.packId)) {
+			void getAvatarModel(avatar.packId).then((loaded) => {
+				if (!cancelled) avatarModel = loaded;
+			});
+		}
+		const paintCustomBackground = (width: number, height: number) => {
+			if (!context) return;
+			const paint = background.wallpaper ?? "";
+			const piece = classifyWallpaper(paint);
+			if (piece.kind === "color") {
+				context.fillStyle = piece.value;
+				context.fillRect(0, 0, width, height);
+			} else if (piece.kind === "gradient") {
+				const parsed = parseCssGradient(piece.value);
+				if (parsed && parsed.type === "linear") {
+					const angle = resolveLinearGradientAngle(parsed.descriptor);
+					const points = getLinearGradientPoints(angle, width, height);
+					const gradient = context.createLinearGradient(points.x0, points.y0, points.x1, points.y1);
+					for (const stop of parsed.stops) {
+						gradient.addColorStop(stop.offset, stop.color);
+					}
+					context.fillStyle = gradient;
+				} else {
+					context.fillStyle = "rgb(17, 24, 39)";
+				}
+				context.fillRect(0, 0, width, height);
+			} else if (piece.kind === "image") {
+				if (!wallpaperRequested) {
+					wallpaperRequested = true;
+					void wallpaperImage(paint).then((image) => {
+						if (!cancelled) wallpaper = image;
+					});
+				}
+				if (wallpaper) {
+					drawWallpaperCover(context, wallpaper, width, height);
+				} else {
+					context.fillStyle = "rgb(17, 24, 39)";
+					context.fillRect(0, 0, width, height);
+				}
+			} else {
+				context.fillStyle = "rgb(17, 24, 39)";
+				context.fillRect(0, 0, width, height);
+			}
+		};
 		const draw = async () => {
 			try {
 				if (context && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
 					canvas.height = Math.max(1, Math.round((800 * video.videoHeight) / video.videoWidth));
-					context.drawImage(video, 0, 0, canvas.width, canvas.height);
-					if (background.mode !== "none" && maskContext && subjectContext && blurredContext) {
-						maskContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
-						const pixels = maskContext.getImageData(
-							0,
-							0,
-							SEGMENTATION_WIDTH,
-							SEGMENTATION_HEIGHT,
-						).data;
-						const mask = await segmentCameraFrame(new Uint8Array(pixels.buffer)).catch(() => null);
-						if (mask && !cancelled) {
-							const alpha = maskContext.createImageData(SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
-							for (let i = 0; i < mask.length; i += 1) {
-								alpha.data[i * 4 + 3] = mask[i];
-							}
-							maskContext.putImageData(alpha, 0, 0);
-							const width = canvas.width;
-							const height = canvas.height;
-							if (subjectCanvas.width !== width || subjectCanvas.height !== height) {
-								subjectCanvas.width = width;
-								subjectCanvas.height = height;
-							}
-							subjectContext.clearRect(0, 0, width, height);
-							subjectContext.drawImage(video, 0, 0, width, height);
-							subjectContext.globalCompositeOperation = "destination-in";
-							subjectContext.drawImage(maskCanvas, 0, 0, width, height);
-							subjectContext.globalCompositeOperation = "source-over";
-							if (background.mode === "blur") {
-								if (blurredCanvas.width !== width || blurredCanvas.height !== height) {
-									blurredCanvas.width = width;
-									blurredCanvas.height = height;
+					const width = canvas.width;
+					const height = canvas.height;
+					if (avatar.enabled) {
+						if (background.mode === "none") {
+							drawAvatarBackdrop(context, width, height);
+						} else if (background.mode === "blur") {
+							context.save();
+							context.filter = `blur(${background.blur * 60 + 6}px)`;
+							context.drawImage(video, -width * 0.06, -height * 0.06, width * 1.12, height * 1.12);
+							context.filter = "none";
+							context.restore();
+						} else {
+							paintCustomBackground(width, height);
+						}
+						drawAvatarFigure(context, width, height, {
+							packId: avatar.packId,
+							model: avatarModel,
+							size: avatar.size,
+							pose: avatarPoseAt(performance.now()),
+						});
+					} else {
+						context.drawImage(video, 0, 0, canvas.width, canvas.height);
+						if (background.mode !== "none" && maskContext && subjectContext && blurredContext) {
+							maskContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
+							const pixels = maskContext.getImageData(
+								0,
+								0,
+								SEGMENTATION_WIDTH,
+								SEGMENTATION_HEIGHT,
+							).data;
+							const mask = await segmentCameraFrame(new Uint8Array(pixels.buffer)).catch(
+								() => null,
+							);
+							if (mask && !cancelled) {
+								const alpha = maskContext.createImageData(SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
+								for (let i = 0; i < mask.length; i += 1) {
+									alpha.data[i * 4 + 3] = mask[i];
 								}
-								blurredContext.clearRect(0, 0, width, height);
-								blurredContext.filter = `blur(${background.blur * 60 + 6}px)`;
-								blurredContext.drawImage(
-									video,
-									-width * 0.06,
-									-height * 0.06,
-									width * 1.12,
-									height * 1.12,
-								);
-								blurredContext.filter = "none";
-								context.drawImage(blurredCanvas, 0, 0);
-							} else {
-								const paint = background.wallpaper ?? "";
-								const piece = classifyWallpaper(paint);
-								if (piece.kind === "color") {
-									context.fillStyle = piece.value;
-									context.fillRect(0, 0, width, height);
-								} else if (piece.kind === "gradient") {
-									const parsed = parseCssGradient(piece.value);
-									if (parsed && parsed.type === "linear") {
-										const angle = resolveLinearGradientAngle(parsed.descriptor);
-										const points = getLinearGradientPoints(angle, width, height);
-										const gradient = context.createLinearGradient(
-											points.x0,
-											points.y0,
-											points.x1,
-											points.y1,
-										);
-										for (const stop of parsed.stops) {
-											gradient.addColorStop(stop.offset, stop.color);
-										}
-										context.fillStyle = gradient;
-									} else {
-										context.fillStyle = "rgb(17, 24, 39)";
+								maskContext.putImageData(alpha, 0, 0);
+								if (subjectCanvas.width !== width || subjectCanvas.height !== height) {
+									subjectCanvas.width = width;
+									subjectCanvas.height = height;
+								}
+								subjectContext.clearRect(0, 0, width, height);
+								subjectContext.drawImage(video, 0, 0, width, height);
+								subjectContext.globalCompositeOperation = "destination-in";
+								subjectContext.drawImage(maskCanvas, 0, 0, width, height);
+								subjectContext.globalCompositeOperation = "source-over";
+								if (background.mode === "blur") {
+									if (blurredCanvas.width !== width || blurredCanvas.height !== height) {
+										blurredCanvas.width = width;
+										blurredCanvas.height = height;
 									}
-									context.fillRect(0, 0, width, height);
-								} else if (piece.kind === "image") {
-									if (!wallpaperRequested) {
-										wallpaperRequested = true;
-										void wallpaperImage(paint).then((image) => {
-											if (!cancelled) wallpaper = image;
-										});
-									}
-									if (wallpaper) {
-										drawWallpaperCover(context, wallpaper, width, height);
-									} else {
-										context.fillStyle = "rgb(17, 24, 39)";
-										context.fillRect(0, 0, width, height);
-									}
+									blurredContext.clearRect(0, 0, width, height);
+									blurredContext.filter = `blur(${background.blur * 60 + 6}px)`;
+									blurredContext.drawImage(
+										video,
+										-width * 0.06,
+										-height * 0.06,
+										width * 1.12,
+										height * 1.12,
+									);
+									blurredContext.filter = "none";
+									context.drawImage(blurredCanvas, 0, 0);
 								} else {
-									context.fillStyle = "rgb(17, 24, 39)";
-									context.fillRect(0, 0, width, height);
+									paintCustomBackground(width, height);
 								}
+								context.drawImage(subjectCanvas, 0, 0);
 							}
-							context.drawImage(subjectCanvas, 0, 0);
 						}
 					}
 					// Await delivery: a slow renderer must not build a queue of stale frames.
@@ -263,7 +318,7 @@ export function useFloatingCameraPreview(
 			video.pause();
 			video.srcObject = null;
 		};
-	}, [enabled, visible, available, stream, supported, background]);
+	}, [enabled, visible, available, stream, supported, background, avatar]);
 
 	useEffect(
 		() => () => {

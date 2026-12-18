@@ -106,7 +106,8 @@
 			"media": "Mídia",
 			"edit": "Editar",
 			"rec": "Gravar"
-		}
+		},
+		"switchToSystemTheme": "Mudar para tema do sistema"
 	},
 	"rec": {
 		"source": "Fonte",
@@ -252,6 +253,71 @@
 				"what": "Mantém os ícones da área de trabalho fora da gravação de tela.",
 				"when": "Para gravar uma área de trabalho limpa sem remover seus ícones reais.",
 				"effect": "Ligado: ícones ocultos só na captura. Desligado: aparecem normalmente."
+			},
+			"source": {
+				"what": "Escolhe se grava a tela inteira ou uma única janela.",
+				"when": "Quando quer mostrar só um aplicativo ou gravar a área de trabalho toda.",
+				"effect": "A fonte escolhida vira o conteúdo principal da gravação e é usada ao iniciar."
+			},
+			"camera": {
+				"what": "Sobrepoe a imagem da câmera frontal à gravação.",
+				"when": "Quando você apresenta em vídeo além da demonstração, ou grava aulas e comentários.",
+				"effect": "Ligado: as opções de câmera aparecem e a imagem é sobreposta ao vídeo. Desligado: nenhuma imagem da câmera."
+			},
+			"cameraShape": {
+				"what": "Define o formato da janelinha da câmera.",
+				"when": "Quando quer que a janelinha da câmera combine com o visual do vídeo.",
+				"effect": "Quadrado: raio dos cantos ajustável. Círculo: recortado em círculo perfeito."
+			},
+			"cameraRoundness": {
+				"what": "Ajusta o arredondamento dos cantos da janelinha da câmera.",
+				"when": "No formato quadrado, quando quer cantos mais harmônicos com a moldura.",
+				"effect": "Valores maiores arredondam mais; no modo círculo o arredondamento é máximo."
+			},
+			"cameraBackground": {
+				"what": "Separa a pessoa do fundo da câmera para desfocar ou substituir o fundo.",
+				"when": "Quando o ambiente atrás de você está bagunçado ou quer destacar quem fala.",
+				"effect": "Nenhum: mantém o fundo real. Desfoque: suaviza o fundo. Personalizado: cor, gradiente ou imagem."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Controla a intensidade do desfoque do fundo da câmera.",
+				"when": "Com o desfoque de fundo, quando quer equilibrar privacidade e aparência natural.",
+				"effect": "Valores maiores desfocam mais; em 0% o fundo fica quase nítido."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Escolhe um fundo substituto para a imagem da câmera.",
+				"when": "Com fundo personalizado, quando quer cor, gradiente, papel de parede integrado ou sua imagem.",
+				"effect": "O fundo escolhido substitui a cena real atrás de você na gravação."
+			},
+			"systemBackground": {
+				"what": "Usa a substituição de fundo dos efeitos de vídeo do macOS.",
+				"when": "Quando já configurou um fundo em Ajustes do Sistema ou prefere o desfoque do sistema.",
+				"effect": "Mostra o estado atual do fundo do sistema e abre o painel de efeitos de vídeo do sistema."
+			},
+			"autoTranscribe": {
+				"what": "Transcreve automaticamente a fala da gravação em legendas ao encerrar.",
+				"when": "Quando precisa de legendas ou transcrição, ou pretende editar por texto.",
+				"effect": "Ligado: a transcrição local roda ao terminar a gravação. Desligado: você pode transcrever depois no editor."
+			},
+			"recordingsFolder": {
+				"what": "Define em qual pasta do disco as gravações são salvas.",
+				"when": "Quando falta espaço no local padrão ou quer arquivar as gravações em uma pasta específica.",
+				"effect": "Novas gravações vão para a pasta escolhida e as existentes não se movem; é possível abrir, trocar ou restaurar a pasta."
+			},
+			"cameraAvatar": {
+				"what": "Substitui a pessoa na imagem da câmera por um avatar virtual.",
+				"when": "Quando prefere não mostrar o rosto ou quer uma figura virtual consistente.",
+				"effect": "Ligado: aparecem tamanho e escolha do avatar, e a prévia e o projeto trocam sua imagem pelo avatar. Desligado: exibe a imagem real da câmera."
+			},
+			"cameraAvatarSize": {
+				"what": "Ajusta o tamanho do avatar virtual dentro do quadro da câmera.",
+				"when": "Quando o avatar parece pequeno ou grande demais para o enquadramento.",
+				"effect": "Valores maiores aumentam o avatar; depois de importar, você ainda pode ajustá-lo no editor."
+			},
+			"cameraAvatarPack": {
+				"what": "Escolhe a aparência do avatar virtual, com importação do seu próprio modelo GLB.",
+				"when": "Ao alternar entre o avatar cartoon integrado, os pacotes GLB incluídos ou o seu modelo.",
+				"effect": "O avatar escolhido substitui o padrão e é usado na prévia da gravação e no projeto."
 			}
 		}
 	},

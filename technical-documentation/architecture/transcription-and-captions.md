@@ -101,7 +101,8 @@ subtitle is the reason rather than "With AI".
 
 ### One phase, including the first-run model download
 
-On a fresh install the GGML model (~264 MB) is not on disk. It is fetched by
+On a fresh install the default GGML model (~547 MB, `large-v3-turbo-q5_0`;
+another preset can be chosen in system settings) is not on disk. It is fetched by
 `SttManager.prepare()` **inside** the `stt:transcribe` IPC call — i.e. inside a
 run this store has already marked `running` — so the user sees one single busy
 phase that simply takes longer the first time. That is deliberate: no separate
@@ -212,10 +213,13 @@ it verbatim in the response.
    array.
 2. **DTW timestamp** — every non-special token carries `t_dtw` in
    centiseconds from whisper.cpp's native DTW
-   (`dtw_token_timestamps=true`, `dtw_aheads_preset=WHISPER_AHEADS_SMALL`,
-   `flash_attn=false`, which together are the prerequisites for DTW to
-   actually run). `t_dtw == -1` is the DTW-inactive guardrail: the helper
-   fails the request rather than emit zero-quality timestamps.
+   (`dtw_token_timestamps=true`, a model-matched `dtw_aheads_preset` such as
+   `WHISPER_AHEADS_LARGE_V3_TURBO` for Large-v3 Turbo or `WHISPER_AHEADS_SMALL`
+   for Small, `flash_attn=false`, which together are the prerequisites for DTW to
+   actually run). The helper picks the preset from the GGML model filename; a
+   mismatched preset (for example SMALL heads on a 4-layer Turbo model) makes
+   `whisper_init` fail outright. `t_dtw == -1` is the DTW-inactive guardrail: the
+   helper fails the request rather than emit zero-quality timestamps.
    **The DTW pass is ours, not upstream's.** whisper.cpp teacher-forces the
    decoded BPE tokens a second time and aligns their cross-attention on the
    audio. [`whisper-patches/char-dtw.cpp`](../../electron/native/whisper-stt/whisper-patches/char-dtw.cpp)
@@ -235,7 +239,8 @@ it verbatim in the response.
    - the decoder has 448 positions. A window too long as characters is
      aligned in several passes, each with one stretch as characters and the
      rest of the window as BPE tokens;
-   - the alignment heads stay `WHISPER_AHEADS_SMALL`. Picking the ten heads
+   - the alignment heads keep whisper.cpp's model-family preset (`SMALL`,
+     `MEDIUM`, `LARGE_V3_TURBO`, ...). Picking the ten heads
      with the most concentrated attention per window out of all 144, as the
      paper does, chose nearly the same ten every time and scored worse
      (inner median 24 ms, phrase starts 82% within 50 ms).
@@ -414,10 +419,13 @@ linked above).
 
 ### Model
 
-The recogniser is `ggml-small-q8_0.bin` from
-`ggerganov/whisper.cpp` on HuggingFace: Whisper `small`, multilingual (~99
-languages), q8_0 quantised, ~264 MB. Beside it, the same code path fetches
-Silero VAD v6.2.0 (`ggml-org/whisper-vad`, 0.9 MB) for step 0 of the
+The default recogniser is `ggml-large-v3-turbo-q5_0.bin` from
+`ggerganov/whisper.cpp` on HuggingFace: Whisper Large-v3 Turbo, multilingual,
+q5_0 quantised, ~547 MB — chosen as the Chinese-first balance of accuracy and
+speed. The settings list also offers `small-q8_0` (~252 MB, pinned to the same
+immutable commit and digest) for low-end machines, plus Medium and the other
+Large-v3 Turbo quantisation. Beside the selected model, the same code path
+fetches Silero VAD v6.2.0 (`ggml-org/whisper-vad`, 0.9 MB) for step 0 of the
 alignment. Precision is baked into the GGML file —
 there is no runtime `--int8` flag. `electron/stt/modelManager.ts` downloads
 the file once into the user-data cache and writes it through an atomic
@@ -495,7 +503,7 @@ bash scripts/build-whisper-stt.sh
 # issues inside whisper.cpp's vulkan-shaders-gen sub-project.
 
 # Run the helper directly for manual testing
-set OPENSCREEN_WHISPER_MODEL=%APPDATA%\Electron\stt-models\whisper-ggml\ggml-small-q8_0.bin
+set OPENSCREEN_WHISPER_MODEL=%APPDATA%\Electron\stt-models\whisper-ggml\ggml-large-v3-turbo-q5_0.bin
 electron\native\bin\win32-x64\whisper-stt-server.exe --port 20199 --threads 8
 
 # Test

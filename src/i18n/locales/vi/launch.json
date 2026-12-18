@@ -96,7 +96,16 @@
 			"colorCream": "Kem",
 			"colorAmber": "Hổ phách",
 			"settingsDisplay": "Hiển thị",
-			"settingsTypography": "Chữ"
+			"settingsTypography": "Chữ",
+			"settingsFollow": "Theo dõi",
+			"followDriver": "Cách theo dõi",
+			"followDriverSpeech": "Nhận dạng giọng nói",
+			"followDriverVolume": "Cuộn theo âm lượng",
+			"followDriverSpeechHint": "Nhận dạng cục bộ nội dung bạn đọc và làm nổi bật từ hiện tại. Chính xác nhất nhưng tải mô hình và dùng nhiều CPU/GPU hơn.",
+			"followDriverVolumeHint": "Chỉ cuộn theo âm lượng micrô. Không tải mô hình hay gửi yêu cầu nhận dạng nên nhẹ hơn cho máy yếu.",
+			"followWarming": "Đang chuẩn bị nhận dạng giọng nói…",
+			"followDriverSpeechShort": "Tiếng",
+			"followDriverVolumeShort": "Âm lượng"
 		}
 	},
 	"audio": {

@@ -106,7 +106,8 @@
 			"media": "Medya",
 			"edit": "Düzenle",
 			"rec": "Kayıt"
-		}
+		},
+		"switchToSystemTheme": "Sistem temasına geç"
 	},
 	"rec": {
 		"source": "Kaynak",
@@ -252,6 +253,71 @@
 				"what": "Masaüstü simgelerini ekran kaydından uzak tutar.",
 				"when": "Gerçek simgeleri silmeden temiz bir masaüstü kaydetmek için.",
 				"effect": "Açık: simgeler yalnızca kayıttan gizlenir. Kapalı: her zamanki gibi görünür."
+			},
+			"source": {
+				"what": "Tüm ekranın mı yoksa tek bir pencerenin mi kaydedileceğini seçer.",
+				"when": "Yalnızca tek bir uygulamayı göstermek veya tüm masaüstünü kaydetmek istediğinizde.",
+				"effect": "Seçilen kaynak kaydın ana içeriği olur ve başlatıldığında kullanılır."
+			},
+			"camera": {
+				"what": "Ön kameranızın görüntüsünü kaydın üzerine yerleştirir.",
+				"when": "Bir gösteriyi anlatırken kamera karşısına geçtiğinizde veya ders ve yorum kaydettiğinizde.",
+				"effect": "Açık: kamera seçenekleri görünür ve görüntü videoya eklenir. Kapalı: kamera görüntüsü kaydedilmez."
+			},
+			"cameraShape": {
+				"what": "Kamera küçük penceresinin şeklini belirler.",
+				"when": "Kamera penceresinin videonun görünümüne uyum sağlamasını istediğinizde.",
+				"effect": "Kare: köşe yarıçapı ayarlanabilir. Daire: tam daireye kırpılır."
+			},
+			"cameraRoundness": {
+				"what": "Kamera küçük penceresinin köşelerinin yuvarlaklığını ayarlar.",
+				"when": "Kare şeklinde, köşelerin çerçeveye daha iyi uymasını istediğinizde.",
+				"effect": "Değer büyüdükçe köşeler daha yuvarlak olur; daire modunda en yüksek değer sabittir."
+			},
+			"cameraBackground": {
+				"what": "Kişiyi kamera arka planından ayırarak arka planı bulanıklaştırır veya değiştirir.",
+				"when": "Arkanızdaki oda dağınıksa veya konuşanı öne çıkarmak istediğinizde.",
+				"effect": "Yok: özgün arka plan. Bulanık: arka planı yumuşatır. Özel: renk, geçiş veya görsel."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Kamera arka planı bulanıklığının gücünü ayarlar.",
+				"when": "Arka plan bulanıklığıyla gizlilik ve doğal görünüm arasında denge kurmak istediğinizde.",
+				"effect": "Yüksek değerler daha çok bulanıklaştırır; %0'da arka plan neredeyse net kalır."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Kamera görüntüsü için yedek arka plan seçer.",
+				"when": "Özel arka planda renk, geçiş, yerleşik duvar kağıdı veya kendi görselinizi seçmek istediğinizde.",
+				"effect": "Seçilen arka plan kayıtta arkanızdaki gerçek sahnenin yerini alır."
+			},
+			"systemBackground": {
+				"what": "macOS sistem video efekti arka plan değiştirmeyi kullanır.",
+				"when": "Sistem Ayarları'nda arka plan zaten ayarlıysa veya sistem bulanıklığını tercih ediyorsanız.",
+				"effect": "Geçerli sistem arka planı durumunu gösterir ve sistem video efektleri panelini açar."
+			},
+			"autoTranscribe": {
+				"what": "Kayıt bittikten sonra konuşmayı otomatik olarak altyazıya çevirir.",
+				"when": "Altyazı veya döküm gerektiğinde ya da metin üzerinden düzenleme yapmayı planladığınızda.",
+				"effect": "Açık: kayıt bitince yerel transkripsiyon çalışır. Kapalı: daha sonra düzenleyicide yapabilirsiniz."
+			},
+			"recordingsFolder": {
+				"what": "Kayıt dosyalarının diskte hangi klasöre kaydedileceğini belirler.",
+				"when": "Varsayılan konumda yer yetmediğinde veya kayıtları belirli bir klasörde toplamak istediğinizde.",
+				"effect": "Yeni kayıtlar seçilen klasöre gider, mevcut olanlar taşınmaz; klasörü açabilir, değiştirebilir veya sıfırlayabilirsiniz."
+			},
+			"cameraAvatar": {
+				"what": "Kamera görüntüsündeki kişiyi sanal bir avatarla değiştirir.",
+				"when": "Yüzünüzü göstermek istemediğinizde veya tutarlı bir sanal karakter istediğinizde.",
+				"effect": "Açık: avatar boyutu ve seçimi görünür, kayıt önizlemesi ve projede görüntünüz avatar ile değiştirilir. Kapalı: gerçek kamera görüntüsü gösterilir."
+			},
+			"cameraAvatarSize": {
+				"what": "Sanal avatarın kamera çerçevesi içindeki boyutunu ayarlar.",
+				"when": "Avatar çerçeveye göre çok küçük veya çok büyük göründüğünde.",
+				"effect": "Değer büyüdükçe avatar büyür; içe aktardıktan sonra düzenleyicide ayarlamaya devam edebilirsiniz."
+			},
+			"cameraAvatarPack": {
+				"what": "Sanal avatarın görünümünü seçer; kendi GLB modelinizi içe aktarmayı destekler.",
+				"when": "Yerleşik çizgi avatar, paketlenmiş GLB paketleri veya kendi modeliniz arasında geçiş yaparken.",
+				"effect": "Seçilen avatar varsayılanın yerini alır ve kayıt önizlemesi ile projede kullanılır."
 			}
 		}
 	},

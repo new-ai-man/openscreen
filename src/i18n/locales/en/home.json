@@ -44,7 +44,9 @@
 		"toLight": "Switch to light theme",
 		"toDark": "Switch to dark theme",
 		"light": "Light theme",
-		"dark": "Dark theme"
+		"dark": "Dark theme",
+		"system": "System theme",
+		"toSystem": "Switch to system theme"
 	},
 	"ai": {
 		"title": "AI editing",

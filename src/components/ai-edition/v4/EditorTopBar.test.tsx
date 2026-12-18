@@ -32,7 +32,7 @@ beforeEach(() => {
 
 const { toggleTheme } = vi.hoisted(() => ({ toggleTheme: vi.fn() }));
 vi.mock("@/hooks/useTheme", () => ({
-	useTheme: () => ({ theme: "dark", toggle: toggleTheme }),
+	useTheme: () => ({ theme: "dark", preference: "dark", toggle: toggleTheme }),
 }));
 
 import styles from "./EditorShellV4.module.css";
@@ -306,8 +306,8 @@ describe("AppMenu", () => {
 		toggleTheme.mockClear();
 		renderTopBar("Demo Project");
 		fireEvent.click(screen.getByRole("button", { name: /Bluer Screen/ }));
-		// Dark now, so the row offers the way out of it.
-		fireEvent.click(screen.getByRole("menuitem", { name: "topbar.switchToLightTheme" }));
+		// Explicit dark mode, so the next stop in the cycle is follow-system.
+		fireEvent.click(screen.getByRole("menuitem", { name: "topbar.switchToSystemTheme" }));
 		expect(toggleTheme).toHaveBeenCalledTimes(1);
 	});
 

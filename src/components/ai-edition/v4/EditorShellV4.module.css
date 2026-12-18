@@ -1105,6 +1105,9 @@
 	opacity: 0.5;
 	cursor: not-allowed;
 }
+.recAvatarPackPicker {
+	padding: 0;
+}
 .avatarPackImportBtn {
 	display: inline-flex;
 	align-items: center;

@@ -106,7 +106,8 @@
 			"media": "Media",
 			"edit": "Edit",
 			"rec": "Record"
-		}
+		},
+		"switchToSystemTheme": "Switch to system theme"
 	},
 	"rec": {
 		"source": "Source",
@@ -252,6 +253,71 @@
 				"what": "Keeps desktop icons out of the recorded screen.",
 				"when": "Recording a clean desktop without removing your real icons.",
 				"effect": "On: icons are hidden from the capture only. Off: icons appear as usual."
+			},
+			"source": {
+				"what": "Chooses whether to record the whole screen or a single window.",
+				"when": "When you only want to show one app, or want to capture the whole desktop.",
+				"effect": "The chosen source becomes the main content of the recording and is used when you start."
+			},
+			"camera": {
+				"what": "Lays a front-camera view of you over the recording.",
+				"when": "When you present on camera alongside a demo, or record lessons and commentary.",
+				"effect": "On: camera options appear and the webcam is overlaid in the video. Off: no camera picture."
+			},
+			"cameraShape": {
+				"what": "Sets the outline of the camera picture-in-picture window.",
+				"when": "When you want the camera inset to match the look of the video.",
+				"effect": "Square: corner radius is adjustable. Circle: cropped to a perfect circle."
+			},
+			"cameraRoundness": {
+				"what": "Adjusts how rounded the corners of the camera inset are.",
+				"when": "When using the square shape and want its edges to sit better with the frame.",
+				"effect": "Higher values round the corners more; circle mode uses the maximum."
+			},
+			"cameraBackground": {
+				"what": "Separates you from the camera background to blur or replace it.",
+				"when": "When the room behind you is messy, or you want the speaker to stand out.",
+				"effect": "None: keeps the real background. Blur: softens what is behind you. Custom: fills it with a color, gradient or image."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Controls how strongly the camera background is blurred.",
+				"when": "When using background blur and choosing between privacy and a natural look.",
+				"effect": "Higher values blur more; at 0% the background is nearly clear."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Picks a replacement background for the camera picture.",
+				"when": "When using a custom background and want a color, gradient, built-in wallpaper or your own image.",
+				"effect": "The selected background replaces the real scene behind you in the recording."
+			},
+			"systemBackground": {
+				"what": "Uses the macOS system background replacement video effect.",
+				"when": "When you have already set up a background in System Settings, or prefer the system blur.",
+				"effect": "Shows the current system background state and opens the system video effects panel."
+			},
+			"autoTranscribe": {
+				"what": "Transcribes speech in the recording to captions after you stop.",
+				"when": "When you need subtitles or a transcript, or plan to edit by text.",
+				"effect": "On: local transcription runs as soon as the take ends. Off: you can transcribe later in the editor."
+			},
+			"recordingsFolder": {
+				"what": "Sets which folder on disk recorded files are saved to.",
+				"when": "When the default location is short on space, or you want recordings in a specific folder.",
+				"effect": "New recordings go to the selected folder; existing recordings stay where they are. Open, choose, or reset the folder."
+			},
+			"cameraAvatar": {
+				"what": "Replaces the person in the camera image with a virtual avatar.",
+				"when": "When you prefer not to show your face, or want a consistent on-screen persona.",
+				"effect": "On: avatar size and pack options appear, and the recording preview and project replace your image with the avatar. Off: the real camera image is shown."
+			},
+			"cameraAvatarSize": {
+				"what": "Scales the virtual avatar inside the camera frame.",
+				"when": "When the avatar looks too small or too large for the frame.",
+				"effect": "Higher values enlarge the avatar; you can keep adjusting it in the editor after import."
+			},
+			"cameraAvatarPack": {
+				"what": "Chooses which avatar to show, including importing your own GLB model.",
+				"when": "When switching between the built-in toon avatar, bundled GLB packs or your own model.",
+				"effect": "The selected avatar replaces the default one and is used in the recording preview and the project."
 			}
 		}
 	},

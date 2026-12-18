@@ -251,6 +251,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.invoke("avatars:import") as Promise<
 			import("../src/lib/avatarPacks").AvatarPackImportResult
 		>,
+	readAvatarPack: (id: string) =>
+		ipcRenderer.invoke("avatars:read", id) as Promise<ArrayBuffer | null>,
 	onSystemAudioLevel: (callback: (level: number) => void) => {
 		const listener = (_event: unknown, level: unknown) =>
 			callback(typeof level === "number" && Number.isFinite(level) ? level : 0);

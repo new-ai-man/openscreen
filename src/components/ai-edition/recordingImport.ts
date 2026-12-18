@@ -32,6 +32,7 @@ import {
 	appendAutoZoomSuggestions,
 	collectAutoZoomSuggestionsForLatestDocument,
 } from "@/lib/ai-edition/timeline/apply-auto-zooms";
+import { editorLegacyCameraSeed } from "@/lib/cameraLook";
 import type { RecordingSession } from "@/lib/recordingSession";
 import { nativeBridgeClient } from "@/native/client";
 
@@ -458,37 +459,14 @@ export async function importPendingRecording(
 				origin: "system",
 				reason: "Auto-imported recording",
 			});
-			// The camera pip shape/roundness picked in the recording settings is the
-			// starting look for this take; the editor can still change it afterwards.
+			// Camera appearance is non-destructive: the take stays raw and the editor's
+			// native compositor applies this look to the webcam on preview/export. The
+			// mapping lives in `cameraLook.ts` so recording settings and the editor's
+			// layout pane cannot describe the same camera differently.
 			const recordingPrefs = api.getRecordingPrefs
 				? await api.getRecordingPrefs().catch(() => null)
 				: null;
-			const cameraLook = recordingPrefs
-				? {
-						webcamMaskShape: "square",
-						webcamRoundness:
-							recordingPrefs.camShape === "circle"
-								? 1
-								: Math.min(1, Math.max(0, recordingPrefs.camRoundness ?? 0.7)),
-						// Camera background is non-destructive: the take stays raw, and the
-						// editor's native compositor applies this look to the webcam on
-						// preview and export. It stays editable in the project afterwards.
-						webcamBackgroundMode:
-							recordingPrefs.camBackgroundMode === "blur" ||
-							recordingPrefs.camBackgroundMode === "custom"
-								? recordingPrefs.camBackgroundMode
-								: "none",
-						webcamBlurIntensity:
-							typeof recordingPrefs.camBackgroundBlur === "number" &&
-							Number.isFinite(recordingPrefs.camBackgroundBlur)
-								? Math.min(1, Math.max(0, recordingPrefs.camBackgroundBlur))
-								: 0.5,
-						...(typeof recordingPrefs.camBackgroundWallpaper === "string" &&
-						recordingPrefs.camBackgroundWallpaper.trim()
-							? { webcamWallpaper: recordingPrefs.camBackgroundWallpaper }
-							: {}),
-					}
-				: null;
+			const cameraLook = recordingPrefs ? editorLegacyCameraSeed(recordingPrefs) : null;
 			const seededWithCameraLook =
 				cameraLook === null
 					? seeded

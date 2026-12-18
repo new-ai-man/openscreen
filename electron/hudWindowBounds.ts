@@ -31,9 +31,10 @@ import {
 	type EditorWindowRect,
 } from "./editorWindowState";
 
-/** The Notes window's opening height, and the least it can be resized to. */
-export const NOTES_WINDOW_HEIGHT = 540;
-export const NOTES_WINDOW_MIN_HEIGHT = 400;
+/** The Notes window's opening size, and the least height it can be resized to. */
+export const NOTES_WINDOW_WIDTH = 520;
+export const NOTES_WINDOW_HEIGHT = 420;
+export const NOTES_WINDOW_MIN_HEIGHT = 360;
 
 /**
  * Notes' estimate before the first Wayland HUD measurement. It comes from the old

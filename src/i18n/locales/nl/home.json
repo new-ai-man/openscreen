@@ -44,7 +44,9 @@
 		"toLight": "Schakelen naar licht thema",
 		"toDark": "Schakelen naar donker thema",
 		"light": "Licht thema",
-		"dark": "Donker thema"
+		"dark": "Donker thema",
+		"system": "Systeemthema",
+		"toSystem": "Schakelen naar systeemthema"
 	},
 	"ai": {
 		"title": "AI-bewerking",

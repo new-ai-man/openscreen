@@ -10,7 +10,7 @@ vi.mock("@/contexts/I18nContext", () => ({
 
 const toggleTheme = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/useTheme", () => ({
-	useTheme: () => ({ theme: "dark", toggle: toggleTheme }),
+	useTheme: () => ({ theme: "dark", preference: "dark", toggle: toggleTheme }),
 }));
 
 const listProjects = vi.hoisted(() => vi.fn());
@@ -420,9 +420,9 @@ describe("HomeWindow", () => {
 		);
 	});
 
-	it("toggles the theme from the title bar", async () => {
+	it("cycles the theme from the title bar", async () => {
 		await renderHome();
-		fireEvent.click(screen.getByRole("button", { name: "theme.toLight" }));
+		fireEvent.click(screen.getByRole("button", { name: "theme.toSystem" }));
 		expect(toggleTheme).toHaveBeenCalledTimes(1);
 	});
 });

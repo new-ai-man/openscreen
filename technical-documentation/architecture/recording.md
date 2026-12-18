@@ -62,6 +62,23 @@ the preview toggle until recording ends. The camera sidecar
 continues recording normally. Supporting a visible preview during full-monitor Linux capture
 would require compositor-specific exclusion support; this implementation does not claim it.
 
+## Recording preferences and camera look
+
+`RecordingPreferences` (`electron/app-settings.ts`, persisted as `recording-settings.json` in
+`userData`) holds device/capture choices (microphone, camera, quality, cursor mode, countdown,
+auto-zoom, save folder) plus the camera appearance defaults used by the record stage and HUD
+self-view: beauty enabled, camera shape/roundness, background mode/blur/wallpaper, and the
+virtual avatar (enabled, size, pack id).
+
+Camera appearance is one shared model with the editor, mapped in `src/lib/cameraLook.ts`.
+A new take seeds the project's editor look from these defaults in
+`src/components/ai-edition/recordingImport.ts` (`editorLegacyCameraSeed`); editor-side
+camera-look edits write back to the recording defaults through `useCameraLookSync`
+(`src/hooks/useCameraLookSync.ts`), and `RecStage` mirrors edits into the open project when
+shown in the editor's Record mode. HUD camera previews publish the recorded preferences'
+background and avatar state via `useFloatingCameraPreview` and the renderer-side avatar
+preview (`src/lib/avatarPreview.ts`); the recorded camera stream itself stays raw.
+
 ## Capture backends
 
 | Platform | Backend | Code | Produces |

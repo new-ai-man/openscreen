@@ -94,6 +94,7 @@
 		"hudLayout": "Hướng thanh nổi",
 		"usagePingHint": "Gửi số liệu sử dụng ẩn danh để cải thiện Bluer Screen. Không thu thập dữ liệu cá nhân.",
 		"softwareEncoder": "Ưu tiên bộ mã hóa phần mềm",
-		"softwareEncoderHint": "Dùng mã hóa H.264 phần mềm nếu bộ mã hóa GPU gặp sự cố. Có thể tăng mức dùng CPU."
+		"softwareEncoderHint": "Dùng mã hóa H.264 phần mềm nếu bộ mã hóa GPU gặp sự cố. Có thể tăng mức dùng CPU.",
+		"themeSystem": "Hệ thống"
 	}
 }

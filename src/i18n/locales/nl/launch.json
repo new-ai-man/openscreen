@@ -96,7 +96,16 @@
 			"colorCream": "Crème",
 			"colorAmber": "Amber",
 			"settingsDisplay": "Weergave",
-			"settingsTypography": "Typografie"
+			"settingsTypography": "Typografie",
+			"settingsFollow": "Volgen",
+			"followDriver": "Volgmodus",
+			"followDriverSpeech": "Spraakherkenning",
+			"followDriverVolume": "Volumegestuurd scrollen",
+			"followDriverSpeechHint": "Herleidt lokaal wat je leest en markeert het huidige woord. Het nauwkeurigst, maar laadt het model en gebruikt meer CPU/GPU.",
+			"followDriverVolumeHint": "Scrolt alleen op basis van microfoonvolume. Geen model of herkenningsverzoeken, dus lichter voor minder krachtige machines.",
+			"followWarming": "Spraakherkenning wordt voorbereid…",
+			"followDriverSpeechShort": "Stem",
+			"followDriverVolumeShort": "Volume"
 		}
 	},
 	"audio": {

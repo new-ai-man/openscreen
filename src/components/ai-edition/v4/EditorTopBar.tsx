@@ -18,6 +18,7 @@ import {
 	Sparkles,
 	Star,
 	Sun,
+	SunMoon,
 	Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -309,7 +310,7 @@ function AppMenu({ actions }: { actions: TopBarActions }) {
 	const tCommon = useScopedT("common");
 	const tEditor = useScopedT("editor");
 	const tShortcuts = useScopedT("shortcuts");
-	const { theme, toggle: toggleTheme } = useTheme();
+	const { preference, toggle: toggleTheme } = useTheme();
 	const { locale, setLocale } = useI18n();
 	const [open, setOpen] = useState(false);
 	// The language list unfolds inside the menu rather than in a second popover: the menu is
@@ -492,10 +493,18 @@ function AppMenu({ actions }: { actions: TopBarActions }) {
 						className={styles.appMenuRow}
 						onClick={run(toggleTheme)}
 					>
-						{theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-						{theme === "dark"
-							? tEditor("topbar.switchToLightTheme")
-							: tEditor("topbar.switchToDarkTheme")}
+						{preference === "light" ? (
+							<Moon size={15} />
+						) : preference === "dark" ? (
+							<SunMoon size={15} />
+						) : (
+							<Sun size={15} />
+						)}
+						{preference === "light"
+							? tEditor("topbar.switchToDarkTheme")
+							: preference === "dark"
+								? tEditor("topbar.switchToSystemTheme")
+								: tEditor("topbar.switchToLightTheme")}
 					</button>
 					<button
 						type="button"

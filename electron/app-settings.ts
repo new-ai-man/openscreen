@@ -33,6 +33,12 @@ export interface RecordingPreferences {
 	camBackgroundBlur: number;
 	/** Background paint (color, gradient, or `/wallpapers/...` path) for `"custom"`. */
 	camBackgroundWallpaper: string | null;
+	/** Virtual avatar replacing the camera person (non-destructive: seeds the project look). */
+	camAvatarEnabled: boolean;
+	/** Avatar pack id: `"procedural"` or an absolute GLB path. */
+	camAvatarPackId: string;
+	/** Avatar scale inside the camera frame, 0.6–1.8. */
+	camAvatarSize: number;
 	/** macOS system video effects applied as defaults by OpenScreen. */
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
@@ -73,6 +79,9 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
+	camAvatarEnabled: false,
+	camAvatarPackId: "procedural",
+	camAvatarSize: 1,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -145,6 +154,10 @@ const cameraBackgroundMode = (value: unknown): RecordingCameraBackground =>
 	value === "blur" || value === "custom" ? value : DEFAULT_RECORDING_PREFERENCES.camBackgroundMode;
 const roundnessFraction = (value: unknown, fallback: number) =>
 	typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+const avatarSize = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.min(1.8, Math.max(0.6, value))
+		: DEFAULT_RECORDING_PREFERENCES.camAvatarSize;
 const countdownSeconds = (value: unknown): number =>
 	typeof value === "number" && Number.isFinite(value)
 		? Math.min(10, Math.max(0, Math.round(value)))
@@ -173,6 +186,12 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 			typeof raw.camBackgroundWallpaper === "string" && raw.camBackgroundWallpaper.trim()
 				? raw.camBackgroundWallpaper
 				: null,
+		camAvatarEnabled: bool(raw.camAvatarEnabled, DEFAULT_RECORDING_PREFERENCES.camAvatarEnabled),
+		camAvatarPackId:
+			typeof raw.camAvatarPackId === "string" && raw.camAvatarPackId
+				? raw.camAvatarPackId
+				: DEFAULT_RECORDING_PREFERENCES.camAvatarPackId,
+		camAvatarSize: avatarSize(raw.camAvatarSize),
 		camCenterStageEnabled: bool(
 			raw.camCenterStageEnabled,
 			DEFAULT_RECORDING_PREFERENCES.camCenterStageEnabled,
@@ -289,6 +308,15 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 		}
 		if (key === "camBackgroundWallpaper" && value !== null && typeof value !== "string") {
 			throw new TypeError("camBackgroundWallpaper must be a string or null");
+		}
+		if (key === "camAvatarPackId" && (typeof value !== "string" || value.length === 0)) {
+			throw new TypeError("camAvatarPackId must be a non-empty string");
+		}
+		if (
+			key === "camAvatarSize" &&
+			(typeof value !== "number" || !Number.isFinite(value) || value < 0.6 || value > 1.8)
+		) {
+			throw new TypeError("camAvatarSize must be between 0.6 and 1.8");
 		}
 	}
 }

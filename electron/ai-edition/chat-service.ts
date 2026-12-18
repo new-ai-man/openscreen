@@ -40,7 +40,8 @@ import {
 } from "./chat-compaction";
 import { createExecutionTracker } from "./chat-execution";
 import { ChatPersistence } from "./chat-persistence";
-import type { CursorTelemetryReader } from "./deep-agent/service";
+import { createOpenScreenChatModel, messageContentToText } from "./deep-agent/chat-model";
+import { type CursorTelemetryReader, invokeOpenScreenAgent } from "./deep-agent/service";
 import type { DocumentService } from "./document-service";
 import type { LlmConfigStore } from "./llm-config-store";
 import { ensureUsableLlmConfig } from "./llm-model-resolver";
@@ -506,8 +507,6 @@ export async function runChat(
 		},
 	};
 
-	const { invokeOpenScreenAgent } = await import("./deep-agent/service");
-
 	const startedAt = performance.now();
 	const result = await invokeOpenScreenAgent({
 		signal: env.signal,
@@ -929,9 +928,6 @@ async function tryCompactSession(opts: {
 	const prompt = buildCompactionPrompt(oldMessages);
 	let summary = "";
 	try {
-		const { createOpenScreenChatModel, messageContentToText } = await import(
-			"./deep-agent/chat-model"
-		);
 		const chatModel = await createOpenScreenChatModel({
 			provider,
 			model,

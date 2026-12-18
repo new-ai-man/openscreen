@@ -6,7 +6,6 @@ import {
 	ChevronDown,
 	Circle,
 	FolderOpen,
-	Info,
 	LayoutGrid,
 	Loader2,
 	MicOff,
@@ -39,11 +38,11 @@ import {
 import { toast } from "sonner";
 import { SourcePickerModal } from "@/components/launch/SourcePickerModal";
 import { AudioLevelMeter } from "@/components/ui/audio-level-meter";
+import { AvatarPreview } from "@/components/ui/avatar-preview";
 import {
 	type CameraBackgroundMode,
 	CameraBackgroundPreview,
 } from "@/components/ui/camera-background-preview";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useScopedT } from "@/contexts/I18nContext";
 import { useAudioLevelMeter } from "@/hooks/useAudioLevelMeter";
@@ -52,16 +51,27 @@ import { useCameraPreviewStream } from "@/hooks/useCameraPreviewStream";
 import { useEditableCursorAvailable } from "@/hooks/useEditableCursorAvailable";
 import { useMicrophoneDevices } from "@/hooks/useMicrophoneDevices";
 import { usePortalOwnsSource } from "@/hooks/usePortalOwnsSource";
+import { getEditorSettings } from "@/lib/ai-edition/store/editorSettings";
+import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
+import { applySettingsPatch } from "@/lib/ai-edition/store/settingsPatch";
 import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
 import { getAssetPath } from "@/lib/assetPath";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
 import { beautyPreviewFilter } from "@/lib/cameraBeautyPreview";
+import { editorCameraLookPatchFromRecordingPatch } from "@/lib/cameraLook";
 import { splitFolderPath } from "@/lib/folderPath";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
-import { classifyWallpaper, WALLPAPER_PATHS, WALLPAPER_THUMB_PATHS } from "@/lib/wallpaper";
+import {
+	classifyWallpaper,
+	WALLPAPER_PATHS,
+	WALLPAPER_THUMB_PATHS,
+	wallpaperStyle,
+} from "@/lib/wallpaper";
 import { useCanSegmentCamera } from "@/native/hooks/useSegmentationSupport";
 import { canRecordMicrophone, getPlatform, isMac } from "@/utils/platformUtils";
+import { AvatarPackPicker } from "./AvatarPackPicker";
 import styles from "./EditorShellV4.module.css";
+import { RecHelp } from "./RecHelp";
 
 interface RecordingPrefsState {
 	micEnabled: boolean;
@@ -76,6 +86,9 @@ interface RecordingPrefsState {
 	camBackgroundMode: CameraBackgroundMode;
 	camBackgroundBlur: number;
 	camBackgroundWallpaper: string | null;
+	camAvatarEnabled: boolean;
+	camAvatarPackId: string;
+	camAvatarSize: number;
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
 	micVoiceIsolation: boolean;
@@ -102,6 +115,9 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
+	camAvatarEnabled: false,
+	camAvatarPackId: "procedural",
+	camAvatarSize: 1,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -206,40 +222,6 @@ const RecSwitch = forwardRef<
 	);
 });
 
-/** Clickable info icon explaining what a setting does, when to use it, and its effect. */
-function RecHelp({ title, helpKey }: { title: string; helpKey: string }) {
-	const t = useScopedT("editor");
-	return (
-		<Popover>
-			<PopoverTrigger asChild>
-				<button
-					type="button"
-					className={styles.recHelpBtn}
-					data-testid={`rec-help-${helpKey}`}
-					aria-label={`${title} · ${t("rec.help.button")}`}
-				>
-					<Info size={13} />
-				</button>
-			</PopoverTrigger>
-			<PopoverContent className={styles.recHelpContent} side="top" align="start" sideOffset={6}>
-				<div className={styles.recHelpTitle}>{title}</div>
-				<div className={styles.recHelpSection}>
-					<div className={styles.recHelpLabel}>{t("rec.help.what")}</div>
-					<div className={styles.recHelpText}>{t(`rec.help.${helpKey}.what`)}</div>
-				</div>
-				<div className={styles.recHelpSection}>
-					<div className={styles.recHelpLabel}>{t("rec.help.when")}</div>
-					<div className={styles.recHelpText}>{t(`rec.help.${helpKey}.when`)}</div>
-				</div>
-				<div className={styles.recHelpSection}>
-					<div className={styles.recHelpLabel}>{t("rec.help.effect")}</div>
-					<div className={styles.recHelpText}>{t(`rec.help.${helpKey}.effect`)}</div>
-				</div>
-			</PopoverContent>
-		</Popover>
-	);
-}
-
 function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): RecordingPrefsState {
 	const next = { ...DEFAULT_PREFS, ...prefs };
 	// A saved microphone is not applied where a take cannot record it (#700): no
@@ -262,6 +244,14 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 			typeof next.camBackgroundWallpaper === "string" && next.camBackgroundWallpaper.trim()
 				? next.camBackgroundWallpaper
 				: null,
+		camAvatarEnabled: next.camAvatarEnabled === true,
+		camAvatarPackId:
+			typeof next.camAvatarPackId === "string" && next.camAvatarPackId
+				? next.camAvatarPackId
+				: DEFAULT_PREFS.camAvatarPackId,
+		camAvatarSize: Number.isFinite(next.camAvatarSize)
+			? Math.min(1.8, Math.max(0.6, next.camAvatarSize))
+			: DEFAULT_PREFS.camAvatarSize,
 		countdownSeconds: Number.isFinite(next.countdownSeconds)
 			? Math.min(10, Math.max(0, Math.round(next.countdownSeconds)))
 			: DEFAULT_PREFS.countdownSeconds,
@@ -332,6 +322,9 @@ export function RecStage({
 			"camBackgroundMode" in patch ||
 			"camBackgroundBlur" in patch ||
 			"camBackgroundWallpaper" in patch ||
+			"camAvatarEnabled" in patch ||
+			"camAvatarPackId" in patch ||
+			"camAvatarSize" in patch ||
 			"camCenterStageEnabled" in patch ||
 			"camPortraitEnabled" in patch
 		) {
@@ -421,6 +414,21 @@ export function RecStage({
 		// an updater is expected to be pure, and React re-invokes it under StrictMode,
 		// which sent every preference change twice.
 		setPrefsState((prev) => ({ ...prev, ...patch }));
+		// One camera look: when the recorder's settings are edited inside an open project
+		// (editor Record mode), the project's camera look follows at once.
+		const projectState = useProjectStore.getState();
+		const openDoc = projectState.document;
+		if (openDoc) {
+			const editorPatch = editorCameraLookPatchFromRecordingPatch(
+				patch,
+				getEditorSettings(openDoc),
+			);
+			if (editorPatch) {
+				const nextDoc = applySettingsPatch(openDoc, editorPatch);
+				projectState.setDocument(nextDoc, { history: false });
+				void projectState.saveDocument(nextDoc, { history: true, historyBase: openDoc });
+			}
+		}
 		const previewTarget = previewTargetForPatch(patch);
 		if (previewTarget) pulsePreview(previewTarget);
 		void window.electronAPI?.setRecordingPrefs?.(patch).catch(async (err) => {
@@ -770,6 +778,7 @@ export function RecStage({
 	const camRoundnessPercent = Math.round(
 		(prefs.camShape === "circle" ? 1 : prefs.camRoundness) * 100,
 	);
+	const camAvatarSizePercent = Math.round(prefs.camAvatarSize * 100);
 	const sourceLabel = portalOwnsSource
 		? t("rec.systemPicker")
 		: (source?.name ?? t("rec.selectSource"));
@@ -793,6 +802,7 @@ export function RecStage({
 							<div className={styles.recRowLabel}>
 								<MonitorSmartphone size={15} />
 								{t("rec.source")}
+								<RecHelp title={t("rec.source")} helpKey="source" />
 							</div>
 							{/* Muted TEXT, not a styled-down button. Keeping the button's
 							    class on a span left it looking pressable — border, pill,
@@ -810,6 +820,7 @@ export function RecStage({
 							<div className={styles.recRowLabel}>
 								<MonitorSmartphone size={15} />
 								{t("rec.source")}
+								<RecHelp title={t("rec.source")} helpKey="source" />
 							</div>
 							<button
 								type="button"
@@ -929,6 +940,7 @@ export function RecStage({
 						<div id={rowLabelId("camera")} className={styles.recRowLabel}>
 							{prefs.camEnabled ? <Camera size={15} /> : <CameraOff size={15} />}
 							{t("rec.camera")}
+							<RecHelp title={t("rec.camera")} helpKey="camera" />
 						</div>
 						<div className={styles.recRowControl}>
 							{prefs.camEnabled ? (
@@ -991,6 +1003,7 @@ export function RecStage({
 								<div id={rowLabelId("camShape")} className={styles.recRowLabel}>
 									<Square size={15} />
 									{t("rec.cameraShape")}
+									<RecHelp title={t("rec.cameraShape")} helpKey="cameraShape" />
 								</div>
 								<div
 									className={styles.recShapeGroup}
@@ -1021,6 +1034,7 @@ export function RecStage({
 								<div id={rowLabelId("camRoundness")} className={styles.recRowLabel}>
 									<Circle size={15} />
 									{t("rec.cameraRoundness")}
+									<RecHelp title={t("rec.cameraRoundness")} helpKey="cameraRoundness" />
 								</div>
 								<div className={styles.recRowControl}>
 									<input
@@ -1041,12 +1055,80 @@ export function RecStage({
 									<span className={styles.recRangeValue}>{camRoundnessPercent}%</span>
 								</div>
 							</div>
+							{isMac() ? (
+								<>
+									<div className={`${styles.recRow} ${styles.recSubRow}`}>
+										<div id={rowLabelId("cameraAvatar")} className={styles.recRowLabel}>
+											<UserRound size={15} />
+											{settingsT("layout.webcamAvatar")}
+											<RecHelp title={settingsT("layout.webcamAvatar")} helpKey="cameraAvatar" />
+										</div>
+										<RecSwitch
+											checked={prefs.camAvatarEnabled}
+											testId="rec-camera-avatar-button"
+											labelledBy={rowLabelId("cameraAvatar")}
+											onToggle={() => updatePrefs({ camAvatarEnabled: !prefs.camAvatarEnabled })}
+										/>
+									</div>
+									{prefs.camAvatarEnabled ? (
+										<>
+											<div className={`${styles.recRow} ${styles.recSubRow}`}>
+												<div id={rowLabelId("cameraAvatarSize")} className={styles.recRowLabel}>
+													<Circle size={15} />
+													{settingsT("layout.webcamAvatarSize")}
+													<RecHelp
+														title={settingsT("layout.webcamAvatarSize")}
+														helpKey="cameraAvatarSize"
+													/>
+												</div>
+												<div className={styles.recRowControl}>
+													<input
+														type="range"
+														min={60}
+														max={180}
+														step={1}
+														data-testid="rec-camera-avatar-size"
+														className={styles.recRange}
+														style={
+															{
+																"--range-progress": `${((camAvatarSizePercent - 60) / 120) * 100}%`,
+															} as CSSProperties
+														}
+														aria-labelledby={rowLabelId("cameraAvatarSize")}
+														value={camAvatarSizePercent}
+														onChange={(event) =>
+															updatePrefs({ camAvatarSize: Number(event.target.value) / 100 })
+														}
+													/>
+													<span className={styles.recRangeValue}>{camAvatarSizePercent}%</span>
+												</div>
+											</div>
+											<div className={`${styles.recRow} ${styles.recFolderRow}`}>
+												<div className={styles.recRowLabel}>
+													<Sparkles size={15} />
+													{settingsT("layout.webcamAvatarPack")}
+													<RecHelp
+														title={settingsT("layout.webcamAvatarPack")}
+														helpKey="cameraAvatarPack"
+													/>
+												</div>
+												<AvatarPackPicker
+													value={prefs.camAvatarPackId}
+													className={styles.recAvatarPackPicker}
+													onChange={(packId) => updatePrefs({ camAvatarPackId: packId })}
+												/>
+											</div>
+										</>
+									) : null}
+								</>
+							) : null}
 							{canSegmentCamera ? (
 								<>
 									<div className={`${styles.recRow} ${styles.recSubRow}`}>
 										<div id={rowLabelId("camBackground")} className={styles.recRowLabel}>
 											<Palette size={15} />
 											{t("rec.cameraBackground")}
+											<RecHelp title={t("rec.cameraBackground")} helpKey="cameraBackground" />
 										</div>
 										<div
 											className={styles.recShapeGroup}
@@ -1072,6 +1154,10 @@ export function RecStage({
 											<div id={rowLabelId("camBgBlur")} className={styles.recRowLabel}>
 												<Circle size={15} />
 												{t("rec.cameraBackgroundBlur")}
+												<RecHelp
+													title={t("rec.cameraBackgroundBlur")}
+													helpKey="cameraBackgroundBlur"
+												/>
 											</div>
 											<div className={styles.recRowControl}>
 												<input
@@ -1105,6 +1191,10 @@ export function RecStage({
 											<div className={styles.recRowLabel}>
 												<Palette size={15} />
 												{t("rec.cameraBackgroundWallpaper")}
+												<RecHelp
+													title={t("rec.cameraBackgroundWallpaper")}
+													helpKey="cameraBackgroundWallpaper"
+												/>
 											</div>
 											<div className={styles.recBackgroundControls}>
 												<div
@@ -1282,6 +1372,7 @@ export function RecStage({
 									<div className={styles.recRowLabel}>
 										<Sparkles size={15} />
 										{t("rec.systemBackground")}
+										<RecHelp title={t("rec.systemBackground")} helpKey="systemBackground" />
 									</div>
 									<div className={styles.recRowControl}>
 										<span className={styles.recRowMuted}>
@@ -1399,6 +1490,7 @@ export function RecStage({
 						<div id={rowLabelId("autoTranscribe")} className={styles.recRowLabel}>
 							<Captions size={15} />
 							{t("rec.autoTranscribe")}
+							<RecHelp title={t("rec.autoTranscribe")} helpKey="autoTranscribe" />
 						</div>
 						<Tooltip content={t("rec.autoTranscribeTip")} side="top">
 							<RecSwitch
@@ -1433,6 +1525,7 @@ export function RecStage({
 								<div className={styles.recRowLabel}>
 									<FolderOpen size={15} />
 									{t("rec.recordingsFolder")}
+									<RecHelp title={t("rec.recordingsFolder")} helpKey="recordingsFolder" />
 								</div>
 								<div className={styles.recFolderActions}>
 									{recordingsDir.isDefault ? null : (
@@ -1530,10 +1623,20 @@ export function RecStage({
 								aria-label={`${t("rec.preview")} · ${t("rec.camera")}`}
 								style={{
 									borderRadius: `${(prefs.camShape === "circle" ? 1 : prefs.camRoundness) * 50}%`,
+									...(isMac() && prefs.camAvatarEnabled && prefs.camBackgroundMode === "custom"
+										? wallpaperStyle(prefs.camBackgroundWallpaper ?? "")
+										: {}),
 								}}
 								onClick={() => focusConfig("camera")}
 							>
-								{cameraStream ? (
+								{isMac() && prefs.camAvatarEnabled ? (
+									<AvatarPreview
+										packId={prefs.camAvatarPackId}
+										size={prefs.camAvatarSize}
+										backdrop={prefs.camBackgroundMode !== "custom"}
+										style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+									/>
+								) : cameraStream ? (
 									<CameraBackgroundPreview
 										stream={cameraStream}
 										mode={effectiveBackgroundMode}

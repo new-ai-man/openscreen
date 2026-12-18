@@ -12,10 +12,12 @@ import styles from "./EditorShellV4.module.css";
 export function AvatarPackPicker({
 	value,
 	disabled,
+	className,
 	onChange,
 }: {
 	value: string;
 	disabled?: boolean;
+	className?: string;
 	onChange: (packId: string) => void;
 }) {
 	const ts = useScopedT("settings");
@@ -67,7 +69,7 @@ export function AvatarPackPicker({
 			: pack.name || pack.id.split(/[\\/]/).pop() || pack.id;
 
 	return (
-		<div className={styles.avatarPackPicker}>
+		<div className={`${styles.avatarPackPicker}${className ? ` ${className}` : ""}`}>
 			<div
 				className={styles.avatarPackList}
 				role="group"

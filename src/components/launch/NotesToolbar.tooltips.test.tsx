@@ -48,16 +48,7 @@ function renderToolbar(overrides: Partial<NotesToolbarProps> = {}) {
 	render(
 		<I18nProvider>
 			<TooltipProvider>
-				<NotesToolbar
-					mode="constant"
-					isEditing={false}
-					settingsOpen={false}
-					onSelectMode={vi.fn()}
-					onToggleEditing={vi.fn()}
-					onToggleSettings={vi.fn()}
-					onOpenAi={vi.fn()}
-					{...overrides}
-				/>
+				<NotesToolbar mode="constant" onSelectMode={vi.fn()} {...overrides} />
 			</TooltipProvider>
 		</I18nProvider>,
 	);
@@ -70,15 +61,13 @@ function renderDock(isPlaying = false) {
 				<NotesControlDock
 					editor={editor}
 					mode="constant"
+					followDriver="speech"
 					isPlaying={isPlaying}
 					speed={40}
-					fontSize={16}
 					onTogglePlaying={vi.fn()}
 					onBackToTop={vi.fn()}
 					onDecreaseSpeed={vi.fn()}
 					onIncreaseSpeed={vi.fn()}
-					onDecreaseFontSize={vi.fn()}
-					onIncreaseFontSize={vi.fn()}
 				/>
 			</TooltipProvider>
 		</I18nProvider>,
@@ -123,9 +112,9 @@ describe("NotesToolbar tooltips", () => {
 
 	it("keeps the plain name as the tooltip of a clear button", () => {
 		renderDock();
-		const bigger = screen.getByRole("button", { name: "Increase font size" });
-		act(() => bigger.focus());
+		const slower = screen.getByRole("button", { name: "Decrease scroll speed" });
+		act(() => slower.focus());
 
-		expect(visibleTooltip()).toHaveTextContent("Increase font size");
+		expect(visibleTooltip()).toHaveTextContent("Decrease scroll speed");
 	});
 });

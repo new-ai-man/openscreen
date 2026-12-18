@@ -96,7 +96,16 @@
 			"colorCream": "Crema",
 			"colorAmber": "Ambra",
 			"settingsDisplay": "Visualizzazione",
-			"settingsTypography": "Tipografia"
+			"settingsTypography": "Tipografia",
+			"settingsFollow": "Segui",
+			"followDriver": "Metodo di inseguimento",
+			"followDriverSpeech": "Riconoscimento vocale",
+			"followDriverVolume": "Scorrimento a volume",
+			"followDriverSpeechHint": "Riconosce localmente ciò che leggi e evidenzia la parola corrente. Più preciso, ma carica il modello e usa più CPU/GPU.",
+			"followDriverVolumeHint": "Scorre solo in base al volume del microfono. Nessun modello né richieste di riconoscimento: più leggero su computer modesti.",
+			"followWarming": "Preparazione del riconoscimento vocale…",
+			"followDriverSpeechShort": "Voce",
+			"followDriverVolumeShort": "Volume"
 		}
 	},
 	"audio": {

@@ -40,7 +40,7 @@ vi.mock("./modelManager", () => ({
 	ensureAligner: vi.fn(async ({ language }: { language: string }) => `/fake/${language}.gguf`),
 	cachedAligner: vi.fn(async () => null),
 	alignerPath: vi.fn((base: string, language: string): string | null => `${base}/${language}.gguf`),
-	DEFAULT_WHISPER_MODEL_ID: "small-q8_0",
+	DEFAULT_WHISPER_MODEL_ID: "large-v3-turbo-q5_0",
 	WHISPER_MODEL_PRESETS: [
 		{
 			id: "small-q8_0",
@@ -66,7 +66,7 @@ vi.mock("./modelManager", () => ({
 		id === "large-v3-turbo-q5_0"
 			? { file: "ggml-large-v3-turbo-q5_0.bin" }
 			: { file: "ggml-small-q8_0.bin" },
-	modelPaths: (base: string, modelId = "small-q8_0") => ({
+	modelPaths: (base: string, modelId = "large-v3-turbo-q5_0") => ({
 		whisper: `${base}/whisper-ggml/${
 			modelId === "large-v3-turbo-q5_0" ? "ggml-large-v3-turbo-q5_0.bin" : "ggml-small-q8_0.bin"
 		}`,
@@ -503,10 +503,12 @@ describe("SttManager", () => {
 		expect(status.models.ready).toBe(false);
 		expect(status.models.whisper.present).toBe(false);
 		expect(status.models.vad.path).toBe("");
-		expect(status.models.whisper.path).toBe("/tmp/stt-models/whisper-ggml/ggml-small-q8_0.bin");
+		expect(status.models.whisper.path).toBe(
+			"/tmp/stt-models/whisper-ggml/ggml-large-v3-turbo-q5_0.bin",
+		);
 		expect(status.whisperModels.map((m) => [m.id, m.selected])).toEqual([
-			["small-q8_0", true],
-			["large-v3-turbo-q5_0", false],
+			["small-q8_0", false],
+			["large-v3-turbo-q5_0", true],
 		]);
 	});
 
@@ -515,16 +517,16 @@ describe("SttManager", () => {
 		const mgr = new SttManager();
 		await mgr.init({ modelsBaseDir: "/tmp/fake-stt-models" });
 		vi.mocked(ensureModels).mockClear();
-		await mgr.selectWhisperModel("large-v3-turbo-q5_0");
+		await mgr.selectWhisperModel("small-q8_0");
 		const status = await mgr.runtimeStatus();
 		expect(status.models.whisper.path).toBe(
-			"/tmp/fake-stt-models/whisper-ggml/ggml-large-v3-turbo-q5_0.bin",
+			"/tmp/fake-stt-models/whisper-ggml/ggml-small-q8_0.bin",
 		);
-		expect(status.whisperModels.find((m) => m.selected)?.id).toBe("large-v3-turbo-q5_0");
+		expect(status.whisperModels.find((m) => m.selected)?.id).toBe("small-q8_0");
 		// The next init() prepares the newly selected preset.
 		await mgr.init({ modelsBaseDir: "/tmp/fake-stt-models" });
 		expect(vi.mocked(ensureModels)).toHaveBeenCalledWith(
-			expect.objectContaining({ whisperModelId: "large-v3-turbo-q5_0" }),
+			expect.objectContaining({ whisperModelId: "small-q8_0" }),
 		);
 		await expect(mgr.selectWhisperModel("nope")).rejects.toThrow("Unknown Whisper model");
 	});

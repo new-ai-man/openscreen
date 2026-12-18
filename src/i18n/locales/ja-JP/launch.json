@@ -96,7 +96,16 @@
 			"colorCream": "クリーム",
 			"colorAmber": "アンバー",
 			"settingsDisplay": "表示",
-			"settingsTypography": "文字"
+			"settingsTypography": "文字",
+			"settingsFollow": "追従",
+			"followDriver": "追従方式",
+			"followDriverSpeech": "音声認識",
+			"followDriverVolume": "音量スクロール",
+			"followDriverSpeechHint": "読み上げた内容をローカルで認識して現在の単語をハイライトします。最も正確ですが、モデルの読み込みと CPU/GPU を使用します。",
+			"followDriverVolumeHint": "マイクの音量だけでスクロールします。モデルの読み込みや認識リクエストが不要なため、低スペックな環境に適しています。",
+			"followWarming": "音声認識モデルを準備中…",
+			"followDriverSpeechShort": "音声",
+			"followDriverVolumeShort": "音量"
 		}
 	},
 	"audio": {

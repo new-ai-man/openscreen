@@ -96,7 +96,16 @@
 			"colorCream": "كريمي",
 			"colorAmber": "كهرماني",
 			"settingsDisplay": "العرض",
-			"settingsTypography": "الخطوط"
+			"settingsTypography": "الخطوط",
+			"settingsFollow": "المتابعة",
+			"followDriver": "طريقة المتابعة",
+			"followDriverSpeech": "التعرف على الكلام",
+			"followDriverVolume": "التمرير حسب الصوت",
+			"followDriverSpeechHint": "يتعرف محلياً على ما تقرأه ويميّز الكلمة الحالية. الأدق، لكنه يحمّل النموذج ويستهلك CPU/GPU أكثر.",
+			"followDriverVolumeHint": "يمرّر حسب مستوى صوت الميكروفون فقط. بلا نموذج أو طلبات تعرف، لذا أخف على الأجهزة الضعيفة.",
+			"followWarming": "جارٍ تجهيز التعرف على الكلام…",
+			"followDriverSpeechShort": "صوت",
+			"followDriverVolumeShort": "مستوى"
 		}
 	},
 	"audio": {

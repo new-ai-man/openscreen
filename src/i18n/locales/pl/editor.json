@@ -106,7 +106,8 @@
 			"media": "Multimedia",
 			"edit": "Edycja",
 			"rec": "Nagrywanie"
-		}
+		},
+		"switchToSystemTheme": "Przełącz na motyw systemowy"
 	},
 	"rec": {
 		"source": "Źródło",
@@ -252,6 +253,71 @@
 				"what": "Ukrywa ikony pulpitu w nagraniu ekranu.",
 				"when": "Gdy chcesz czysty pulpit bez usuwania prawdziwych ikon.",
 				"effect": "Wł.: ikony znikają tylko z nagrania. Wył.: widoczne jak zwykle."
+			},
+			"source": {
+				"what": "Wybiera, czy nagrać cały ekran, czy jedno okno.",
+				"when": "Gdy chcesz pokazać tylko jedną aplikację lub nagrać cały pulpit.",
+				"effect": "Wybrane źródło staje się główną treścią nagrania i jest używane po rozpoczęciu."
+			},
+			"camera": {
+				"what": "Nakłada obraz z przedniej kamery na nagranie.",
+				"when": "Gdy prezentujesz przed kamerą obok demonstracji lub nagrywasz lekcje i komentarze.",
+				"effect": "Wł.: pojawiają się opcje kamery, a obraz jest nakładany na wideo. Wył.: kamera nie jest nagrywana."
+			},
+			"cameraShape": {
+				"what": "Ustawia kształt małego okna kamery.",
+				"when": "Gdy chcesz, aby okno kamery pasowało do wyglądu wideo.",
+				"effect": "Kwadrat: promień zaokrąglenia można regulować. Koło: obraz przycięty do koła."
+			},
+			"cameraRoundness": {
+				"what": "Reguluje zaokrąglenie rogów małego okna kamery.",
+				"when": "Przy kształcie kwadratu, gdy rogi mają lepiej pasować do ramki.",
+				"effect": "Większa wartość mocniej zaokrągla; w trybie koła zaokrąglenie jest maksymalne."
+			},
+			"cameraBackground": {
+				"what": "Oddziela osobę od tła kamery, aby je rozmyć lub zastąpić.",
+				"when": "Gdy pokój za tobą jest nieuporządkowany lub chcesz wyróżnić osobę.",
+				"effect": "Brak: pierwotne tło. Rozmycie: wygładza tło. Własne: kolor, gradient lub obraz."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Określa siłę rozmycia tła kamery.",
+				"when": "Przy rozmytym tle, gdy wybierasz między prywatnością a naturalnym wyglądem.",
+				"effect": "Wyższe wartości bardziej rozmywają; przy 0% tło pozostaje prawie ostre."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Wybiera zastępcze tło dla obrazu kamery.",
+				"when": "Przy własnym tle, gdy chcesz kolor, gradient, wbudowaną tapetę lub własny obraz.",
+				"effect": "Wybrane tło zastępuje w nagraniu rzeczywiste otoczenie za tobą."
+			},
+			"systemBackground": {
+				"what": "Używa zastępowania tła z efektów wideo macOS.",
+				"when": "Gdy tło jest już ustawione w Ustawieniach systemowych lub wolisz rozmycie systemowe.",
+				"effect": "Pokazuje bieżący stan tła systemowego i otwiera panel efektów wideo systemu."
+			},
+			"autoTranscribe": {
+				"what": "Po zakończeniu nagrania automatycznie zamienia mowę na napisy.",
+				"when": "Gdy potrzebujesz napisów lub transkrypcji albo planujesz montaż po tekście.",
+				"effect": "Wł.: po nagraniu uruchamia się lokalna transkrypcja. Wył.: możesz transkrybować później w edytorze."
+			},
+			"recordingsFolder": {
+				"what": "Ustawia folder na dysku, w którym zapisywane są nagrania.",
+				"when": "Gdy domyślne miejsce ma za mało miejsca lub chcesz archiwizować nagrania w konkretnym folderze.",
+				"effect": "Nowe nagrania trafiają do wybranego folderu, istniejące się nie przenoszą; można otworzyć, zmienić lub przywrócić domyślny."
+			},
+			"cameraAvatar": {
+				"what": "Zastępuje osobę na obrazie z kamery wirtualnym awatarem.",
+				"when": "Gdy nie chcesz pokazywać twarzy lub chcesz jednolitą wirtualną postać.",
+				"effect": "Wł.: pojawiają się rozmiar i wybór awatara, a podgląd nagrania i projekt zastępują Twój obraz awatarem. Wył.: rzeczywisty obraz kamery."
+			},
+			"cameraAvatarSize": {
+				"what": "Skaluje wirtualnego awatara w ramce kamery.",
+				"when": "Gdy awatar wygląda na zbyt mały lub zbyt duży dla ramki.",
+				"effect": "Wyższe wartości powiększają awatara; po imporcie można go dalej dostosować w edytorze."
+			},
+			"cameraAvatarPack": {
+				"what": "Wybiera wygląd wirtualnego awatara i pozwala zaimportować własny model GLB.",
+				"when": "Przy przełączaniu między wbudowanym awatarem kreskówkowym, dołączonymi pakietami GLB lub własnym modelem.",
+				"effect": "Wybrany awatar zastępuje domyślny i jest używany w podglądzie nagrania oraz w projekcie."
 			}
 		}
 	},

@@ -127,11 +127,30 @@ async function importAvatarPack(owner: BrowserWindow | null): Promise<AvatarPack
 	}
 }
 
+const MAX_AVATAR_BYTES = 30 * 1024 * 1024;
+
+/** Bytes of a known avatar pack, for in-browser live previews. Only ids the app itself lists
+ *  are readable, so this cannot be pointed at arbitrary files. */
+async function readAvatarPack(id: string): Promise<ArrayBuffer | null> {
+	if (typeof id !== "string" || !listAvatarPacks().some((pack) => pack.id === id)) return null;
+	try {
+		const buffer = await fsp.readFile(id);
+		if (buffer.byteLength === 0 || buffer.byteLength > MAX_AVATAR_BYTES) return null;
+		return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+	} catch {
+		return null;
+	}
+}
+
 export function registerAvatarPackIpc(): void {
 	ipcMain.removeHandler("avatars:list");
 	ipcMain.removeHandler("avatars:import");
+	ipcMain.removeHandler("avatars:read");
 	ipcMain.handle("avatars:list", () => listAvatarPacks());
 	ipcMain.handle("avatars:import", (event) =>
 		importAvatarPack(BrowserWindow.fromWebContents(event.sender)),
+	);
+	ipcMain.handle("avatars:read", (_event, id: unknown) =>
+		typeof id === "string" ? readAvatarPack(id) : null,
 	);
 }

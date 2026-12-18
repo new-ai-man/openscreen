@@ -18,7 +18,7 @@ vi.mock("@/contexts/ShortcutsContext", () => ({
 }));
 
 vi.mock("@/hooks/useTheme", () => ({
-	useTheme: () => ({ theme: "light", toggle: vi.fn(), setTheme }),
+	useTheme: () => ({ theme: "light", preference: "light", toggle: vi.fn(), setTheme }),
 }));
 
 vi.mock("@/hooks/useUpdateBadge", () => ({
@@ -106,6 +106,12 @@ describe("SystemSettingsWindow", () => {
 		render(<SystemSettingsWindow />);
 		fireEvent.click(screen.getByTestId("system-theme-dark"));
 		expect(setTheme).toHaveBeenCalledWith("dark");
+	});
+
+	it("follows the system clock theme", () => {
+		render(<SystemSettingsWindow />);
+		fireEvent.click(screen.getByTestId("system-theme-system"));
+		expect(setTheme).toHaveBeenCalledWith("system");
 	});
 
 	it("changes the floating bar orientation and preserves it in preferences", () => {

@@ -20,6 +20,7 @@ import {
 	hudDragDestination,
 	hudResizeBounds,
 	NOTES_WINDOW_MIN_HEIGHT,
+	NOTES_WINDOW_WIDTH,
 	notesWindowHeight,
 	parseHudContentRect,
 	sameRect,
@@ -28,7 +29,7 @@ import { getMainLocaleNames } from "./i18n";
 import { keepAlwaysOnTop, reassertAlwaysOnTop } from "./keepOnTop";
 import { followAcrossSpaces, overlayWindowOptions } from "./macSpaces";
 import { markSheetless } from "./messageBox";
-import { shrinkOncePlaced, topEdgeOpeningHeight } from "./notesPlacement";
+import { notesWindowPosition, shrinkOncePlaced, topEdgeOpeningHeight } from "./notesPlacement";
 import { usesWaylandBackend } from "./wayland";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1244,10 +1245,12 @@ export function parkCameraPreviewWindow(win: BrowserWindow): void {
 // Frameless Notes Window for taking notes during a recording.
 export function createNotesWindow(): BrowserWindow {
 	const wayland = usesWaylandBackend(process.platform, app.commandLine, process.env);
-	const size = { width: 400, height: notesWindowHeight(wayland) };
+	const size = { width: NOTES_WINDOW_WIDTH, height: notesWindowHeight(wayland) };
 	const min = { width: 360, height: NOTES_WINDOW_MIN_HEIGHT };
-	const max = { width: 640, height: 720 };
+	const max = { width: 760, height: 720 };
+	const position = wayland ? null : notesWindowPosition(screen.getPrimaryDisplay().workArea, size);
 	const win = new BrowserWindow({
+		...position,
 		width: size.width,
 		// On Wayland it opens taller than the screen, so mutter can only put it at the top edge,
 		// clear of the HUD bar, and shrinks once placed (notesPlacement.ts).

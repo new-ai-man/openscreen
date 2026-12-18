@@ -106,7 +106,8 @@
 			"media": "Media",
 			"edit": "Chỉnh sửa",
 			"rec": "Ghi hình"
-		}
+		},
+		"switchToSystemTheme": "Chuyển sang giao diện hệ thống"
 	},
 	"rec": {
 		"source": "Nguồn",
@@ -252,6 +253,71 @@
 				"what": "Ẩn biểu tượng màn hình nền khỏi bản ghi màn hình.",
 				"when": "Khi muốn màn hình nền sạch mà không xóa biểu tượng thật.",
 				"effect": "Bật: chỉ ẩn trong bản ghi. Tắt: hiển thị như bình thường."
+			},
+			"source": {
+				"what": "Chọn ghi toàn bộ màn hình hay một cửa sổ.",
+				"when": "Khi bạn chỉ muốn hiển thị một ứng dụng hoặc muốn ghi toàn bộ màn hình nền.",
+				"effect": "Nguồn đã chọn trở thành nội dung chính của bản ghi và được dùng khi bắt đầu."
+			},
+			"camera": {
+				"what": "Chồng hình ảnh từ camera trước của bạn lên bản ghi.",
+				"when": "Khi vừa trình bày trên camera vừa giới thiệu, hoặc ghi bài giảng và bình luận.",
+				"effect": "Bật: hiển thị tùy chọn camera và chồng hình vào video. Tắt: không ghi hình camera."
+			},
+			"cameraShape": {
+				"what": "Đặt hình dạng của khung camera nhỏ.",
+				"when": "Khi bạn muốn khung camera hài hòa với phong cách video.",
+				"effect": "Vuông: có thể chỉnh bo góc. Tròn: cắt thành hình tròn hoàn chỉnh."
+			},
+			"cameraRoundness": {
+				"what": "Điều chỉnh độ bo tròn bốn góc của khung camera nhỏ.",
+				"when": "Khi dùng khung vuông và muốn các góc hài hòa hơn với khung hình.",
+				"effect": "Giá trị càng lớn góc càng tròn; ở chế độ tròn luôn là bo tối đa."
+			},
+			"cameraBackground": {
+				"what": "Tách người khỏi nền camera để làm mờ hoặc thay thế nền.",
+				"when": "Khi phòng phía sau bừa bộn hoặc muốn làm nổi bật người nói.",
+				"effect": "Không: giữ nền gốc. Làm mờ: làm mềm hậu cảnh. Tùy chỉnh: màu, gradient hoặc ảnh."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Điều khiển độ mạnh làm mờ nền camera.",
+				"when": "Khi dùng làm mờ nền và cần cân bằng giữa riêng tư và vẻ tự nhiên.",
+				"effect": "Giá trị càng lớn càng mờ; ở 0% nền gần như vẫn rõ."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Chọn nền thay thế cho hình ảnh camera.",
+				"when": "Khi dùng nền tùy chỉnh, chọn màu, gradient, hình nền có sẵn hoặc ảnh của bạn.",
+				"effect": "Nền đã chọn sẽ thay thế cảnh thật phía sau bạn trong bản ghi."
+			},
+			"systemBackground": {
+				"what": "Dùng tính năng thay nền hiệu ứng video của macOS.",
+				"when": "Khi bạn đã cấu hình nền trong Cài đặt hệ thống hoặc muốn dùng làm mờ của hệ thống.",
+				"effect": "Hiển thị trạng thái nền hệ thống hiện tại và mở bảng hiệu ứng video hệ thống."
+			},
+			"autoTranscribe": {
+				"what": "Sau khi dừng ghi, tự động chuyển lời nói trong bản ghi thành phụ đề.",
+				"when": "Khi cần phụ đề hoặc bản chép lời, hoặc định biên tập bằng văn bản.",
+				"effect": "Bật: chạy chép lời cục bộ khi ghi xong. Tắt: có thể chép lời sau trong trình biên tập."
+			},
+			"recordingsFolder": {
+				"what": "Đặt thư mục trên ổ đĩa để lưu tệp ghi.",
+				"when": "Khi vị trí mặc định hết dung lượng hoặc muốn lưu trữ bản ghi vào thư mục cụ thể.",
+				"effect": "Bản ghi mới lưu vào thư mục đã chọn, bản ghi cũ không di chuyển; có thể mở, đổi hoặc khôi phục mặc định."
+			},
+			"cameraAvatar": {
+				"what": "Thay người trong hình ảnh camera bằng một ảnh đại diện ảo.",
+				"when": "Khi bạn không muốn lộ mặt hoặc muốn một hình ảnh ảo đồng nhất.",
+				"effect": "Bật: hiển thị kích thước và lựa chọn ảnh đại diện, đồng thời bản xem trước và dự án thay hình của bạn bằng ảnh đại diện. Tắt: hiển thị hình camera thật."
+			},
+			"cameraAvatarSize": {
+				"what": "Điều chỉnh kích thước ảnh đại diện ảo trong khung camera.",
+				"when": "Khi ảnh đại diện có vẻ quá nhỏ hoặc quá lớn so với khung.",
+				"effect": "Giá trị càng lớn ảnh đại diện càng to; sau khi nhập bạn vẫn có thể chỉnh tiếp trong trình biên tập."
+			},
+			"cameraAvatarPack": {
+				"what": "Chọn kiểu ảnh đại diện ảo, hỗ trợ nhập mô hình GLB của riêng bạn.",
+				"when": "Khi chuyển giữa ảnh đại diện hoạt hình có sẵn, gói GLB đi kèm hoặc mô hình tự nhập.",
+				"effect": "Ảnh đại diện đã chọn thay thế mặc định và được dùng trong bản xem trước và dự án."
 			}
 		}
 	},

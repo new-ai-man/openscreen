@@ -122,6 +122,11 @@ const DECLARED: WritePath[] = [
 	// The project's names and terms for Whisper (#1023), saved when the field loses focus.
 	w("src/components/ai-edition/v4/MediaStage.tsx", "MediaStage", "save", "gesture"),
 
+	// Recording preferences edited in Record mode sync the project's camera look as one
+	// undoable change (and mirror it optimistically with a non-history write).
+	w("src/components/ai-edition/v4/RecStage.tsx", "updatePrefs", "save", "gesture"),
+	w("src/components/ai-edition/v4/RecStage.tsx", "updatePrefs", "set", "automatic"),
+
 	// The persist that follows an undo. Recording it would undo the undo.
 	w("src/components/ai-edition/NewEditorShell.tsx", "NewEditorShell", "save", "automatic"),
 	// "Save" on the shared unsaved-changes prompt, including native/menu Open and New.

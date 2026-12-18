@@ -106,7 +106,8 @@
 			"media": "Média",
 			"edit": "Upravit",
 			"rec": "Nahrávání"
-		}
+		},
+		"switchToSystemTheme": "Přepnout na systémové téma"
 	},
 	"rec": {
 		"source": "Zdroj",
@@ -252,6 +253,71 @@
 				"what": "Skryje ikony na ploše z nahraného obrazu.",
 				"when": "Když chceš čistou plochu, aniž bys skutečné ikony odstraňoval.",
 				"effect": "Zapnuto: ikony zmizí jen z nahrávky. Vypnuto: zobrazí se jako obvykle."
+			},
+			"source": {
+				"what": "Vybere, zda se má nahrát celá obrazovka, nebo jedno okno.",
+				"when": "Když chcete ukázat jen jednu aplikaci nebo nahrát celou plochu.",
+				"effect": "Vybraný zdroj se stane hlavním obsahem nahrávky a použije se po spuštění."
+			},
+			"camera": {
+				"what": "Překryje nahrávku obrazem z přední kamery.",
+				"when": "Když k prezentaci na obrazovce mluvíte na kameru nebo natáčíte výuku či komentáře.",
+				"effect": "Zapnuto: zobrazí se možnosti kamery a obraz se překryje ve videu. Vypnuto: kamera se nenahrává."
+			},
+			"cameraShape": {
+				"what": "Nastaví tvar malého okna kamery.",
+				"when": "Když chcete, aby okno kamery ladilo se vzhledem videa.",
+				"effect": "Čtverec: poloměr rohů lze upravit. Kruh: obraz se ořízne na kruh."
+			},
+			"cameraRoundness": {
+				"what": "Upraví zaoblení rohů malého okna kamery.",
+				"when": "Při čtvercovém tvaru, když mají rohy lépe sedět k rámu.",
+				"effect": "Vyšší hodnota více zaobluje rohy; v režimu kruhu je zaoblení maximální."
+			},
+			"cameraBackground": {
+				"what": "Oddělí osobu od pozadí kamery, aby šlo pozadí rozmazat nebo nahradit.",
+				"when": "Když je místnost za vámi neuklizená nebo chcete osobu zvýraznit.",
+				"effect": "Žádné: ponechá původní pozadí. Rozmazání: ztlumí pozadí. Vlastní: barva, přechod nebo obrázek."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Nastaví sílu rozmazání pozadí kamery.",
+				"when": "Při rozmazaném pozadí, když hledáte rovnováhu mezi soukromím a přirozeným vzhledem.",
+				"effect": "Vyšší hodnoty rozmazávají více; při 0 % je pozadí téměř ostré."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Vybere náhradní pozadí pro obraz kamery.",
+				"when": "Při vlastním pozadí, když chcete barvu, přechod, vestavěnou tapetu nebo vlastní obrázek.",
+				"effect": "Zvolené pozadí nahradí skutečnou scénu za vámi v nahrávce."
+			},
+			"systemBackground": {
+				"what": "Použije systémové nahrazení pozadí videa v macOS.",
+				"when": "Když máte pozadí nastavené v Nastavení systému nebo dáváte přednost systémovému rozmazání.",
+				"effect": "Zobrazí aktuální stav systémového pozadí a otevře panel systémových efektů videa."
+			},
+			"autoTranscribe": {
+				"what": "Po ukončení nahrávání přepíše řeč v nahrávce na titulky.",
+				"when": "Když potřebujete titulky nebo přepis, nebo plánujete stříhat podle textu.",
+				"effect": "Zapnuto: po dokončení se spustí místní přepis. Vypnuto: přepis lze spustit později v editoru."
+			},
+			"recordingsFolder": {
+				"what": "Určí složku na disku, kam se ukládají soubory nahrávek.",
+				"when": "Když výchozí umístění nemá dost místa nebo chcete nahrávky archivovat jinde.",
+				"effect": "Nové nahrávky se ukládají do zvolené složky, stávající zůstávají; složku lze otevřít, změnit nebo obnovit výchozí."
+			},
+			"cameraAvatar": {
+				"what": "Nahradí osobu v obraze kamery virtuálním avatarem.",
+				"when": "Když nechcete ukazovat obličej nebo chcete jednotnou virtuální podobu.",
+				"effect": "Zapnuto: zobrazí se velikost a výběr avataru a v náhledu nahrávky i projektu osobu nahradí avatar. Vypnuto: zobrazí se skutečný obraz kamery."
+			},
+			"cameraAvatarSize": {
+				"what": "Mění velikost virtuálního avataru v obraze kamery.",
+				"when": "Když je avatar v rámu příliš malý nebo velký.",
+				"effect": "Vyšší hodnota avatar zvětší; po importu ho lze dál upravovat v editoru."
+			},
+			"cameraAvatarPack": {
+				"what": "Vybere vzhled virtuálního avataru včetně importu vlastního modelu GLB.",
+				"when": "Při přepínání mezi vestavěným kresleným avatarem, balíčky GLB nebo vlastním modelem.",
+				"effect": "Vybraný avatar nahradí výchozí a použije se v náhledu nahrávky i v projektu."
 			}
 		}
 	},

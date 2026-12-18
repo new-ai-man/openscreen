@@ -94,6 +94,7 @@
 		"hudLayout": "Orientation de la barre flottante",
 		"usagePingHint": "Envoyer des comptes d’utilisation anonymes pour améliorer Bluer Screen. Aucune donnée personnelle n’est collectée.",
 		"softwareEncoder": "Préférer l’encodeur logiciel",
-		"softwareEncoderHint": "Utiliser l’encodage H.264 logiciel si l’encodeur GPU pose problème. Peut augmenter l’utilisation du processeur."
+		"softwareEncoderHint": "Utiliser l’encodage H.264 logiciel si l’encodeur GPU pose problème. Peut augmenter l’utilisation du processeur.",
+		"themeSystem": "Système"
 	}
 }

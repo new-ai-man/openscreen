@@ -106,7 +106,8 @@
 			"media": "Media",
 			"edit": "Modifica",
 			"rec": "Registra"
-		}
+		},
+		"switchToSystemTheme": "Passa al tema di sistema"
 	},
 	"rec": {
 		"source": "Sorgente",
@@ -252,6 +253,71 @@
 				"what": "Tiene le icone del desktop fuori dalla registrazione dello schermo.",
 				"when": "Per registrare un desktop pulito senza rimuovere le icone reali.",
 				"effect": "Attivo: icone nascoste solo nella cattura. Disattivo: appaiono come al solito."
+			},
+			"source": {
+				"what": "Sceglie se registrare l'intero schermo o una sola finestra.",
+				"when": "Quando vuoi mostrare solo un'applicazione o registrare l'intera scrivania.",
+				"effect": "La sorgente scelta diventa il contenuto principale della registrazione e viene usata all'avvio."
+			},
+			"camera": {
+				"what": "Sovrappone l'immagine della webcam alla registrazione.",
+				"when": "Quando presenti davanti alla telecamera oltre alla demo, o registri lezioni e commenti.",
+				"effect": "Attivo: compaiono le opzioni della fotocamera e l'immagine viene sovrapposta al video. Disattivo: nessuna immagine della camera."
+			},
+			"cameraShape": {
+				"what": "Imposta la forma della finestrella della fotocamera.",
+				"when": "Quando vuoi che la finestrella della fotocamera si intoni allo stile del video.",
+				"effect": "Quadrato: raggio degli angoli regolabile. Cerchio: ritagliato in un cerchio perfetto."
+			},
+			"cameraRoundness": {
+				"what": "Regola quanto sono arrotondati gli angoli della finestrella della fotocamera.",
+				"when": "Con la forma quadrata, quando vuoi angoli più armoniosi con la cornice.",
+				"effect": "Valori più alti arrotondano di più; in modalità cerchio l'arrotondamento è massimo."
+			},
+			"cameraBackground": {
+				"what": "Separa la persona dallo sfondo della fotocamera per sfocarlo o sostituirlo.",
+				"when": "Quando la stanza dietro di te è disordinata o vuoi mettere in risalto chi parla.",
+				"effect": "Nessuno: mantiene lo sfondo reale. Sfocatura: ammorbidisce lo sfondo. Personalizzato: colore, gradiente o immagine."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Controlla l'intensità della sfocatura dello sfondo della fotocamera.",
+				"when": "Con lo sfondo sfocato, quando cerchi un equilibrio tra privacy e aspetto naturale.",
+				"effect": "Valori più alti sfocano di più; allo 0% lo sfondo resta quasi nitido."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Sceglie uno sfondo sostitutivo per l'immagine della fotocamera.",
+				"when": "Con uno sfondo personalizzato, quando vuoi un colore, un gradiente, uno sfondo integrato o un'immagine tua.",
+				"effect": "Lo sfondo scelto sostituisce la scena reale dietro di te nella registrazione."
+			},
+			"systemBackground": {
+				"what": "Usa la sostituzione dello sfondo degli effetti video di macOS.",
+				"when": "Quando hai già impostato uno sfondo nelle Impostazioni di Sistema o preferisci la sfocatura di sistema.",
+				"effect": "Mostra lo stato attuale dello sfondo di sistema e apre il pannello degli effetti video di sistema."
+			},
+			"autoTranscribe": {
+				"what": "Trascrive automaticamente la voce in sottotitoli al termine della registrazione.",
+				"when": "Quando servono sottotitoli o una trascrizione, o pensi di montare usando il testo.",
+				"effect": "Attivo: la trascrizione locale parte a fine registrazione. Disattivo: potrai trascrivere più tardi nell'editor."
+			},
+			"recordingsFolder": {
+				"what": "Imposta in quale cartella del disco vengono salvate le registrazioni.",
+				"when": "Quando lo spazio predefinito è scarso o vuoi archiviare le registrazioni in una cartella specifica.",
+				"effect": "Le nuove registrazioni vanno nella cartella scelta, quelle esistenti restano; puoi aprire, cambiare o ripristinare la cartella."
+			},
+			"cameraAvatar": {
+				"what": "Sostituisce la persona nell'immagine della fotocamera con un avatar virtuale.",
+				"when": "Quando preferisci non mostrare il viso o vuoi una figura virtuale uniforme.",
+				"effect": "Attivo: compaiono dimensione e scelta dell'avatar, e anteprima e progetto sostituiscono la tua immagine con l'avatar. Disattivo: immagine reale della fotocamera."
+			},
+			"cameraAvatarSize": {
+				"what": "Ridimensiona l'avatar virtuale all'interno del riquadro della fotocamera.",
+				"when": "Quando l'avatar appare troppo piccolo o troppo grande per il riquadro.",
+				"effect": "Valori più alti ingrandiscono l'avatar; dopo l'import puoi regolarlo ancora nell'editor."
+			},
+			"cameraAvatarPack": {
+				"what": "Sceglie l'aspetto dell'avatar virtuale, con importazione di un tuo modello GLB.",
+				"when": "Per passare dall'avatar cartoon integrato ai pacchetti GLB inclusi o a un tuo modello.",
+				"effect": "L'avatar scelto sostituisce quello predefinito e viene usato nell'anteprima della registrazione e nel progetto."
 			}
 		}
 	},

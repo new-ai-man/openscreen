@@ -106,7 +106,8 @@
 			"media": "Medien",
 			"edit": "Schnitt",
 			"rec": "Aufnahme"
-		}
+		},
+		"switchToSystemTheme": "Zum Systemthema wechseln"
 	},
 	"rec": {
 		"source": "Quelle",
@@ -252,6 +253,71 @@
 				"what": "Lässt Desktop-Symbole aus der Bildschirmaufnahme weg.",
 				"when": "Wenn der Desktop sauber aussehen soll, ohne echte Symbole zu löschen.",
 				"effect": "Ein: Symbole werden nur in der Aufnahme ausgeblendet. Aus: wie gewohnt sichtbar."
+			},
+			"source": {
+				"what": "Wählt aus, ob der ganze Bildschirm oder ein einzelnes Fenster aufgenommen wird.",
+				"when": "Wenn Sie nur eine App zeigen oder den gesamten Desktop aufnehmen möchten.",
+				"effect": "Die gewählte Quelle wird zum Hauptinhalt der Aufnahme und beim Start verwendet."
+			},
+			"camera": {
+				"what": "Legt ein Kamerabild von Ihnen über die Aufnahme.",
+				"when": "Wenn Sie neben einer Demo vor der Kamera sprechen oder Kurse und Kommentare aufnehmen.",
+				"effect": "An: Kameraoptionen erscheinen und das Bild wird ins Video eingeblendet. Aus: keine Kameraaufnahme."
+			},
+			"cameraShape": {
+				"what": "Bestimmt die Form des kleinen Kamerafensters.",
+				"when": "Wenn das Kamerafenster zum Look des Videos passen soll.",
+				"effect": "Quadrat: Eckenradius frei einstellbar. Kreis: zu einem Kreis beschnitten."
+			},
+			"cameraRoundness": {
+				"what": "Regelt, wie stark die Ecken des Kamerafensters abgerundet sind.",
+				"when": "Bei quadratischer Form, wenn die Ecken besser zum Rahmen passen sollen.",
+				"effect": "Höhere Werte runden stärker ab; im Kreis-Modus ist der Radius maximal."
+			},
+			"cameraBackground": {
+				"what": "Trennt Sie vom Kamerahintergrund, um ihn zu verwischen oder zu ersetzen.",
+				"when": "Wenn der Raum hinter Ihnen unruhig ist oder Sie mehr hervorstechen möchten.",
+				"effect": "Keine: originaler Hintergrund. Unschärfe: Hintergrund wird weichgezeichnet. Benutzerdefiniert: Farbe, Verlauf oder Bild."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Steuert die Stärke der Hintergrundunschärfe der Kamera.",
+				"when": "Bei Hintergrundunschärfe, wenn Sie zwischen Privatsphäre und natürlichem Look abwägen.",
+				"effect": "Höhere Werte verwischen stärker; bei 0 % bleibt der Hintergrund fast klar."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Wählt einen Ersatzhintergrund für das Kamerabild.",
+				"when": "Bei benutzerdefiniertem Hintergrund: Farbe, Verlauf, integriertes Hintergrundbild oder eigenes Bild.",
+				"effect": "Der gewählte Hintergrund ersetzt in der Aufnahme die echte Umgebung hinter Ihnen."
+			},
+			"systemBackground": {
+				"what": "Nutzt die Hintergrundersetzung der macOS-Videoeffekte.",
+				"when": "Wenn Sie den Hintergrund bereits in den Systemeinstellungen eingerichtet haben oder die Systemunschärfe bevorzugen.",
+				"effect": "Zeigt den aktuellen Systemhintergrund und öffnet das Systempanel für Videoeffekte."
+			},
+			"autoTranscribe": {
+				"what": "Wandelt nach dem Stoppen Sprache in der Aufnahme automatisch in Untertitel um.",
+				"when": "Wenn Sie Untertitel oder ein Transkript brauchen oder später per Text schneiden wollen.",
+				"effect": "An: lokale Transkription startet nach Ende der Aufnahme. Aus: Sie können später im Editor transkribieren."
+			},
+			"recordingsFolder": {
+				"what": "Legt fest, in welchen Ordner auf der Festplatte Aufnahmen gespeichert werden.",
+				"when": "Wenn am Standardort der Platz knapp ist oder Sie Aufnahmen zentral ablegen möchten.",
+				"effect": "Neue Aufnahmen landen im gewählten Ordner, bestehende bleiben; öffnen, wechseln oder zurücksetzen möglich."
+			},
+			"cameraAvatar": {
+				"what": "Ersetzt die Person im Kamerabild durch einen virtuellen Avatar.",
+				"when": "Wenn Sie Ihr Gesicht nicht zeigen möchten oder eine einheitliche Kunstfigur wollen.",
+				"effect": "An: Größe und Avatar-Auswahl erscheinen; in Aufnahmevorschau und Projekt wird Ihr Bild durch den Avatar ersetzt. Aus: echtes Kamerabild."
+			},
+			"cameraAvatarSize": {
+				"what": "Skaliert den virtuellen Avatar im Kamerabild.",
+				"when": "Wenn der Avatar zu klein oder zu groß für den Rahmen wirkt.",
+				"effect": "Höhere Werte vergrößern den Avatar; im Editor lässt er sich nach dem Import weiter anpassen."
+			},
+			"cameraAvatarPack": {
+				"what": "Wählt das Aussehen des virtuellen Avatars, inklusive Import eines eigenen GLB-Modells.",
+				"when": "Beim Wechsel zwischen integriertem Cartoon-Avatar, mitgelieferten GLB-Paketen oder eigenem Modell.",
+				"effect": "Der gewählte Avatar ersetzt den Standard und wird in Aufnahmevorschau und Projekt verwendet."
 			}
 		}
 	},

@@ -167,6 +167,7 @@ import { useTranscriptionLabel } from "./TranscriptionStatus";
 import { transcriptionBusyLabel } from "./transcriptionBusyLabel";
 import { AvatarPackPicker } from "./v4/AvatarPackPicker";
 import { LayoutPicker } from "./v4/LayoutPicker";
+import { RecHelp } from "./v4/RecHelp";
 
 interface PaneProps {
 	title: string;
@@ -2783,6 +2784,24 @@ const CAMERA_BACKGROUND_MODES: Array<{
 	},
 ];
 
+function HelpLabel({ label, helpKey }: { label: string; helpKey: string }) {
+	return (
+		<span className={styles.label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+			<span>{label}</span>
+			<RecHelp title={label} helpKey={helpKey} />
+		</span>
+	);
+}
+
+function SectionLabelWithHelp({ label, helpKey }: { label: string; helpKey: string }) {
+	return (
+		<div className={styles.sectionLabel} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+			<span>{label}</span>
+			<RecHelp title={label} helpKey={helpKey} />
+		</div>
+	);
+}
+
 export function LayoutPane() {
 	const canSegmentCamera = useCanSegmentCamera();
 	const ts = useScopedT("settings");
@@ -2946,7 +2965,7 @@ export function LayoutPane() {
 			) : null}
 			<div className={styles.sectionLabel}>{ts("layout.webcamBeauty")}</div>
 			<div className={styles.paneRow}>
-				<span className={styles.label}>{ts("layout.webcamBeauty")}</span>
+				<HelpLabel label={ts("layout.webcamBeauty")} helpKey="beauty" />
 				<Toggle
 					checked={settings.webcamBeauty.enabled}
 					disabled={layoutControlsDisabled}
@@ -3014,7 +3033,7 @@ export function LayoutPane() {
 			) : null}
 			<div className={styles.sectionLabel}>{ts("layout.webcamAvatar")}</div>
 			<div className={styles.paneRow}>
-				<span className={styles.label}>{ts("layout.webcamAvatar")}</span>
+				<HelpLabel label={ts("layout.webcamAvatar")} helpKey="cameraAvatar" />
 				<Toggle
 					checked={settings.webcamAvatar.enabled}
 					disabled={layoutControlsDisabled}
@@ -3028,6 +3047,8 @@ export function LayoutPane() {
 				<div className={styles.sliderGrid}>
 					<SliderCell
 						label={ts("layout.webcamAvatarSize")}
+						helpKey="cameraAvatarSize"
+						helpTitle={ts("layout.webcamAvatarSize")}
 						value={Math.round(settings.webcamAvatar.size * 100)}
 						min={Math.round(SETTING_BOUNDS.webcamAvatarSize[0] * 100)}
 						max={Math.round(SETTING_BOUNDS.webcamAvatarSize[1] * 100)}
@@ -3043,11 +3064,16 @@ export function LayoutPane() {
 				</div>
 			) : null}
 			{settings.webcamAvatar.enabled ? (
-				<AvatarPackPicker
-					value={settings.webcamAvatar.packId}
-					disabled={layoutControlsDisabled}
-					onChange={(packId) => void set({ webcamAvatar: { packId } })}
-				/>
+				<>
+					<div className={styles.paneRow} style={{ paddingBottom: 4 }}>
+						<HelpLabel label={ts("layout.webcamAvatarPack")} helpKey="cameraAvatarPack" />
+					</div>
+					<AvatarPackPicker
+						value={settings.webcamAvatar.packId}
+						disabled={layoutControlsDisabled}
+						onChange={(packId) => void set({ webcamAvatar: { packId } })}
+					/>
+				</>
 			) : null}
 			{isPip ? (
 				<>
@@ -3061,7 +3087,7 @@ export function LayoutPane() {
 								(webcamShadowIntensity) => void set({ webcamShadowIntensity }),
 							)
 						: null}
-					<div className={styles.sectionLabel}>{ts("layout.webcamShape")}</div>
+					<SectionLabelWithHelp label={ts("layout.webcamShape")} helpKey="cameraShape" />
 					<div style={{ padding: "0 var(--sp-4) 12px" }}>
 						<ChoiceRow<WebcamMask>
 							label={ts("layout.webcamShape")}
@@ -3110,6 +3136,8 @@ export function LayoutPane() {
 						<SliderCell
 							full
 							label={ts("effects.roundness")}
+							helpKey="cameraRoundness"
+							helpTitle={ts("effects.roundness")}
 							value={Math.round(settings.webcamRoundness * 100)}
 							min={0}
 							max={100}
@@ -3163,7 +3191,7 @@ export function LayoutPane() {
 			    l'amont ne publie aucun binaire ONNX. */}
 			{canSegmentCamera ? (
 				<>
-					<div className={styles.sectionLabel}>{ts("layout.webcamBackground")}</div>
+					<SectionLabelWithHelp label={ts("layout.webcamBackground")} helpKey="cameraBackground" />
 					<div
 						style={{
 							display: "grid",
@@ -3211,6 +3239,8 @@ export function LayoutPane() {
 						<div className={styles.sliderGrid}>
 							<SliderCell
 								label={ts("layout.webcamBlurIntensity")}
+								helpKey="cameraBackgroundBlur"
+								helpTitle={ts("layout.webcamBlurIntensity")}
 								value={Math.round(settings.webcamBlurIntensity * 100)}
 								min={0}
 								max={100}
@@ -4356,8 +4386,12 @@ export function SliderCell({
 	full = false,
 	hint,
 	defaultValue,
+	helpKey,
+	helpTitle,
 }: {
 	label: string;
+	helpKey?: string;
+	helpTitle?: string;
 	value: number;
 	min: number;
 	max: number;
@@ -4391,8 +4425,13 @@ export function SliderCell({
 	return (
 		<div className={`${styles.sliderCell}${full ? ` ${styles.full}` : ""}`}>
 			<div className={styles.head}>
-				<span className={styles.label} title={hint}>
-					{label}
+				<span
+					className={styles.label}
+					title={hint}
+					style={helpKey ? { display: "inline-flex", alignItems: "center", gap: 6 } : undefined}
+				>
+					<span>{label}</span>
+					{helpKey ? <RecHelp title={helpTitle ?? label} helpKey={helpKey} /> : null}
 				</span>
 				{showValue ? (
 					<span className={styles.val}>

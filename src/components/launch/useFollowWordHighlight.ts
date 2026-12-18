@@ -1,6 +1,13 @@
 import type { Editor } from "@tiptap/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+	advanceFollowCursor,
+	FOLLOW_CURSOR_DEFAULT_RATE,
+	FOLLOW_RESULT_FRESH_MS,
+	FOLLOW_VOICE_HOLD_MS,
+	type FollowSpeechState,
+	getFollowClockMs,
+	getFollowSpeculativeLead,
 	getTeleprompterMaxScroll,
 	getTeleprompterScrollPosition,
 	getTeleprompterWords,
@@ -128,6 +135,10 @@ export interface FollowLayoutOptions {
 	isPlaying: boolean;
 	/** Filled with the script's tokens in reading order whenever the layout is measured. */
 	tokensRef: { current: string[] };
+	/** Speaking rate (tokens per second) from the speech tracker, for pacing the highlight. */
+	pacingRef?: { current: number };
+	/** Voice activity / recognition latency from the speech tracker, for speculative lead. */
+	speechStateRef?: { current: FollowSpeechState };
 }
 
 /**
@@ -146,8 +157,99 @@ export function useFollowWordHighlight(
 	layoutKey: string,
 	options: FollowLayoutOptions,
 ): void {
-	const { cursor, focusInsetPx, lineHeightPx, direction, isPlaying, tokensRef } = options;
+	const {
+		cursor,
+		focusInsetPx,
+		lineHeightPx,
+		direction,
+		isPlaying,
+		tokensRef,
+		pacingRef,
+		speechStateRef,
+	} = options;
 	const [layout, setLayout] = useState<MeasuredLayout | null>(null);
+	const visualCursorRef = useRef(cursor);
+	const [visualCursor, setVisualCursor] = useState(cursor);
+	const targetCursorRef = useRef(cursor);
+	targetCursorRef.current = cursor;
+	const previousTargetRef = useRef(cursor);
+
+	// A rewound target (restart from the top, or a backward correction) snaps immediately;
+	// normal target advances are animated by the persistent loop below.
+	useEffect(() => {
+		if (cursor < previousTargetRef.current) {
+			visualCursorRef.current = cursor;
+			setVisualCursor(cursor);
+		}
+		previousTargetRef.current = cursor;
+	}, [cursor]);
+
+	// Recognition results extend the target cursor a few tokens at a time. Jumping straight
+	// there reads as a stutter, so the displayed cursor glides there quickly. While the reader
+	// is still speaking, a bounded speculative lead compensates for recognition latency so the
+	// highlight stays near the spoken word instead of trailing each request.
+	useEffect(() => {
+		if (!enabled || !isPlaying) {
+			visualCursorRef.current = targetCursorRef.current;
+			setVisualCursor(targetCursorRef.current);
+			return;
+		}
+		const speech = speechStateRef?.current;
+		const speculationActive = (now: number) =>
+			Boolean(
+				speech &&
+					now - speech.lastVoiceAt < FOLLOW_VOICE_HOLD_MS &&
+					Number.isFinite(speech.lastResultAt) &&
+					now - speech.lastResultAt < FOLLOW_RESULT_FRESH_MS,
+			);
+		if (cursor <= visualCursorRef.current && !speculationActive(getFollowClockMs())) {
+			return;
+		}
+		let disposed = false;
+		let frame: number | null = null;
+		let previousTimestamp: number | null = null;
+		let lastShown = Math.floor(visualCursorRef.current);
+		const step = (timestamp: number) => {
+			if (disposed) {
+				return;
+			}
+			if (previousTimestamp === null) {
+				previousTimestamp = timestamp;
+			}
+			const elapsedMs = Math.min(120, Math.max(0, timestamp - previousTimestamp));
+			previousTimestamp = timestamp;
+			const target = targetCursorRef.current;
+			const rate =
+				pacingRef && pacingRef.current > 0 ? pacingRef.current : FOLLOW_CURSOR_DEFAULT_RATE;
+			const now = getFollowClockMs();
+			let effectiveTarget = target;
+			if (speech && speculationActive(now)) {
+				effectiveTarget =
+					target + getFollowSpeculativeLead(rate, speech.latencyMs, now - speech.lastResultAt);
+			}
+			if (effectiveTarget > visualCursorRef.current) {
+				const next = advanceFollowCursor(visualCursorRef.current, effectiveTarget, elapsedMs, rate);
+				visualCursorRef.current = next;
+				const shown = Math.floor(next);
+				if (shown !== lastShown) {
+					lastShown = shown;
+					setVisualCursor(shown);
+				}
+			}
+			if (visualCursorRef.current + 0.001 < effectiveTarget || speculationActive(now)) {
+				frame = requestAnimationFrame(step);
+			}
+		};
+		frame = requestAnimationFrame(step);
+		return () => {
+			disposed = true;
+			if (frame !== null) {
+				cancelAnimationFrame(frame);
+			}
+		};
+	}, [cursor, enabled, isPlaying, pacingRef, speechStateRef]);
+
+	const activeCursor = enabled && isPlaying ? visualCursor : cursor;
 
 	useEffect(() => {
 		// `layoutKey` is part of the dependency list on purpose: any typography/content change
@@ -205,7 +307,7 @@ export function useFollowWordHighlight(
 
 	const currentLineIndex =
 		layout && layout.words.length > 0
-			? layout.tokenLine[Math.min(Math.max(cursor, 0), layout.words.length - 1)]
+			? layout.tokenLine[Math.min(Math.max(activeCursor, 0), layout.words.length - 1)]
 			: -1;
 
 	useEffect(() => {
@@ -233,7 +335,7 @@ export function useFollowWordHighlight(
 		if (earlierRanges.length > 0) {
 			api.registry.set(HIDDEN_HIGHLIGHT, new api.create(...earlierRanges));
 		}
-		const nextWord = layout.words[cursor];
+		const nextWord = layout.words[activeCursor];
 		if (nextWord) {
 			api.registry.set(NEXT_WORD_HIGHLIGHT, new api.create(nextWord.range));
 		}
@@ -242,10 +344,10 @@ export function useFollowWordHighlight(
 			api.registry.delete(HIDDEN_HIGHLIGHT);
 			api.registry.delete(NEXT_WORD_HIGHLIGHT);
 		};
-	}, [cursor, enabled, layout, currentLineIndex]);
+	}, [activeCursor, enabled, layout, currentLineIndex]);
 
 	useEffect(() => {
-		if (!enabled || !editor || !layout || !isPlaying || currentLineIndex < 0) {
+		if (!enabled || !editor || !layout || currentLineIndex < 0) {
 			return;
 		}
 		const line = layout.lines[currentLineIndex];
@@ -267,11 +369,12 @@ export function useFollowWordHighlight(
 			const delta = target - current;
 			if (Math.abs(delta) > 0.5) {
 				setTeleprompterScrollPosition(scrollElement, current + delta * 0.28, direction);
+				frame = requestAnimationFrame(step);
 			} else if (delta !== 0) {
 				setTeleprompterScrollPosition(scrollElement, target, direction);
 			}
-			frame = requestAnimationFrame(step);
 		};
+		// Keep settling the last line to the divider even if playback ends mid-scroll.
 		frame = requestAnimationFrame(step);
 		return () => {
 			cancelled = true;
@@ -279,5 +382,5 @@ export function useFollowWordHighlight(
 				cancelAnimationFrame(frame);
 			}
 		};
-	}, [direction, editor, enabled, layout, isPlaying, currentLineIndex, focusInsetPx]);
+	}, [direction, editor, enabled, layout, currentLineIndex, focusInsetPx]);
 }

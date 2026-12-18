@@ -767,6 +767,10 @@ export interface RecordingPrefs {
 	camBackgroundMode?: "none" | "blur" | "custom";
 	camBackgroundBlur?: number;
 	camBackgroundWallpaper?: string | null;
+	/** Virtual avatar replacing the camera person (non-destructive; seeds the project look). */
+	camAvatarEnabled?: boolean;
+	camAvatarPackId?: string;
+	camAvatarSize?: number;
 	/** macOS system effects applied by OpenScreen; all default on. */
 	camCenterStageEnabled?: boolean;
 	camPortraitEnabled?: boolean;
@@ -798,6 +802,9 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camBackgroundMode: "none",
 	camBackgroundBlur: 0.5,
 	camBackgroundWallpaper: null,
+	camAvatarEnabled: false,
+	camAvatarPackId: "procedural",
+	camAvatarSize: 1,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,

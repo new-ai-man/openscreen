@@ -14,7 +14,8 @@
 	   keeps the reading stay on the block-start edge for vertical writing modes too. */
 	padding-block-start: var(--notes-focus-inset, 2rem);
 	padding-inline: 1.25rem;
-	padding-block-end: 55vh;
+	/* Enough trailing space for the final line to scroll all the way up to the red divider. */
+	padding-block-end: calc(100vh - var(--notes-focus-inset, 2rem));
 	scrollbar-width: none;
 }
 
@@ -40,6 +41,8 @@
 .notes-teleprompter-content[data-text-direction="vertical-rl"] .tiptap,
 .notes-teleprompter-content[data-text-direction="vertical-lr"] .tiptap {
 	padding-inline: 2rem 1.25rem;
+	/* Vertical text scrolls horizontally, so the trailing room follows the viewport width. */
+	padding-block-end: calc(100vw - var(--notes-focus-inset, 2rem));
 }
 
 /* Follow mode: the one line already spoken above the red divider fades out, and everything
@@ -53,12 +56,14 @@
 	color: transparent;
 }
 
-/* The next token to read: moves word by word as speech tracking advances the cursor. */
+/* The next token to read: a quiet underline/soft tint so word-by-word progress stays
+ * legible without a loud block jumping across the line as recognition catches up. */
 ::highlight(notes-next) {
-	background-color: rgba(56, 189, 248, 0.3);
+	background-color: rgba(56, 189, 248, 0.14);
 	text-decoration: underline;
+	text-decoration-color: rgba(56, 189, 248, 0.8);
 	text-decoration-thickness: 2px;
-	text-underline-offset: 0.15em;
+	text-underline-offset: 0.16em;
 }
 
 .tiptap :first-child {
@@ -250,9 +255,9 @@
 	--voice-level: 0;
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	height: 2rem;
-	padding: 0 4px;
+	gap: 3px;
+	height: 1.75rem;
+	padding: 0 2px;
 	color: rgba(255, 255, 255, 0.65);
 }
 

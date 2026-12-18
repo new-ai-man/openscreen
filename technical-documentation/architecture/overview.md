@@ -25,6 +25,36 @@ the OS-standard user data directory via `electron/ai-edition/document-service.ts
 What reads or writes the document, and how the user-facing surfaces hang off it, is
 the subject of the rest of this page.
 
+## Settings across the recording-to-editing workflow
+
+Settings are not confined to the pre-recording screens. A value the user configures before a
+take (recording settings or system settings) either travels into the recording and the
+resulting project, or it is explicitly capture-only. Adding a pre-recording setting means
+deciding where the same setting lives once the project is open in the editor.
+
+Three categories:
+
+- **Capture inputs** — source, camera/microphone devices, capture quality, system audio and
+  microphone toggles, voice isolation, countdown, auto-start, save folder, hidden desktop
+  icons. These are baked into the take or only meaningful during capture; the editor does not
+  repeat them.
+- **Output appearance / post-editable effects** — camera beauty, camera shape and roundness,
+  camera background/blur/wallpaper, virtual avatar, cursor look, auto-zoom and
+  auto-transcription results. These must be configurable both before recording and in the
+  editor, using one shared data model and mapping. Pre-recording values initialize a new
+  project; editor edits write back to the recording defaults so the next take stays
+  consistent. Camera appearance is the worked example: see
+  [Camera appearance (shared with recording settings)](editor-shell.md#camera-appearance-shared-with-recording-settings)
+  and [Recording preferences and camera look](recording.md#recording-preferences-and-camera-look).
+- **Application preferences** — language, theme, AI models, updates, permissions. These are
+  global, shared by every entry point (system settings, editor menu/top bar), and never
+  duplicated per project.
+
+A setting that changes the output or something editable after recording but exists only in
+the pre-recording UI is incomplete: add its editor entry (in the matching inspector pane),
+its import initialization, write-back sync where applicable, i18n copy and tests in the same
+change. Capture-only settings should state why no editor counterpart exists.
+
 ## Authoring levels
 
 The editor presents three overlapping levels to the user, with one extra layer —

@@ -15,6 +15,7 @@ import {
 	Settings2,
 	Sparkles,
 	Sun,
+	SunMoon,
 	Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -217,7 +218,7 @@ export function HomeWindow() {
 	// Existing editor/common strings are reused for library controls and menus.
 	const te = useScopedT("editor");
 	const tc = useScopedT("common");
-	const { theme, toggle } = useTheme();
+	const { preference, toggle } = useTheme();
 	const recycleBin = getPlatform() === "win32";
 	const [view, setView] = useState<"home" | "setup" | "projects" | "ai">("home");
 	const [projects, setProjects] = useState<AiEditionProjectSummary[]>([]);
@@ -495,8 +496,19 @@ export function HomeWindow() {
 		}
 	};
 
-	const themeLabel = theme === "dark" ? t("theme.toLight") : t("theme.toDark");
-	const themeText = theme === "dark" ? t("theme.light") : t("theme.dark");
+	const nextTheme = preference === "light" ? "dark" : preference === "dark" ? "system" : "light";
+	const themeLabel =
+		nextTheme === "light"
+			? t("theme.toLight")
+			: nextTheme === "dark"
+				? t("theme.toDark")
+				: t("theme.toSystem");
+	const themeText =
+		nextTheme === "light"
+			? t("theme.light")
+			: nextTheme === "dark"
+				? t("theme.dark")
+				: t("theme.system");
 	const aiExamples = [
 		"chat.welcome.feature1",
 		"chat.welcome.feature2",
@@ -577,7 +589,13 @@ export function HomeWindow() {
 					title={themeLabel}
 					onClick={toggle}
 				>
-					{theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+					{nextTheme === "light" ? (
+						<Sun size={14} />
+					) : nextTheme === "dark" ? (
+						<Moon size={14} />
+					) : (
+						<SunMoon size={14} />
+					)}
 					<span>{themeText}</span>
 				</button>
 			</header>

@@ -62,6 +62,31 @@ describe("app settings store", () => {
 		);
 	});
 
+	it("persists the recording avatar choice and validates its bounds", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+		expect(store.getSnapshot().recording).toMatchObject({
+			camAvatarEnabled: false,
+			camAvatarPackId: "procedural",
+			camAvatarSize: 1,
+		});
+		store.setRecordingPreferences({
+			camAvatarEnabled: true,
+			camAvatarPackId: "/Users/me/avatar.glb",
+			camAvatarSize: 1.4,
+		});
+		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
+			camAvatarEnabled: true,
+			camAvatarPackId: "/Users/me/avatar.glb",
+			camAvatarSize: 1.4,
+		});
+		expect(() => store.setRecordingPreferences({ camAvatarSize: 3 })).toThrow(TypeError);
+		expect(() => store.setRecordingPreferences({ camAvatarPackId: "" })).toThrow(TypeError);
+		expect(() => store.setRecordingPreferences({ camAvatarEnabled: "yes" as never })).toThrow(
+			TypeError,
+		);
+	});
+
 	it("stores the last source beside the recording preferences", () => {
 		const dir = temp();
 		const store = new AppSettingsStore(dir);

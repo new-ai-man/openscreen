@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	notesWindowPosition,
 	PLACEMENT_FALLBACK_MS,
 	type PlacedWindow,
 	shrinkOncePlaced,
@@ -26,6 +27,26 @@ function fakeWindow({ destroyed = false } = {}) {
 	};
 	return win satisfies PlacedWindow;
 }
+
+describe("notesWindowPosition", () => {
+	it("opens top-centre of the work area, near the built-in camera", () => {
+		expect(
+			notesWindowPosition({ x: 0, y: 25, width: 1728, height: 1025 }, { width: 400, height: 540 }),
+		).toEqual({
+			x: 664,
+			y: 33,
+		});
+	});
+
+	it("stays inside a work area smaller than the window", () => {
+		expect(
+			notesWindowPosition({ x: 10, y: 20, width: 320, height: 500 }, { width: 400, height: 540 }),
+		).toEqual({
+			x: 10,
+			y: 20,
+		});
+	});
+});
 
 describe("topEdgeOpeningHeight", () => {
 	it("is taller than every display, so the compositor has to clamp it", () => {

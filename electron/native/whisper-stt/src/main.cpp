@@ -43,6 +43,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -74,6 +75,46 @@ namespace {
 void log(const std::string& msg) {
 	std::cerr << "[whisper-stt] " << msg << std::endl;
 	std::cerr.flush();
+}
+
+// whisper.cpp requires the DTW alignment-head preset to match the model's
+// architecture: a preset whose selected text layers exceed the model's layer
+// count makes whisper_init fail (for example Whisper Large-v3 Turbo has only
+// 4 text layers while WHISPER_AHEADS_SMALL reaches layer 10). The model path
+// follows whisper.cpp's standard GGML filenames (ggml-<family>-<quant>.bin),
+// so pick the matching preset from the file name.
+whisper_alignment_heads_preset dtw_aheads_preset_for_model(const std::string& model_path) {
+	std::string name = std::filesystem::path(model_path).filename().string();
+	std::transform(name.begin(), name.end(), name.begin(),
+	               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	const bool english_only = name.find("-en") != std::string::npos;
+	if (name.find("large-v3-turbo") != std::string::npos ||
+	    name.find("large-v3_turbo") != std::string::npos ||
+	    name.find("large_turbo") != std::string::npos) {
+		return WHISPER_AHEADS_LARGE_V3_TURBO;
+	}
+	if (name.find("large-v3") != std::string::npos || name.find("large_v3") != std::string::npos) {
+		return WHISPER_AHEADS_LARGE_V3;
+	}
+	if (name.find("large-v2") != std::string::npos || name.find("large_v2") != std::string::npos) {
+		return WHISPER_AHEADS_LARGE_V2;
+	}
+	if (name.find("large-v1") != std::string::npos || name.find("large_v1") != std::string::npos) {
+		return WHISPER_AHEADS_LARGE_V1;
+	}
+	if (name.find("medium") != std::string::npos) {
+		return english_only ? WHISPER_AHEADS_MEDIUM_EN : WHISPER_AHEADS_MEDIUM;
+	}
+	if (name.find("small") != std::string::npos) {
+		return english_only ? WHISPER_AHEADS_SMALL_EN : WHISPER_AHEADS_SMALL;
+	}
+	if (name.find("base") != std::string::npos) {
+		return english_only ? WHISPER_AHEADS_BASE_EN : WHISPER_AHEADS_BASE;
+	}
+	if (name.find("tiny") != std::string::npos) {
+		return english_only ? WHISPER_AHEADS_TINY_EN : WHISPER_AHEADS_TINY;
+	}
+	return WHISPER_AHEADS_SMALL;
 }
 
 // whisper.cpp and ggml read every path as UTF-8, but Windows hands a console
@@ -389,7 +430,7 @@ int main(int argc, char** argv) {
 	                             // /inference handler still runs, but skipping
 	                             // the request is wasted work.
 	cparams.dtw_token_timestamps = true;
-	cparams.dtw_aheads_preset    = WHISPER_AHEADS_SMALL;
+	cparams.dtw_aheads_preset    = dtw_aheads_preset_for_model(model_path);
 	whisper_context* ctx = whisper_init_from_file_with_params(model_path.c_str(), cparams);
 	if (!ctx && cparams.use_gpu) {
 		// Metal/Vulkan allocation can fail transiently when the editor or another

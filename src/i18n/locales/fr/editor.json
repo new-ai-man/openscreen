@@ -106,7 +106,8 @@
 			"media": "Médias",
 			"edit": "Édition",
 			"rec": "Enregistrement"
-		}
+		},
+		"switchToSystemTheme": "Passer au thème système"
 	},
 	"rec": {
 		"source": "Source",
@@ -252,6 +253,71 @@
 				"what": "Retire les icônes du bureau de l'enregistrement d'écran.",
 				"when": "Pour un bureau propre sans supprimer vos vraies icônes.",
 				"effect": "Activé : icônes masquées uniquement dans la capture. Désactivé : affichées normalement."
+			},
+			"source": {
+				"what": "Choisit si l'enregistrement couvre tout l'écran ou une seule fenêtre.",
+				"when": "Quand vous voulez montrer une seule application ou enregistrer tout le bureau.",
+				"effect": "La source choisie devient le contenu principal de l'enregistrement et est utilisée au démarrage."
+			},
+			"camera": {
+				"what": "Incruste l'image de votre caméra frontale sur l'enregistrement.",
+				"when": "Quand vous parlez face caméra en présentant une démo, ou enregistrez cours et commentaires.",
+				"effect": "Activé : les options caméra apparaissent et l'image est incrustée dans la vidéo. Désactivé : aucune image caméra."
+			},
+			"cameraShape": {
+				"what": "Définit la forme de la vignette caméra.",
+				"when": "Quand vous voulez que la vignette caméra s'accorde avec le style de la vidéo.",
+				"effect": "Carré : le rayon des coins est ajustable. Cercle : recadré en cercle parfait."
+			},
+			"cameraRoundness": {
+				"what": "Règle l'arrondi des coins de la vignette caméra.",
+				"when": "En forme carrée, quand vous voulez que les bords s'intègrent mieux au cadre.",
+				"effect": "Plus la valeur est élevée, plus les coins sont arrondis ; en mode cercle, l'arrondi est maximal."
+			},
+			"cameraBackground": {
+				"what": "Sépare votre silhouette du fond de la caméra pour le flouter ou le remplacer.",
+				"when": "Quand la pièce derrière vous est encombrée ou que vous voulez vous mettre en avant.",
+				"effect": "Aucun : fond réel conservé. Flou : arrière-plan adouci. Personnalisé : couleur, dégradé ou image."
+			},
+			"cameraBackgroundBlur": {
+				"what": "Contrôle l'intensité du flou du fond de la caméra.",
+				"when": "Avec le flou de fond, quand vous cherchez un équilibre entre discrétion et rendu naturel.",
+				"effect": "Plus la valeur est élevée, plus le fond est flou ; à 0 %, il reste presque net."
+			},
+			"cameraBackgroundWallpaper": {
+				"what": "Choisit un fond de remplacement pour l'image caméra.",
+				"when": "Avec un fond personnalisé, quand vous voulez une couleur, un dégradé, un fond intégré ou votre image.",
+				"effect": "Le fond choisi remplace la scène réelle derrière vous dans l'enregistrement."
+			},
+			"systemBackground": {
+				"what": "Utilise le remplacement d'arrière-plan des effets vidéo de macOS.",
+				"when": "Quand vous avez déjà configuré un fond dans Réglages Système ou préférez le flou système.",
+				"effect": "Affiche l'état actuel du fond système et ouvre le panneau des effets vidéo du système."
+			},
+			"autoTranscribe": {
+				"what": "Transcrit automatiquement la parole en sous-titres une fois l'enregistrement arrêté.",
+				"when": "Quand vous avez besoin de sous-titres ou d'une transcription, ou prévoyez de monter par le texte.",
+				"effect": "Activé : la transcription locale se lance à la fin de la prise. Désactivé : vous pourrez transcrire plus tard dans l'éditeur."
+			},
+			"recordingsFolder": {
+				"what": "Définit le dossier du disque où sont enregistrés les fichiers de capture.",
+				"when": "Quand l'emplacement par défaut manque d'espace ou que vous voulez classer vos captures dans un dossier précis.",
+				"effect": "Les nouveaux enregistrements vont dans le dossier choisi, les existants ne bougent pas ; vous pouvez ouvrir, changer ou rétablir le dossier."
+			},
+			"cameraAvatar": {
+				"what": "Remplace la personne dans l'image de la caméra par un avatar virtuel.",
+				"when": "Quand vous préférez ne pas montrer votre visage ou voulez une figure virtuelle homogène.",
+				"effect": "Activé : la taille et le choix de l'avatar apparaissent, et l'aperçu comme le projet remplacent votre image par l'avatar. Désactivé : l'image réelle de la caméra."
+			},
+			"cameraAvatarSize": {
+				"what": "Règle la taille de l'avatar virtuel dans le cadre de la caméra.",
+				"when": "Quand l'avatar paraît trop petit ou trop grand pour le cadre.",
+				"effect": "Plus la valeur est élevée, plus l'avatar est grand ; vous pourrez encore l'ajuster dans l'éditeur après l'import."
+			},
+			"cameraAvatarPack": {
+				"what": "Choisit l'apparence de l'avatar virtuel, avec import de votre propre modèle GLB.",
+				"when": "Pour passer de l'avatar cartoon intégré aux packs GLB fournis ou à votre propre modèle.",
+				"effect": "L'avatar sélectionné remplace celui par défaut et s'applique à l'aperçu de l'enregistrement et au projet."
 			}
 		}
 	},

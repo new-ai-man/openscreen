@@ -55,7 +55,7 @@ of those are local React state, with the document itself read through
 | **Top bar** | `src/components/ai-edition/v4/EditorTopBar.tsx` | Toggles the chat column; chooses the editor mode; opens / saves / renames the project; exports; switches theme and language. (`EditorTopBar` props in `NewEditorShell.tsx` `:1114-1130`.) |
 | **Stage — Edit mode** | `src/components/ai-edition/Preview.tsx` (mounted at `NewEditorShell.tsx` `:1180`) | Plays the timeline through the in-DOM preview; live drag of zoom focus and annotation position/size calls back into `useTimeline`; selection of an annotation id routes through `useTimeline.selectRegion`. |
 | **Stage — Media mode** | `src/components/ai-edition/v4/MediaStage.tsx` | Searches, adds, regenerates transcripts for the assets in the project. The variant that the timeline shows in this mode is "media" (timeline height, no lanes). |
-| **Stage — Rec mode** | `src/components/ai-edition/v4/RecStage.tsx` | Pre-flight config for a new recording — mic / camera / system audio / cursor capture mode — then hands off to the standalone recorder HUD window when the user hits record. |
+| **Stage — Rec mode** | `src/components/ai-edition/v4/RecStage.tsx` | Pre-flight config for a new recording — source / audio / camera appearance (beauty, shape, background, virtual avatar) / cursor capture mode — then hands off to the standalone recorder HUD window when the user hits record. Camera appearance edits mirror into the open project's editor look. |
 | **Bottom timeline** | `src/components/ai-edition/v4/V4Timeline.tsx` | Renders the clips, the ruler, and the five lanes (`annPills`, `speedPills`, `trimPills`, `zoomPills`, `cameraFullscreenPills`, computed at `:321-363`). Owns transport (play / prev / next / loop), zoom/pan, scrub, drag-and-drop of asset cards, the "smart zooms + cuts" AI prompt, and resize/move/delete of every pill. Pills render through `coalesceRegionsForRuler` and `coalescedTrimGroups` so what the user sees is exactly what the rules in [timeline-model.md](timeline-model.md) describe. |
 | **Floating inspector** | `src/components/ai-edition/v4/FloatingInspector.tsx` | Floating facet rail over the stage; the open panel either shows the `FacetBody` for the current facet (`effects` / `layout` / `audio` / `cursor` / `captions` / `transcript`) or, when a region is selected, a `SelectionPane` (`:434`) that edits the selected pill by id. The "pencil" rail button opens `EditClipModal` for crop + trim. |
 | **Left chat column** (`ChatStripPanel`) | `src/components/ai-edition/LeftPanel.tsx` | Only mounted when `mode === "edit"` and `chatOpen` is true (`NewEditorShell.tsx` `:1191-1195`). Sends user messages to the LLM via IPC. Resize handle is `v4.chatResizeHandle`; width persists in `localStorage` as `os-editor-chat-width`. |
@@ -90,7 +90,7 @@ export type Facet = "effects" | "layout" | "audio" | "cursor" | "captions" | "tr
 | Facet | Body component | Purpose |
 |---|---|---|
 | `"effects"` | `VideoEffectsPane` (`src/components/ai-edition/RightPanes.tsx`) | Everything that shapes the composition, in three sections: **Background** (a swatch trigger opening the wallpaper / colour / gradient picker in a popover, plus the background blur), **Frame** (shadow, roundness, padding) and **Motion** (motion blur). All read out of `document.legacyEditor`. The picker floats so the frame sliders stay above the fold — inline, its 18-swatch grid alone was two thirds of the pane's height. |
-| `"layout"` | `LayoutPane` (`RightPanes.tsx`) | Webcam layout (PiP / side / full / off), mask shape, mirroring — all also from `legacyEditor`. |
+| `"layout"` | `LayoutPane` (`RightPanes.tsx`) | Webcam layout (PiP / side / full / off), mirroring, beauty, virtual avatar (size + GLB pack picker), mask shape/roundness and background — all read from `legacyEditor` and, for camera appearance, kept in sync with the recording defaults through `src/lib/cameraLook.ts`. |
 | `"audio"` | `AudioPane` (`RightPanes.tsx`) | Output gain. |
 | `"cursor"` | `CursorPane` (`RightPanes.tsx`) | Cursor smoothing, theme, click ring, halo. |
 | `"captions"` | `CaptionsPane` (`CaptionsPane.tsx`) | Caption appearance (font, size, background, animation) and translations. The pane owns the `transcribe` action — it's the only place that runs it from the shell. |
@@ -100,6 +100,22 @@ Selecting a region on the timeline supersedes the current facet body: the
 inspector opens (if it was closed) and renders the `SelectionPane` for that
 region's kind. Clicking the empty area clears the selection and closes the
 selection pane.
+
+### Camera appearance (shared with recording settings)
+
+Camera appearance — beauty enabled, camera mask/roundness, background mode/blur/wallpaper
+and the virtual avatar (enabled, size, pack) — is one shared model, not two separate
+settings systems. `src/lib/cameraLook.ts` maps between the recorder's global preferences
+(`electron/app-settings.ts`, persisted in `recording-settings.json`) and the project's
+`document.legacyEditor` (`src/lib/ai-edition/store/editorSettings.ts`). Recording import
+seeds a fresh project through `editorLegacyCameraSeed` in `recordingImport.ts`;
+`useCameraLookSync` in `NewEditorShell` writes editor-side camera-look changes back to the
+recording defaults (a per-project baseline keeps opening an old project from overwriting
+them); `RecStage` mirrors its edits into the open project when it is shown in Record mode.
+Both `LayoutPane` and `RecStage` use the shared `RecHelp` component and the same
+`rec.help.*` keys. Editor-only values such as the rectangle mask, transparent background
+and detailed beauty sliders remain project-local and degrade predictably when mapped to
+recording preferences.
 
 ## Adding a region kind
 

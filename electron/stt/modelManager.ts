@@ -14,12 +14,16 @@ import { renameWithRetry } from "../atomic-rename";
  * from the `ggml-org` GitHub org the engine itself now lives under;
  * `ggml-org/whisper.cpp` on HuggingFace is a different, access-gated repo
  * and returns 401 on every file including README.md — confirmed by curl).
- * whisper.cpp bakes precision into the file, so
- * there is no runtime `--int8` flag; OpenScreen ships the q8_0 quantized
- * `small` multilingual model by default.
+ * whisper.cpp bakes precision into the file, so there is no runtime `--int8` flag;
+ * Bluer Screen defaults to the q5_0 quantized `large-v3-turbo` multilingual model
+ * and keeps `small-q8_0` as a pinned low-end alternative.
  *
  * The file is verified by SHA-256 and written atomically (via .partial rename)
  * to prevent partial downloads from being treated as complete.
+ *
+ * Default preset: `large-v3-turbo-q5_0`, picked as the Chinese-first balance of
+ * accuracy and speed. Small stays available for low-end machines and is still
+ * pinned to the same immutable commit.
  *
  * Word timestamps come from whisper.cpp's native DTW token timestamps. The
  * Silero VAD model only decides which audio whisper decodes, and gives the
@@ -58,12 +62,13 @@ const MODEL_BASE = "https://huggingface.co";
 // long-standing public model-file repo that never moved when the engine's
 // GitHub org was renamed.
 const MODEL_REPO = "ggerganov/whisper.cpp";
-const MODEL_FILE = "ggml-small-q8_0.bin";
+const SMALL_MODEL_FILE = "ggml-small-q8_0.bin";
+const LARGE_TURBO_MODEL_FILE = "ggml-large-v3-turbo-q5_0.bin";
 // Pinned to a commit rather than `main` so `expectedSha256` is an invariant and
 // not a bet: `main` is a mutable branch pointer, and a re-upload under it would
 // now invalidate every cache in the field at once instead of merely breaking new
 // installs. This revision was checked against HuggingFace's paths-info API — its
-// LFS oid for MODEL_FILE is exactly the digest below.
+// LFS oid for both pinned presets is exactly the digest below.
 const MODEL_REVISION = "5359861c739e955e79d9a303bcbc70fb988958b1";
 
 const VAD_REPO = "ggml-org/whisper-vad";
@@ -76,10 +81,10 @@ export const STT_MODELS: Record<SttModelId, SttModelDescriptor> = {
 		repoId: MODEL_REPO,
 		files: [
 			{
-				name: MODEL_FILE,
-				url: `${MODEL_BASE}/${MODEL_REPO}/resolve/${MODEL_REVISION}/${MODEL_FILE}`,
-				expectedSha256: "49C8FB02B65E6049D5FA6C04F81F53B867B5EC9540406812C643F177317F779F",
-				approximateBytes: 264_000_000,
+				name: LARGE_TURBO_MODEL_FILE,
+				url: `${MODEL_BASE}/${MODEL_REPO}/resolve/${MODEL_REVISION}/${LARGE_TURBO_MODEL_FILE}`,
+				expectedSha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+				approximateBytes: 574_041_195,
 			},
 		],
 	},
@@ -99,9 +104,10 @@ export const STT_MODELS: Record<SttModelId, SttModelDescriptor> = {
 
 /**
  * Whisper GGML presets the local helper (`whisper.cpp`) can run. All are multilingual.
- * The default `small-q8_0` is the historical bundled choice and keeps its pinned URL +
- * SHA-256; the others download from `main` without checksum verification (their sizes
- * are approximate, for progress and the choice list).
+ * The default `large-v3-turbo-q5_0` is the Chinese-first balance of accuracy and speed and
+ * keeps a pinned URL + SHA-256; `small-q8_0` stays pinned too for low-end machines. The
+ * remaining presets download from `main` without checksum verification (their sizes are
+ * approximate, for progress and the choice list).
  *
  * SenseVoice is NOT in this list: it is a different model architecture/runtime, not a
  * whisper.cpp GGML file. Supporting it needs a separate native engine.
@@ -123,9 +129,10 @@ export type WhisperModelId =
 	| "large-v3-turbo-q5_0"
 	| "large-v3-turbo-q8_0";
 
-export const DEFAULT_WHISPER_MODEL_ID: WhisperModelId = "small-q8_0";
+export const DEFAULT_WHISPER_MODEL_ID: WhisperModelId = "large-v3-turbo-q5_0";
 
 const HF_RESOLVE_MAIN = `${MODEL_BASE}/${MODEL_REPO}/resolve/main`;
+const PINNED_RESOLVE = `${MODEL_BASE}/${MODEL_REPO}/resolve/${MODEL_REVISION}`;
 
 export const WHISPER_MODEL_PRESETS: readonly WhisperModelPreset[] = [
 	{
@@ -139,10 +146,10 @@ export const WHISPER_MODEL_PRESETS: readonly WhisperModelPreset[] = [
 	},
 	{
 		id: "small-q8_0",
-		file: MODEL_FILE,
-		url: STT_MODELS.whisper.files[0].url,
-		expectedSha256: STT_MODELS.whisper.files[0].expectedSha256,
-		approximateBytes: STT_MODELS.whisper.files[0].approximateBytes,
+		file: SMALL_MODEL_FILE,
+		url: `${PINNED_RESOLVE}/${SMALL_MODEL_FILE}`,
+		expectedSha256: "49C8FB02B65E6049D5FA6C04F81F53B867B5EC9540406812C643F177317F779F",
+		approximateBytes: 264_000_000,
 		label: "Whisper Small (q8_0)",
 		noteKey: "balanced",
 	},
@@ -157,10 +164,10 @@ export const WHISPER_MODEL_PRESETS: readonly WhisperModelPreset[] = [
 	},
 	{
 		id: "large-v3-turbo-q5_0",
-		file: "ggml-large-v3-turbo-q5_0.bin",
-		url: `${HF_RESOLVE_MAIN}/ggml-large-v3-turbo-q5_0.bin`,
-		expectedSha256: null,
-		approximateBytes: 574_041_195,
+		file: STT_MODELS.whisper.files[0].name,
+		url: STT_MODELS.whisper.files[0].url,
+		expectedSha256: STT_MODELS.whisper.files[0].expectedSha256,
+		approximateBytes: STT_MODELS.whisper.files[0].approximateBytes,
 		label: "Whisper Large-v3 Turbo (q5_0)",
 		noteKey: "chineseBest",
 	},
@@ -421,7 +428,7 @@ async function ensureFile(
 			// would buy nothing — the rename at the end of this function is already
 			// atomic, so there is no window to close — while costing the user their
 			// only model if the replacement never lands (offline, HF 5xx, ENOSPC)
-			// and stranding 264 MB that nothing ever cleans up.
+			// and stranding hundreds of MB that nothing ever cleans up.
 		}
 	}
 
@@ -488,7 +495,7 @@ export interface EnsureModelsOptions {
 	baseDir: string;
 	/** Models to ensure; defaults to all (`whisper`, `silero-vad`). */
 	only?: SttModelId[];
-	/** Selected Whisper preset; defaults to the bundled `small-q8_0`. */
+	/** Selected Whisper preset; defaults to the Chinese-first `large-v3-turbo-q5_0`. */
 	whisperModelId?: WhisperModelId;
 	onProgress?: (event: {
 		id: SttModelId;

@@ -96,7 +96,16 @@
 			"colorCream": "米白色",
 			"colorAmber": "琥珀色",
 			"settingsDisplay": "显示",
-			"settingsTypography": "文字"
+			"settingsTypography": "文字",
+			"settingsFollow": "跟随",
+			"followDriver": "跟随方式",
+			"followDriverSpeech": "语音识别",
+			"followDriverVolume": "音量驱动",
+			"followDriverSpeechHint": "本地识别你朗读的内容并逐词高亮，最准确，但需要加载模型并占用更多 CPU/GPU。",
+			"followDriverVolumeHint": "只根据麦克风音量滚动，不加载识别模型也不发送识别请求，适合低配电脑或想更轻量省资源时使用。",
+			"followWarming": "正在预热语音识别模型…",
+			"followDriverSpeechShort": "语音",
+			"followDriverVolumeShort": "音量"
 		}
 	},
 	"audio": {

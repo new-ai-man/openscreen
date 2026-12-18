@@ -44,7 +44,9 @@
 		"toLight": "Passa al tema chiaro",
 		"toDark": "Passa al tema scuro",
 		"light": "Tema chiaro",
-		"dark": "Tema scuro"
+		"dark": "Tema scuro",
+		"system": "Tema di sistema",
+		"toSystem": "Passa al tema di sistema"
 	},
 	"ai": {
 		"title": "Editing con IA",

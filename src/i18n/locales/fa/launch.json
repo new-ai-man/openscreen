@@ -96,7 +96,16 @@
 			"colorCream": "کرم",
 			"colorAmber": "کهربایی",
 			"settingsDisplay": "نمایش",
-			"settingsTypography": "تایپوگرافی"
+			"settingsTypography": "تایپوگرافی",
+			"settingsFollow": "همراهی",
+			"followDriver": "روش همراهی",
+			"followDriverSpeech": "تشخیص گفتار",
+			"followDriverVolume": "پیمایش با صدا",
+			"followDriverSpeechHint": "محتوای خوانده‌شده را به‌صورت محلی تشخیص می‌دهد و کلمه فعلی را برجسته می‌کند. دقیق‌تر است اما مدل را بارگذاری می‌کند و از CPU/GPU بیشتری استفاده می‌کند.",
+			"followDriverVolumeHint": "فقط بر اساس صدای میکروفون پیمایش می‌کند. بدون مدل یا درخواست تشخیص؛ سبک‌تر برای رایانه‌های ضعیف.",
+			"followWarming": "در حال آماده‌سازی تشخیص گفتار…",
+			"followDriverSpeechShort": "صدا",
+			"followDriverVolumeShort": "بلندی"
 		}
 	},
 	"audio": {
