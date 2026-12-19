@@ -59,7 +59,7 @@
 		{
 			"id": "RM-005",
 			"title": "补齐美颜/虚拟形象在 Windows/Linux 合成器的渲染后端",
-			"status": "doing",
+			"status": "blocked",
 			"priority": "P2",
 			"area": "effects",
 			"platforms": ["windows", "linux"],
@@ -67,7 +67,8 @@
 			"updated": "2026-12-19",
 			"verify": "Windows/Linux 预览与导出应用美颜和虚拟形象后与 macOS 效果一致，并有平台测试或手动验收记录",
 			"source": "docs/oil-studio-parity.zh.md 总体判断与明确缺口",
-			"started": "2026-12-19"
+			"started": "2026-12-19",
+			"blocked": "Linux 美颜 WGSL 已接入并声明能力；Windows HLSL/LayerCB 代码已补但本机无法编译与实机验收，能力保持 false；头像/人脸跟踪在 Windows/Linux 仍缺跨平台模型与后端"
 		},
 		{
 			"id": "RM-006",

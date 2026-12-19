@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|---|
 | RM-001 | P1 | 待办 | recording | windows | Windows 原生录制保留相机效果：实机验收 | 在真实 Windows 机器上录制带美颜/背景/虚拟形象的相机流，检查预览、暂停/恢复、取消/重启、编辑器时间轴对齐和成片效果 | 2026-12-19 |
 | RM-002 | P1 | 进行中 | editor | all | Oil Studio Studio tools 桌面四标签页手工验收 | npm run dev 打开 Studio tools，逐页完成编辑计划/字幕清理/SRT·VTT 导入/章节写回并记录结果 | 2026-12-19 |
-| RM-005 | P2 | 进行中 | effects | windows, linux | 补齐美颜/虚拟形象在 Windows/Linux 合成器的渲染后端 | Windows/Linux 预览与导出应用美颜和虚拟形象后与 macOS 效果一致，并有平台测试或手动验收记录 | 2026-12-19 |
+| RM-005 | P2 | 阻塞 | effects | windows, linux | 补齐美颜/虚拟形象在 Windows/Linux 合成器的渲染后端 | Windows/Linux 预览与导出应用美颜和虚拟形象后与 macOS 效果一致，并有平台测试或手动验收记录 | 2026-12-19 |
 | RM-006 | P2 | 待办 | release | all | 自有更新源与签名 appcast | 更新检查指向自有源且签名 appcast 可用，不再依赖 GitHub 上游仓库 | 2026-12-19 |
 
 ## 已完成（4）
