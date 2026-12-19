@@ -131,7 +131,6 @@ const FACE_EXPRESSION_GAIN = 0.5;
 const FACE_VELOCITY_MIN_SPEED = 0.12;
 const FACE_PREDICTION_MAX_MS = 90;
 const FACE_PREDICTION_MAX_OFFSET = 0.12;
-const FACE_HOLD_MS = 250;
 
 export interface FaceVelocity {
 	x: number;
@@ -252,6 +251,16 @@ export function smoothFaceTracking(
 	return out;
 }
 
+/**
+ * Beauty presence follows real detections softly: fade in on observed faces and fade out
+ * after misses, so entering/leaving frame never switches the mask, slimming or smoothing
+ * radius in a single visible step.
+ */
+export function advanceFacePresence(current: number, seen: boolean): number {
+	if (seen) return Math.min(1, current + (1 - current) * 0.16);
+	return current > 0.01 ? current * 0.75 : 0;
+}
+
 const VERTEX_SHADER = `#version 300 es
 in vec2 aPos;
 out vec2 vUv;
@@ -273,7 +282,7 @@ uniform vec2 uSize;
 uniform vec4 uLook;        // smooth, brighten, tone, slim
 uniform float uClarity;
 uniform float uBeautyEnabled;
-uniform float uSlimActive;
+uniform float uFacePresence;
 uniform float uMaxDisp;
 uniform vec4 uSlimPairs[28];
 uniform vec4 uFace;
@@ -364,7 +373,7 @@ void main() {
 
 	if (uBeautyEnabled > 0.5) {
 		// 1. B-spline slimming grid (same 8x7 control grid as the native compositor).
-		if (uLook.w > 0.001 && uSlimActive > 0.5) {
+		if (uLook.w > 0.001 && uFacePresence > 0.001) {
 			vec2 f = (uv - faceCenter) / max(faceHalf, vec2(1e-4));
 			vec2 dom = (f + 1.25) / 2.5;
 			if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0) {
@@ -387,7 +396,7 @@ void main() {
 						disp += delta * (bx[di] * by[dj]);
 					}
 				}
-				disp *= uLook.w;
+				disp *= uLook.w * clamp(uFacePresence, 0.0, 1.0);
 				float mag = length(disp);
 				if (mag > uMaxDisp && mag > 1e-6) disp *= uMaxDisp / mag;
 				sampleUv = uv + disp * faceHalf;
@@ -417,9 +426,11 @@ void main() {
 			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
 		}
 		float baseSkin = mix(fallback, skin, 0.72);
-		// With a tracked face, drive beauty with the soft face ellipse itself so mask edges never
-		// trace lip/eye boxes or chroma classification. Without a face, fall back to soft skin.
-		float regionMask = hasFace ? faceMask : baseSkin;
+		// Inside the tracked face ellipse, light still gates the beauty mask: dark hair, eyes
+		// and black clothes in the ellipse are never blurred, brightened or sharpened, and no
+		// chroma classification or eye/lip boxes can reveal a boundary. presence blends the
+		// tracked mask in/out smoothly so the entrance never pops.
+		float regionMask = mix(baseSkin, faceMask * light, clamp(uFacePresence, 0.0, 1.0));
 		float smoothMask = regionMask;
 		float toneMask = regionMask;
 
@@ -428,7 +439,8 @@ void main() {
 		//    Range weight follows luma only, so yellow/red blotches with similar brightness blend
 		//    into surrounding skin while dark eyes, lips and eyebrows keep their edges.
 		if (uLook.x > 0.001 && smoothMask > 0.001) {
-			float faceWpx = max(faceHalf.x * 2.0 * q.x, 24.0);
+			vec2 kernelHalf = mix(vec2(0.16, 0.20), faceHalf, clamp(uFacePresence, 0.0, 1.0));
+			float faceWpx = max(kernelHalf.x * 2.0 * q.x, 24.0);
 			float rad = clamp(faceWpx * 0.05, 2.5, 10.0);
 			float stepPx = rad * 0.25;
 			float r2 = rad * rad * 0.30 + 0.5;
@@ -800,7 +812,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		look: u("uLook"),
 		clarity: u("uClarity"),
 		beauty: u("uBeautyEnabled"),
-		slimActive: u("uSlimActive"),
+		facePresence: u("uFacePresence"),
 		maxDisp: u("uMaxDisp"),
 		slimPairs: u("uSlimPairs"),
 		face: u("uFace"),
@@ -819,11 +831,10 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 
 	let look: CameraLookPrefs = cameraLookPrefsFromRecordingPrefs({});
 	let faceData: Float32Array | null = null;
-	let faceHoldUntil = 0;
 	let faceObservedAt = 0;
 	let faceVelocity: FaceVelocity = { x: 0, y: 0 };
 	let faceRawPrevious: Float32Array | null = null;
-	let slimActive = 0;
+	let facePresence = 0;
 	let maskData: Uint8Array | null = null;
 	let uploadedMask: Uint8Array | null = null;
 	let maskReady = false;
@@ -911,7 +922,12 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		const next = cameraLookPrefsFromRecordingPrefs(prefs);
 		const wallpaperChanged = next.wallpaper !== look.wallpaper || next.bgMode !== look.bgMode;
 		look = next;
-		slimActive = look.beauty && look.slim > 0.001 ? 1 : 0;
+		if (!look.beauty && !look.avatarEnabled) {
+			faceData = null;
+			facePresence = 0;
+			faceVelocity = { x: 0, y: 0 };
+			faceRawPrevious = null;
+		}
 		if (look.bgMode === 2 && (wallpaperChanged || !wallpaperPainted)) {
 			wallpaperImage = null;
 			wallpaperRequested = false;
@@ -983,13 +999,12 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 								moving ? FACE_GEOMETRY_MOVING_DEADBAND : FACE_GEOMETRY_DEADBAND,
 							);
 							faceObservedAt = now;
-							faceHoldUntil = now + FACE_HOLD_MS;
-						} else if (faceData && now > faceHoldUntil) {
-							// Drop a stale mask quickly: holding it for over a second left the beauty
-							// patch floating where the face used to be when Vision missed a moving head.
-							faceData = null;
+							facePresence = advanceFacePresence(facePresence, true);
+						} else {
 							faceRawPrevious = null;
 							faceVelocity = { x: 0, y: 0 };
+							facePresence = advanceFacePresence(facePresence, false);
+							if (facePresence <= 0) faceData = null;
 						}
 					})
 					.catch(() => undefined)
@@ -1066,7 +1081,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.uniform4f(uniforms.look, look.smooth, look.brighten, look.tone, look.slim);
 		gl.uniform1f(uniforms.clarity, look.clarity);
 		gl.uniform1f(uniforms.beauty, look.beauty ? 1 : 0);
-		gl.uniform1f(uniforms.slimActive, slimActive);
+		gl.uniform1f(uniforms.facePresence, facePresence);
 		gl.uniform1f(uniforms.maxDisp, 0.32);
 		// Rebuild the slim grid from the predicted face so slimming follows motion too.
 		gl.uniform4fv(uniforms.slimPairs, computeSlimGrid(face).pairs);

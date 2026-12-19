@@ -78,7 +78,7 @@ struct Layer
     float4 eye_l;     // mode 0 beauté : boîte œil gauche (uv brute)
     float4 eye_r;     // mode 0 beauté : boîte œil droit (uv brute)
     float4 mouth;     // mode 0 beauté : boîte bouche (uv brute)
-    float4 slim_meta; // beauté : [cols, rows, actif, déplacement max]
+    float4 slim_meta; // beauté : [cols, rows, présence, déplacement max]
     float4 slim_pairs[28]; // grille B-spline (56 paires de déplacements, 2 par float4)
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
@@ -4477,12 +4477,13 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                 face_h = max(abs((layer.face.zw - layer.face.xy) * 0.5 / ds), float2(0.03));
             }
             float2 local01 = i.local / qpx;
+            float presence = has_face ? clamp(layer.slim_meta.z, 0.0, 1.0) : 0.0;
 
             // 1. Slimming: Oil-style B-spline control grid over the face contour. Control
             //    displacements were laid out on the CPU (8×7 grid, 56 pairs) and are evaluated
             //    here with a uniform cubic B-spline; max displacement is clamped.
             float2 bp = i.local;
-            if (bs_slim > 0.001 && layer.slim_meta.z > 0.5)
+            if (bs_slim > 0.001 && layer.slim_meta.z > 0.001)
             {
                 float2 f = (local01 - face_c) / max(face_h, float2(1e-4));
                 float2 dom = (f + 1.25) / 2.5;
@@ -4507,7 +4508,7 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                             disp += delta * (bx[di] * by[dj]);
                         }
                     }
-                    disp *= bs_slim;
+                    disp *= bs_slim * clamp(layer.slim_meta.z, 0.0, 1.0);
                     float mag = length(disp);
                     float maxD = layer.slim_meta.w;
                     if (mag > maxD && mag > 1e-6)
@@ -4521,8 +4522,11 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             fg_mask_uv = layer.src.xy + (bp / qpx) * (layer.src.zw - layer.src.xy);
             float3 c0 = beauty_sample_yuv(layer, bp, texY, texUV);
 
-            // 2. Skin masks: chroma-Gaussian skin probability + fallback, gated by luma,
-            //    intersected with the face ellipse and eye/lip protection when a face exists.
+            // 2. Skin masks: chroma-Gaussian skin probability + fallback, gated by luma.
+            //    With a tracked face the soft ellipse is still weighted by the luma gate so
+            //    dark hair, eyes and black clothes inside it never receive beauty, without any
+            //    chroma classification or eye/lip boxes inside the face. Presence smooths the
+            //    tracked mask in/out so a head entering the frame cannot pop.
             float3 cc = saturate(c0);
             float yl = beauty_luma(cc);
             float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
@@ -4536,10 +4540,6 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         * smoothstep(0.02, 0.07, cr - cb);
             skin *= light;
             fallback *= light;
-            // Keep the tone/smoothing gain continuous whether or not Vision has a face box
-            // yet: without a face the whole skin mask gets the same weight a tracked face
-            // gets inside its ellipse, so a detection appearing/disappearing cannot step
-            // brightness.
             float faceMask = 1.0;
             if (has_face)
             {
@@ -4548,10 +4548,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                 faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
             }
             float baseSkin = mix(fallback, skin, 0.72);
-            // With a tracked face, drive beauty with the soft face ellipse itself so mask edges
-            // never trace lip/eye boxes or chroma classification. Without a face, fall back to
-            // the soft skin probability across the frame.
-            float regionMask = has_face ? faceMask : baseSkin;
+            // Blend from the no-face skin mask into the light-gated soft ellipse with presence.
+            float regionMask = mix(baseSkin, faceMask * light, presence);
             float smoothMask = regionMask;
             float toneMask = regionMask;
 
@@ -4561,7 +4559,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             //    blend into surrounding skin while dark eyes, lips and eyebrows keep their edges.
             if (bs_smooth > 0.001 && smoothMask > 0.001)
             {
-                float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
+                float2 kernel_h = mix(float2(0.16, 0.20), face_h, presence);
+                float face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
                 float rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 float step_px = rad * 0.25;
                 float r2 = rad * rad * 0.30 + 0.5;

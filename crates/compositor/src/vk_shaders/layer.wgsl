@@ -45,7 +45,7 @@ struct Layer {
     eye_l: vec4<f32>,                 // boite oeil gauche (protege + clarity)
     eye_r: vec4<f32>,                 // boite oeil droit
     mouth: vec4<f32>,                 // boite bouche
-    slim_meta: vec4<f32>,             // [colonnes, lignes, actif, deplacement max]
+    slim_meta: vec4<f32>,             // [colonnes, lignes, presence, deplacement max]
     slim_pairs: array<vec4<f32>, 28>, // grille B-spline 8x7, 2 deplacements par vec4
 }
 
@@ -2602,10 +2602,11 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                 face_h = max(abs((layer.face.zw - layer.face.xy) * 0.5 / ds), vec2<f32>(0.03));
             }
             let local01 = i.local / qpx;
+            let presence = select(0.0, clamp(layer.slim_meta.z, 0.0, 1.0), has_face);
 
             // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, deplacement borne.
             var bp = i.local;
-            if bs_slim > 0.001 && layer.slim_meta.z > 0.5 {
+            if bs_slim > 0.001 && layer.slim_meta.z > 0.001 {
                 let f = (local01 - face_c) / max(face_h, vec2<f32>(1e-4));
                 let dom = (f + vec2<f32>(1.25)) / 2.5;
                 if dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0 {
@@ -2626,7 +2627,7 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                             disp = disp + delta * (bx[u32(di)] * by[u32(dj)]);
                         }
                     }
-                    disp = disp * bs_slim;
+                    disp = disp * (bs_slim * clamp(layer.slim_meta.z, 0.0, 1.0));
                     let mag = length(disp);
                     let max_d = layer.slim_meta.w;
                     if mag > max_d && mag > 1e-6 {
@@ -2639,8 +2640,10 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             fg_mask_uv = layer.src.xy + (bp / qpx) * (layer.src.zw - layer.src.xy);
             let c0 = beauty_sample_yuv(bp);
 
-            // 2. Masques de peau : probabilite chroma-gaussienne + repli, portee par la lumiere,
-            //    intersectee avec l'ellipse du visage et les protections yeux/bouche si visage.
+            // 2. Masques de peau : probabilite chroma-gaussienne + repli, portee par la lumiere.
+            //    Avec un visage suivi, l'ellipse douce reste ponderee par la lumiere : cheveux,
+            //    yeux et vetements sombres dans l'ellipse ne recoivent aucun effet, sans boite
+            //    yeux/bouche ni classification chroma. La presence fond le masque a l'entree.
             let cc = clamp(c0, vec3<f32>(0.0), vec3<f32>(1.0));
             let yl = beauty_luma(cc);
             let cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
@@ -2661,9 +2664,8 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                 face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
             }
             let base_skin = mix(fallback_skin, skin, 0.72);
-            // Avec un visage suivi, le masque est la douce ellipse du visage elle-meme : aucune
-            // bordure de boite yeux/bouche ni de classification chroma. Sans visage, peau douce.
-            let region_mask = select(base_skin, face_mask, has_face);
+            // Passage doux du masque sans visage au masque ellipse filtre par la lumiere.
+            let region_mask = mix(base_skin, face_mask * light, presence);
             let smooth_mask = region_mask;
             let tone_mask = region_mask;
 
@@ -2672,7 +2674,8 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             //    portee suit seulement la lumiere : les taches jaunes/rouges de meme clarte se
             //    fondent dans la peau, tandis que yeux, levres et sourcils sombres gardent leurs bords.
             if bs_smooth > 0.001 && smooth_mask > 0.001 {
-                let face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
+                let kernel_h = mix(vec2<f32>(0.16, 0.20), face_h, vec2<f32>(presence));
+                let face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
                 let rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 let step_px = rad * 0.25;
                 let r2 = rad * rad * 0.30 + 0.5;

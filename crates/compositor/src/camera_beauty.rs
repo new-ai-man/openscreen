@@ -9,8 +9,10 @@
 //! 1. optional face-local B-spline slimming warp (8x7 control grid, 56 pairs, displacement
 //!    clamped to [`BEAUTY_SLIM_MAX`] in face units) with a fallback ellipse when no face
 //!    geometry is available;
-//! 2. one soft region mask: the face ellipse itself when a face is tracked (no eye/lip
-//!    boxes or chroma classification that could show as a border), else chroma skin;
+//! 2. one soft region mask: with a tracked face the soft face ellipse gated by the luma
+//!    `light` term (no eye/lip boxes or chroma classification, and dark hair/eyes/clothes
+//!    inside the ellipse are never treated as skin), else chroma skin; GPU backends blend
+//!    into this tracked mask with the smooth tracking presence;
 //! 3. luminance-guided bilateral smoothing across the face-scaled radius, so same-lightness
 //!    blotches blend into the skin while dark eyes, lips and brows keep their edges;
 //! 4. Lab tone: gentle brighten with shadow preservation and highlight roll-off, plus
@@ -44,6 +46,8 @@ pub const BEAUTY_SLIM_COLS: usize = 8;
 /// Number of rows in the slimming control grid (matches the shader's `slim_meta.y`).
 pub const BEAUTY_SLIM_ROWS: usize = 7;
 /// Maximum slimming displacement in face units (matches the shader's `slim_meta.w`).
+/// `slim_meta.z` is the smooth tracked-face presence on native backends; the no-face fallback
+/// layer uses 1.0 for slimming while the shader itself uses presence 0 for the skin mask.
 pub const BEAUTY_SLIM_MAX: f32 = 0.32;
 /// Fallback face box (raw uv top-left) used when no face is tracked.
 pub const FALLBACK_FACE_BOX: [f32; 4] = [0.34, 0.25, 0.66, 0.65];
@@ -372,13 +376,18 @@ pub fn apply_beauty_rgba(
                 1.0
             };
             let base_skin = fallback + (skin - fallback) * 0.72;
-            let region_mask = if has_face { face_mask } else { base_skin };
+            let region_mask = if has_face { face_mask * light } else { base_skin };
             let smooth_mask = region_mask;
             let tone_mask = region_mask;
 
             let mut out_rgb = c0;
             if amounts.smooth > 0.001 && smooth_mask > 0.001 {
-                let face_w_px = (face_h[0] * 2.0 * qpx[0]).max(24.0);
+                let kernel_h0 = if has_face {
+                    face_h[0]
+                } else {
+                    FALLBACK_FACE_HALF[0]
+                };
+                let face_w_px = (kernel_h0 * 2.0 * qpx[0]).max(24.0);
                 let rad = (face_w_px * 0.05).clamp(2.5, 10.0);
                 let step_px = rad * 0.25;
                 let r2 = rad * rad * 0.30 + 0.5;
@@ -1165,6 +1174,37 @@ mod tests {
             vc < v0 * 1.08,
             "clarity must not turn a soft skin blotch into a hard spot: {v0:.1} -> {vc:.1}"
         );
+    }
+
+    #[test]
+    fn dark_clothes_inside_tracked_face_ellipse_receive_no_beauty() {
+        let geometry = BeautyFaceGeometry {
+            face: [0.12, 0.08, 0.88, 0.92],
+            ..Default::default()
+        };
+        let cloth = [14u8, 16, 22];
+        let mut frame = solid_frame(128, 128, cloth);
+        let base = frame.clone();
+        apply_beauty_rgba(
+            128,
+            128,
+            &mut frame,
+            BeautyAmounts {
+                smooth: 1.0,
+                brighten: 1.0,
+                tone: 1.0,
+                slim: 1.0,
+                clarity: 1.0,
+            },
+            &geometry,
+        )
+        .unwrap();
+        for (i, (got, want)) in frame.iter().zip(base.iter()).enumerate() {
+            assert!(
+                (*got as i32 - *want as i32).abs() <= 1,
+                "dark cloth inside the face ellipse must stay untouched at byte {i}: {got} vs {want}"
+            );
+        }
     }
 
     #[test]

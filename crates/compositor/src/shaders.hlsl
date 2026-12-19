@@ -29,7 +29,7 @@ cbuffer Layer : register(b0)
     float4 eye_l;     // boîte de l'œil gauche (protection + clarté)
     float4 eye_r;     // boîte de l'œil droit
     float4 mouth;     // boîte de la bouche (protection + clarté)
-    float4 slim_meta; // [colonnes, lignes, actif, déplacement max]
+    float4 slim_meta; // [colonnes, lignes, présence, déplacement max]
     float4 slim_pairs[28]; // grille B-spline 8x7, 2 déplacements par vec4
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
@@ -4407,10 +4407,11 @@ float4 ps_main(VSOut i) : SV_Target
                 face_h = max(abs((face.zw - face.xy) * 0.5 / ds), float2(0.03, 0.03));
             }
             float2 local01 = i.local / qpx;
+            float presence = has_face ? saturate(slim_meta.z) : 0.0;
 
             // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, déplacement borné.
             float2 bp = i.local;
-            if (bs_slim > 0.001 && slim_meta.z > 0.5)
+            if (bs_slim > 0.001 && slim_meta.z > 0.001)
             {
                 float2 f = (local01 - face_c) / max(face_h, float2(1e-4, 1e-4));
                 float2 dom = (f + 1.25) / 2.5;
@@ -4435,7 +4436,7 @@ float4 ps_main(VSOut i) : SV_Target
                             disp += delta * (bx[di] * by[dj]);
                         }
                     }
-                    disp = disp * bs_slim;
+                    disp = disp * (bs_slim * saturate(slim_meta.z));
                     float mag = length(disp);
                     float max_d = slim_meta.w;
                     if (mag > max_d && mag > 1e-6)
@@ -4449,8 +4450,10 @@ float4 ps_main(VSOut i) : SV_Target
             fg_mask_uv = src.xy + (bp / qpx) * (src.zw - src.xy);
             float3 c0 = beauty_sample_yuv(bp);
 
-            // 2. Masques de peau : probabilité chroma-gaussienne + repli, portée par la lumière,
-            //    intersectée avec l'ellipse du visage et les protections yeux/bouche si visage.
+            // 2. Masques de peau : probabilité chroma-gaussienne + repli, portée par la lumière.
+            //    Avec un visage suivi, l'ellipse douce reste pondérée par la lumière : cheveux,
+            //    yeux et vêtements sombres dans l'ellipse ne reçoivent aucun effet, sans boîte
+            //    yeux/bouche ni classification chroma. La présence fond le masque à l'entrée.
             float3 cc = saturate(c0);
             float yl = beauty_luma(cc);
             float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
@@ -4472,9 +4475,8 @@ float4 ps_main(VSOut i) : SV_Target
                 face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
             }
             float base_skin = lerp(fallback_skin, skin, 0.72);
-            // Avec un visage suivi, le masque est la douce ellipse du visage elle-même : aucune
-            // bordure de boîte yeux/bouche ni de classification chroma. Sans visage, peau douce.
-            float region_mask = has_face ? face_mask : base_skin;
+            // Passage doux du masque sans visage au masque ellipse filtré par la lumière.
+            float region_mask = lerp(base_skin, face_mask * light, presence);
             float smooth_mask = region_mask;
             float tone_mask = region_mask;
 
@@ -4484,7 +4486,8 @@ float4 ps_main(VSOut i) : SV_Target
             //    fondent dans la peau, tandis que yeux, lèvres et sourcils sombres gardent leurs bords.
             if (bs_smooth > 0.001 && smooth_mask > 0.001)
             {
-                float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
+                float2 kernel_h = lerp(float2(0.16, 0.20), face_h, presence);
+                float face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
                 float rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 float step_px = rad * 0.25;
                 float r2 = rad * rad * 0.30 + 0.5;

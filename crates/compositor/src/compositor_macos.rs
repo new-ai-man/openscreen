@@ -360,6 +360,9 @@ struct AvatarPose {
     contour: [[f32; 2]; 24],
     /// B-spline slimming control displacements (8×7 grid, 56 pairs) in face units.
     slim_pairs: [[f32; 4]; 28],
+    /// Smooth 0..1 presence of the tracked face: fades in on detections and out on misses
+    /// so the beauty mask, slimming and smoothing radius never switch on in one frame.
+    presence: f32,
 }
 
 fn smoothstep01(t: f32) -> f32 {
@@ -640,24 +643,33 @@ impl AvatarTracker {
             }
             self.missed = self.missed.saturating_add(1);
             self.last_face_center = None;
-            if self.missed > 15 {
+            let fade = if self.pose.presence > 0.01 {
+                self.pose.presence * 0.75
+            } else {
+                0.0
+            };
+            if fade <= 0.0 {
                 // Sustained loss: drop the mask/pose instead of keeping a stale patch at
                 // the last detected position; keep the fallback slimming grid ready.
                 self.pose = fallback_face_pose();
                 self.motion = [0.0, 0.0];
                 return self.pose;
             }
+            self.pose.presence = fade;
             if self.missed <= 6 && (self.motion[0].abs() > 1e-6 || self.motion[1].abs() > 1e-6) {
                 // Short Vision dropout while the head is moving: coast with the measured
                 // motion instead of freezing the beauty mask behind the face.
                 shift_pose(&mut self.pose, self.motion[0], self.motion[1]);
+                self.pose.presence = fade;
                 self.motion[0] *= 0.72;
                 self.motion[1] *= 0.72;
             }
-            // Otherwise hold the last boxes/pose so brightness/smoothing never flickers
-            // frame-to-frame across a transient miss.
+            // Hold the last boxes/pose while presence fades so brightness/smoothing edges
+            // dissolve instead of pulsing across a transient miss.
             return self.pose;
         }
+        // Fade the tracked mask/slimming in smoothly instead of switching it on in one frame.
+        let presence = (self.pose.presence + (1.0 - self.pose.presence) * 0.16).min(1.0);
         // 0.5 : réagit en ~2 frames, garde assez de lissage pour ne pas trembler.
         let k = 0.5;
         let mix = |cur: f32, target: f32| cur + (target - cur) * k;
@@ -705,6 +717,7 @@ impl AvatarTracker {
             contour_count: n,
             contour,
             slim_pairs,
+            presence,
         };
         self.pose
     }
@@ -4181,7 +4194,7 @@ impl Compositor {
                     eye_r: if beauty_on { avatar_pose.right_eye } else { [0.0; 4] },
                     mouth: if beauty_on { avatar_pose.mouth_box } else { [0.0; 4] },
                     slim_meta: if beauty_on {
-                        [8.0, 7.0, 1.0, crate::camera_beauty::BEAUTY_SLIM_MAX]
+                        [8.0, 7.0, avatar_pose.presence, crate::camera_beauty::BEAUTY_SLIM_MAX]
                     } else {
                         [8.0, 7.0, 0.0, crate::camera_beauty::BEAUTY_SLIM_MAX]
                     },
@@ -4534,10 +4547,13 @@ mod tests {
         // lost and regained the face.
         let shader = include_str!("shaders.metal");
         assert!(shader.contains("float baseSkin = mix(fallback, skin, 0.72);"));
-        assert!(shader.contains("float regionMask = has_face ? faceMask : baseSkin;"));
+        assert!(shader.contains("float regionMask = mix(baseSkin, faceMask * light, presence);"));
         assert!(shader.contains("float toneMask = regionMask;"));
+        assert!(shader.contains("float presence = has_face ? clamp(layer.slim_meta.z, 0.0, 1.0) : 0.0;"));
         assert!(!shader.contains("baseSkin * 0.75"));
         assert!(!shader.contains("has_face ? 0.72 : 0.35"));
+        assert_eq!(fallback_face_pose().presence, 0.0);
+        assert_eq!(fallback_face_pose().face, [0.0; 4]);
     }
 
     #[test]
@@ -5334,7 +5350,13 @@ mod tests {
         let slim = render(with_beauty(
             r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0,"slim":0.8,"clarity":0}"#,
         ));
-        assert!(diff_count(&baseline, &slim) > 100, "amincissement sans effet visible");
+        // No face is tracked on this synthetic texture, so the smooth face presence stays
+        // at zero and slimming must not warp the fallback ellipse over arbitrary content.
+        assert_eq!(
+            diff_count(&baseline, &slim),
+            0,
+            "slimming must stay inert until a face is tracked"
+        );
     }
 
     /// L'avatar virtuel remplace bien la caméra dans le MÊME `compose_frame` que la

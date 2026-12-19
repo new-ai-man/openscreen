@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	advanceFacePresence,
 	CAMERA_FRAGMENT_SHADER,
 	predictFaceTrack,
 	smoothFaceTracking,
@@ -88,12 +89,31 @@ describe("smoothFaceTracking", () => {
 		// With a tracked face every slider uses the same soft face ellipse; no
 		// eye/lip protection boxes or chroma patches may show as a border at full strength.
 		expect(CAMERA_FRAGMENT_SHADER).toContain("float baseSkin = mix(fallback, skin, 0.72);");
-		expect(CAMERA_FRAGMENT_SHADER).toContain("float regionMask = hasFace ? faceMask : baseSkin;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain(
+			"float regionMask = mix(baseSkin, faceMask * light, clamp(uFacePresence, 0.0, 1.0));",
+		);
 		expect(CAMERA_FRAGMENT_SHADER).toContain("float smoothMask = regionMask;");
 		expect(CAMERA_FRAGMENT_SHADER).toContain("float toneMask = regionMask;");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("float protect");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("featFeature");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("baseSkin * 0.75");
+	});
+
+	it("fades face presence in and out instead of switching the beauty mask in one frame", () => {
+		expect(advanceFacePresence(0, false)).toBe(0);
+		const first = advanceFacePresence(0, true);
+		expect(first).toBeGreaterThan(0.05);
+		expect(first).toBeLessThan(0.3);
+		let full = first;
+		for (let i = 0; i < 40; i += 1) full = advanceFacePresence(full, true);
+		expect(full).toBeGreaterThan(0.999);
+		expect(full).toBeLessThanOrEqual(1);
+		const fading = advanceFacePresence(1, false);
+		expect(fading).toBeLessThan(1);
+		expect(fading).toBeGreaterThan(0.5);
+		let rest = fading;
+		for (let i = 0; i < 30; i += 1) rest = advanceFacePresence(rest, false);
+		expect(rest).toBe(0);
 	});
 
 	it("follows steady head motion with a bounded dead-band lag instead of falling behind", () => {

@@ -41,7 +41,7 @@ pub struct LayerCB {
     pub eye_l: [f32; 4],
     pub eye_r: [f32; 4],
     pub mouth: [f32; 4],
-    /// B-spline slimming control grid (Oil-style): `slim_meta = [cols, rows, active, maxDisp]`,
+    /// B-spline slimming control grid (Oil-style): `slim_meta = [cols, rows, presence, maxDisp]` (GPU fallback without a tracked face passes 1.0),
     /// `slim_pairs` packs 56 control displacements in face-normalized units, 2 per float4.
     pub slim_meta: [f32; 4],
     pub slim_pairs: [[f32; 4]; 28],
