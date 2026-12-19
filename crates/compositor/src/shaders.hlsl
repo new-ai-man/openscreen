@@ -4541,12 +4541,18 @@ float4 ps_main(VSOut i) : SV_Target
                     beauty_sample_yuv(bp + float2(0.0, -2.0)) +
                     beauty_sample_yuv(bp + float2(0.0, 2.0))
                 );
-                float detail = beauty_luma(out_rgb - n);
-                float soft = detail / (1.0 + abs(detail) * 4.0);
-                float detail2 = beauty_luma(out_rgb - n2);
-                float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-                float gain = ec * (0.4 + 0.9 * ec);
-                out_rgb = out_rgb + float3((soft * 0.35 + (soft - soft2) * 1.4) * gain * smooth_mask);
+                // Detail comes from the unsmoothed input so smoothing never removes what
+                // clarity can restore; the band-pass keeps 1 px micro-detail and cancels
+                // broad blotch edges, and the scalar gain leaves hue/warmth untouched.
+                float detail = beauty_luma(c0 - n);
+                float soft = detail / (1.0 + abs(detail) * 6.0);
+                float detail2 = beauty_luma(c0 - n2);
+                float soft2 = detail2 / (1.0 + abs(detail2) * 6.0);
+                float band = soft - soft2;
+                float capped = sign(band) * min(abs(band), abs(soft));
+                float fine = (capped * soft > 0.0) ? capped : 0.0;
+                float gain = ec * (0.5 + 0.8 * ec);
+                out_rgb = out_rgb + float3((soft * 0.2 + fine * 1.4) * gain * smooth_mask);
             }
             rgb = saturate(out_rgb);
         }

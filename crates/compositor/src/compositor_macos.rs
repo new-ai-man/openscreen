@@ -5188,7 +5188,9 @@ mod tests {
             let mut sum_y2 = 0.0f64;
             for px in rgba.chunks_exact(4) {
                 let (r, g, b) = (px[0] as f32, px[1] as f32, px[2] as f32);
-                if b < 150.0 && r > 90.0 && r > g && g > b {
+                // Clarity can lift bright textured skin, pushing B above 150; keep counting
+                // those warm camera pixels (background grey has r == g and never matches).
+                if b < 190.0 && r > 90.0 && r > g && g > b {
                     let l = 0.299 * r + 0.587 * g + 0.114 * b;
                     n += 1;
                     sum_y += l as f64;

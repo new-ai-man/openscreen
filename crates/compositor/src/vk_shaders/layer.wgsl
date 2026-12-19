@@ -2727,12 +2727,18 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                     beauty_sample_yuv(bp + vec2<f32>(0.0, -2.0)) +
                     beauty_sample_yuv(bp + vec2<f32>(0.0, 2.0))
                 );
-                let detail = beauty_luma(out_rgb - n);
-                let soft = detail / (1.0 + abs(detail) * 4.0);
-                let detail2 = beauty_luma(out_rgb - n2);
-                let soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-                let gain = ec * (0.4 + 0.9 * ec);
-                out_rgb = out_rgb + vec3<f32>((soft * 0.35 + (soft - soft2) * 1.4) * gain * smooth_mask);
+                // Detail comes from the unsmoothed input so smoothing never removes what
+                // clarity can restore; the band-pass keeps 1 px micro-detail and cancels
+                // broad blotch edges, and the scalar gain leaves hue/warmth untouched.
+                let detail = beauty_luma(c0 - n);
+                let soft = detail / (1.0 + abs(detail) * 6.0);
+                let detail2 = beauty_luma(c0 - n2);
+                let soft2 = detail2 / (1.0 + abs(detail2) * 6.0);
+                let band = soft - soft2;
+                let capped = sign(band) * min(abs(band), abs(soft));
+                let fine = select(0.0, capped, capped * soft > 0.0);
+                let gain = ec * (0.5 + 0.8 * ec);
+                out_rgb = out_rgb + vec3<f32>((soft * 0.2 + fine * 1.4) * gain * smooth_mask);
             }
             rgb = clamp(out_rgb, vec3<f32>(0.0), vec3<f32>(1.0));
         }

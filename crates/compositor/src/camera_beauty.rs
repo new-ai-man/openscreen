@@ -447,12 +447,15 @@ pub fn apply_beauty_rgba(
                     sample_frame(&frame, w, h, [bp[0], bp[1] - 2.0], qpx),
                     sample_frame(&frame, w, h, [bp[0], bp[1] + 2.0], qpx),
                 ]);
-                let detail = luma([out_rgb[0] - n[0], out_rgb[1] - n[1], out_rgb[2] - n[2]]);
-                let soft = detail / (1.0 + detail.abs() * 4.0);
-                let detail2 = luma([out_rgb[0] - n2[0], out_rgb[1] - n2[1], out_rgb[2] - n2[2]]);
-                let soft2 = detail2 / (1.0 + detail2.abs() * 5.0);
-                let gain = ec * (0.4 + 0.9 * ec);
-                let boost = (soft * 0.35 + (soft - soft2) * 1.4) * gain * smooth_mask;
+                let detail = luma([c0[0] - n[0], c0[1] - n[1], c0[2] - n[2]]);
+                let soft = detail / (1.0 + detail.abs() * 6.0);
+                let detail2 = luma([c0[0] - n2[0], c0[1] - n2[1], c0[2] - n2[2]]);
+                let soft2 = detail2 / (1.0 + detail2.abs() * 6.0);
+                let band = soft - soft2;
+                let capped = band.signum() * band.abs().min(soft.abs());
+                let fine = if capped * soft > 0.0 { capped } else { 0.0 };
+                let gain = ec * (0.5 + 0.8 * ec);
+                let boost = (soft * 0.2 + fine * 1.4) * gain * smooth_mask;
                 out_rgb = [out_rgb[0] + boost, out_rgb[1] + boost, out_rgb[2] + boost];
             }
 
@@ -1161,6 +1164,74 @@ mod tests {
         assert!(
             vc < v0 * 1.08,
             "clarity must not turn a soft skin blotch into a hard spot: {v0:.1} -> {vc:.1}"
+        );
+    }
+
+    #[test]
+    fn clarity_restores_fine_detail_even_at_full_smoothing() {
+        let geometry = BeautyFaceGeometry {
+            face: [0.25, 0.15, 0.75, 0.85],
+            ..Default::default()
+        };
+        let skin = [205u8, 150, 120];
+        let mut base = solid_frame(128, 128, skin);
+        for y in 24..104 {
+            for x in 24..104 {
+                let n = if (x + y) % 2 == 0 { 10i16 } else { -10i16 };
+                let i = (y * 128 + x) * 4;
+                for c in 0..3 {
+                    base[i + c] = (skin[c] as i16 + n).clamp(0, 255) as u8;
+                }
+            }
+        }
+        let fine_contrast = |frame: &[u8]| -> f64 {
+            let mut total = 0.0f64;
+            let mut count = 0.0f64;
+            for y in 40..80 {
+                for x in 40..80 {
+                    let a = luma8(pixel(frame, 128, x, y)) as f64;
+                    let b = luma8(pixel(frame, 128, x + 1, y)) as f64;
+                    total += (a - b).abs();
+                    count += 1.0;
+                }
+            }
+            total / count
+        };
+        let mut smooth_only = base.clone();
+        apply_beauty_rgba(
+            128,
+            128,
+            &mut smooth_only,
+            BeautyAmounts {
+                smooth: 1.0,
+                ..Default::default()
+            },
+            &geometry,
+        )
+        .unwrap();
+        let mut smooth_and_clear = base.clone();
+        apply_beauty_rgba(
+            128,
+            128,
+            &mut smooth_and_clear,
+            BeautyAmounts {
+                smooth: 1.0,
+                clarity: 1.0,
+                ..Default::default()
+            },
+            &geometry,
+        )
+        .unwrap();
+        let raw = fine_contrast(&base);
+        let smoothed = fine_contrast(&smooth_only);
+        let cleared = fine_contrast(&smooth_and_clear);
+        assert!(
+            smoothed < raw * 0.6,
+            "full smoothing should soften 1 px texture: {raw:.2} -> {smoothed:.2}"
+        );
+        assert!(
+            cleared > smoothed * 1.5,
+            "full clarity should restore crisp fine detail on top of smoothing: {smoothed:.2} -> {cleared:.2}"
         );
     }
 
