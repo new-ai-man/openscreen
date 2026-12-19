@@ -32,6 +32,10 @@ import type {
 	SttPhraseSegment,
 	SttRuntimeStatus,
 	SttStatusEvent,
+	SttStreamPartial,
+	SttStreamPushRequest,
+	SttStreamStartRequest,
+	SttStreamStartResponse,
 	SttTimeRange,
 	SttTiming,
 	SttTranscribeRequest,
@@ -174,6 +178,8 @@ export class SttManager {
 	private readonly pools = new Map<WhisperModelId, SttWorkerPool>();
 	private readonly poolStarts = new Map<WhisperModelId, PendingPool>();
 	private warmPromise: Promise<void> | null = null;
+	/** Streaming PCM sessions open on the default helper (teleprompter follow). */
+	private readonly streamIds = new Set<string>();
 
 	/**
 	 * The word aligner per language (ctcAlign.ts). A chunk never waits for a
@@ -276,6 +282,57 @@ export class SttManager {
 		for (const download of this.alignerDownloads.values()) download.abort(cancelledError());
 	}
 
+	/** Open a rolling-window PCM stream on the default helper. */
+	async streamStart(req: SttStreamStartRequest = {}): Promise<SttStreamStartResponse> {
+		await this.init();
+		if (this.shuttingDown) throw cancelledError();
+		const started = await this.server.startStream({
+			language: req.language,
+			prompt: req.prompt,
+		});
+		this.streamIds.add(started.streamId);
+		return started;
+	}
+	/** Append/replace PCM and decode the rolling window; same parser as `/inference`. */
+	async streamPush(req: SttStreamPushRequest): Promise<SttStreamPartial> {
+		if (this.shuttingDown) throw cancelledError();
+		if (!req || typeof req.streamId !== "string" || !req.streamId) {
+			throw new Error("stt:stream-push needs a streamId");
+		}
+		await this.init();
+		if (this.shuttingDown) throw cancelledError();
+		const pushed = await this.server.pushStream(req.streamId, {
+			samples: req.samples,
+			pcm: req.pcm,
+			reset: req.reset,
+			language: req.language,
+			prompt: req.prompt,
+		});
+		const { transcript } = pushed;
+		return {
+			streamId: pushed.streamId,
+			partial: true,
+			bufferedSec: pushed.bufferedSec,
+			segments: transcript.segments,
+			wordSegments: transcript.wordSegments,
+			detectedLanguage: transcript.detectedLanguage,
+			backend: transcript.backend,
+			...(transcript.timing ? { timing: transcript.timing } : {}),
+			...(transcript.languageProbability !== undefined
+				? { languageProbability: transcript.languageProbability }
+				: {}),
+		} as SttStreamPartial;
+	}
+	/** Close a stream; idempotent and best-effort so callers can fire and forget. */
+	async streamEnd(streamId: string): Promise<void> {
+		if (!this.streamIds.delete(streamId)) return;
+		await this.server.endStream(streamId).catch(() => undefined);
+	}
+	private async closeStreams(): Promise<void> {
+		const ids = Array.from(this.streamIds);
+		this.streamIds.clear();
+		await Promise.all(ids.map((id) => this.server.endStream(id).catch(() => undefined)));
+	}
 	/**
 	 * Run all one-time setup; cheap to call repeatedly — the `initPromise`
 	 * means the second caller just awaits the same completion.
@@ -846,6 +903,7 @@ export class SttManager {
 		if (!isWhisperModelId(modelId)) throw new Error("Unknown Whisper model");
 		if (modelId === this.whisperModelId) return;
 		this.whisperModelId = modelId;
+		await this.closeStreams();
 		if (this.server.status.running) await this.server.shutdown();
 		this.initPromise = null;
 		this.modelPath = null;
@@ -907,6 +965,7 @@ export class SttManager {
 		const pools = Array.from(this.pools.values());
 		this.pools.clear();
 		await Promise.all([
+			this.closeStreams(),
 			this.server.shutdown(),
 			...pools.map((pool) => pool.shutdown().catch(() => undefined)),
 		]);
@@ -983,6 +1042,13 @@ export function registerSttIpc(ipcMain: IpcMain): void {
 				detach();
 			}
 		},
+	);
+	ipcMain.handle("stt:stream-start", (_event, req: unknown) =>
+		manager.streamStart(req && typeof req === "object" ? (req as SttStreamStartRequest) : {}),
+	);
+	ipcMain.handle("stt:stream-push", (_event, req: SttStreamPushRequest) => manager.streamPush(req));
+	ipcMain.handle("stt:stream-end", (_event, streamId: unknown) =>
+		typeof streamId === "string" ? manager.streamEnd(streamId) : undefined,
 	);
 	ipcMain.handle("stt:cancel", () => {
 		manager.cancel();

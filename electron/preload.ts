@@ -812,6 +812,23 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		transcribe: (request: SttTranscribeRequest): Promise<SttTranscribeResponse> => {
 			return ipcRenderer.invoke("stt:transcribe", request) as Promise<SttTranscribeResponse>;
 		},
+		/** Open a rolling-window PCM stream for live follow (teleprompter). */
+		streamStart: (
+			request: import("./stt/transcriptionContract").SttStreamStartRequest,
+		): Promise<import("./stt/transcriptionContract").SttStreamStartResponse> =>
+			ipcRenderer.invoke("stt:stream-start", request) as Promise<
+				import("./stt/transcriptionContract").SttStreamStartResponse
+			>,
+		/** Append (or with reset, replace) PCM and decode the rolling window. */
+		streamPush: (
+			request: import("./stt/transcriptionContract").SttStreamPushRequest,
+		): Promise<import("./stt/transcriptionContract").SttStreamPartial> =>
+			ipcRenderer.invoke("stt:stream-push", request) as Promise<
+				import("./stt/transcriptionContract").SttStreamPartial
+			>,
+		/** Close the stream and drop its buffered audio. */
+		streamEnd: (streamId: string): Promise<void> =>
+			ipcRenderer.invoke("stt:stream-end", streamId) as Promise<void>,
 		/** Stop the running transcription at its next chunk boundary. */
 		cancel: (): Promise<void> => ipcRenderer.invoke("stt:cancel") as Promise<void>,
 		/** Background warm-up: fast model + workers first, then the quality model download. */

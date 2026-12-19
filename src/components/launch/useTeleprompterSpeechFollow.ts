@@ -60,6 +60,7 @@ type Options = {
 };
 
 type SttApi = NonNullable<Window["electronAPI"]>["stt"];
+type SttResult = Awaited<ReturnType<SttApi["transcribe"]>>;
 
 function getSttApi(): SttApi | undefined {
 	return typeof window === "undefined" ? undefined : window.electronAPI?.stt;
@@ -166,6 +167,12 @@ export function useTeleprompterSpeechFollow(options: Options): {
 		let timer: ReturnType<typeof setTimeout> | null = null;
 		let lastSentAt = 0;
 		let lastDurationMs = 0;
+		// Streaming PCM session (local whisper helper). Null → whole-window `/inference`.
+		let streamId: string | null = null;
+		/** Audio captured since the last reset snapshot, sent as the next delta. */
+		let pendingChunks: Float32Array[] = [];
+		let pendingSamples = 0;
+		let needsReset = true;
 		const stabilityGate = createFollowStabilityGate();
 
 		function trimWindow(targetSamples: number): void {
@@ -195,6 +202,36 @@ export function useTeleprompterSpeechFollow(options: Options): {
 				samples.set(part, offset);
 				offset += part.length;
 			}
+			return samples;
+		}
+		function queuePending(batch: Float32Array): void {
+			pendingChunks.push(batch);
+			pendingSamples += batch.length;
+			while (
+				pendingChunks.length > 0 &&
+				pendingSamples - pendingChunks[0].length >= MAX_WINDOW_SAMPLES
+			) {
+				pendingSamples -= pendingChunks[0].length;
+				pendingChunks.shift();
+			}
+			if (pendingSamples > MAX_WINDOW_SAMPLES && pendingChunks.length > 0) {
+				const excess = pendingSamples - MAX_WINDOW_SAMPLES;
+				pendingChunks[0] = pendingChunks[0].slice(excess);
+				pendingSamples = MAX_WINDOW_SAMPLES;
+			}
+		}
+		function clearPending(): void {
+			pendingChunks = [];
+			pendingSamples = 0;
+		}
+		function takePending(): Float32Array {
+			const samples = new Float32Array(pendingSamples);
+			let offset = 0;
+			for (const part of pendingChunks) {
+				samples.set(part, offset);
+				offset += part.length;
+			}
+			clearPending();
 			return samples;
 		}
 
@@ -251,6 +288,16 @@ export function useTeleprompterSpeechFollow(options: Options): {
 			if (samples.length === 0) {
 				return;
 			}
+			const reset = needsReset;
+			let delta: Float32Array = new Float32Array(0);
+			if (streamId && !reset) {
+				delta = takePending();
+				if (delta.length === 0) {
+					// Nothing new was captured (shouldn't happen while newSpeechSamples > 0);
+					// keep the window in sync rather than decoding stale audio.
+					needsReset = true;
+				}
+			}
 			const requestSpeechSamples = newSpeechSamples;
 			newSpeechSamples = 0;
 			processing = true;
@@ -278,7 +325,43 @@ export function useTeleprompterSpeechFollow(options: Options): {
 				if (prompt) {
 					request.prompt = prompt;
 				}
-				const result = await api.transcribe(request);
+				let result: SttResult;
+				const activeStreamId = streamId;
+				if (activeStreamId && api.streamPush && (reset || delta.length > 0)) {
+					const payload = reset ? samples : delta;
+					if (reset) {
+						clearPending();
+						needsReset = false;
+					}
+					try {
+						result = await api.streamPush({
+							streamId: activeStreamId,
+							samples: payload,
+							reset,
+							...(language ? { language } : {}),
+							...(prompt ? { prompt } : {}),
+						});
+					} catch (error) {
+						if (cancelled) {
+							return;
+						}
+						console.warn(
+							"[teleprompter] streaming recognition failed, falling back to whole-window inference:",
+							error,
+						);
+						streamId = null;
+						clearPending();
+						needsReset = true;
+						void api.streamEnd?.(activeStreamId).catch(() => undefined);
+						result = await api.transcribe(request);
+					}
+				} else {
+					if (!activeStreamId) {
+						needsReset = true;
+						clearPending();
+					}
+					result = await api.transcribe(request);
+				}
 				if (cancelled) {
 					return;
 				}
@@ -429,6 +512,27 @@ export function useTeleprompterSpeechFollow(options: Options): {
 					return;
 				}
 
+				if (
+					typeof api?.streamStart === "function" &&
+					typeof api.streamPush === "function" &&
+					typeof api.streamEnd === "function"
+				) {
+					try {
+						const started = await api.streamStart({});
+						if (cancelled) {
+							void api.streamEnd(started.streamId).catch(() => undefined);
+							return;
+						}
+						streamId = started.streamId;
+					} catch (error) {
+						// Helper without the streaming endpoint: whole-window inference still works.
+						console.warn(
+							"[teleprompter] streaming recognition unavailable, using whole-window inference:",
+							error,
+						);
+						streamId = null;
+					}
+				}
 				const nextProcessor = context.createScriptProcessor(PROCESSOR_BUFFER_SIZE, 1, 1);
 				processor = nextProcessor;
 
@@ -451,6 +555,12 @@ export function useTeleprompterSpeechFollow(options: Options): {
 						if (!speaking) {
 							speaking = true;
 							trimWindow(PREROLL_SAMPLES);
+							// New utterance: the next stream push replaces the helper's window
+							// with this preroll + speech snapshot; deltas start after it.
+							needsReset = true;
+							clearPending();
+						} else if (!needsReset) {
+							queuePending(batch);
 						}
 						if (current.speechStateRef) {
 							current.speechStateRef.current.lastVoiceAt = getFollowClockMs();
@@ -459,6 +569,10 @@ export function useTeleprompterSpeechFollow(options: Options): {
 						newSpeechSamples += batch.length;
 						schedule(false);
 					} else if (speaking) {
+						// Include the trailing silence in the stream so the final words decode.
+						if (!needsReset) {
+							queuePending(batch);
+						}
 						silenceSamples += batch.length;
 						if (silenceSamples / SAMPLE_RATE >= FLUSH_SILENCE_MS / 1000) {
 							speaking = false;
@@ -490,6 +604,14 @@ export function useTeleprompterSpeechFollow(options: Options): {
 			}
 			windowChunks = [];
 			windowSamples = 0;
+			clearPending();
+			const deadStreamId = streamId;
+			streamId = null;
+			if (deadStreamId) {
+				void getSttApi()
+					?.streamEnd?.(deadStreamId)
+					.catch(() => undefined);
+			}
 			analyserRef.current = null;
 			if (processor) {
 				processor.onaudioprocess = null;

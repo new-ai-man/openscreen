@@ -619,6 +619,13 @@ interface Window {
 			transcribe: (
 				request: import("./stt/transcriptionContract").SttTranscribeRequest,
 			) => Promise<import("./stt/transcriptionContract").SttTranscribeResponse>;
+			streamStart: (
+				request: import("./stt/transcriptionContract").SttStreamStartRequest,
+			) => Promise<import("./stt/transcriptionContract").SttStreamStartResponse>;
+			streamPush: (
+				request: import("./stt/transcriptionContract").SttStreamPushRequest,
+			) => Promise<import("./stt/transcriptionContract").SttStreamPartial>;
+			streamEnd: (streamId: string) => Promise<void>;
 			cancel: () => Promise<void>;
 			warm: () => Promise<void>;
 			onPartial: (

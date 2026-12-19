@@ -17,6 +17,9 @@ const fakeWhisperServer = {
 		lastError: null,
 	},
 	transcribe: vi.fn(),
+	startStream: vi.fn(),
+	pushStream: vi.fn(),
+	endStream: vi.fn(),
 	stop: vi.fn(),
 	shutdown: vi.fn(),
 };
@@ -29,6 +32,9 @@ vi.mock("./whisperServer", () => {
 		start = fakeWhisperServer.start;
 		status = fakeWhisperServer.status;
 		transcribe = fakeWhisperServer.transcribe;
+		startStream = fakeWhisperServer.startStream;
+		pushStream = fakeWhisperServer.pushStream;
+		endStream = fakeWhisperServer.endStream;
 		stop = fakeWhisperServer.stop;
 		shutdown = fakeWhisperServer.shutdown;
 	}
@@ -92,6 +98,9 @@ describe("SttManager", () => {
 	beforeEach(() => {
 		fakeWhisperServer.start.mockClear();
 		fakeWhisperServer.transcribe.mockClear();
+		fakeWhisperServer.startStream.mockClear();
+		fakeWhisperServer.pushStream.mockClear();
+		fakeWhisperServer.endStream.mockClear();
 		fakeWhisperServer.stop.mockClear();
 		fakeWhisperServer.shutdown.mockClear();
 		fakeWhisperServer.start.mockResolvedValue({ port: 9000, backend: "whispercpp-cpu" });
@@ -138,6 +147,62 @@ describe("SttManager", () => {
 		expect(fakeWhisperServer.transcribe).toHaveBeenCalledOnce();
 	});
 
+	it("streams PCM through start/push/end and closes open streams on shutdown", async () => {
+		fakeWhisperServer.startStream.mockResolvedValue({
+			streamId: "s1",
+			sampleRate: 16000,
+			format: "pcm16le",
+			maxWindowSec: 2.8,
+		});
+		fakeWhisperServer.pushStream.mockResolvedValue({
+			transcript: {
+				segments: [{ text: "hello", startSec: 0, endSec: 0.5 }],
+				wordSegments: [{ word: "hello", startSec: 0, endSec: 0.5 }],
+				detectedLanguage: "en",
+				backend: "whispercpp-cpu",
+				timing: null,
+			},
+			streamId: "s1",
+			bufferedSec: 0.5,
+			partial: true,
+		});
+		fakeWhisperServer.endStream.mockResolvedValue(undefined);
+		const mgr = new SttManager();
+		await mgr.init({ modelsBaseDir: "/tmp/fake-stt-models" });
+		const started = await mgr.streamStart({ language: "en" });
+		expect(started.streamId).toBe("s1");
+		expect(fakeWhisperServer.startStream).toHaveBeenCalledWith({
+			language: "en",
+			prompt: undefined,
+		});
+		const samples = new Float32Array(1600);
+		const pushed = await mgr.streamPush({ streamId: "s1", samples, reset: true, prompt: "甲" });
+		expect(fakeWhisperServer.pushStream).toHaveBeenCalledWith("s1", {
+			samples,
+			pcm: undefined,
+			reset: true,
+			language: undefined,
+			prompt: "甲",
+		});
+		expect(pushed).toMatchObject({
+			streamId: "s1",
+			partial: true,
+			bufferedSec: 0.5,
+			segments: [{ text: "hello", startSec: 0, endSec: 0.5 }],
+			detectedLanguage: "en",
+			backend: "whispercpp-cpu",
+		});
+		expect("timing" in pushed).toBe(false);
+		await mgr.streamEnd("s1");
+		await mgr.streamEnd("s1");
+		expect(fakeWhisperServer.endStream).toHaveBeenCalledTimes(1);
+		expect(fakeWhisperServer.endStream).toHaveBeenCalledWith("s1");
+		await mgr.streamStart({});
+		await mgr.shutdown();
+		expect(fakeWhisperServer.endStream).toHaveBeenCalledTimes(2);
+		expect(fakeWhisperServer.endStream).toHaveBeenLastCalledWith("s1");
+		await expect(mgr.streamPush({ streamId: "s1", samples })).rejects.toThrow();
+	});
 	it("splits a long recording and shifts each chunk's timestamps to absolute time", async () => {
 		// Every chunk reports the same relative segment at 1.0s; correct merging
 		// turns those into one absolute timestamp per chunk start.

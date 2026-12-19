@@ -226,6 +226,41 @@ export interface SttTranscribeResponse {
 
 /** IPC success envelope; thrown errors cross as a rejection. */
 export type SttTranscribeResult = SttTranscribeResponse;
+/**
+ * Streaming PCM session (teleprompter follow). Unlike `/inference`, which takes
+ * a complete WAV per call, a stream keeps a rolling audio buffer and the
+ * language/prompt context inside `whisper-stt-server`; each push appends PCM16
+ * (or mono-16k Float32 samples, converted by main) and returns the partial
+ * transcript of the rolling window — no temp WAV, no multipart upload.
+ */
+export interface SttStreamStartRequest {
+	language?: string;
+	prompt?: string;
+}
+export interface SttStreamStartResponse {
+	streamId: string;
+	sampleRate: number;
+	format: "pcm16le";
+	/** Length of the helper's rolling window, in seconds. */
+	maxWindowSec: number;
+}
+export interface SttStreamPushRequest {
+	streamId: string;
+	/** Mono 16 kHz samples, converted to PCM16 by the main process. */
+	samples?: Float32Array;
+	/** Raw PCM16LE mono 16 kHz bytes; used instead of `samples` when present. */
+	pcm?: Uint8Array;
+	/** Replace the helper's rolling buffer with this chunk instead of appending. */
+	reset?: boolean;
+	language?: string;
+	prompt?: string;
+}
+export interface SttStreamPartial extends SttTranscribeResponse {
+	streamId: string;
+	/** Length of the rolling window the helper decoded, in seconds. */
+	bufferedSec: number;
+	partial: true;
+}
 
 /** One model file's presence on disk, for the settings surface. */
 export interface SttModelPresence {

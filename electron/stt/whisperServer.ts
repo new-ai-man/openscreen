@@ -20,7 +20,7 @@ import type {
 	SttTiming,
 	SttWordSegment,
 } from "./transcriptionContract";
-import { cleanupWav, writeSamplesAsWav } from "./wav";
+import { cleanupWav, floatSamplesToPcm16, writeSamplesAsWav } from "./wav";
 
 /** whisper.cpp helper is stdio-shaped: stdin ignored, stdout/stderr captured. */
 type WhisperChild = ChildProcessByStdio<null, Readable, Readable>;
@@ -50,6 +50,20 @@ const REQUEST_TIMEOUT_MS = 280_000;
  */
 export function inferenceThreads(logicalCores = os.cpus().length): number {
 	return Math.max(1, Math.floor(logicalCores / 2));
+}
+function normalizeLanguage(language: string | undefined): string {
+	return language && language !== "auto" ? language : "auto";
+}
+/**
+ * Framed as a glossary, not handed over bare. Whisper reads its prompt as the
+ * text that came just before, so a bare list read as already said: the opening
+ * words that held those terms were dropped ("Welcome to this release
+ * candidate…" lost its first five words) and a list of names turned the whole
+ * transcript into Title Case. Measured in #1023.
+ */
+function glossaryPrompt(prompt: string | undefined): string | null {
+	const cleaned = prompt?.trim().replace(/\.+$/, "");
+	return cleaned ? `Glossary: ${cleaned}.` : null;
 }
 
 /**
@@ -529,14 +543,9 @@ export class WhisperServerManager {
 		const blob = new Blob([fileBuffer], { type: "audio/wav" });
 		form.set("file", blob, path.basename(opts.wavPath));
 		form.set("response_format", "verbose_json");
-		form.set("language", opts.language && opts.language !== "auto" ? opts.language : "auto");
-		const prompt = opts.prompt?.trim().replace(/\.+$/, "");
-		// Framed as a glossary, not handed over bare. Whisper reads its prompt as the
-		// text that came just before, so a bare list read as already said: the opening
-		// words that held those terms were dropped ("Welcome to this release
-		// candidate…" lost its first five words) and a list of names turned the whole
-		// transcript into Title Case. Measured in #1023.
-		if (prompt) form.set("prompt", `Glossary: ${prompt}.`);
+		form.set("language", normalizeLanguage(opts.language));
+		const prompt = glossaryPrompt(opts.prompt);
+		if (prompt) form.set("prompt", prompt);
 		let res: Response;
 		try {
 			res = await fetch(url, {
@@ -670,6 +679,32 @@ export class WhisperServerManager {
 				language: opts.language,
 				prompt: opts.prompt,
 			});
+			return await this.parseTranscript(json, {
+				wavPath,
+				audioSec: opts.samples.length / 16_000,
+				alignerFor: opts.alignerFor,
+			});
+		} finally {
+			await cleanupWav(wavPath);
+		}
+	}
+	/** Shared reply parser for `/inference` and `/stream/pcm` (the latter skips the aligner). */
+	private async parseTranscript(
+		json: WhisperJsonResponse,
+		opts: {
+			wavPath?: string;
+			audioSec?: number;
+			alignerFor?: (detectedLanguage: string) => Promise<string | null>;
+		},
+	): Promise<{
+		segments: SttPhraseSegment[];
+		wordSegments: SttWordSegment[];
+		detectedLanguage: string;
+		languageProbability?: number;
+		backend: SttBackend;
+		timing: SttTiming | null;
+	}> {
+		{
 			const raw = json.segments ?? [];
 			const segments: SttPhraseSegment[] = raw
 				.map((seg) => {
@@ -709,14 +744,21 @@ export class WhisperServerManager {
 			// character-level DTW alone is already within 16 ms median there
 			// (tools/stt-eval/word-timing, issue #948). Not asking also means a
 			// CPU-only machine never downloads the model.
-			if (speech?.length && words.length && opts.alignerFor && backend !== "whispercpp-cpu") {
+			if (
+				speech?.length &&
+				words.length &&
+				opts.alignerFor &&
+				opts.wavPath &&
+				opts.audioSec !== undefined &&
+				backend !== "whispercpp-cpu"
+			) {
 				try {
 					const modelPath = await opts.alignerFor(detectedLanguage);
 					if (modelPath) {
 						const reply = await this.runEmissions({
-							wavPath,
+							wavPath: opts.wavPath,
 							modelPath,
-							regions: emissionRegions(speech, opts.samples.length / 16_000),
+							regions: emissionRegions(speech, opts.audioSec),
 						});
 						const emissions = parseEmissions(reply);
 						if (!emissions) throw new Error("unreadable /emissions reply");
@@ -742,8 +784,151 @@ export class WhisperServerManager {
 			const languageProbability =
 				typeof json.language_probability === "number" ? json.language_probability : undefined;
 			return { segments, wordSegments, detectedLanguage, languageProbability, backend, timing };
-		} finally {
-			await cleanupWav(wavPath);
+		}
+	}
+	/**
+	 * Open a streaming PCM session on the helper. The helper keeps the rolling
+	 * buffer and language/prompt context; see electron/native/whisper-stt/src/main.cpp.
+	 */
+	async startStream(
+		opts: { language?: string; prompt?: string } = {},
+	): Promise<{ streamId: string; sampleRate: number; format: "pcm16le"; maxWindowSec: number }> {
+		await this.ensureReady();
+		const res = await fetch(`${this.baseUrl()}/stream/start`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ language: opts.language, prompt: opts.prompt }),
+			signal: AbortSignal.timeout(10_000),
+		});
+		if (!res.ok) {
+			const text = await res.text().catch(() => "");
+			throw new Error(`whisper-stt-server /stream/start HTTP ${res.status}: ${text.slice(0, 512)}`);
+		}
+		const reply = (await res.json()) as {
+			stream_id?: unknown;
+			sample_rate?: unknown;
+			format?: unknown;
+			max_window_s?: unknown;
+		};
+		if (typeof reply.stream_id !== "string" || !reply.stream_id) {
+			throw new Error("whisper-stt-server /stream/start reply had no stream_id");
+		}
+		return {
+			streamId: reply.stream_id,
+			sampleRate: typeof reply.sample_rate === "number" ? reply.sample_rate : 16_000,
+			format: "pcm16le",
+			maxWindowSec: typeof reply.max_window_s === "number" ? reply.max_window_s : 2.8,
+		};
+	}
+	/**
+	 * Append PCM (or replace the window with `reset: true`) and decode the rolling
+	 * window in place. Serialized with whole-file transcription so a long import
+	 * and a live follow take turns on the helper's single inference context.
+	 */
+	async pushStream(
+		streamId: string,
+		opts: {
+			samples?: Float32Array;
+			pcm?: Uint8Array;
+			reset?: boolean;
+			language?: string;
+			prompt?: string;
+		},
+	): Promise<{
+		transcript: {
+			segments: SttPhraseSegment[];
+			wordSegments: SttWordSegment[];
+			detectedLanguage: string;
+			languageProbability?: number;
+			backend: SttBackend;
+			timing: SttTiming | null;
+		};
+		streamId: string;
+		bufferedSec: number;
+		partial: true;
+	}> {
+		const task = this.inFlight.then(() => this.pushStreamImpl(streamId, opts));
+		this.inFlight = task.catch(() => undefined);
+		return task;
+	}
+	private async pushStreamImpl(
+		streamId: string,
+		opts: {
+			samples?: Float32Array;
+			pcm?: Uint8Array;
+			reset?: boolean;
+			language?: string;
+			prompt?: string;
+		},
+	): Promise<{
+		transcript: {
+			segments: SttPhraseSegment[];
+			wordSegments: SttWordSegment[];
+			detectedLanguage: string;
+			languageProbability?: number;
+			backend: SttBackend;
+			timing: SttTiming | null;
+		};
+		streamId: string;
+		bufferedSec: number;
+		partial: true;
+	}> {
+		await this.ensureReady();
+		const pcm = opts.pcm ?? floatSamplesToPcm16(opts.samples ?? new Float32Array(0));
+		const params = new URLSearchParams({ id: streamId });
+		if (opts.reset) params.set("reset", "1");
+		const language = normalizeLanguage(opts.language);
+		params.set("language", language);
+		const prompt = glossaryPrompt(opts.prompt);
+		if (prompt) params.set("prompt", prompt);
+		const url = `${this.baseUrl()}/stream/pcm?${params.toString()}`;
+		let res: Response;
+		try {
+			res = await fetch(url, {
+				method: "POST",
+				headers: { "content-type": "application/octet-stream" },
+				body: Buffer.from(pcm),
+				signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+			});
+		} catch (error) {
+			const timedOut = error instanceof Error && error.name === "TimeoutError";
+			if (timedOut) await this.stop();
+			throw Object.assign(
+				new Error(
+					timedOut
+						? `whisper-stt-server /stream/pcm timed out after ${Math.round(REQUEST_TIMEOUT_MS / 1000)}s; stderr=${this.stderrTail.slice(-256)}`
+						: `whisper-stt-server /stream/pcm failed: ${error instanceof Error ? error.message : String(error)}; stderr=${this.stderrTail.slice(-256)}`,
+				),
+				{ cause: error },
+			);
+		}
+		if (!res.ok) {
+			const text = await res.text().catch(() => "");
+			throw new Error(`whisper-stt-server /stream/pcm HTTP ${res.status}: ${text.slice(0, 512)}`);
+		}
+		const json = (await res.json()) as WhisperJsonResponse & {
+			stream_id?: unknown;
+			buffered_s?: unknown;
+			partial?: unknown;
+		};
+		const transcript = await this.parseTranscript(json, {});
+		return {
+			transcript,
+			streamId: typeof json.stream_id === "string" ? json.stream_id : streamId,
+			bufferedSec: typeof json.buffered_s === "number" ? json.buffered_s : 0,
+			partial: true,
+		};
+	}
+	/** Best-effort close: drops the helper's session and its audio buffer. */
+	async endStream(streamId: string): Promise<void> {
+		await this.ensureReady();
+		const res = await fetch(`${this.baseUrl()}/stream/end?id=${encodeURIComponent(streamId)}`, {
+			method: "POST",
+			signal: AbortSignal.timeout(5_000),
+		});
+		if (!res.ok) {
+			const text = await res.text().catch(() => "");
+			throw new Error(`whisper-stt-server /stream/end HTTP ${res.status}: ${text.slice(0, 512)}`);
 		}
 	}
 }

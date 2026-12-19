@@ -21,6 +21,20 @@ const NUM_CHANNELS = 1;
 const BITS_PER_SAMPLE = 16;
 const HEADER_BYTES = 44;
 
+/**
+ * Mono-16k Float32 samples → interleaved little-endian PCM16 bytes (no WAV
+ * header), for the streaming endpoint's raw `application/octet-stream` body.
+ * Same [-1, 1] clamp and rounding as the WAV writer above.
+ */
+export function floatSamplesToPcm16(samples: Float32Array): Uint8Array {
+	const out = new Uint8Array(samples.length * 2);
+	const view = new DataView(out.buffer);
+	for (let i = 0; i < samples.length; i++) {
+		const s = Math.max(-1, Math.min(1, samples[i] ?? 0));
+		view.setInt16(i * 2, Math.round(s * 32_767), true);
+	}
+	return out;
+}
 /** Writes a 16-bit PCM mono 16 kHz WAV file and returns its path. */
 export async function writeSamplesAsWav(samples: Float32Array): Promise<string> {
 	const byteRate = SAMPLE_RATE * NUM_CHANNELS * (BITS_PER_SAMPLE / 8);

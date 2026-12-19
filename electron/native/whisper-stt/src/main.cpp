@@ -9,6 +9,11 @@
 // problem any more.
 //
 // Wire contract (Node side: electron/stt/whisperServer.ts):
+//   POST /stream/start  JSON {language?, prompt?} -> {stream_id, sample_rate, format, max_window_s}
+//   POST /stream/pcm    raw PCM16LE mono 16 kHz body; query id, reset, language, prompt.
+//                       Appends to a 2.8 s rolling buffer and returns verbose_json +
+//                       stream_id, buffered_s, partial:true.
+//   POST /stream/end    query id (or JSON {stream_id}); frees the stream session.
 //   POST /inference    multipart/form-data, fields:
 //                       - file           (WAV: 16 kHz mono PCM16)
 //                       - language       ("en" | "fr" | ... | "auto")
@@ -53,12 +58,14 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <thread>
 #include <tuple>
+#include <unordered_map>
 #include <vector>
 
 #include <httplib.h>
@@ -532,22 +539,18 @@ int main(int argc, char** argv) {
 		return true;
 	};
 
-	// POST /inference — multipart form with `file` (WAV) + `language` + `response_format`.
-	svr.Post("/inference", [&](const httplib::Request& req, httplib::Response& res) {
-		std::vector<float> pcm;
-		if (!read_upload(req, res, pcm)) return;
-
-		// language param
-		std::string language = "auto";
-		if (auto p = req.get_file_value("language"); !p.content.empty()) language = p.content;
-		else if (auto kv = req.params.find("language"); kv != req.params.end()) language = kv->second;
-		// "auto" → empty string tells whisper.cpp to detect; matches the
-		// Node contract (electron/stt/whisperServer.ts) and OpenAI convention.
-		// The project's names and terms (issue #1023). Empty = no prompt.
-		const std::string prompt = req.get_file_value("prompt").content;
-
+	// Shared inference core for /inference (one whole upload) and /stream/pcm
+	// (a rolling teleprompter buffer). Serialized behind infer_mu.
+	struct InferResult {
+		int status = 200;
+		nlohmann::json body;
+	};
+	const auto run_inference = [&](const std::vector<float>& pcm, const std::string& language,
+	                               const std::string& prompt) -> InferResult {
+		const auto error_result = [](int status, std::string message) {
+			return InferResult{status, nlohmann::json{{"error", std::move(message)}}};
+		};
 		const std::lock_guard<std::mutex> lk(infer_mu);
-
 		whisper_full_params wparams = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
 		wparams.token_timestamps = true;
 		wparams.language         = language.empty() ? "auto" : language.c_str();
@@ -562,7 +565,6 @@ int main(int argc, char** argv) {
 			wparams.initial_prompt       = prompt.c_str();
 			wparams.carry_initial_prompt = true;
 		}
-
 		// ---- Speech only (Silero VAD), cut here rather than by whisper_full ----
 		// whisper_full's own `vad` param maps SEGMENT times back onto the upload
 		// but not token times, so every word (t_dtw included) came back early by
@@ -576,11 +578,7 @@ int main(int argc, char** argv) {
 		if (vctx) {
 			whisper_vad_segments* vs = whisper_vad_segments_from_samples(
 				vctx, whisper_vad_default_params(), pcm.data(), static_cast<int>(pcm.size()));
-			if (!vs) {
-				res.status = 500;
-				res.set_content(R"({"error":"VAD failed"})", "application/json");
-				return;
-			}
+			if (!vs) return error_result(500, "VAD failed");
 			const int64_t n_pcm = static_cast<int64_t>(pcm.size());
 			const auto to_sample = [&](float cs) {
 				return std::clamp<int64_t>(std::llround(cs * 160.0), 0, n_pcm);
@@ -606,7 +604,6 @@ int main(int argc, char** argv) {
 		}
 		// VAD on and no speech found: nothing to decode, so nothing to report.
 		const std::vector<float>& input = vctx ? speech : pcm;
-
 		// How sure the language detection is (issue #1664): room noise the VAD
 		// let through resolves to an arbitrary language at a low probability, and
 		// the Node side must not pin on that. whisper_full detects on its own but
@@ -626,26 +623,19 @@ int main(int argc, char** argv) {
 				wparams.language     = whisper_lang_str(detected);
 			}
 		}
-
 		const int rc  = input.empty() ? 0 : whisper_full(ctx, wparams, input.data(), static_cast<int>(input.size()));
 		const auto t1 = std::chrono::steady_clock::now();
 		if (rc != 0) {
 			log("whisper_full returned " + std::to_string(rc));
-			res.status = 500;
-			res.set_content(
-				std::string(R"({"error":"whisper_full failed: rc=)") + std::to_string(rc) + R"("})",
-				"application/json");
-			return;
+			return error_result(500, "whisper_full failed: rc=" + std::to_string(rc));
 		}
 		const double elapsed_s = std::chrono::duration<double>(t1 - t0).count();
 		const double audio_s   = pcm.size() / 16000.0;
 		const double rtf       = audio_s > 0 ? elapsed_s / audio_s : 0.0;
-
 		const int n_vocab = whisper_n_vocab(ctx);
 		const whisper_token eot = whisper_token_eot(ctx);
 		std::vector<std::string> vocab_strs(n_vocab);
 		for (int i = 0; i < n_vocab; ++i) vocab_strs[i] = whisper_token_to_str(ctx, i);
-
 		// ---- §4.1 guardrail (POC-validated): DTW must be active ----
 		// Mirrors the POC's harness check; if any non-special token has
 		// t_dtw == -1, or the abs-delta sum is zero (= DTW identical to the
@@ -655,7 +645,6 @@ int main(int argc, char** argv) {
 		int64_t dtw_abs_delta_sum  = 0;
 		int64_t prev_t_dtw         = 0;
 		int    non_special_tokens  = 0;
-
 		// ---- Walk segments → tokens → words (POC §1.4 mapping) ----
 		struct Segment {
 			double start = 0.0, end = 0.0;
@@ -663,7 +652,6 @@ int main(int argc, char** argv) {
 			std::vector<Word> words;
 		};
 		std::vector<Segment> segments;
-
 		// whisper.cpp writes a token's t_dtw when the DTW path enters the decoder
 		// row that PREDICTS the next token (whisper_exp_compute_token_level_
 		// timestamps_dtw, v1.9.1): it marks the END of the token, not its start.
@@ -680,21 +668,17 @@ int main(int argc, char** argv) {
 			seg.start = to_original_sec(whisper_full_get_segment_t0(ctx, si), kept);
 			seg.end   = to_original_sec(whisper_full_get_segment_t1(ctx, si), kept);
 			if (const char* t = whisper_full_get_segment_text(ctx, si)) seg.text = t;
-
 			struct W { double start; double end; double anchor; double p_sum; int p_n; std::string text; };
 			std::vector<W> word_buf;
 			std::string cur_text;
 			bool in_word = false;
 			double w_start = 0, w_end = 0, w_anchor = 0;
 			double w_p_sum = 0; int w_p_n = 0;
-
 			const int n_tokens = whisper_full_n_tokens(ctx, si);
 			for (int ti = 0; ti < n_tokens; ++ti) {
 				const whisper_token_data td = whisper_full_get_token_data(ctx, si, ti);
 				std::string raw = (td.id >= 0 && td.id < n_vocab) ? vocab_strs[td.id] : std::string();
-
 				if (td.id >= eot) continue;  // special token: skip text and words
-
 				if (td.t_dtw == -1) {
 					dtw_guard_pass = false;
 					if (guardrail_msg.empty()) guardrail_msg = "token t_dtw == -1 (DTW not computed)";
@@ -707,10 +691,8 @@ int main(int argc, char** argv) {
 				}
 				prev_t_dtw = td.t_dtw;
 				++non_special_tokens;
-
 				const bool starts_word = (!in_word) || (!raw.empty() && raw[0] == ' ');
 				const double td_dtw = to_original_sec(td.t_dtw >= 0 ? td.t_dtw : 0, kept);
-
 				if (starts_word && in_word) {
 					word_buf.push_back({ w_start, w_end, w_anchor, w_p_sum, w_p_n, cur_text });
 					w_p_sum = 0; w_p_n = 0; cur_text.clear();
@@ -742,7 +724,6 @@ int main(int argc, char** argv) {
 			}
 			segments.push_back(std::move(seg));
 		}
-
 		// Final §4.1 check: zero abs-delta sum → DTW identical to heuristic.
 		if (non_special_tokens > 0 && dtw_abs_delta_sum == 0) {
 			dtw_guard_pass = false;
@@ -752,14 +733,7 @@ int main(int argc, char** argv) {
 		    " (non_special_tokens=" + std::to_string(non_special_tokens) +
 		    ", Σ|t_dtw-t0|=" + std::to_string(dtw_abs_delta_sum) +
 		    (guardrail_msg.empty() ? ")" : (", " + guardrail_msg + ")")));
-		if (!dtw_guard_pass) {
-			res.status = 500;
-			res.set_content(
-				std::string(R"({"error":"DTW guardrail failed: )") + json_escape(guardrail_msg) + R"("})",
-				"application/json");
-			return;
-		}
-
+		if (!dtw_guard_pass) return error_result(500, "DTW guardrail failed: " + guardrail_msg);
 		// ---- Emit verbose_json (CT2-compatible shape + backend + timing) ----
 		//
 		// Report the language whisper actually decoded with, not the one the
@@ -817,9 +791,141 @@ int main(int argc, char** argv) {
 		}
 		reply["segments"] = std::move(segs);
 		if (vctx) reply["speech"] = std::move(speech_json);
-		res.set_content(reply.dump(), "application/json");
+		return InferResult{200, std::move(reply)};
+	};
+	// POST /inference — multipart form with `file` (WAV) + `language` + `response_format`.
+	svr.Post("/inference", [&](const httplib::Request& req, httplib::Response& res) {
+		std::vector<float> pcm;
+		if (!read_upload(req, res, pcm)) return;
+		// language param
+		std::string language = "auto";
+		if (auto p = req.get_file_value("language"); !p.content.empty()) language = p.content;
+		else if (auto kv = req.params.find("language"); kv != req.params.end()) language = kv->second;
+		// "auto" → empty string tells whisper.cpp to detect; matches the
+		// Node contract (electron/stt/whisperServer.ts) and OpenAI convention.
+		// The project's names and terms (issue #1023). Empty = no prompt.
+		const std::string prompt = req.get_file_value("prompt").content;
+		InferResult result = run_inference(pcm, language, prompt);
+		res.status = result.status;
+		res.set_content(result.body.dump(), "application/json");
 	});
-
+	// ---- Streaming PCM sessions (teleprompter follow) ----
+	// POST /stream/start   JSON {language?, prompt?} -> {stream_id, sample_rate, format, max_window_s}
+	// POST /stream/pcm?id=...&reset=0|1&language=...&prompt=...
+	//                      raw PCM16LE mono 16 kHz body -> appended to the session's
+	//                      rolling buffer (last STREAM_MAX_SAMPLES), decoded, and
+	//                      returned as the same verbose_json as /inference plus
+	//                      stream_id, buffered_s and partial:true.
+	// POST /stream/end?id=... -> frees the session.
+	// The helper keeps the rolling audio buffer and the session's language/prompt
+	// context, so the client re-sends only new PCM and pays no WAV/multipart cost.
+	constexpr size_t STREAM_MAX_SAMPLES = static_cast<size_t>(28 * 16000) / 10;  // 2.8 s
+	struct StreamSession {
+		std::vector<float> pcm;
+		std::mutex mu;
+		std::string language = "auto";
+		std::string prompt;
+	};
+	std::mutex streams_mu;
+	std::unordered_map<std::string, std::shared_ptr<StreamSession>> streams;
+	std::atomic<uint64_t> next_stream_id{1};
+	svr.Post("/stream/start", [&](const httplib::Request& req, httplib::Response& res) {
+		std::string language = "auto";
+		std::string prompt;
+		nlohmann::json body = nlohmann::json::parse(req.body, nullptr, false);
+		if (body.is_object()) {
+			if (auto it = body.find("language"); it != body.end() && it->is_string()) language = it->get<std::string>();
+			if (auto it = body.find("prompt"); it != body.end() && it->is_string()) prompt = it->get<std::string>();
+		}
+		const std::string id = "s" + std::to_string(next_stream_id.fetch_add(1));
+		{
+			auto session = std::make_shared<StreamSession>();
+			session->language = language;
+			session->prompt = prompt;
+			std::lock_guard<std::mutex> lk(streams_mu);
+			streams.emplace(id, std::move(session));
+		}
+		res.set_content(nlohmann::json{
+			{"stream_id", id},
+			{"sample_rate", 16000},
+			{"format", "pcm16le"},
+			{"max_window_s", STREAM_MAX_SAMPLES / 16000.0},
+		}.dump(), "application/json");
+	});
+	svr.Post("/stream/pcm", [&](const httplib::Request& req, httplib::Response& res) {
+		const std::string id = req.get_param_value("id");
+		std::shared_ptr<StreamSession> session;
+		{
+			std::lock_guard<std::mutex> lk(streams_mu);
+			auto it = streams.find(id);
+			if (it != streams.end()) session = it->second;
+		}
+		if (!session) {
+			res.status = 404;
+			res.set_content(R"({"error":"unknown stream_id"})", "application/json");
+			return;
+		}
+		if (req.body.size() % 2 != 0) {
+			res.status = 400;
+			res.set_content(R"({"error":"PCM16 body must have an even byte length"})", "application/json");
+			return;
+		}
+		const auto* bytes = reinterpret_cast<const unsigned char*>(req.body.data());
+		std::vector<float> chunk(req.body.size() / 2);
+		for (size_t i = 0; i < chunk.size(); ++i) {
+			const uint16_t raw = static_cast<uint16_t>(bytes[2 * i]) |
+			                     (static_cast<uint16_t>(bytes[2 * i + 1]) << 8);
+			chunk[i] = static_cast<float>(static_cast<int16_t>(raw)) / 32768.0f;
+		}
+		std::lock_guard<std::mutex> lk(session->mu);
+		if (auto it = req.params.find("reset"); it != req.params.end() && it->second != "0" && it->second != "false") {
+			session->pcm.clear();
+		}
+		session->pcm.insert(session->pcm.end(), chunk.begin(), chunk.end());
+		if (session->pcm.size() > STREAM_MAX_SAMPLES) {
+			session->pcm.erase(session->pcm.begin(),
+			                   session->pcm.end() - static_cast<std::ptrdiff_t>(STREAM_MAX_SAMPLES));
+		}
+		std::string language = session->language;
+		if (auto it = req.params.find("language"); it != req.params.end() && !it->second.empty()) language = it->second;
+		std::string prompt = session->prompt;
+		if (auto it = req.params.find("prompt"); it != req.params.end()) prompt = it->second;
+		session->language = language;
+		session->prompt = prompt;
+		InferResult result;
+		if (session->pcm.empty()) {
+			result = InferResult{200, nlohmann::json{
+				{"language", language},
+				{"detected_language", language},
+				{"backend", active_backend},
+				{"timing", {{"elapsed_s", 0.0}, {"audio_s", 0.0}, {"rtf", 0.0}}},
+				{"segments", nlohmann::json::array()},
+			}};
+		} else {
+			result = run_inference(session->pcm, language, prompt);
+		}
+		if (result.status == 200) {
+			result.body["stream_id"] = id;
+			result.body["buffered_s"] = session->pcm.size() / 16000.0;
+			result.body["partial"] = true;
+		}
+		res.status = result.status;
+		res.set_content(result.body.dump(), "application/json");
+	});
+	svr.Post("/stream/end", [&](const httplib::Request& req, httplib::Response& res) {
+		std::string id = req.get_param_value("id");
+		if (id.empty()) {
+			nlohmann::json body = nlohmann::json::parse(req.body, nullptr, false);
+			if (body.is_object()) {
+				if (auto it = body.find("stream_id"); it != body.end() && it->is_string()) id = it->get<std::string>();
+			}
+		}
+		{
+			std::lock_guard<std::mutex> lk(streams_mu);
+			streams.erase(id);
+		}
+		res.set_content(nlohmann::json{{"ok", true}}.dump(), "application/json");
+	});
 	// POST /emissions — the CTC aligner's acoustic pass (issue #948, phase 3).
 	// Multipart form: `file` (the same WAV as /inference), `model` (path of a
 	// wav2vec2 GGUF, see ctc_aligner.h) and `regions` (JSON [[start_s, end_s], ...]).
