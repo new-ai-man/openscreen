@@ -4536,6 +4536,10 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         * smoothstep(0.02, 0.07, cr - cb);
             skin *= light;
             fallback *= light;
+            // Keep the tone/smoothing gain continuous whether or not Vision has a face box
+            // yet: without a face the whole skin mask gets the same weight a tracked face
+            // gets inside its ellipse, so a detection appearing/disappearing cannot step
+            // brightness.
             float faceMask = 1.0;
             float protect = 0.0;
             if (has_face)
@@ -4549,9 +4553,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             }
             // Broader skin base: include the relaxed fallback mask so shaded cheeks, the neck
             // and slightly off-hue skin are smoothed/brightened together instead of staying dark.
-            float baseSkin = mix(fallback, skin, has_face ? 0.72 : 0.35);
-            float smoothMask = has_face ? baseSkin * faceMask * (1.0 - 0.82 * protect) : baseSkin * 0.75;
-            float toneMask = has_face ? baseSkin * faceMask : baseSkin * 0.75;
+            float baseSkin = mix(fallback, skin, 0.72);
+            float smoothMask = baseSkin * faceMask * (1.0 - 0.82 * protect);
+            float toneMask = baseSkin * faceMask;
 
             float3 out_rgb = c0;
             // 3. Bilateral skin smoothing on valid skin pixels only (spatial + colour distance
@@ -4599,14 +4603,13 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                 out_rgb = mix(out_rgb, bs_rgb(lab), toneMask);
             }
             // 5. Clarity: small luma-detail boost ONLY on eyes/lips (never whole-face sharpening).
-            if (bs_clarity > 0.001 || has_face)
+            if (bs_clarity > 0.001)
             {
                 float ec = sqrt(saturate(bs_clarity));
-                float feat = has_face
-                    ? max(max(beauty_rect_mask(layer, layer.eye_l, local01, 1.5),
-                              beauty_rect_mask(layer, layer.eye_r, local01, 1.5)),
-                          max(beauty_rect_mask(layer, layer.mouth, local01, 1.3), skin * 0.55))
-                    : max(skin, 0.001);
+                float feat = max(
+                    max(beauty_rect_mask(layer, layer.eye_l, local01, 1.5),
+                        beauty_rect_mask(layer, layer.eye_r, local01, 1.5)),
+                    max(beauty_rect_mask(layer, layer.mouth, local01, 1.3), skin * 0.55));
                 if (feat > 0.001)
                 {
                     float3 n = 0.25 * (

@@ -449,6 +449,37 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
     out
 }
 
+/// Vision jitters the face/eye/mouth boxes by ~1–1.5 px on the analysis grid (0.004–0.006
+/// uv). The beauty masks read those boxes, so sub-pixel box movement reads as a pulsing
+/// brightness on the face. Geometry inside this dead-band is held; real movement follows
+/// with a faster gain.
+const FACE_GEOMETRY_DEADBAND: f32 = 0.008;
+const FACE_GEOMETRY_GAIN: f32 = 0.25;
+const FACE_GEOMETRY_FAST_GAIN: f32 = 0.45;
+const FACE_GEOMETRY_FAST_DELTA: f32 = 0.03;
+
+fn mix_geometry(cur: f32, target: f32) -> f32 {
+    let delta = target - cur;
+    if delta.abs() <= FACE_GEOMETRY_DEADBAND {
+        return cur;
+    }
+    let gain = if delta.abs() >= FACE_GEOMETRY_FAST_DELTA {
+        FACE_GEOMETRY_FAST_GAIN
+    } else {
+        FACE_GEOMETRY_GAIN
+    };
+    cur + delta * gain
+}
+
+fn mix_geometry4(cur: [f32; 4], target: [f32; 4]) -> [f32; 4] {
+    [
+        mix_geometry(cur[0], target[0]),
+        mix_geometry(cur[1], target[1]),
+        mix_geometry(cur[2], target[2]),
+        mix_geometry(cur[3], target[3]),
+    ]
+}
+
 /// Suivi de visage de l'avatar virtuel. Une analyse Vision par frame distincte (le même
 /// index de frame recomposé pour le curseur/zoom réutilise la pose), puis lissage exponentiel
 /// pour absorber le bruit de Vision sans retarder visiblement la bouche.
@@ -549,15 +580,15 @@ impl AvatarTracker {
                 mix(cur[3], target[3]),
             ]
         };
-        let face = mix4(self.pose.face, raw.face);
+        let face = mix_geometry4(self.pose.face, raw.face);
         let n = raw.contour_count.clamp(0, 24) as i32;
         let mut contour = [[0.0f32; 2]; 24];
         let same_count = self.pose.contour_count == n && n > 0;
         for i in 0..(n as usize) {
             contour[i] = if same_count {
                 [
-                    mix(self.pose.contour[i][0], raw.contour[i][0]),
-                    mix(self.pose.contour[i][1], raw.contour[i][1]),
+                    mix_geometry(self.pose.contour[i][0], raw.contour[i][0]),
+                    mix_geometry(self.pose.contour[i][1], raw.contour[i][1]),
                 ]
             } else {
                 raw.contour[i]
@@ -589,9 +620,9 @@ impl AvatarTracker {
             mouth: mix(self.pose.mouth, raw.mouth),
             smile: mix(self.pose.smile, raw.smile),
             face,
-            left_eye: mix4(self.pose.left_eye, raw.left_eye),
-            right_eye: mix4(self.pose.right_eye, raw.right_eye),
-            mouth_box: mix4(self.pose.mouth_box, raw.mouth_box),
+            left_eye: mix_geometry4(self.pose.left_eye, raw.left_eye),
+            right_eye: mix_geometry4(self.pose.right_eye, raw.right_eye),
+            mouth_box: mix_geometry4(self.pose.mouth_box, raw.mouth_box),
             contour_count: n,
             contour,
             slim_pairs,
@@ -4416,6 +4447,36 @@ impl Compositor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn beauty_mask_gain_is_continuous_across_face_detection_toggle() {
+        // The native shader is the recorded-video twin of the live WebGL look; a dimmer
+        // no-face branch here made the recorded portrait pulse dark/bright whenever Vision
+        // lost and regained the face.
+        let shader = include_str!("shaders.metal");
+        assert!(shader.contains("float baseSkin = mix(fallback, skin, 0.72);"));
+        assert!(shader.contains("float toneMask = baseSkin * faceMask;"));
+        assert!(!shader.contains("baseSkin * 0.75"));
+        assert!(!shader.contains("has_face ? 0.72 : 0.35"));
+    }
+
+    #[test]
+    fn face_geometry_ignores_sub_pixel_jitter_but_follows_real_motion() {
+        // Vision box jitter of +/-1.5 px on the 256-wide analysis grid (0.006 uv) must not
+        // move the beauty mask geometry.
+        for seed in 0..64 {
+            let jitter = if seed % 2 == 0 { 0.006 } else { -0.006 };
+            assert_eq!(mix_geometry(0.5, 0.5 + jitter), 0.5);
+            assert_eq!(mix_geometry(0.36, 0.36 + 0.005), 0.36);
+        }
+        // A real head movement is still followed (two-speed gain, 45% for large steps).
+        let mut x = 0.36;
+        for _ in 0..20 {
+            x = mix_geometry(x, 0.54);
+        }
+        assert!((x - 0.54).abs() < 0.01, "real movement should converge, got {x}");
+        assert_eq!(mix_geometry(0.5, 0.5 + 0.02), 0.5 + 0.02 * FACE_GEOMETRY_GAIN);
+    }
 
     // -----------------------------------------------------------------------
     // Segmentation du sujet webcam

@@ -122,6 +122,60 @@ type RawPrefs = {
 const clamp01 = (value: unknown, fallback: number): number =>
 	typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 
+/** Vision jitter at the 256-wide analysis grid is ~1–1.5 px = 0.004–0.006 uv. */
+const FACE_GEOMETRY_DEADBAND = 0.008;
+const FACE_GEOMETRY_GAIN = 0.25;
+const FACE_GEOMETRY_FAST_GAIN = 0.45;
+const FACE_GEOMETRY_FAST_DELTA = 0.03;
+const FACE_EXPRESSION_GAIN = 0.5;
+
+function stableGeometry(current: number, next: number): number {
+	const delta = next - current;
+	if (Math.abs(delta) <= FACE_GEOMETRY_DEADBAND) return current;
+	const gain =
+		Math.abs(delta) >= FACE_GEOMETRY_FAST_DELTA ? FACE_GEOMETRY_FAST_GAIN : FACE_GEOMETRY_GAIN;
+	return current + delta * gain;
+}
+
+/**
+ * Smooth a new Vision face reading into the previous one.
+ *
+ * The beauty brighten/smoothing masks are driven by the face ellipse and feature boxes, so
+ * raw per-frame Vision jitter moves the mask edge and reads as a pulsing face. Geometry
+ * (face/eye/mouth boxes + jaw contour) therefore ignores sub-pixel noise via a dead-band
+ * while still following real head movement; expression channels stay responsive for the
+ * avatar. The contour count is discrete and must never be blended as a float.
+ */
+export function smoothFaceTracking(
+	previous: Float32Array | null,
+	next: Float32Array,
+): Float32Array {
+	const out = new Float32Array(next.length);
+	if (!previous || previous.length !== next.length) {
+		out.set(next);
+		return out;
+	}
+	const nextCount = Math.max(0, Math.min(24, Math.round(next[16] ?? 0)));
+	const prevCount = Math.max(0, Math.min(24, Math.round(previous[16] ?? 0)));
+	for (let i = 0; i < 16; i += 1) {
+		out[i] = stableGeometry(previous[i], next[i]);
+	}
+	out[16] = nextCount;
+	if (nextCount === prevCount && nextCount > 0) {
+		for (let i = 0; i < nextCount * 2; i += 1) {
+			out[17 + i] = stableGeometry(previous[17 + i], next[17 + i]);
+		}
+	} else {
+		for (let i = 0; i < nextCount * 2; i += 1) {
+			out[17 + i] = next[17 + i];
+		}
+	}
+	for (let i = 65; i < next.length; i += 1) {
+		out[i] = previous[i] + (next[i] - previous[i]) * FACE_EXPRESSION_GAIN;
+	}
+	return out;
+}
+
 function lookFromPrefs(prefs: RawPrefs | null | undefined): CameraLookPrefs {
 	if (!prefs) return { ...DEFAULT_LOOK };
 	const mode =
@@ -151,7 +205,7 @@ void main() {
 	gl_Position = vec4(aPos, 0.0, 1.0);
 }`;
 
-const FRAGMENT_SHADER = `#version 300 es
+export const CAMERA_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
 in vec2 vUv;
@@ -298,6 +352,9 @@ void main() {
 		skin *= light;
 		fallback *= light;
 
+		// Keep the tone/smoothing gain continuous whether or not Vision has a face box yet:
+		// without a face the whole skin mask gets the same weight a tracked face gets inside
+		// its ellipse, so face detection appearing/disappearing does not step brightness.
 		float faceMask = 1.0;
 		float protect = 0.0;
 		if (hasFace) {
@@ -306,9 +363,9 @@ void main() {
 			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
 			protect = max(rectMask(uEyeL, uv, 1.85), max(rectMask(uEyeR, uv, 1.85), rectMask(uMouth, uv, 1.5)));
 		}
-		float baseSkin = mix(fallback, skin, hasFace ? 0.72 : 0.35);
-		float smoothMask = hasFace ? baseSkin * faceMask * (1.0 - 0.82 * protect) : baseSkin * 0.75;
-		float toneMask = hasFace ? baseSkin * faceMask : baseSkin * 0.75;
+		float baseSkin = mix(fallback, skin, 0.72);
+		float smoothMask = baseSkin * faceMask * (1.0 - 0.82 * protect);
+		float toneMask = baseSkin * faceMask;
 
 		outRgb = c0;
 		// 2. Bilateral skin smoothing (5x5, spatial + colour weights, detail retained).
@@ -348,11 +405,12 @@ void main() {
 			outRgb = mix(outRgb, labToRgb(lab), toneMask);
 		}
 		// 4. Clarity only on eyes/lips.
-		if (uClarity > 0.001 || hasFace) {
+		if (uClarity > 0.001) {
 			float ec = sqrt(clamp(uClarity, 0.0, 1.0));
-			float feat = hasFace
-				? max(max(rectMask(uEyeL, uv, 1.5), rectMask(uEyeR, uv, 1.5)), max(rectMask(uMouth, uv, 1.3), skin * 0.55))
-				: max(skin, 0.001);
+			float feat = max(
+				max(rectMask(uEyeL, uv, 1.5), rectMask(uEyeR, uv, 1.5)),
+				max(rectMask(uMouth, uv, 1.3), skin * 0.55)
+			);
 			if (feat > 0.001) {
 				vec2 px = 1.0 / q;
 				vec3 n = 0.25 * (
@@ -605,7 +663,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	if (!gl) return null;
 
 	const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-	const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+	const fs = compileShader(gl, gl.FRAGMENT_SHADER, CAMERA_FRAGMENT_SHADER);
 	const program = gl.createProgram();
 	if (!vs || !fs || !program) {
 		if (vs) gl.deleteShader(vs);
@@ -834,18 +892,10 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 						.then((face) => {
 							if (!alive) return;
 							if (face && face.length >= 17) {
-								// Smooth boxes/contour across detections: without this, tiny per-frame
-								// Vision jitter moves the skin ellipse and brightness mask, which reads
-								// as a pulsing/flickering face.
-								if (faceData && faceData.length === face.length) {
-									const next = new Float32Array(face.length);
-									for (let i = 0; i < face.length; i += 1) {
-										next[i] = faceData[i] + (face[i] - faceData[i]) * 0.45;
-									}
-									faceData = next;
-								} else {
-									faceData = new Float32Array(face);
-								}
+								// A plain EMA still let Vision jitter move the skin ellipse and tone mask
+								// (a pulsing brightness on the face); smoothFaceTracking adds a dead-band
+								// to the geometry while keeping expression channels responsive.
+								faceData = smoothFaceTracking(faceData, face);
 								faceHoldUntil = performance.now() + 1200;
 								updateSlimGrid();
 							} else if (faceData && performance.now() > faceHoldUntil) {
