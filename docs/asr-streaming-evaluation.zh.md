@@ -97,3 +97,20 @@
 
 - 仓库内：`electron/native/whisper-stt/CMakeLists.txt`、`electron/native/whisper-stt/src/main.cpp`、`electron/stt/whisperServer.ts`、`electron/stt/modelManager.ts`、`electron/stt/ctcAlign.ts`、`scripts/build-whisper-stt.sh`、`.github/workflows/build-whisper-stt.yml`、`scripts/fetch-onnxruntime.mjs`、`technical-documentation/architecture/transcription-and-captions.md`、`docs/teleprompter-voice-follow-next.zh.md`、`tools/stt-eval/whispercpp-dtw-poc/REPORT.md`。
 - 公开资料（访问日期 2026-12-19）：sherpa-onnx 文档与流式模型列表（k2-fsa.github.io/sherpa/onnx/pretrained_models.html 及相关中文/中英流式 Zipformer、streaming paraformer 页面）；sherpa-onnx 仓库 `https://github.com/k2-fsa/sherpa-onnx`（Apache-2.0 LICENSE）；whisper.cpp 仓库（MIT）及 `examples/stream`。
+
+## 7. 公开数据核验补充（2026-12-19，未实测）
+
+以下数据来自公开文档/仓库，仅作 PoC 前量级参考，不能替代本机中文提词稿对比：
+
+- **whisper.cpp `examples/stream`**：README 明确自称 *"a naive example"*，做法是每 0.5 s 采样并持续重跑转写，或静音后重转最近一段；确认不是原生增量流式。
+- **sherpa-onnx 流式 Zipformer 输出**：在线识别器返回 `tokens` 与 `timestamps`（文档示例为逐字时间，如 0.32、0.64 s）并支持 endpoint 规则；**streaming Paraformer 官方文档明确写明不支持时间戳**，因此不适合直接接词级跟随/对齐。
+- **流式 Zipformer 公开 CER**（icefall `multi_zh-hans` 约 160M streaming zipformer large，完整语料分块流式评测，非 2.8 s 提词器口径）：AISHELL-1 test 1.91%（Transducer）/ 1.97%（CTC），AISHELL-2 test 4.12% / 4.06%，WenetSpeech test_net 8.54% / 10.62%，AliMeeting test 28.74% / 28.10%。不同数据集差距大，且没有与「Whisper Large-v3 Turbo + 中文脚本 prompt + 2.8 s 滚动窗」的同条件公开对比。
+- **模型文件精确构成**（sherpa-onnx 模型文档）：`streaming-zipformer-zh-int8-2025-06-30` encoder 154 MB + decoder 4.9 MB + joiner 1.0 MB ≈ 160 MB；`streaming-zipformer-zh-xlarge-int8-2025-06-30` 约 736 MB；`streaming-zipformer-bilingual-zh-en-2023-02-20` int8 约 190 MB（fp32 约 342 MB）；`streaming-paraformer-bilingual-zh-en` int8 encoder 158 MB + decoder 68 MB ≈ 226 MB（fp32 约 825 MB）。以上为模型文件大小，非安装包增量，也不是本机 RSS。
+- **许可证核对**（GitHub License API）：sherpa-onnx Apache-2.0、icefall Apache-2.0、FunASR MIT、openai/whisper MIT、ggml-org/whisper.cpp MIT、silero-vad MIT、onnxruntime MIT；具体 ONNX/转换模型文件的再分发许可仍需按模型仓库/模型卡逐个核对，未验证。
+
+公开来源：
+
+- <https://github.com/ggml-org/whisper.cpp/tree/master/examples/stream>
+- <https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-transducer/zipformer-transducer-models.html>
+- <https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-paraformer/paraformer-models.html>
+- <https://github.com/k2-fsa/icefall/blob/master/egs/multi_zh-hans/ASR/RESULTS.md>
