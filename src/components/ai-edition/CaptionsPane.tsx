@@ -196,6 +196,13 @@ export function CaptionsPane({
 	const [editingWordKey, setEditingWordKey] = useState<string | null>(null);
 	const [editingText, setEditingText] = useState("");
 	const [busyKey, setBusyKey] = useState<string | null>(null);
+	// The suggestion that produced the most recent trim, kept so the list can offer
+	// an in-place undo for it. It is only shown while that trim still exists, so a
+	// document undo (Ctrl+Z) hides it too.
+	const [lastCleanupCut, setLastCleanupCut] = useState<{
+		trimId: string;
+		candidate: EditPlanCandidate;
+	} | null>(null);
 	const currentTimeSec = useProjectStore((s) => s.currentTimeSec);
 
 	// The list is the transcript's captions as they play, so it must show the lines even
@@ -243,8 +250,9 @@ export function CaptionsPane({
 		}
 	};
 
-	const cutSuggestion = (candidate: EditPlanCandidate) => {
-		void applyWrite(candidate.id, (doc) => {
+	const cutSuggestion = async (candidate: EditPlanCandidate) => {
+		const capturedTrimIds: string[] = [];
+		const ok = await applyWrite(candidate.id, (doc) => {
 			const result = addTrimToDocument(doc, {
 				assetId: candidate.assetId,
 				clipId: candidate.clipId,
@@ -254,8 +262,22 @@ export function CaptionsPane({
 				origin: "user",
 			});
 			if (!result.ok) throw new Error(result.error);
+			capturedTrimIds.push(result.trim.id);
 			return result.document;
 		});
+		const trimId = capturedTrimIds[0];
+		if (ok && trimId) setLastCleanupCut({ trimId, candidate });
+	};
+
+	const undoCleanupCut = async (trimId: string) => {
+		const ok = await applyWrite(`undo-${trimId}`, (doc) => ({
+			...doc,
+			timeline: {
+				...doc.timeline,
+				trimRanges: dropTrimPillsByIds(doc.timeline.trimRanges, doc.timeline.clips, [trimId]),
+			},
+		}));
+		if (ok) setLastCleanupCut((current) => (current?.trimId === trimId ? null : current));
 	};
 
 	const cutWord = (word: { assetId: string; wordId: string; key: string }) => {
@@ -460,7 +482,7 @@ export function CaptionsPane({
 			type="button"
 			className={paneStyles.suggestion}
 			disabled={busyKey !== null}
-			onClick={() => cutSuggestion(candidate)}
+			onClick={() => void cutSuggestion(candidate)}
 			title={candidate.reason}
 		>
 			<Scissors size={12} aria-hidden="true" />
@@ -469,6 +491,10 @@ export function CaptionsPane({
 			<span className={paneStyles.suggestionAction}>{te("studioTools.editPlan.cut")}</span>
 		</button>
 	);
+
+	const appliedCleanupTrim = lastCleanupCut
+		? document?.timeline.trimRanges.find((trim) => trim.id === lastCleanupCut.trimId)
+		: undefined;
 
 	const renderWord = (word: CaptionTranscriptWord) => {
 		const isEditing = editingWordKey === word.key;
@@ -639,6 +665,28 @@ export function CaptionsPane({
 									<p className={paneStyles.cleanupHint}>
 										{t("captions.cleanupSummary", { count: transcriptIndex.suggestionCount })}
 									</p>
+								) : null}
+								{lastCleanupCut && appliedCleanupTrim ? (
+									<div className={paneStyles.appliedCut} role="status">
+										<span className={paneStyles.appliedCutLabel}>
+											<Scissors size={11} aria-hidden="true" />
+											<span className={paneStyles.suggestionKind}>
+												{suggestionLabel(lastCleanupCut.candidate)}
+											</span>
+											<span className={paneStyles.suggestionText}>
+												{lastCleanupCut.candidate.text}
+											</span>
+										</span>
+										<button
+											type="button"
+											className={paneStyles.undoCut}
+											disabled={busyKey !== null}
+											onClick={() => void undoCleanupCut(lastCleanupCut.trimId)}
+										>
+											<RotateCcw size={11} aria-hidden="true" />
+											{tc("actions.undo")}
+										</button>
+									</div>
 								) : null}
 								{visibleCues.length > 0 ? (
 									<ul className={paneStyles.list} aria-label={t("facets.captions")}>

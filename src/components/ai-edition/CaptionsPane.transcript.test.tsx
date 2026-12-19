@@ -154,4 +154,18 @@ describe("timeline-style caption list", () => {
 		const trims = useProjectStore.getState().document?.timeline.trimRanges ?? [];
 		expect(trims.some((trim) => trim.reason.includes("edit plan: filler"))).toBe(true);
 	});
+
+	it("offers an in-list undo after applying a clean-up suggestion", async () => {
+		const user = userEvent.setup();
+		const { onWriteDocument } = mount();
+		const list = screen.getByRole("list", { name: "Captions" });
+		await user.click(within(list).getByRole("button", { name: /Filler/i }));
+		await waitFor(() => expect(onWriteDocument).toHaveBeenCalledTimes(1));
+		expect(useProjectStore.getState().document?.timeline.trimRanges).toHaveLength(1);
+		const undo = await screen.findByRole("button", { name: "Undo" });
+		await user.click(undo);
+		await waitFor(() => expect(onWriteDocument).toHaveBeenCalledTimes(2));
+		expect(useProjectStore.getState().document?.timeline.trimRanges).toHaveLength(0);
+		expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+	});
 });

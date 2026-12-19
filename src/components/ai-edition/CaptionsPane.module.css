@@ -349,3 +349,49 @@
 	font-size: 11px;
 	white-space: nowrap;
 }
+
+.appliedCut {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 0 8px 6px;
+	padding: 4px 8px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--surface-2);
+	font: 400 11.5px/1.5 var(--font-body);
+	color: var(--fg);
+}
+
+.appliedCutLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+}
+
+.undoCut {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+	padding: 2px 6px;
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	background: transparent;
+	color: var(--fg);
+	font: 500 11px/1.5 var(--font-body);
+	cursor: pointer;
+}
+
+.undoCut:hover,
+.undoCut:focus-visible {
+	background: color-mix(in oklab, var(--brand) 12%, transparent);
+	outline: none;
+}
+
+.undoCut:disabled {
+	opacity: 0.55;
+	cursor: progress;
+}
