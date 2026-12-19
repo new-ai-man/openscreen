@@ -6,7 +6,12 @@
 // faster-whisper, no network calls. Privacy-safe.
 
 import { transcribeSourceFileToSegments } from "@/lib/captioning";
-import type { SttRendererStatus } from "@/lib/captioning/transcribe";
+import type { PartialTranscriptionResult, SttRendererStatus } from "@/lib/captioning/transcribe";
+import type {
+	SttPhraseSegment,
+	SttTimeRange,
+	SttWordSegment,
+} from "../../../../electron/stt/transcriptionContract";
 import type { AxcutDocument, AxcutTranscript } from "../schema";
 import { transcriptFromSegments } from "../transcription/fromStt";
 
@@ -33,6 +38,34 @@ export interface TranscribeAssetOptions {
 	language?: string;
 	onStatus?: (status: TranscribeStatus) => void;
 	signal?: AbortSignal;
+	/** Fast pass: small model on its own parallel pool. Omit for the default engine. */
+	pass?: "fast" | "quality";
+	modelId?: string;
+	chunkTargetSec?: number;
+	workers?: number;
+	/** Audio already covered by an earlier pass; skipped by the engine. */
+	skipRanges?: SttTimeRange[];
+	requestId?: string;
+	/** Progressive fast-pass result, one call per landed chunk. */
+	onPartial?: (partial: TranscribePartial) => void;
+}
+
+export interface TranscribePartial {
+	transcript: AxcutTranscript;
+	completedRanges: SttTimeRange[];
+	modelId?: string;
+	segments: SttPhraseSegment[];
+	wordSegments: SttWordSegment[];
+}
+
+export interface TranscribeOutcome {
+	transcript: AxcutTranscript;
+	completedRanges?: SttTimeRange[];
+	modelId?: string;
+	/** Engine phrase segments (before word-level splitting). */
+	segments: SttPhraseSegment[];
+	/** Engine word segments (empty when the engine only produced phrase spans). */
+	wordSegments: SttWordSegment[];
 }
 
 export async function transcribeAsset(
@@ -40,6 +73,14 @@ export async function transcribeAsset(
 	assetId: string,
 	options: TranscribeAssetOptions = {},
 ): Promise<AxcutTranscript> {
+	return (await transcribeAssetOutcome(document, assetId, options)).transcript;
+}
+
+export async function transcribeAssetOutcome(
+	document: AxcutDocument,
+	assetId: string,
+	options: TranscribeAssetOptions = {},
+): Promise<TranscribeOutcome> {
 	const asset = document.assets.find((a) => a.id === assetId);
 	if (!asset) {
 		throw new Error(`Asset ${assetId} not found in document.`);
@@ -89,15 +130,49 @@ export async function transcribeAsset(
 		language: forcedLanguage,
 		prompt,
 		onStatus: forwardStatus,
+		...(options.pass ? { pass: options.pass } : {}),
+		...(options.modelId ? { modelId: options.modelId } : {}),
+		...(options.chunkTargetSec !== undefined ? { chunkTargetSec: options.chunkTargetSec } : {}),
+		...(options.workers !== undefined ? { workers: options.workers } : {}),
+		...(options.skipRanges?.length ? { skipRanges: options.skipRanges } : {}),
+		...(options.requestId ? { requestId: options.requestId } : {}),
+		...(options.onPartial
+			? {
+					onPartial: (partial: PartialTranscriptionResult) => {
+						options.onPartial?.({
+							transcript: transcriptFromSegments(
+								assetId,
+								partial.segments,
+								partial.detectedLanguage ?? options.language,
+							),
+							completedRanges: partial.completedRanges,
+							modelId: partial.modelId,
+							segments: partial.segments,
+							wordSegments: partial.wordSegments,
+						});
+					},
+				}
+			: {}),
 	});
 
 	// Prefer the model-reported language (covers both forced picks and auto-detect),
 	// then the input option.
-	return transcriptFromSegments(
+	const transcript = transcriptFromSegments(
 		assetId,
 		result.segments,
 		result.detectedLanguage ?? options.language,
 	);
+	return {
+		transcript,
+		completedRanges: result.completedRanges,
+		modelId: result.modelId,
+		segments: (result.rawSegments ?? []).map((segment) => ({
+			startSec: segment.startSec,
+			endSec: segment.endSec,
+			text: segment.text,
+		})),
+		wordSegments: result.wordSegments ?? [],
+	};
 }
 
 // `withTranscript` used to live here. It moved to `document/transcript.ts`, next to

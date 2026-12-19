@@ -214,10 +214,48 @@ export interface CaptionSegmentLayoutOptions {
  * characters per line while English layout is unchanged. Mirrors the old
  * word-count algorithm (including shifting a small tail into the previous line).
  */
+/**
+ * Punctuation that reads as the end of a clause or sentence. Caption lines get a
+ * boundary *after* the token carrying it, so a break never starts a line with a
+ * comma or full stop. Latin and CJK share the same sets; trailing quotes and
+ * closing brackets stay with the punctuation they close.
+ */
+const STRONG_LINE_BREAK_END = /[.!?…。！？](["'”’)\]}）】》」』]*)$/u;
+const WEAK_LINE_BREAK_END = /[,;:，、；：](["'”’)\]}）】》」』]*)$/u;
+
+/**
+ * Nudges a planned line boundary (`j`) back to the last punctuation mark inside
+ * the line. A strong sentence end wins wherever it sits; a weaker clause mark
+ * only when the line already holds `minSlots` of text, so a comma cannot strand
+ * a two-character opening line. Without punctuation this is a no-op and the
+ * layout stays identical to the slot-based split.
+ */
+function preferPunctuationBoundary(
+	tokens: readonly string[] | undefined,
+	prefix: number[],
+	from: number,
+	to: number,
+	minSlots: number,
+): number {
+	if (!tokens || to <= from + 1) return to;
+	let strong = -1;
+	let weak = -1;
+	for (let k = from + 1; k < to; k++) {
+		const token = tokens[k - 1];
+		if (!token) continue;
+		if (STRONG_LINE_BREAK_END.test(token)) strong = k;
+		else if (WEAK_LINE_BREAK_END.test(token) && prefix[k] - prefix[from] >= minSlots) weak = k;
+	}
+	if (strong !== -1) return strong;
+	if (weak !== -1) return weak;
+	return to;
+}
+
 function computeWeightedTokenRanges(
 	weights: number[],
 	minSlots: number,
 	maxSlots: number,
+	tokens?: readonly string[],
 ): Array<{ from: number; to: number }> {
 	const n = weights.length;
 	if (n === 0) return [];
@@ -252,8 +290,9 @@ function computeWeightedTokenRanges(
 			ranges.push({ from: i, to: n });
 			break;
 		}
-		ranges.push({ from: i, to: j });
-		i = j;
+		const boundary = preferPunctuationBoundary(tokens, prefix, i, j, minSlots);
+		ranges.push({ from: i, to: boundary });
+		i = boundary;
 	}
 	return ranges;
 }
@@ -330,6 +369,7 @@ export function groupTimedCaptionWordsIntoLines(
 			run.map((w) => captionTokenWeight(w.text.trim())),
 			minSlots,
 			maxSlots,
+			run.map((w) => w.text.trim()),
 		);
 		for (const { from, to } of ranges) {
 			const slice = run.slice(from, to);
@@ -402,7 +442,12 @@ function wrapCaptionTextByWordBounds(text: string, minWords: number, maxWords: n
 	const words = tokenizeCaptionText(text);
 	if (words.length === 0) return "";
 	const { minW, maxW } = clampWordBounds(minWords, maxWords);
-	const ranges = computeWeightedTokenRanges(words.map(captionTokenWeight), minW * 2, maxW * 2);
+	const ranges = computeWeightedTokenRanges(
+		words.map(captionTokenWeight),
+		minW * 2,
+		maxW * 2,
+		words,
+	);
 	return ranges.map(({ from, to }) => joinCaptionTokens(words.slice(from, to))).join("\n");
 }
 
@@ -488,7 +533,12 @@ function splitOneSegmentByWordBounds(
 	maxWords: number,
 ): CaptionSegment[] {
 	const { minW, maxW } = clampWordBounds(minWords, maxWords);
-	const sliceRanges = computeWeightedTokenRanges(words.map(captionTokenWeight), minW * 2, maxW * 2);
+	const sliceRanges = computeWeightedTokenRanges(
+		words.map(captionTokenWeight),
+		minW * 2,
+		maxW * 2,
+		words,
+	);
 
 	const dur = Math.max(endSec - startSec, 0.05);
 	const weights = words.map(tokenTimingWeight);

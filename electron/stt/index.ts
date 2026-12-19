@@ -6,6 +6,7 @@ import { showOpenDialogOver } from "../messageBox";
 import { planChunks } from "./chunking";
 import { extractMono16kPcm } from "./extractAudio";
 import { getBinaryPathOverride, resolveBinaryPath, setBinaryPathOverride } from "./gpuDetector";
+import { coveredDuration, mergeTimeRanges, rangeCovered, SttJobStore } from "./jobStore";
 import {
 	alignerPath,
 	cachedAligner,
@@ -25,16 +26,26 @@ import {
 } from "./runtimeSettings";
 import type {
 	SttChooseBinaryResult,
+	SttJobSaveInput,
 	SttModelPresence,
+	SttPartialTranscript,
 	SttPhraseSegment,
 	SttRuntimeStatus,
 	SttStatusEvent,
+	SttTimeRange,
 	SttTiming,
 	SttTranscribeRequest,
 	SttTranscribeResponse,
 	SttWordSegment,
 } from "./transcriptionContract";
 import { WhisperServerManager } from "./whisperServer";
+import {
+	FAST_PASS_CHUNK_TARGET_SEC,
+	FAST_PASS_MODEL_ID,
+	MAX_POOL_WORKERS,
+	recommendedWorkerCount,
+	SttWorkerPool,
+} from "./workerPool";
 
 /**
  * Owner of the long-lived STT pipeline. One instance per Electron app.
@@ -127,6 +138,16 @@ export interface SttManagerInitOptions {
 	modelsBaseDir?: string;
 }
 
+/** Internal hooks for one transcription request; never crosses IPC. */
+export interface SttTranscribeHooks {
+	onPartial?: (partial: SttPartialTranscript) => void;
+}
+
+interface PendingPool {
+	workers: number;
+	promise: Promise<SttWorkerPool>;
+}
+
 export class SttManager {
 	private readonly server = new WhisperServerManager();
 	private shuttingDown = false;
@@ -144,6 +165,15 @@ export class SttManager {
 	 * kill that new run.
 	 */
 	private cancelEpoch = 0;
+	/**
+	 * Extra helper pools, keyed by the Whisper preset they load. The user's
+	 * configured model stays on `this.server` (the single long-lived quality
+	 * helper); fast-pass pools are separate so they neither wait for the quality
+	 * model's download nor restart it when a fast pass is cancelled.
+	 */
+	private readonly pools = new Map<WhisperModelId, SttWorkerPool>();
+	private readonly poolStarts = new Map<WhisperModelId, PendingPool>();
+	private warmPromise: Promise<void> | null = null;
 
 	/**
 	 * The word aligner per language (ctcAlign.ts). A chunk never waits for a
@@ -279,7 +309,13 @@ export class SttManager {
 
 	private async prepare(): Promise<void> {
 		const modelsDir = this.getModelsDir();
-		this.emit({ phase: "model", model: "whisper", downloadedBytes: 0, totalBytes: 0 });
+		this.emit({
+			phase: "model",
+			model: "whisper",
+			modelId: this.whisperModelId,
+			downloadedBytes: 0,
+			totalBytes: 0,
+		});
 		await ensureModels({
 			baseDir: modelsDir,
 			whisperModelId: this.whisperModelId,
@@ -288,6 +324,7 @@ export class SttManager {
 				this.emit({
 					phase: "model",
 					model: event.id,
+					modelId: this.whisperModelId,
 					downloadedBytes: event.downloadedBytes,
 					totalBytes: event.totalBytes,
 				});
@@ -312,6 +349,184 @@ export class SttManager {
 			throw cancelledError();
 		}
 		this.emit({ phase: "transcribe" });
+	}
+
+	/**
+	 * Download (once) and start a worker pool for `modelId`. Concurrent callers
+	 * share the same in-flight start and a running pool is reused.
+	 */
+	private startPool(modelId: WhisperModelId, requestedWorkers: number): Promise<SttWorkerPool> {
+		if (this.shuttingDown) return Promise.reject(cancelledError());
+		const workers = Math.max(
+			1,
+			Math.min(
+				MAX_POOL_WORKERS,
+				Math.floor(Number.isFinite(requestedWorkers) ? requestedWorkers : 1),
+			),
+		);
+		const pending = this.poolStarts.get(modelId);
+		if (pending) return pending.promise;
+		const existing = this.pools.get(modelId);
+		if (existing) return Promise.resolve(existing);
+
+		const modelsDir = this.getModelsDir();
+		let promise: Promise<SttWorkerPool>;
+		promise = (async () => {
+			if (this.shuttingDown) throw cancelledError();
+			const pool = new SttWorkerPool(modelId, workers);
+			this.emit({
+				phase: "model",
+				model: "whisper",
+				modelId,
+				downloadedBytes: 0,
+				totalBytes: 0,
+			});
+			await pool.start({
+				modelId,
+				modelsDir,
+				workers,
+				fetcher: fetchThroughChromium,
+				onModelProgress: (event) => {
+					this.emit({
+						phase: "model",
+						model: event.id,
+						modelId,
+						downloadedBytes: event.downloadedBytes,
+						totalBytes: event.totalBytes,
+					});
+				},
+			});
+			if (this.shuttingDown) {
+				await pool.shutdown();
+				throw cancelledError();
+			}
+			this.pools.set(modelId, pool);
+			return pool;
+		})().finally(() => {
+			if (this.poolStarts.get(modelId)?.promise === promise) this.poolStarts.delete(modelId);
+		});
+		this.poolStarts.set(modelId, { workers, promise });
+		return promise;
+	}
+
+	/**
+	 * Background warm-up: prepare the fast-pass model + worker pool and, once
+	 * they are up, download the configured quality model so a later refine pass
+	 * doesn't start from a cold download. Idempotent, best-effort, never blocks
+	 * the caller; failures are logged and retried on the next transcribe/warm.
+	 */
+	warm(): void {
+		if (this.shuttingDown || this.warmPromise) return;
+		this.warmPromise = this.runWarm().catch((error: unknown) => {
+			if (!this.shuttingDown) {
+				console.warn(
+					`[stt] warm-up failed: ${error instanceof Error ? error.message : String(error)}`,
+				);
+			}
+			this.warmPromise = null;
+		});
+	}
+
+	private async runWarm(): Promise<void> {
+		await this.startPool(FAST_PASS_MODEL_ID, recommendedWorkerCount());
+		if (this.shuttingDown) return;
+		const qualityId = this.whisperModelId;
+		if (qualityId === FAST_PASS_MODEL_ID) return;
+		const modelsDir = this.getModelsDir();
+		this.emit({
+			phase: "model",
+			model: "whisper",
+			modelId: qualityId,
+			downloadedBytes: 0,
+			totalBytes: 0,
+		});
+		await ensureModels({
+			baseDir: modelsDir,
+			whisperModelId: qualityId,
+			fetcher: fetchThroughChromium,
+			onProgress: (event) => {
+				this.emit({
+					phase: "model",
+					model: event.id,
+					modelId: qualityId,
+					downloadedBytes: event.downloadedBytes,
+					totalBytes: event.totalBytes,
+				});
+			},
+		});
+	}
+
+	/**
+	 * Fast-pool transcription: independent of the default quality helper, so a
+	 * fast pass does not wait for the quality model download/start and can use
+	 * short chunks across several helper processes. Partial results are emitted
+	 * after every landed chunk.
+	 */
+	private async transcribeWithPool(
+		req: SttTranscribeRequest,
+		hooks?: SttTranscribeHooks,
+	): Promise<SttTranscribeResponse> {
+		const modelId = req.modelId;
+		if (!isWhisperModelId(modelId)) throw new Error("Unknown Whisper model");
+		const epoch = this.cancelEpoch;
+		const workers = req.workers ?? recommendedWorkerCount();
+		const pool = await this.startPool(modelId, workers).catch((error) => {
+			if (this.cancelEpoch !== epoch) throw cancelledError();
+			throw error;
+		});
+		if (this.shuttingDown || this.cancelEpoch !== epoch) throw cancelledError();
+		this.alignersFailed.clear();
+		const samples = req.samples ?? (await this.extract(req));
+		if (this.shuttingDown || this.cancelEpoch !== epoch) throw cancelledError();
+		const totalSec = samples.length / SAMPLE_RATE;
+		this.emit({
+			phase: "transcribe",
+			completedSec: coveredDuration(
+				(req.skipRanges ?? []).filter((range) => range.startSec < totalSec),
+			),
+			totalSec,
+		});
+		const result = await pool.transcribe({
+			samples,
+			language: req.language && req.language !== "auto" ? req.language : undefined,
+			prompt: req.prompt,
+			targetSec: req.chunkTargetSec ?? FAST_PASS_CHUNK_TARGET_SEC,
+			skipRanges: req.skipRanges,
+			alignerFor: this.alignerFor,
+			isCancelled: () => this.shuttingDown || this.cancelEpoch !== epoch,
+			onProgress: (progress) => {
+				const backend = progress.backend;
+				this.emit({
+					phase: "transcribe",
+					completedSec: progress.completedSec,
+					totalSec: progress.totalSec,
+					backend,
+					...(progress.timing ? { rtf: progress.timing.rtf } : {}),
+				});
+				hooks?.onPartial?.({
+					requestId: req.requestId,
+					pass: req.pass,
+					modelId,
+					completedRanges: progress.completedRanges,
+					segments: progress.segments,
+					wordSegments: progress.wordSegments,
+					detectedLanguage: progress.detectedLanguage,
+					backend,
+				});
+			},
+		});
+		if (this.shuttingDown || this.cancelEpoch !== epoch) throw cancelledError();
+		if (result.backend === "whispercpp-cpu") {
+			console.warn(
+				"[stt] fast pass running on CPU - no GPU backend was bound. Expect roughly half " +
+					"the throughput of the Vulkan/Metal path.",
+			);
+		}
+		console.info(
+			`[stt] fast pass done on ${result.backend}: ${modelId}, ${pool.workers} worker(s)` +
+				(result.timing ? `, ${formatTiming(result.timing)}` : ", no timing reported"),
+		);
+		return result;
 	}
 
 	/**
@@ -377,7 +592,25 @@ export class SttManager {
 		}
 	}
 
-	async transcribe(req: SttTranscribeRequest): Promise<SttTranscribeResponse> {
+	async transcribe(
+		req: SttTranscribeRequest,
+		hooks?: SttTranscribeHooks,
+	): Promise<SttTranscribeResponse> {
+		if (req.modelId !== undefined) {
+			if (!isWhisperModelId(req.modelId)) throw new Error("Unknown Whisper model");
+			// Fast passes and any explicitly-requested non-default preset run on
+			// their own pool and never wait on the default quality helper.
+			if (req.modelId === FAST_PASS_MODEL_ID || req.modelId !== this.whisperModelId) {
+				return this.transcribeWithPool(req, hooks);
+			}
+		}
+		return this.transcribeDefault(req, hooks);
+	}
+
+	private async transcribeDefault(
+		req: SttTranscribeRequest,
+		hooks?: SttTranscribeHooks,
+	): Promise<SttTranscribeResponse> {
 		// Read before `init()`: on first run that awaits the model download, and a cancel
 		// landing during it would otherwise be folded into the epoch this run compares
 		// against, leaving it to extract and transcribe a file nobody wants any more. The
@@ -394,8 +627,25 @@ export class SttManager {
 		// simply moved to the other side of the IPC.
 		const samples = req.samples ?? (await this.extract(req));
 		const totalSec = samples.length / SAMPLE_RATE;
-		const chunks = planChunks(samples, SAMPLE_RATE);
-		this.emit({ phase: "transcribe", completedSec: 0, totalSec });
+		const chunks =
+			req.chunkTargetSec !== undefined
+				? planChunks(samples, SAMPLE_RATE, { targetSec: req.chunkTargetSec })
+				: planChunks(samples, SAMPLE_RATE);
+		const skippedChunks = chunks
+			.map((chunk, index) => ({ chunk, index }))
+			.filter(({ chunk }) =>
+				rangeCovered(
+					req.skipRanges,
+					chunk.startSample / SAMPLE_RATE,
+					chunk.endSample / SAMPLE_RATE,
+				),
+			);
+		const skippedRanges = skippedChunks.map(({ chunk }) => ({
+			startSec: chunk.startSample / SAMPLE_RATE,
+			endSec: chunk.endSample / SAMPLE_RATE,
+		}));
+		let completedRanges: SttTimeRange[] = mergeTimeRanges(skippedRanges);
+		this.emit({ phase: "transcribe", completedSec: coveredDuration(completedRanges), totalSec });
 
 		const segments: SttPhraseSegment[] = [];
 		const wordSegments: SttWordSegment[] = [];
@@ -435,6 +685,11 @@ export class SttManager {
 			// Between chunks is the only place this loop can be interrupted, and it
 			// is enough: a chunk is bounded by `whisperServer`'s own request ceiling.
 			if (this.cancelEpoch !== epoch) throw cancelledError();
+			if (
+				rangeCovered(req.skipRanges, chunk.startSample / SAMPLE_RATE, chunk.endSample / SAMPLE_RATE)
+			) {
+				continue;
+			}
 			const offsetSec = chunk.startSample / SAMPLE_RATE;
 			const result = await this.transcribeChunk(
 				samples.subarray(chunk.startSample, chunk.endSample),
@@ -524,12 +779,26 @@ export class SttManager {
 						"machine, tools/stt-eval/whispercpp-dtw-poc/REPORT.md 5.3).",
 				);
 			}
+			completedRanges = mergeTimeRanges([
+				...completedRanges,
+				{ startSec: offsetSec, endSec: chunk.endSample / SAMPLE_RATE },
+			]);
 			this.emit({
 				phase: "transcribe",
-				completedSec: chunk.endSample / SAMPLE_RATE,
+				completedSec: coveredDuration(completedRanges),
 				totalSec,
 				backend,
 				rtf: runRtf,
+			});
+			hooks?.onPartial?.({
+				requestId: req.requestId,
+				pass: req.pass,
+				modelId: this.whisperModelId,
+				completedRanges,
+				segments: [...segments],
+				wordSegments: [...wordSegments],
+				detectedLanguage: detectedLanguage ?? language ?? "auto",
+				backend,
 			});
 		}
 
@@ -558,6 +827,8 @@ export class SttManager {
 			detectedLanguage: detectedLanguage ?? language ?? "auto",
 			backend,
 			timing,
+			completedRanges,
+			modelId: this.whisperModelId,
 		};
 	}
 
@@ -632,7 +903,13 @@ export class SttManager {
 		if (this.shuttingDown) return;
 		this.shuttingDown = true;
 		this.cancel();
-		await this.server.shutdown();
+		this.warmPromise = null;
+		const pools = Array.from(this.pools.values());
+		this.pools.clear();
+		await Promise.all([
+			this.server.shutdown(),
+			...pools.map((pool) => pool.shutdown().catch(() => undefined)),
+		]);
 	}
 }
 
@@ -675,6 +952,7 @@ export function _resetSttManagerForTests(): void {
 export function registerSttIpc(ipcMain: IpcMain): void {
 	const manager = getSttManager();
 	const userDataDir = app.getPath("userData");
+	const jobStore = new SttJobStore(path.join(userDataDir, "stt-jobs.json"));
 	setBinaryPathOverride(loadSttBinaryOverride(userDataDir));
 	manager.configureWhisperModel(loadSttWhisperModelId(userDataDir));
 
@@ -693,8 +971,14 @@ export function registerSttIpc(ipcMain: IpcMain): void {
 			// Attach for the life of THIS request only. Overlapping requests each
 			// own their own sink, so neither can silence the other on the way out.
 			const detach = statusSinkFor(event);
+			const sender = event.sender;
 			try {
-				return await manager.transcribe(req);
+				return await manager.transcribe(req, {
+					onPartial: (partial) => {
+						if (req.requestId && partial.requestId !== req.requestId) return;
+						if (!sender.isDestroyed()) sender.send("stt:partial", partial);
+					},
+				});
 			} finally {
 				detach();
 			}
@@ -702,6 +986,29 @@ export function registerSttIpc(ipcMain: IpcMain): void {
 	);
 	ipcMain.handle("stt:cancel", () => {
 		manager.cancel();
+	});
+	ipcMain.handle("stt:warm", () => {
+		manager.warm();
+	});
+	ipcMain.handle("stt:job-get", async (_event, key: unknown, sourcePath: unknown) => {
+		if (typeof key !== "string" || typeof sourcePath !== "string") return null;
+		return jobStore.get(key, sourcePath);
+	});
+	ipcMain.handle("stt:job-save", async (_event, input: unknown) => {
+		if (!input || typeof input !== "object") return;
+		const candidate = input as Partial<SttJobSaveInput>;
+		if (
+			typeof candidate.key !== "string" ||
+			typeof candidate.sourcePath !== "string" ||
+			typeof candidate.completedRanges?.length !== "number"
+		) {
+			return;
+		}
+		await jobStore.save(candidate as SttJobSaveInput);
+	});
+	ipcMain.handle("stt:job-clear", async (_event, key: unknown) => {
+		if (typeof key !== "string") return;
+		await jobStore.clear(key);
 	});
 	ipcMain.handle("stt:runtime-status", () => manager.runtimeStatus());
 	ipcMain.handle("stt:prepare", async (event): Promise<SttRuntimeStatus> => {

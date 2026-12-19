@@ -80,6 +80,12 @@ export interface WhisperServerStartOptions {
 	binaryPath?: string | null;
 	/** Externally-resolved backend (logs only); null = auto. */
 	backend?: SttBackend | null;
+	/**
+	 * CPU decode threads for this helper. Omitted keeps `inferenceThreads()`.
+	 * A worker pool splits the core budget between its processes instead of
+	 * letting each one claim half the machine.
+	 */
+	threads?: number;
 }
 
 export interface WhisperServerStatus {
@@ -304,7 +310,7 @@ export class WhisperServerManager {
 				"--host",
 				"127.0.0.1",
 				"--threads",
-				String(inferenceThreads()),
+				String(Math.max(1, Math.floor(options.threads ?? inferenceThreads()))),
 			];
 			if (options.vadModelPath && existsSync(options.vadModelPath)) {
 				args.push("--vad-model", options.vadModelPath);

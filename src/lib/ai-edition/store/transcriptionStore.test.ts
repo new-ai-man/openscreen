@@ -21,6 +21,10 @@ const transcribeMocks = vi.hoisted(() => ({
 	transcribeAsset: vi.fn(),
 }));
 
+const outcomeMocks = vi.hoisted(() => ({
+	transcribeAssetOutcome: vi.fn(),
+}));
+
 const toastMocks = vi.hoisted(() => ({
 	success: vi.fn(),
 	error: vi.fn(),
@@ -33,7 +37,11 @@ vi.mock("@/native/client", () => ({
 
 vi.mock("../document/transcribe", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../document/transcribe")>();
-	return { ...actual, transcribeAsset: transcribeMocks.transcribeAsset };
+	return {
+		...actual,
+		transcribeAsset: transcribeMocks.transcribeAsset,
+		transcribeAssetOutcome: outcomeMocks.transcribeAssetOutcome,
+	};
 });
 
 vi.mock("sonner", () => ({
@@ -123,6 +131,7 @@ describe("useTranscriptionStore", () => {
 			document,
 		}));
 		transcribeMocks.transcribeAsset.mockReset();
+		outcomeMocks.transcribeAssetOutcome.mockReset();
 		toastMocks.success.mockReset();
 		toastMocks.error.mockReset();
 		toastMocks.info.mockReset();
@@ -675,5 +684,276 @@ describe("useTranscriptionStore", () => {
 		await ensured;
 
 		expect(useProjectStore.getState().document?.transcripts).toHaveLength(1);
+	});
+});
+
+describe("accelerated two-pass transcription", () => {
+	const accelerated = vi.hoisted(() => ({
+		transcribe: vi.fn(),
+		onPartial: vi.fn(() => () => undefined),
+		warm: vi.fn(async () => ({ state: "ready" })),
+		loadJob: vi.fn(async () => null as unknown),
+		saveJob: vi.fn(async () => undefined),
+		clearJob: vi.fn(async () => undefined),
+	}));
+
+	beforeEach(() => {
+		useTranscriptionStore.getState().reset();
+		useProjectStore.getState().clear();
+		bridgeMocks.save.mockReset();
+		bridgeMocks.save.mockImplementation(async (document: AxcutDocument) => ({
+			success: true,
+			document,
+		}));
+		transcribeMocks.transcribeAsset.mockReset();
+		outcomeMocks.transcribeAssetOutcome.mockReset();
+		toastMocks.success.mockReset();
+		toastMocks.error.mockReset();
+		toastMocks.info.mockReset();
+		accelerated.transcribe.mockReset();
+		accelerated.onPartial.mockClear();
+		accelerated.warm.mockClear();
+		accelerated.loadJob.mockReset();
+		accelerated.loadJob.mockResolvedValue(null);
+		accelerated.saveJob.mockReset();
+		accelerated.saveJob.mockResolvedValue(undefined);
+		accelerated.clearJob.mockReset();
+		accelerated.clearJob.mockResolvedValue(undefined);
+		// biome-ignore lint/suspicious/noExplicitAny: test-only stub of the preload bridge
+		(window as any).electronAPI = { stt: { ...accelerated } };
+	});
+
+	afterEach(() => {
+		vi.clearAllMocks();
+		// biome-ignore lint/suspicious/noExplicitAny: test-only stub of the preload bridge
+		delete (window as any).electronAPI;
+		localStorage.clear();
+	});
+
+	function outcome(
+		assetId: string,
+		text: string,
+		language = "en",
+		completedRanges = [{ startSec: 0, endSec: 30 }],
+	) {
+		const base = transcriptFor(assetId);
+		return {
+			transcript: {
+				...base,
+				language,
+				segments: [{ ...base.segments[0], text }],
+				words: [{ ...base.words[0], text }],
+			},
+			segments: [{ text, startSec: 0, endSec: 1 }],
+			wordSegments: [{ word: text, startSec: 0, endSec: 1, confidence: 0.9 }],
+			completedRanges,
+			modelId: "small-q8_0",
+		};
+	}
+
+	function loadForBackground(): AxcutDocument {
+		const doc = makeDoc(["asset_1"]);
+		useTranscriptionStore.setState({ autoTranscribe: true });
+		useProjectStore.setState({ document: doc, projectId: doc.project.id, status: "ready" });
+		useTranscriptionStore.getState().sync(doc);
+		return doc;
+	}
+
+	function loadForManual(projectId = "proj_1"): AxcutDocument {
+		const doc = makeDoc(["asset_1"]);
+		useTranscriptionStore.setState({ autoTranscribe: false, projectId });
+		loadDocument(doc);
+		return doc;
+	}
+
+	it("streams the fast pass into the document, then replaces it with the quality pass", async () => {
+		loadForBackground();
+		const fastPartial = transcriptFor("asset_1");
+		fastPartial.segments[0].text = "draft";
+		fastPartial.words[0].text = "draft";
+		let fastOptions: Record<string, unknown> | undefined;
+		outcomeMocks.transcribeAssetOutcome.mockImplementation(
+			async (_doc: AxcutDocument, assetId: string, options: Record<string, unknown>) => {
+				if (options.pass === "fast") {
+					fastOptions = options;
+					const onPartial = options.onPartial as (partial: unknown) => void;
+					onPartial({
+						transcript: fastPartial,
+						completedRanges: [{ startSec: 0, endSec: 10 }],
+						segments: [{ text: "draft", startSec: 0, endSec: 1 }],
+						wordSegments: [{ word: "draft", startSec: 0, endSec: 1, confidence: 0.8 }],
+						modelId: "small-q8_0",
+					});
+					const done = outcome(assetId, "fast complete");
+					onPartial({
+						transcript: done.transcript,
+						completedRanges: [{ startSec: 0, endSec: 30 }],
+						segments: done.segments,
+						wordSegments: done.wordSegments,
+						modelId: "small-q8_0",
+					});
+					return done;
+				}
+				return outcome(assetId, "quality final");
+			},
+		);
+
+		await whenTranscriptionIdle();
+
+		expect(outcomeMocks.transcribeAssetOutcome).toHaveBeenCalledTimes(2);
+		expect(outcomeMocks.transcribeAssetOutcome.mock.calls[0][2]).toMatchObject({
+			pass: "fast",
+			modelId: "small-q8_0",
+			chunkTargetSec: 30,
+			requestId: expect.stringMatching(/^fast-/),
+		});
+		expect(fastOptions?.onPartial).toEqual(expect.any(Function));
+		expect(outcomeMocks.transcribeAssetOutcome.mock.calls[1][2]).toMatchObject({
+			pass: "quality",
+			language: "en",
+		});
+		expect(outcomeMocks.transcribeAssetOutcome.mock.calls[1][2]).not.toHaveProperty("onPartial");
+		expect(accelerated.warm).toHaveBeenCalled();
+		expect(accelerated.saveJob).toHaveBeenCalledWith(
+			expect.objectContaining({
+				key: "proj_1:asset_1",
+				quality: false,
+				completedRanges: [{ startSec: 0, endSec: 30 }],
+				modelId: "small-q8_0",
+			}),
+		);
+		expect(accelerated.saveJob).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				key: "proj_1:asset_1",
+				quality: true,
+				segments: [{ text: "quality final", startSec: 0, endSec: 1 }],
+			}),
+		);
+		const doc = useProjectStore.getState().document as AxcutDocument;
+		expect(doc.transcripts.find((t) => t.assetId === "asset_1")?.segments[0].text).toBe(
+			"quality final",
+		);
+		expect(toastMocks.success).not.toHaveBeenCalled();
+		// The final document was saved with the quality text.
+		expect(bridgeMocks.save).toHaveBeenCalled();
+	});
+
+	it("resumes a saved fast draft without re-running the fast pass, keeping its language", async () => {
+		accelerated.loadJob.mockResolvedValue({
+			key: "proj_1:asset_1",
+			sourcePath: "/tmp/asset_1.mp4",
+			completedRanges: [{ startSec: 0, endSec: 30 }],
+			segments: [{ text: "saved draft", startSec: 0, endSec: 1 }],
+			wordSegments: [{ word: "saved", startSec: 0, endSec: 1, confidence: 0.8 }],
+			detectedLanguage: "zh",
+			quality: false,
+			modelId: "small-q8_0",
+			size: 1,
+			mtimeMs: 1,
+			updatedAtMs: 1,
+		});
+		outcomeMocks.transcribeAssetOutcome.mockImplementation(
+			async (_doc: AxcutDocument, assetId: string) => outcome(assetId, "quality final", "zh"),
+		);
+		loadForBackground();
+		await whenTranscriptionIdle();
+
+		expect(outcomeMocks.transcribeAssetOutcome).toHaveBeenCalledTimes(1);
+		expect(outcomeMocks.transcribeAssetOutcome.mock.calls[0][2]).toMatchObject({
+			pass: "quality",
+			language: "zh",
+		});
+	});
+
+	it("applies a saved finished job without calling the engine", async () => {
+		accelerated.loadJob.mockResolvedValue({
+			key: "proj_1:asset_1",
+			sourcePath: "/tmp/asset_1.mp4",
+			completedRanges: [{ startSec: 0, endSec: 30 }],
+			segments: [{ text: "saved final", startSec: 0, endSec: 1 }],
+			wordSegments: [{ word: "saved", startSec: 0, endSec: 1, confidence: 0.9 }],
+			detectedLanguage: "en",
+			quality: true,
+			size: 1,
+			mtimeMs: 1,
+			updatedAtMs: 1,
+		});
+		loadForBackground();
+		await whenTranscriptionIdle();
+
+		expect(outcomeMocks.transcribeAssetOutcome).not.toHaveBeenCalled();
+		const doc = useProjectStore.getState().document as AxcutDocument;
+		expect(doc.transcripts.find((t) => t.assetId === "asset_1")?.segments[0].text).toBe("saved");
+		expect(accelerated.saveJob).not.toHaveBeenCalled();
+	});
+
+	it("keeps the fast draft when the quality pass fails", async () => {
+		loadForManual();
+		outcomeMocks.transcribeAssetOutcome.mockImplementation(
+			async (_doc: AxcutDocument, assetId: string, options: Record<string, unknown>) => {
+				if (options.pass === "fast") return outcome(assetId, "fast draft");
+				throw new Error("quality model blew up");
+			},
+		);
+
+		await useTranscriptionStore.getState().request("asset_1");
+		await whenTranscriptionIdle();
+
+		const doc = useProjectStore.getState().document as AxcutDocument;
+		expect(doc.transcripts.find((t) => t.assetId === "asset_1")?.segments[0].text).toBe(
+			"fast draft",
+		);
+		expect(useTranscriptionStore.getState().jobs.asset_1).toBeUndefined();
+		expect(toastMocks.error).not.toHaveBeenCalled();
+		expect(toastMocks.success).toHaveBeenCalled();
+		expect(accelerated.saveJob).not.toHaveBeenCalledWith(
+			expect.objectContaining({ quality: true }),
+		);
+	});
+
+	it("fails the job when the fast pass throws before producing a draft", async () => {
+		loadForManual();
+		outcomeMocks.transcribeAssetOutcome.mockRejectedValue(new Error("fast model unavailable"));
+
+		await useTranscriptionStore.getState().request("asset_1");
+		await whenTranscriptionIdle();
+
+		expect(outcomeMocks.transcribeAssetOutcome).toHaveBeenCalledTimes(1);
+		expect(useTranscriptionStore.getState().jobs.asset_1?.status).toBe("failed");
+		expect(toastMocks.error).toHaveBeenCalled();
+	});
+
+	it("a manual regenerate clears the saved job and honours the requested language", async () => {
+		loadForManual();
+		accelerated.loadJob.mockResolvedValue({
+			key: "proj_1:asset_1",
+			sourcePath: "/tmp/asset_1.mp4",
+			completedRanges: [{ startSec: 0, endSec: 30 }],
+			segments: [{ text: "stale saved", startSec: 0, endSec: 1 }],
+			wordSegments: [],
+			detectedLanguage: "en",
+			quality: true,
+			size: 1,
+			mtimeMs: 1,
+			updatedAtMs: 1,
+		});
+		outcomeMocks.transcribeAssetOutcome.mockImplementation(
+			async (_doc: AxcutDocument, assetId: string) => outcome(assetId, "fresh", "fr"),
+		);
+
+		await useTranscriptionStore.getState().request("asset_1", "fr");
+		await whenTranscriptionIdle();
+
+		expect(accelerated.loadJob).not.toHaveBeenCalled();
+		expect(accelerated.clearJob).toHaveBeenCalledWith("proj_1:asset_1");
+		expect(outcomeMocks.transcribeAssetOutcome).toHaveBeenCalledTimes(2);
+		expect(outcomeMocks.transcribeAssetOutcome.mock.calls[0][2]).toMatchObject({
+			pass: "fast",
+			language: "fr",
+		});
+		expect(outcomeMocks.transcribeAssetOutcome.mock.calls[1][2]).toMatchObject({
+			pass: "quality",
+			language: "fr",
+		});
 	});
 });

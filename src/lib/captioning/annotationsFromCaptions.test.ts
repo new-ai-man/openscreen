@@ -95,6 +95,32 @@ describe("groupTimedCaptionWordsIntoLines", () => {
 		expect(lines[lines.length - 1]!.endSec).toBeCloseTo(2, 5);
 	});
 
+	it("breaks a long run after a sentence end instead of mid-clause", () => {
+		const words = ["I", "think", "so.", "We", "should", "go", "now", "please"];
+		const lines = groupTimedCaptionWordsIntoLines(
+			words.map((text, index) => ({ startSec: index * 0.2, endSec: index * 0.2 + 0.18, text })),
+			2,
+			7,
+		);
+
+		expect(lines.map((line) => line.text)).toEqual(["I think so.", "We should go now please"]);
+	});
+
+	it("prefers a CJK comma inside the line so a clause never splits across lines", () => {
+		const text = "今天天气很好，我们一起去公园散步吧";
+		const lines = groupTimedCaptionWordsIntoLines([{ startSec: 0, endSec: 2, text }], 2, 7);
+
+		expect(lines.map((line) => line.text)).toEqual(["今天天气很好，", "我们一起去公园散步吧"]);
+	});
+
+	it("does not break at a comma that would leave a line below the minimum weight", () => {
+		const text = "好，我们一起去公园散步吧好吗";
+		const lines = groupTimedCaptionWordsIntoLines([{ startSec: 0, endSec: 2, text }], 2, 7);
+
+		expect(lines).toHaveLength(1);
+		expect(lines[0]!.text).toBe(text);
+	});
+
 	it("preserves repeated words instead of collapsing them into one token", () => {
 		const lines = groupTimedCaptionWordsIntoLines(
 			[

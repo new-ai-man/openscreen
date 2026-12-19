@@ -235,6 +235,15 @@ const DECLARED: WritePath[] = [
 		"save",
 		"automatic",
 	),
+	// Applying a fast-pass partial (or a resumed job) onto the document. It is
+	// transcription output arriving, not a user edit, and the final pass writes
+	// through the same path.
+	w(
+		"src/lib/ai-edition/store/transcriptionStore.ts",
+		"applyTranscriptToDocument",
+		"save",
+		"automatic",
+	),
 	w("src/lib/ai-edition/store/transcriptionStore.ts", "runJob", "save", "automatic"),
 
 	// Ctrl+Z / Ctrl+Shift+Z putting a snapshot back on screen. The one write in the

@@ -60,6 +60,24 @@ export interface SttTiming {
 	rtf: number;
 }
 
+/** A half-open span of source seconds, `[startSec, endSec)`. */
+export interface SttTimeRange {
+	startSec: number;
+	endSec: number;
+}
+
+/**
+ * Whisper model the caller wants this pass to run on. Omitted means the user's
+ * configured model (the quality pass). `"small-q8_0"` is the fast first pass.
+ */
+export type SttPassModelId = string;
+
+/**
+ * Which pass of the two-pass transcription a request belongs to. Purely
+ * informational: the model and chunk size are what actually differ.
+ */
+export type SttPassKind = "fast" | "quality";
+
 /** Status phase the renderer surfaces over `onStatus("model" | "transcribe")`. */
 export type SttStatusPhase = "model" | "transcribe";
 
@@ -72,6 +90,8 @@ export interface SttStatusEvent {
 	totalBytes?: number;
 	/** Which model is downloading. */
 	model?: "whisper" | "silero-vad";
+	/** Whisper preset being prepared, when this status belongs to a specific pass. */
+	modelId?: SttPassModelId;
 	/**
 	 * Seconds of audio transcribed so far, and the total for this request. Only
 	 * when `phase === "transcribe"`. Progress is reported per CHUNK (see
@@ -132,6 +152,46 @@ export interface SttTranscribeRequest {
 	 * initial prompt on every chunk. Omit or leave blank for none.
 	 */
 	prompt?: string;
+	/**
+	 * Whisper preset to run this request on. Omitted = the configured quality
+	 * model. `"small-q8_0"` asks for the fast first pass, which may run on
+	 * several helper processes and skips waiting for the quality model.
+	 */
+	modelId?: SttPassModelId;
+	/** Which pass this is (informational, echoed on partials). */
+	pass?: SttPassKind;
+	/**
+	 * Ideal chunk length in seconds. Omitted keeps the 90 s default used by the
+	 * quality pass; the fast pass asks for ~30 s so the first usable transcript
+	 * lands sooner and more chunks can run in parallel.
+	 */
+	chunkTargetSec?: number;
+	/** Worker helper processes for a fast-pool request. Omitted lets main size the pool. */
+	workers?: number;
+	/**
+	 * Spans already transcribed by an earlier pass or run. Chunks fully inside
+	 * one of these are skipped and their time is counted as completed, which is
+	 * what makes resuming after a crash/interrupt cheap.
+	 */
+	skipRanges?: SttTimeRange[];
+	/** Echoed on every partial event so a renderer can ignore another request's chunks. */
+	requestId?: string;
+}
+
+/**
+ * A progressive snapshot pushed on `"stt:partial"` after each chunk lands.
+ * `segments` / `wordSegments` are the MERGED, sorted, absolute-time result for
+ * every completed span so far — safe to turn into a transcript immediately.
+ */
+export interface SttPartialTranscript {
+	requestId?: string;
+	pass?: SttPassKind;
+	modelId?: SttPassModelId;
+	completedRanges: SttTimeRange[];
+	segments: SttPhraseSegment[];
+	wordSegments: SttWordSegment[];
+	detectedLanguage?: string;
+	backend?: SttBackend;
 }
 
 /**
@@ -158,6 +218,10 @@ export interface SttTranscribeResponse {
 	 * recording than the one that was transcribed.
 	 */
 	timing?: SttTiming;
+	/** Spans this response covers (landed + skipped), merged and sorted. */
+	completedRanges?: SttTimeRange[];
+	/** Preset actually used. */
+	modelId?: SttPassModelId;
 }
 
 /** IPC success envelope; thrown errors cross as a rejection. */
@@ -212,4 +276,30 @@ export interface SttChooseBinaryResult {
 export interface SttVadSegment {
 	startSec: number;
 	endSec: number;
+}
+
+/**
+ * Payload the renderer hands the main process to remember a (possibly partial)
+ * transcription across editor sessions. The main process adds the source
+ * file's size/mtime fingerprint and refuses to restore it once the file has
+ * changed.
+ */
+export interface SttJobSaveInput {
+	key: string;
+	sourcePath: string;
+	completedRanges: SttTimeRange[];
+	segments: SttPhraseSegment[];
+	wordSegments: SttWordSegment[];
+	detectedLanguage: string;
+	/** True once the quality pass has replaced the fast pass. */
+	quality: boolean;
+	/** Which model produced `segments` (diagnostics). */
+	modelId?: SttPassModelId;
+}
+
+/** One persisted transcription job as read back by the renderer. */
+export interface SttSavedJob extends SttJobSaveInput {
+	size: number;
+	mtimeMs: number;
+	updatedAtMs: number;
 }

@@ -620,6 +620,16 @@ interface Window {
 				request: import("./stt/transcriptionContract").SttTranscribeRequest,
 			) => Promise<import("./stt/transcriptionContract").SttTranscribeResponse>;
 			cancel: () => Promise<void>;
+			warm: () => Promise<void>;
+			onPartial: (
+				callback: (partial: import("./stt/transcriptionContract").SttPartialTranscript) => void,
+			) => () => void;
+			loadJob: (
+				key: string,
+				sourcePath: string,
+			) => Promise<import("./stt/transcriptionContract").SttSavedJob | null>;
+			saveJob: (input: import("./stt/transcriptionContract").SttJobSaveInput) => Promise<void>;
+			clearJob: (key: string) => Promise<void>;
 			getRuntimeStatus: () => Promise<import("./stt/transcriptionContract").SttRuntimeStatus>;
 			prepare: () => Promise<import("./stt/transcriptionContract").SttRuntimeStatus>;
 			chooseBinary: () => Promise<import("./stt/transcriptionContract").SttChooseBinaryResult>;

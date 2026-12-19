@@ -1,5 +1,11 @@
 import type { TrimRegion } from "@/components/video-editor/types";
-import type { SttWordSegment } from "../../../electron/stt/transcriptionContract";
+import type {
+	SttJobSaveInput,
+	SttPartialTranscript,
+	SttSavedJob,
+	SttTimeRange,
+	SttWordSegment,
+} from "../../../electron/stt/transcriptionContract";
 import { segmentsFromStt } from "../ai-edition/transcription/fromStt";
 
 export interface CaptionSegment {
@@ -25,7 +31,22 @@ export interface TranscribeMono16kResult {
 	 * Null when the model produced no language token.
 	 */
 	detectedLanguage?: string | null;
+	/** Audio ranges (seconds) covered by this result — for resuming a fast pass. */
+	completedRanges?: SttTimeRange[];
+	/** Preset that produced it, when the engine reports one. */
+	modelId?: string;
+	/** Raw phrase segments from the engine (for persistence across sessions). */
+	rawSegments?: { startSec: number; endSec: number; text: string }[];
+	/** Raw word segments from the engine (for persistence across sessions). */
+	wordSegments?: SttWordSegment[];
 }
+
+/** One progressive pass result: the fast pass emits these as each chunk lands. */
+export type PartialTranscriptionResult = TranscribeMono16kResult & {
+	completedRanges: SttTimeRange[];
+	segments: { startSec: number; endSec: number; text: string }[];
+	wordSegments: SttWordSegment[];
+};
 
 export type SttRendererStatusPhase = "model" | "transcribe";
 
@@ -52,15 +73,34 @@ export interface SttRendererStatus {
 	totalBytes?: number;
 }
 
+export interface RendererSttRequest {
+	sourcePath: string;
+	language?: string;
+	prompt?: string;
+	modelId?: string;
+	pass?: "fast" | "quality";
+	chunkTargetSec?: number;
+	workers?: number;
+	skipRanges?: SttTimeRange[];
+	requestId?: string;
+}
+
 interface RendererSttApi {
-	transcribe: (request: { sourcePath: string; language?: string; prompt?: string }) => Promise<{
+	transcribe: (request: RendererSttRequest) => Promise<{
 		segments: CaptionSegment[];
 		wordSegments: SttWordSegment[];
 		detectedLanguage: string;
 		backend: string;
+		completedRanges?: SttTimeRange[];
+		modelId?: string;
 	}>;
 	cancel?: () => Promise<void>;
+	warm?: () => Promise<void>;
 	onStatus?: (callback: (event: SttRendererStatus) => void) => () => void;
+	onPartial?: (callback: (partial: SttPartialTranscript) => void) => () => void;
+	loadJob?: (key: string, sourcePath: string) => Promise<SttSavedJob | null>;
+	saveJob?: (input: SttJobSaveInput) => Promise<void>;
+	clearJob?: (key: string) => Promise<void>;
 }
 
 export interface TranscribeOptions {
@@ -70,6 +110,17 @@ export interface TranscribeOptions {
 	language?: string;
 	/** Names and terms to bias Whisper toward (the project's vocabulary). */
 	prompt?: string;
+	/** Fast pass: small model on its own parallel pool. Omit for the default engine. */
+	modelId?: string;
+	pass?: "fast" | "quality";
+	/** Chunk length for the default engine; the fast pass has its own default. */
+	chunkTargetSec?: number;
+	workers?: number;
+	/** Audio already transcribed by an earlier fast pass; the engine skips it. */
+	skipRanges?: SttTimeRange[];
+	requestId?: string;
+	/** Progressive fast-pass results, one call per landed chunk (or skip). */
+	onPartial?: (partial: PartialTranscriptionResult) => void;
 }
 
 /**
@@ -101,6 +152,22 @@ export function transcribeSourceFileToSegments(
 	}
 
 	const unsubscribe = options?.onStatus && api.onStatus?.((event) => options.onStatus?.(event));
+	const requestId = options?.requestId;
+	const onPartial = options?.onPartial;
+	const unsubscribePartial =
+		onPartial && api.onPartial
+			? api.onPartial((partial) => {
+					if (requestId && partial.requestId && partial.requestId !== requestId) return;
+					onPartial({
+						...segmentsFromStt(partial),
+						detectedLanguage: partial.detectedLanguage ?? null,
+						completedRanges: partial.completedRanges ?? [],
+						modelId: partial.modelId,
+						segments: partial.segments ?? [],
+						wordSegments: partial.wordSegments ?? [],
+					});
+				})
+			: undefined;
 	// Aborting has to reach the MAIN process: the work is a chunk loop over there,
 	// and a renderer that merely stops awaiting still leaves the helper busy for
 	// minutes — with the replacement request queued behind it, which is what made
@@ -116,8 +183,25 @@ export function transcribeSourceFileToSegments(
 	// trimmed leading silence with a peak detector and got false positives on
 	// quiet music intros / room tone. VAD or nothing.
 	return api
-		.transcribe({ sourcePath, language: forcedLanguage, prompt: options?.prompt })
-		.then((result) => ({ ...segmentsFromStt(result), detectedLanguage: result.detectedLanguage }))
+		.transcribe({
+			sourcePath,
+			language: forcedLanguage,
+			prompt: options?.prompt,
+			...(options?.modelId ? { modelId: options.modelId } : {}),
+			...(options?.pass ? { pass: options.pass } : {}),
+			...(options?.chunkTargetSec !== undefined ? { chunkTargetSec: options.chunkTargetSec } : {}),
+			...(options?.workers !== undefined ? { workers: options.workers } : {}),
+			...(options?.skipRanges?.length ? { skipRanges: options.skipRanges } : {}),
+			...(requestId ? { requestId } : {}),
+		})
+		.then((result) => ({
+			...segmentsFromStt(result),
+			detectedLanguage: result.detectedLanguage,
+			...(result.completedRanges ? { completedRanges: result.completedRanges } : {}),
+			...(result.modelId ? { modelId: result.modelId } : {}),
+			rawSegments: result.segments,
+			wordSegments: result.wordSegments,
+		}))
 		.catch((error: unknown) => {
 			// A run the caller cancelled surfaces as an abort, not as an engine
 			// failure: the store drops it silently instead of toasting the user
@@ -128,5 +212,6 @@ export function transcribeSourceFileToSegments(
 		.finally(() => {
 			options?.signal?.removeEventListener("abort", onAbort);
 			unsubscribe?.();
+			unsubscribePartial?.();
 		});
 }

@@ -31,9 +31,15 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { toastText as translateToast } from "@/i18n/toastText";
 import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
-import { transcribeAsset } from "../document/transcribe";
+import type { SttSavedJob } from "../../../../electron/stt/transcriptionContract";
+import {
+	type TranscribeStatus,
+	transcribeAsset,
+	transcribeAssetOutcome,
+} from "../document/transcribe";
 import { applyTranscriptionResult } from "../document/transcript";
-import type { AxcutDocument } from "../schema";
+import type { AxcutDocument, AxcutTranscript } from "../schema";
+import { segmentsFromStt, transcriptFromSegments } from "../transcription/fromStt";
 import {
 	type AssetTranscriptionView,
 	assetCanCarrySpeech,
@@ -121,6 +127,63 @@ function hasLocalSttEngine(): boolean {
 	return typeof window.electronAPI?.stt?.transcribe === "function";
 }
 
+/** Fast pass model + chunk size; must match `electron/stt/workerPool.ts`. */
+const FAST_PASS_MODEL_ID = "small-q8_0";
+const FAST_PASS_CHUNK_TARGET_SEC = 30;
+
+/**
+ * The two-pass pipeline needs the newer preload bridge (partial events, warm-up
+ * and the saved-job store). Against an older bridge the store keeps the original
+ * single-pass behavior.
+ */
+function hasAcceleratedStt(): boolean {
+	if (typeof window === "undefined") return false;
+	const stt = window.electronAPI?.stt;
+	return (
+		typeof stt?.transcribe === "function" &&
+		typeof stt.onPartial === "function" &&
+		typeof stt.warm === "function" &&
+		typeof stt.loadJob === "function" &&
+		typeof stt.saveJob === "function" &&
+		typeof stt.clearJob === "function"
+	);
+}
+
+let warmRequested = false;
+
+/** Kick off main-process warm-up once; a rejected call is retried next time. */
+function warmSttInBackground(): void {
+	if (warmRequested || typeof window === "undefined") return;
+	const stt = window.electronAPI?.stt;
+	if (typeof stt?.warm !== "function") return;
+	warmRequested = true;
+	void Promise.resolve(stt.warm()).catch(() => {
+		warmRequested = false;
+	});
+}
+
+function sttJobKey(projectId: string, assetId: string): string {
+	return `${projectId}:${assetId}`;
+}
+
+/** Apply a transcript to the current document (no undo step) and save it. */
+async function applyTranscriptToDocument(
+	projectId: string,
+	assetId: string,
+	transcript: AxcutTranscript,
+): Promise<boolean> {
+	const current = useProjectStore.getState().document;
+	if (!current || current.project.id !== projectId) return false;
+	const landed = applyTranscriptionResult(current, transcript);
+	if (landed.dropped > 0) {
+		console.warn(
+			`[transcription] ${landed.dropped} word correction(s) on asset ${assetId} could not be carried over to the new transcript.`,
+		);
+	}
+	await useProjectStore.getState().saveDocument(landed.document, { history: false });
+	return true;
+}
+
 /** This store's toasts all live in the `editor` namespace. */
 const toastText = (key: string, vars?: Record<string, string | number>) =>
 	translateToast("editor", key, vars);
@@ -154,6 +217,10 @@ export const useTranscriptionStore = create<TranscriptionState>((set, get) => ({
 			if (!assetIds.has(assetId)) delete patch()[assetId];
 		}
 
+		if (hasLocalSttEngine() && get().autoTranscribe && document.assets.length > 0) {
+			warmSttInBackground();
+		}
+
 		if (hasLocalSttEngine() && get().autoTranscribe) {
 			for (const asset of document.assets) {
 				if (jobs[asset.id]) continue;
@@ -180,6 +247,7 @@ export const useTranscriptionStore = create<TranscriptionState>((set, get) => ({
 		// doesn't belong to.
 		const document = useProjectStore.getState().document;
 		if (document && document.project.id !== get().projectId) get().sync(document);
+		if (hasLocalSttEngine()) warmSttInBackground();
 		// Asking again for an asset that is mid-run (regenerate in another
 		// language while the background pass is on it) supersedes that run
 		// instead of queueing behind it and losing the language.
@@ -419,62 +487,253 @@ async function runJob(assetId: string, job: TranscriptionJob): Promise<void> {
 	const controller = new AbortController();
 	activeRun = { assetId, controller };
 
-	try {
-		const transcript = await transcribeAsset(doc, assetId, {
-			language: job.language,
-			signal: controller.signal,
-			// `TranscribeStatus` and `TranscriptionPhase` are the same vocabulary on
-			// purpose (see status.ts), so this no longer needs a cast. `progress`
-			// only arrives during "transcribing"; carrying it through undefined the
-			// rest of the time is what lets the UI fall back to a spinner instead
-			// of a bar frozen at 0%.
-			onStatus: (status) =>
-				patchJob(assetId, runId, {
-					phase: status.phase,
-					progress:
-						status.completedSec !== undefined && status.totalSec !== undefined
-							? { completedSec: status.completedSec, totalSec: status.totalSec }
-							: undefined,
-					// Omitted rather than set to undefined when absent: `patchJob` spreads
-					// this object over the job, so a key that is present-but-undefined
-					// would blank out what the last chunk reported. The phases before the
-					// first chunk (audio extraction, the model download) carry neither.
-					...(status.backend !== undefined ? { backend: status.backend } : {}),
-					...(status.rtf !== undefined ? { rtf: status.rtf } : {}),
-					...(status.downloadedBytes !== undefined
-						? { downloadedBytes: status.downloadedBytes }
-						: {}),
-					...(status.totalBytes !== undefined ? { totalBytes: status.totalBytes } : {}),
-				}),
+	// `TranscribeStatus` and `TranscriptionPhase` are the same vocabulary on
+	// purpose (see status.ts), so this no longer needs a cast. `progress` only
+	// arrives during "transcribing"; carrying it through undefined the rest of
+	// the time is what lets the UI fall back to a spinner instead of a bar
+	// frozen at 0%.
+	const forwardStatus = (status: TranscribeStatus) =>
+		patchJob(assetId, runId, {
+			phase: status.phase,
+			progress:
+				status.completedSec !== undefined && status.totalSec !== undefined
+					? { completedSec: status.completedSec, totalSec: status.totalSec }
+					: undefined,
+			// Omitted rather than set to undefined when absent: `patchJob` spreads
+			// this object over the job, so a key that is present-but-undefined
+			// would blank out what the last chunk reported. The phases before the
+			// first chunk (audio extraction, the model download) carry neither.
+			...(status.backend !== undefined ? { backend: status.backend } : {}),
+			...(status.rtf !== undefined ? { rtf: status.rtf } : {}),
+			...(status.downloadedBytes !== undefined ? { downloadedBytes: status.downloadedBytes } : {}),
+			...(status.totalBytes !== undefined ? { totalBytes: status.totalBytes } : {}),
 		});
-		if (controller.signal.aborted) {
+
+	try {
+		if (!hasAcceleratedStt()) {
+			// Legacy single pass (or an older preload bridge in tests).
+			const transcript = await transcribeAsset(doc, assetId, {
+				language: job.language,
+				signal: controller.signal,
+				onStatus: forwardStatus,
+			});
+			if (controller.signal.aborted) {
+				dropJob(assetId, runId);
+				return;
+			}
+			const current = useProjectStore.getState().document;
+			if (!current || current.project.id !== projectId) {
+				dropJob(assetId, runId);
+				return;
+			}
+			const landed = applyTranscriptionResult(current, transcript);
+			if (landed.dropped > 0) {
+				console.warn(
+					`[transcription] ${landed.dropped} word correction(s) on asset ${assetId} could not be carried over to the new transcript.`,
+				);
+			}
+			await useProjectStore.getState().saveDocument(landed.document, { history: false });
+			dropJob(assetId, runId);
+			if (job.manual) toast.success(toastText("mediaStage.transcriptReady"));
+			return;
+		}
+
+		const api = window.electronAPI?.stt;
+		const asset = doc.assets.find((a) => a.id === assetId);
+		if (!asset) {
 			dropJob(assetId, runId);
 			return;
 		}
-		// The user may have switched projects while whisper was working — writing
-		// the transcript now would attach it to the document that is loaded today.
-		const current = useProjectStore.getState().document;
-		if (!current || current.project.id !== projectId) {
+		const jobKey = sttJobKey(projectId, assetId);
+		let fastTranscript: AxcutTranscript | null = null;
+		let fastProduced = false;
+
+		// A background run resumes a saved partial/finished transcription. A manual
+		// "regenerate" is the user asking for a fresh run, so it starts clean.
+		if (!job.manual && api?.loadJob) {
+			let saved: SttSavedJob | null = null;
+			try {
+				saved = await api.loadJob(jobKey, asset.originalPath);
+			} catch {
+				saved = null;
+			}
+			if (controller.signal.aborted) {
+				dropJob(assetId, runId);
+				return;
+			}
+			if (saved) {
+				const segments = segmentsFromStt({
+					segments: saved.segments,
+					wordSegments: saved.wordSegments,
+				}).segments;
+				const restored = transcriptFromSegments(
+					assetId,
+					segments,
+					saved.detectedLanguage ?? job.language,
+				);
+				if (saved.quality) {
+					await applyTranscriptToDocument(projectId, assetId, restored);
+					dropJob(assetId, runId);
+					return;
+				}
+				fastTranscript = restored;
+				fastProduced = true;
+				// A crash between persisting the job and saving the document leaves
+				// the draft invisible; show it before refining.
+				if (!findAssetTranscript(useProjectStore.getState().document, assetId)) {
+					await applyTranscriptToDocument(projectId, assetId, restored);
+				}
+				if (controller.signal.aborted || !isCurrentRun(assetId, runId)) {
+					dropJob(assetId, runId);
+					return;
+				}
+			}
+		}
+		if (job.manual) {
+			try {
+				await api?.clearJob?.(jobKey);
+			} catch {
+				// Best-effort: the next quality save overwrites this key anyway.
+			}
+		}
+
+		let fastLanguage = job.language;
+		if (fastTranscript?.language && fastTranscript.language !== "auto") {
+			fastLanguage = fastTranscript.language;
+		}
+
+		// Pass 1: fast model on its own parallel pool, short chunks. Each landed
+		// chunk is applied to the document and persisted so captions appear while
+		// the recording's tail is still being transcribed.
+		if (!fastTranscript) {
+			let partialChain: Promise<void> = Promise.resolve();
+			const requestId = `fast-${runId}`;
+			try {
+				const outcome = await transcribeAssetOutcome(doc, assetId, {
+					language: job.language,
+					signal: controller.signal,
+					onStatus: forwardStatus,
+					pass: "fast",
+					modelId: FAST_PASS_MODEL_ID,
+					chunkTargetSec: FAST_PASS_CHUNK_TARGET_SEC,
+					requestId,
+					onPartial: (partial) => {
+						if (controller.signal.aborted) return;
+						partialChain = partialChain
+							.then(async () => {
+								if (controller.signal.aborted || !isCurrentRun(assetId, runId)) return;
+								const ok = await applyTranscriptToDocument(projectId, assetId, partial.transcript);
+								if (!ok) return;
+								try {
+									await api?.saveJob?.({
+										key: jobKey,
+										sourcePath: asset.originalPath,
+										completedRanges: partial.completedRanges,
+										segments: partial.segments,
+										wordSegments: partial.wordSegments,
+										detectedLanguage: partial.transcript.language || "auto",
+										quality: false,
+										...(partial.modelId ? { modelId: partial.modelId } : {}),
+									});
+								} catch (error) {
+									console.warn(`[transcription] could not persist partial job ${jobKey}:`, error);
+								}
+							})
+							.catch((error: unknown) => {
+								console.warn(
+									`[transcription] progressive save for asset ${assetId} failed:`,
+									error,
+								);
+							});
+					},
+				});
+				await partialChain;
+				if (controller.signal.aborted) {
+					dropJob(assetId, runId);
+					return;
+				}
+				if (outcome.transcript.segments.length > 0) {
+					const ok = await applyTranscriptToDocument(projectId, assetId, outcome.transcript);
+					if (!ok) {
+						dropJob(assetId, runId);
+						return;
+					}
+					fastTranscript = outcome.transcript;
+					fastProduced = true;
+				}
+				if (outcome.transcript.language && outcome.transcript.language !== "auto") {
+					fastLanguage = outcome.transcript.language;
+				}
+			} catch (error) {
+				await partialChain;
+				if (isAbortError(error) || controller.signal.aborted) {
+					dropJob(assetId, runId);
+					return;
+				}
+				if (!fastProduced) throw error;
+				// A partial draft already showed up; don't discard it.
+				console.warn(
+					`[transcription] fast pass for asset ${assetId} stopped early; keeping progressive draft:`,
+					error,
+				);
+			}
+		}
+
+		if (controller.signal.aborted || !isCurrentRun(assetId, runId)) {
 			dropJob(assetId, runId);
 			return;
 		}
-		// A run REPLACES the asset's transcript, so any word the user had corrected by
-		// hand would go with it. Carry those corrections onto the new words first —
-		// strictly, so nothing is invented (see `carryOverWordEdits`). What could not be
-		// carried is lost; telling the user so is the UI's job, and there is no surface
-		// for it yet. The same save clears the verdict remembered on the asset.
-		const landed = applyTranscriptionResult(current, transcript);
-		if (landed.dropped > 0) {
+
+		// Pass 2: the user's configured (quality) model over the whole file,
+		// replacing the fast draft only if it succeeds. A failure leaves the
+		// fast transcript in place.
+		const qualityLanguage =
+			job.language !== "auto" ? job.language : fastLanguage !== "auto" ? fastLanguage : undefined;
+		try {
+			const outcome = await transcribeAssetOutcome(doc, assetId, {
+				language: qualityLanguage,
+				signal: controller.signal,
+				onStatus: forwardStatus,
+				pass: "quality",
+			});
+			if (controller.signal.aborted) {
+				dropJob(assetId, runId);
+				return;
+			}
+			const ok = await applyTranscriptToDocument(projectId, assetId, outcome.transcript);
+			if (!ok) {
+				dropJob(assetId, runId);
+				return;
+			}
+			try {
+				await api?.saveJob?.({
+					key: jobKey,
+					sourcePath: asset.originalPath,
+					completedRanges: outcome.completedRanges ?? [],
+					segments: outcome.segments,
+					wordSegments: outcome.wordSegments,
+					detectedLanguage: outcome.transcript.language || "auto",
+					quality: true,
+					...(outcome.modelId ? { modelId: outcome.modelId } : {}),
+				});
+			} catch (error) {
+				console.warn(`[transcription] could not persist finished job ${jobKey}:`, error);
+			}
+			dropJob(assetId, runId);
+			if (job.manual) toast.success(toastText("mediaStage.transcriptReady"));
+		} catch (error) {
+			if (isAbortError(error) || controller.signal.aborted) {
+				dropJob(assetId, runId);
+				return;
+			}
+			if (!fastProduced) throw error;
 			console.warn(
-				`[transcription] ${landed.dropped} word correction(s) on asset ${assetId} could not be carried over to the new transcript.`,
+				`[transcription] quality pass for asset ${assetId} failed; keeping the fast transcript:`,
+				error,
 			);
+			dropJob(assetId, runId);
+			if (job.manual) toast.success(toastText("mediaStage.transcriptReady"));
 		}
-		// `history: false`: a transcript landing from a background job is not an edit
-		// the user made, and making it the target of the next Ctrl+Z would both surprise
-		// them and throw the transcript away.
-		await useProjectStore.getState().saveDocument(landed.document, { history: false });
-		dropJob(assetId, runId);
-		if (job.manual) toast.success(toastText("mediaStage.transcriptReady"));
 	} catch (error) {
 		if (isAbortError(error) || controller.signal.aborted) {
 			dropJob(assetId, runId);

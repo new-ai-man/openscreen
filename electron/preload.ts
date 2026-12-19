@@ -784,6 +784,31 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		},
 		/** Stop the running transcription at its next chunk boundary. */
 		cancel: (): Promise<void> => ipcRenderer.invoke("stt:cancel") as Promise<void>,
+		/** Background warm-up: fast model + workers first, then the quality model download. */
+		warm: (): Promise<void> => ipcRenderer.invoke("stt:warm") as Promise<void>,
+		/** Progressive chunks from the fast pass, pushed while a request is running. */
+		onPartial: (
+			callback: (partial: import("./stt/transcriptionContract").SttPartialTranscript) => void,
+		) => {
+			const listener = (
+				_event: unknown,
+				payload: import("./stt/transcriptionContract").SttPartialTranscript,
+			) => callback(payload);
+			ipcRenderer.on("stt:partial", listener);
+			return () => ipcRenderer.removeListener("stt:partial", listener);
+		},
+		/** Saved partial/finished transcription for resume across restarts. */
+		loadJob: (
+			key: string,
+			sourcePath: string,
+		): Promise<import("./stt/transcriptionContract").SttSavedJob | null> =>
+			ipcRenderer.invoke("stt:job-get", key, sourcePath) as Promise<
+				import("./stt/transcriptionContract").SttSavedJob | null
+			>,
+		saveJob: (input: import("./stt/transcriptionContract").SttJobSaveInput): Promise<void> =>
+			ipcRenderer.invoke("stt:job-save", input) as Promise<void>,
+		clearJob: (key: string): Promise<void> =>
+			ipcRenderer.invoke("stt:job-clear", key) as Promise<void>,
 		/** Local engine + model presence, for Settings → AI. */
 		getRuntimeStatus: (): Promise<SttRuntimeStatus> =>
 			ipcRenderer.invoke("stt:runtime-status") as Promise<SttRuntimeStatus>,
