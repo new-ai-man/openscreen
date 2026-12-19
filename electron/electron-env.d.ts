@@ -275,6 +275,7 @@ interface Window {
 			cursorCaptureMode?: import("../src/lib/recordingSession").CursorCaptureMode;
 			durationMs?: number;
 			webcamOffsetMs?: number;
+			cameraLook?: import("../src/lib/recordingSession").CameraLook;
 		}) => Promise<{
 			success: boolean;
 			path?: string;

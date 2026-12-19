@@ -441,6 +441,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		cursorCaptureMode?: import("../src/lib/recordingSession").CursorCaptureMode;
 		durationMs?: number;
 		webcamOffsetMs?: number;
+		cameraLook?: import("../src/lib/recordingSession").CameraLook;
 	}) => {
 		return ipcRenderer.invoke("attach-native-mac-webcam-recording", payload);
 	},

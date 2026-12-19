@@ -26,6 +26,7 @@ import {
 } from "../../src/lib/ai-edition/schema";
 import type { ShaderEffectImageStore } from "../../src/lib/ai-edition/shaderEffects";
 import { DEFAULT_AVATAR_PACK } from "../../src/lib/avatarPacks";
+import { type CameraLook, normalizeStoredCameraLook } from "../../src/lib/cameraLook";
 import type { CliSourcesResult } from "../../src/lib/cliContracts";
 import { pickRecordingSource } from "../../src/lib/cliSourcePick";
 import { desktopSourceTimeoutMessage } from "../../src/lib/desktopSourceTimeout";
@@ -723,6 +724,8 @@ type AttachNativeMacWebcamRecordingInput = {
 	durationMs?: number;
 	/** See {@link ProjectMedia.webcamOffsetMs}. */
 	webcamOffsetMs?: number;
+	/** Raw macOS takes only: look snapshot to replay non-destructively in the editor. */
+	cameraLook?: CameraLook;
 };
 
 let selectedSource: SelectedSource | null = null;
@@ -4440,12 +4443,14 @@ export function registerIpcHandlers(
 					currentRecordingSession?.screenVideoPath === screenVideoPath
 						? currentRecordingSession.screenDurationMs
 						: undefined;
+				const cameraLook = normalizeStoredCameraLook(payload.cameraLook);
 				const session: RecordingSession = {
 					screenVideoPath,
 					webcamVideoPath,
 					createdAt,
 					...(screenDurationMs !== undefined ? { screenDurationMs } : {}),
 					...(webcamOffsetMs !== undefined ? { webcamOffsetMs } : {}),
+					...(cameraLook ? { cameraLook } : {}),
 					...(cursorCaptureMode ? { cursorCaptureMode } : {}),
 				};
 				setCurrentRecordingSessionState(session);
@@ -4585,12 +4590,14 @@ export function registerIpcHandlers(
 			webcamVideoPath && Number.isFinite(payload.webcamOffsetMs)
 				? payload.webcamOffsetMs
 				: undefined;
+		const cameraLook = webcamVideoPath ? normalizeStoredCameraLook(payload.cameraLook) : null;
 		const session: RecordingSession = webcamVideoPath
 			? {
 					screenVideoPath,
 					webcamVideoPath,
 					createdAt,
 					...(webcamOffsetMs !== undefined ? { webcamOffsetMs } : {}),
+					...(cameraLook ? { cameraLook } : {}),
 					...(cursorCaptureMode ? { cursorCaptureMode } : {}),
 				}
 			: { screenVideoPath, createdAt, ...(cursorCaptureMode ? { cursorCaptureMode } : {}) };

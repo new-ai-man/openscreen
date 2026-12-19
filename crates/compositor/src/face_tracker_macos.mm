@@ -332,7 +332,8 @@ int32_t os_person_mask_rgba(const uint8_t *rgba, int32_t width, int32_t height,
 
 // ---- Face boxes/contour from an RGBA8 bitmap for the renderer live previews -----
 // Layout (floats): face[4], left_eye[4], right_eye[4], mouth[4], contour_count,
-// contour[48] (24 points, uv top-left). Returns 1 when a face was found.
+// contour[48] (24 points, uv top-left); with capacity >= 71 also roll, yaw, pitch,
+// blink, mouth_open, smile at 65..70 (radians/ratios). Returns 1 when found.
 int32_t os_face_boxes_rgba(const uint8_t *rgba, int32_t width, int32_t height,
                            float *out, int32_t capacity) {
     if (rgba == NULL || out == NULL || capacity < 65 || width <= 0 || height <= 0) return 0;
@@ -376,6 +377,19 @@ int32_t os_face_boxes_rgba(const uint8_t *rgba, int32_t width, int32_t height,
     if (n > 24) n = 24;
     out[16] = (float)n;
     for (int i = 0; i < 48; i++) out[17 + i] = i < n * 2 ? st.contour[i] : 0.0f;
+    if (capacity >= 71) {
+        float blink = 0.5f * (st.left_eye_closed + st.right_eye_closed);
+        if (blink < 0.0f) blink = 0.0f;
+        if (blink > 1.0f) blink = 1.0f;
+        float mouth = st.mouth_open < 0.0f ? 0.0f : (st.mouth_open > 1.0f ? 1.0f : st.mouth_open);
+        float smile = st.smile < 0.0f ? 0.0f : (st.smile > 1.0f ? 1.0f : st.smile);
+        out[65] = st.roll;
+        out[66] = st.yaw;
+        out[67] = st.pitch;
+        out[68] = blink;
+        out[69] = mouth;
+        out[70] = smile;
+    }
     return 1;
     }
 }

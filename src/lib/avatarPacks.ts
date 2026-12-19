@@ -4,7 +4,7 @@ export const PROCEDURAL_AVATAR_PACK = "procedural";
 export const BUILTIN_AVATAR_PREFIX = "builtin:";
 export const DEFAULT_BUILTIN_AVATAR_PACK = `${BUILTIN_AVATAR_PREFIX}original-amber.glb`;
 
-/** Default virtual avatar pack: the built-in illustrated portrait cards. */
+/** Default virtual avatar pack: the built-in VRoid bust avatars. */
 export const DEFAULT_AVATAR_PACK = DEFAULT_BUILTIN_AVATAR_PACK;
 
 export interface AvatarPackInfo {
@@ -26,7 +26,7 @@ export function isProceduralAvatarPack(packId: string | undefined | null): boole
 	return !packId || packId === PROCEDURAL_AVATAR_PACK;
 }
 
-/** Legacy saved `"procedural"` values and blanks fall back to the illustrated default. */
+/** Legacy saved `"procedural"` values and blanks fall back to the built-in default. */
 export function normalizeAvatarPackId(packId: unknown, fallback = DEFAULT_AVATAR_PACK): string {
 	if (typeof packId !== "string") return fallback;
 	const trimmed = packId.trim();

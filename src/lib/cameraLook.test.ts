@@ -6,6 +6,7 @@ import {
 	cameraLookSignature,
 	editorCameraLookPatchFromRecordingPatch,
 	editorLegacyCameraSeed,
+	normalizeStoredCameraLook,
 	recordingCameraLookPatch,
 } from "./cameraLook";
 
@@ -122,6 +123,36 @@ describe("camera look mapping", () => {
 				current,
 			),
 		).toEqual({ webcamBeauty: { smooth: 0.6, clarity: 1 } });
+	});
+
+	it("seeds a raw take's stored look enabled and editable", () => {
+		const stored = {
+			maskShape: "square" as const,
+			roundness: 0.8,
+			mirrored: false,
+			backgroundMode: "custom" as const,
+			blurIntensity: 0.6,
+			wallpaper: "linear-gradient(180deg, #000, #fff)",
+			beautyEnabled: true,
+			beauty: { smooth: 0.6, brighten: 0.2, tone: 0.1, slim: 0.3, clarity: 0.5 },
+			avatarEnabled: true,
+			avatarSize: 1.3,
+			avatarPackId: "/Users/me/avatar.glb",
+		};
+		expect(editorLegacyCameraSeed({}, stored)).toEqual({
+			webcamMaskShape: "square",
+			webcamRoundness: 0.8,
+			webcamMirrored: false,
+			webcamBackgroundMode: "custom",
+			webcamBlurIntensity: 0.6,
+			webcamWallpaper: stored.wallpaper,
+			webcamBeauty: { enabled: true, ...stored.beauty },
+			webcamAvatar: { enabled: true, size: 1.3, packId: "/Users/me/avatar.glb" },
+			cameraFxBaked: false,
+		});
+		expect(normalizeStoredCameraLook(stored)).toEqual(stored);
+		expect(normalizeStoredCameraLook({ backgroundMode: "bogus" })?.backgroundMode).toBe("none");
+		expect(normalizeStoredCameraLook(null)).toBeNull();
 	});
 
 	it("keeps editor-only values predictably degraded when syncing to recording", () => {

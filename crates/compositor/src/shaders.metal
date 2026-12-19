@@ -4630,13 +4630,38 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             float2 mask_extent = max(layer.fx.xy, float2(1e-6));
             float2 mask_uv = fg_mask_uv / mask_extent;
             float person = saturate(texMask.sample(samp, mask_uv).r);
+            float qmin = min(max(layer.quad_px.x, 1.0), max(layer.quad_px.y, 1.0));
             if (effect > 2.5)
             {
-                rgb = bs_gamma(mix(bs_linear(layer.color.rgb), bs_linear(rgb), smoothstep(0.02, 0.98, person)));
+                float alpha = smoothstep(0.08, 0.88, person);
+                float3 fg = bs_linear(rgb);
+                // Estimate the original background right behind the person from a small
+                // low-mask ring, then un-mix it from the edge before laying the custom
+                // backdrop under the foreground. Mirrors the live WebGL processor.
+                float max_r_px = max(3.0, qmin * 0.018);
+                float2 step_uv = float2(max_r_px) / max(layer.quad_px, float2(1.0));
+                float3 sb = float3(0.0);
+                float sw = 0.0;
+                for (int k = 0; k < 12; k++)
+                {
+                    float rk = sqrt((float(k) + 0.5) / 12.0);
+                    float ak = float(k) * 2.39996323;
+                    float2 suv = clamp(uv_now + float2(cos(ak), sin(ak)) * rk * step_uv, 0.0, 1.0);
+                    float ps = saturate(texMask.sample(samp, suv / mask_extent).r);
+                    float w = 1.0 - smoothstep(0.05, 0.35, ps);
+                    if (w > 1e-4)
+                    {
+                        sb += bs_linear(sample_yuv(suv, texY, texUV)) * w;
+                        sw += w;
+                    }
+                }
+                float3 source_bg = sw > 1e-4 ? sb / sw : fg;
+                float3 clean = clamp((fg - (1.0 - alpha) * source_bg) / max(alpha, 0.12), 0.0, 1.0);
+                rgb = bs_gamma(mix(bs_linear(layer.color.rgb), clean, alpha));
             }
             else if (effect > 1.5)
             {
-                float qmin = min(max(layer.quad_px.x, 1.0), max(layer.quad_px.y, 1.0));
+                float alpha = smoothstep(0.08, 0.88, person);
                 float max_r_px = max(2.0, qmin * (0.02 + 0.10 * max(layer.fx.w, 0.0)));
                 float2 step_uv = float2(max_r_px) / max(layer.quad_px, float2(1.0));
                 float3 bg = float3(0.0);
@@ -4660,7 +4685,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                     wsum = 1.0;
                 }
                 bg /= wsum;
-                rgb = bs_gamma(mix(bg, bs_linear(rgb), smoothstep(0.02, 0.98, person)));
+                float3 clean = clamp((bs_linear(rgb) - (1.0 - alpha) * bg) / max(alpha, 0.12), 0.0, 1.0);
+                rgb = bs_gamma(mix(bg, clean, alpha));
             }
             else
             {

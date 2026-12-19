@@ -139,6 +139,41 @@ export function cameraLookFromEditorSnapshot(settings: EditorSettingsSnapshot): 
 	return cameraLookFromEditorSettings(settings);
 }
 
+/** Re-validate a camera look persisted on a recording session. */
+export function normalizeStoredCameraLook(candidate: unknown): CameraLook | null {
+	if (!candidate || typeof candidate !== "object") return null;
+	const raw = candidate as Partial<CameraLook> & {
+		beauty?: Partial<CameraLookBeauty> | null;
+	};
+	const beauty: Partial<CameraLookBeauty> =
+		raw.beauty && typeof raw.beauty === "object" ? raw.beauty : {};
+	const backgroundMode: CameraLookBackgroundMode =
+		raw.backgroundMode === "blur" ||
+		raw.backgroundMode === "custom" ||
+		raw.backgroundMode === "transparent"
+			? raw.backgroundMode
+			: "none";
+	return {
+		maskShape: raw.maskShape === "rectangle" ? "rectangle" : "square",
+		roundness: clamp01(clamp(raw.roundness, 0.7)),
+		mirrored: raw.mirrored !== false,
+		backgroundMode,
+		blurIntensity: clamp01(clamp(raw.blurIntensity, 0.5)),
+		wallpaper: typeof raw.wallpaper === "string" ? raw.wallpaper.trim() : "",
+		beautyEnabled: raw.beautyEnabled !== false,
+		beauty: {
+			smooth: beautyAmount(beauty.smooth, DEFAULT_LOOK_BEAUTY.smooth),
+			brighten: beautyAmount(beauty.brighten, DEFAULT_LOOK_BEAUTY.brighten),
+			tone: beautyAmount(beauty.tone, DEFAULT_LOOK_BEAUTY.tone),
+			slim: beautyAmount(beauty.slim, DEFAULT_LOOK_BEAUTY.slim),
+			clarity: beautyAmount(beauty.clarity, DEFAULT_LOOK_BEAUTY.clarity),
+		},
+		avatarEnabled: raw.avatarEnabled === true,
+		avatarSize: clampAvatarSize(raw.avatarSize),
+		avatarPackId: normalizeAvatarPackId(raw.avatarPackId, DEFAULT_AVATAR_PACK),
+	};
+}
+
 export function cameraLookSignature(look: CameraLook): string {
 	return JSON.stringify([
 		look.maskShape,
@@ -262,12 +297,43 @@ export function editorCameraLookPatchFromRecordingPatch(
 /**
  * The `legacyEditor` slice a freshly imported take starts from.
  *
- * The live processor already bakes beauty/background/avatar into the webcam recording
- * (preview and recorded file are the same frames), so the editor must NOT apply the
- * same look a second time. Shape/mirror still come from the recording prefs because
- * they are layout properties of the composited webcam, not baked pixels.
+ * When the take was recorded raw (macOS non-destructive path), `storedLook` is the
+ * look captured at take start: seed every camera field enabled and editable, and mark
+ * the file as raw so the native compositor replays that look on preview/export.
+ *
+ * Otherwise the live processor already baked beauty/background/avatar into the webcam
+ * file, so the editor must NOT apply the same look a second time. Shape/mirror still
+ * come from the recording prefs because they are layout properties of the composited
+ * webcam, not baked pixels.
  */
-export function editorLegacyCameraSeed(prefs: RecordingCameraLookSource): Record<string, unknown> {
+export function editorLegacyCameraSeed(
+	prefs: RecordingCameraLookSource,
+	storedLook?: CameraLook | null,
+): Record<string, unknown> {
+	if (storedLook) {
+		return {
+			webcamMaskShape: storedLook.maskShape,
+			webcamRoundness: storedLook.roundness,
+			webcamMirrored: storedLook.mirrored,
+			webcamBackgroundMode: storedLook.backgroundMode,
+			webcamBlurIntensity: storedLook.blurIntensity,
+			...(storedLook.wallpaper ? { webcamWallpaper: storedLook.wallpaper } : {}),
+			webcamBeauty: {
+				enabled: storedLook.beautyEnabled,
+				smooth: storedLook.beauty.smooth,
+				brighten: storedLook.beauty.brighten,
+				tone: storedLook.beauty.tone,
+				slim: storedLook.beauty.slim,
+				clarity: storedLook.beauty.clarity,
+			},
+			webcamAvatar: {
+				enabled: storedLook.avatarEnabled,
+				size: storedLook.avatarSize,
+				packId: storedLook.avatarPackId,
+			},
+			cameraFxBaked: false,
+		};
+	}
 	const look = cameraLookFromRecordingPrefs(prefs);
 	return {
 		webcamMaskShape: look.maskShape,

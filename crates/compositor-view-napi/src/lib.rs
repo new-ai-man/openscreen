@@ -178,7 +178,8 @@ impl Task for DetectFaceTask {
 }
 
 /// Face boxes + jaw contour for ONE camera frame (256×144 RGBA8), little-endian f32:
-/// `face[4], left_eye[4], right_eye[4], mouth[4], contour_count, contour[48]`.
+/// `face[4], left_eye[4], right_eye[4], mouth[4], contour_count, contour[48]`,
+/// followed by `roll, yaw, pitch, blink, mouth_open, smile` (71 floats total).
 /// Empty buffer when no face is found or on platforms without Apple Vision.
 #[napi]
 pub fn detect_face_frame(rgba: Buffer) -> AsyncTask<DetectFaceTask> {

@@ -1,6 +1,16 @@
+import { type CameraLook, normalizeStoredCameraLook } from "./cameraLook";
+
+export type { CameraLook };
+
 export interface ProjectMedia {
 	screenVideoPath: string;
 	webcamVideoPath?: string;
+	/**
+	 * Look captured when a raw camera take started. Present only when the webcam file
+	 * was recorded without baked effects (macOS): the editor's native compositor
+	 * replays this snapshot non-destructively. Absent means the look is baked in.
+	 */
+	cameraLook?: CameraLook;
 	/**
 	 * Milliseconds to shift the webcam asset's playback position relative to
 	 * the screen recording. Negative when the webcam started capturing before
@@ -40,6 +50,8 @@ export interface StoreRecordedSessionInput {
 	durationMs?: number;
 	/** See {@link ProjectMedia.webcamOffsetMs}. */
 	webcamOffsetMs?: number;
+	/** See {@link ProjectMedia.cameraLook}. */
+	cameraLook?: CameraLook;
 }
 
 export function normalizeCursorCaptureMode(value: unknown): CursorCaptureMode | undefined {
@@ -73,11 +85,13 @@ export function normalizeProjectMedia(candidate: unknown): ProjectMedia | null {
 		typeof raw.webcamOffsetMs === "number" && Number.isFinite(raw.webcamOffsetMs)
 			? raw.webcamOffsetMs
 			: undefined;
+	const cameraLook = webcamVideoPath ? normalizeStoredCameraLook(raw.cameraLook) : null;
 
 	return {
 		screenVideoPath,
 		...(webcamVideoPath ? { webcamVideoPath } : {}),
 		...(webcamOffsetMs !== undefined ? { webcamOffsetMs } : {}),
+		...(cameraLook ? { cameraLook } : {}),
 		...(cursorCaptureMode ? { cursorCaptureMode } : {}),
 	};
 }

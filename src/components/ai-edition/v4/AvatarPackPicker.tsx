@@ -23,7 +23,7 @@ export function AvatarPackPicker({
 }) {
 	const ts = useScopedT("settings");
 	const [packs, setPacks] = useState<AvatarPackInfo[]>([
-		{ id: DEFAULT_AVATAR_PACK, name: "Original Amber", path: null, builtin: true },
+		{ id: DEFAULT_AVATAR_PACK, name: "Mio", path: null, builtin: true },
 	]);
 	const [importing, setImporting] = useState(false);
 

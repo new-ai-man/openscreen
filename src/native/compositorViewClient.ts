@@ -98,7 +98,8 @@ export async function segmentCameraFrame(rgba: Uint8Array): Promise<Uint8Array |
 
 /** Face boxes + jaw contour for one camera frame (`SEGMENTATION_WIDTH`×`SEGMENTATION_HEIGHT`
  *  RGBA8). Layout: face[4], leftEye[4], rightEye[4], mouth[4], contourCount, contour[48] in
- *  raw-frame uv (origin top-left). `null` when no face / unavailable. */
+ *  raw-frame uv (origin top-left), optionally followed by roll, yaw, pitch, blink,
+ *  mouthOpen, smile (71 floats on current macOS). `null` when no face / unavailable. */
 export async function detectCameraFace(rgba: Uint8Array): Promise<Float32Array | null> {
 	try {
 		const { face } = await requireNativeBridgeData<{ face: Uint8Array | null }>({
@@ -107,9 +108,10 @@ export async function detectCameraFace(rgba: Uint8Array): Promise<Float32Array |
 			payload: { rgba },
 		});
 		if (!face || face.byteLength < 65 * 4) return null;
+		const count = Math.min(71, Math.floor(face.byteLength / 4));
 		const view = new DataView(face.buffer, face.byteOffset, face.byteLength);
-		const out = new Float32Array(65);
-		for (let i = 0; i < 65; i += 1) out[i] = view.getFloat32(i * 4, true);
+		const out = new Float32Array(count);
+		for (let i = 0; i < count; i += 1) out[i] = view.getFloat32(i * 4, true);
 		return out;
 	} catch {
 		return null;

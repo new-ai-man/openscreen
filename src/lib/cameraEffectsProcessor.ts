@@ -4,7 +4,7 @@ import {
 	SEGMENTATION_WIDTH,
 	segmentCameraFrame,
 } from "../native/compositorViewClient";
-import type { AvatarGlbModel } from "./avatarGlbPreview";
+import type { AvatarGlbModel, AvatarRenderPose } from "./avatarGlbPreview";
 import { DEFAULT_AVATAR_PACK, isProceduralAvatarPack, normalizeAvatarPackId } from "./avatarPacks";
 import {
 	avatarPoseAt,
@@ -29,8 +29,10 @@ import { classifyWallpaper, resolveImageWallpaperUrl } from "./wallpaper";
  * supplies person masks + face/eye/mouth boxes (via the native bridge).
  *
  * The processed MediaStream is marked so preview components draw it as-is instead of
- * applying a second, different approximation. The raw stream is never modified; the
- * recording is stored raw and the editor applies the same look to it.
+ * applying a second, different approximation. On macOS the recorder stores the raw
+ * camera file alongside the look snapshot so the native editor compositor replays
+ * (and lets the user edit) the look non-destructively; on Windows/Linux the processed
+ * stream itself is recorded because those compositors do not implement beauty/avatar.
  */
 
 export interface CameraLookPrefs {
@@ -59,6 +61,32 @@ const processedStreams = new WeakSet<MediaStream>();
 
 export function isProcessedCameraStream(stream: MediaStream | null | undefined): boolean {
 	return !!stream && processedStreams.has(stream);
+}
+
+/**
+ * Turn the extended Vision face payload into an avatar pose. Indices 0..64 match the
+ * base box/contour layout; 65..70 are roll, yaw, pitch, blink, mouth, smile added by
+ * the macOS tracker. Old 65-float payloads (or no face) fall back to the idle pose.
+ */
+export function avatarPoseFromFace(
+	face: Float32Array | null,
+	timeMs: number,
+): Required<AvatarRenderPose> {
+	const idle = avatarPoseAt(timeMs);
+	if (!face || face.length < 71) return idle;
+	if (!(face[2] > face[0] + 0.02 && face[3] > face[1] + 0.02)) return idle;
+	for (let i = 65; i < 71; i += 1) {
+		if (!Number.isFinite(face[i])) return idle;
+	}
+	const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+	return {
+		roll: clamp(face[65], -0.85, 0.85),
+		yaw: clamp(face[66], -0.85, 0.85),
+		pitch: clamp(face[67], -0.6, 0.6),
+		blink: clamp(face[68], 0, 1),
+		mouth: clamp(face[69], 0, 1),
+		smile: clamp(face[70], 0, 1),
+	};
 }
 
 const DEFAULT_LOOK: CameraLookPrefs = {
@@ -345,8 +373,10 @@ void main() {
 	if (uBgMode != 0 && uMaskReady > 0.5) {
 		vec2 maskUv = clamp(sampleUv, 0.0, 1.0);
 		float person = clamp(texture(uMask, maskUv).r, 0.0, 1.0);
-		float alpha = smoothstep(0.02, 0.98, person);
+		float alpha = smoothstep(0.08, 0.88, person);
 		vec3 fg = toLinear(outRgb);
+		vec3 sourceBg = toLinear(videoAt(uv));
+		vec3 targetBg = sourceBg;
 		if (uBgMode == 1) {
 			float qmin = min(q.x, q.y);
 			float maxRPx = max(2.0, qmin * (0.02 + 0.10 * uBlur));
@@ -370,11 +400,37 @@ void main() {
 				wsum = 1.0;
 			}
 			bg /= wsum;
-			outRgb = toGamma(mix(bg, fg, alpha));
+			sourceBg = bg;
+			targetBg = bg;
 		} else if (uBgMode == 2) {
-			vec3 bg = uHasWallpaper > 0.5 ? texture(uWallpaper, uv).rgb : vec3(0.07, 0.09, 0.15);
-			outRgb = toGamma(mix(toLinear(bg), fg, alpha));
+			// Estimate what the background looks like right behind the person from a
+			// small low-mask ring, so the foreground edge can be un-mixed from it.
+			float qmin = min(q.x, q.y);
+			float maxRPx = max(3.0, qmin * 0.018);
+			vec3 sb = vec3(0.0);
+			float sw = 0.0;
+			for (int k = 0; k < 12; k++) {
+				float fk = float(k);
+				float rk = sqrt((fk + 0.5) / 12.0);
+				float ak = fk * 2.39996323;
+				vec2 off = vec2(cos(ak), sin(ak)) * rk * maxRPx / q;
+				vec2 suv = clamp(uv + off, 0.0, 1.0);
+				float ps = clamp(texture(uMask, suv).r, 0.0, 1.0);
+				float w = 1.0 - smoothstep(0.05, 0.35, ps);
+				if (w > 1e-4) {
+					sb += toLinear(videoAt(suv)) * w;
+					sw += w;
+				}
+			}
+			if (sw > 1e-4) sourceBg = sb / sw;
+			targetBg = uHasWallpaper > 0.5
+				? toLinear(texture(uWallpaper, uv).rgb)
+				: toLinear(vec3(0.07, 0.09, 0.15));
 		}
+		// Color decontamination: remove the old background contribution from edge
+		// pixels before compositing them over the new backdrop.
+		vec3 cleanFg = clamp((fg - (1.0 - alpha) * sourceBg) / max(alpha, 0.12), 0.0, 1.0);
+		outRgb = toGamma(mix(targetBg, cleanFg, alpha));
 	}
 
 	outColor = vec4(clamp(outRgb, 0.0, 1.0), 1.0);
@@ -754,8 +810,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 
 	const analyze = async () => {
 		if (!alive || analysisBusy || video.readyState < 2) return;
-		if (look.avatarEnabled) return;
-		if (look.bgMode === 0 && !look.beauty) return;
+		if (!look.avatarEnabled && look.bgMode === 0 && !look.beauty) return;
 		analysisBusy = true;
 		try {
 			const analysisCanvas = analysisCanvasRef;
@@ -764,7 +819,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 			const image = analysisContext.getImageData(0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
 			const rgba = new Uint8Array(image.data.buffer);
 			const tasks: Promise<void>[] = [];
-			if (look.bgMode !== 0) {
+			if (!look.avatarEnabled && look.bgMode !== 0) {
 				tasks.push(
 					segmentCameraFrame(rgba)
 						.then((mask) => {
@@ -773,7 +828,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 						.catch(() => undefined),
 				);
 			}
-			if (look.beauty) {
+			if (look.beauty || look.avatarEnabled) {
 				tasks.push(
 					detectCameraFace(rgba)
 						.then((face) => {
@@ -832,8 +887,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 			if (look.bgMode === 2) paintWallpaper();
 		}
 		if (look.avatarEnabled) {
-			// Virtual avatar replaces the camera person entirely: the recording is baked from
-			// the same drawing as the settings preview (custom wallpaper or avatar backdrop).
+			// Virtual avatar replaces the camera person entirely: preview (and the baked
+			// Windows/Linux recording) draws the same figure, driven by tracked expression.
 			outCtx.clearRect(0, 0, targetW, targetH);
 			if (look.bgMode === 2 && wallpaperCanvas) {
 				outCtx.drawImage(wallpaperCanvas, 0, 0, targetW, targetH);
@@ -844,7 +899,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 				packId: look.avatarPackId,
 				model: avatarModel,
 				size: look.avatarSize,
-				pose: avatarPoseAt(performance.now()),
+				pose: avatarPoseFromFace(faceData, performance.now()),
 			});
 			return;
 		}

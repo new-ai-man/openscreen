@@ -10,6 +10,11 @@ import {
 
 const AVATAR_EXTENSIONS = new Set([".glb", ".vrm"]);
 
+const BUILTIN_AVATAR_NAMES: Record<string, string> = {
+	"original-amber.glb": "Mio",
+	"original-sage.glb": "Yuna",
+};
+
 function displayName(filePath: string): string {
 	const base = path.basename(filePath, path.extname(filePath));
 	const spaced = base
@@ -49,7 +54,7 @@ function listGlbs(dir: string, builtin: boolean): AvatarPackInfo[] {
 		}
 		packs.push({
 			id: builtin ? `${BUILTIN_AVATAR_PREFIX}${entry}` : absolute,
-			name: displayName(entry),
+			name: builtin ? (BUILTIN_AVATAR_NAMES[entry] ?? displayName(entry)) : displayName(entry),
 			path: absolute,
 			builtin,
 		});

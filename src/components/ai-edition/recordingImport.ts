@@ -32,7 +32,7 @@ import {
 	appendAutoZoomSuggestions,
 	collectAutoZoomSuggestionsForLatestDocument,
 } from "@/lib/ai-edition/timeline/apply-auto-zooms";
-import { editorLegacyCameraSeed } from "@/lib/cameraLook";
+import { editorLegacyCameraSeed, normalizeStoredCameraLook } from "@/lib/cameraLook";
 import type { RecordingSession } from "@/lib/recordingSession";
 import { nativeBridgeClient } from "@/native/client";
 
@@ -463,10 +463,18 @@ export async function importPendingRecording(
 			// native compositor applies this look to the webcam on preview/export. The
 			// mapping lives in `cameraLook.ts` so recording settings and the editor's
 			// layout pane cannot describe the same camera differently.
-			const recordingPrefs = api.getRecordingPrefs
-				? await api.getRecordingPrefs().catch(() => null)
-				: null;
-			const cameraLook = recordingPrefs ? editorLegacyCameraSeed(recordingPrefs) : null;
+			// Raw macOS takes carry their own take-start look snapshot; replay that in the
+			// editor. Baked takes (or older sessions) fall back to the current prefs.
+			const storedLook = normalizeStoredCameraLook(result.session?.cameraLook);
+			let cameraLook: Record<string, unknown> | null;
+			if (storedLook) {
+				cameraLook = editorLegacyCameraSeed({}, storedLook);
+			} else {
+				const recordingPrefs = api.getRecordingPrefs
+					? await api.getRecordingPrefs().catch(() => null)
+					: null;
+				cameraLook = recordingPrefs ? editorLegacyCameraSeed(recordingPrefs) : null;
+			}
 			const seededWithCameraLook =
 				cameraLook === null
 					? seeded

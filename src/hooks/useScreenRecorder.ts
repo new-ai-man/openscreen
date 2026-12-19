@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
 import { mixAudioTracks, nativeMicrophoneGain } from "@/lib/audioMix";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
+import { type CameraLook, cameraLookFromRecordingPrefs } from "@/lib/cameraLook";
 import { shouldRecordMicrophone } from "@/lib/microphoneAvailability";
 import {
 	type NativeLinuxRecordingRequest,
@@ -439,11 +440,13 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	const stream = useRef<MediaStream | null>(null);
 	const screenStream = useRef<MediaStream | null>(null);
 	const microphoneStream = useRef<MediaStream | null>(null);
-	/** Processed camera stream (live look baked in): used for previews AND recording. */
+	/** Processed camera stream (live look): always used for previews; recorded on non-macOS. */
 	const webcamStream = useRef<MediaStream | null>(null);
-	/** Raw getUserMedia camera stream, owned for device identity and teardown. */
+	/** Raw getUserMedia camera stream, owned for device identity and macOS raw recording. */
 	const webcamRawStream = useRef<MediaStream | null>(null);
 	const cameraProcessor = useRef<CameraEffectsProcessor | null>(null);
+	/** Take-start look for a raw macOS recording; null when the look was baked. */
+	const cameraLookSnapshot = useRef<CameraLook | null>(null);
 	const [webcamPreviewGeneration, setWebcamPreviewGeneration] = useState(0);
 	const [webcamPreviewStream, setWebcamPreviewStream] = useState<MediaStream | null>(null);
 	const mixingContext = useRef<AudioContext | null>(null);
@@ -555,6 +558,27 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		() => webcamDeviceIdentityFrom(webcamRawStream.current, webcamDeviceId, webcamDeviceName),
 		[webcamDeviceId, webcamDeviceName],
 	);
+
+	/**
+	 * Pick what the webcam recorder should record. On macOS the native compositor
+	 * supports the full look, so record the raw camera plus the take-start look
+	 * snapshot (non-destructive, editable in the editor). Elsewhere record the
+	 * processed stream so the baked look matches the preview.
+	 */
+	const pickWebcamTake = useCallback(async () => {
+		const preview = webcamStream.current;
+		if (!preview) return null;
+		const raw = webcamRawStream.current;
+		if (raw && window.electronAPI?.getPlatform?.() === "darwin") {
+			const prefs = window.electronAPI.getRecordingPrefs
+				? await window.electronAPI.getRecordingPrefs().catch(() => null)
+				: null;
+			if (prefs) {
+				return { stream: raw, look: cameraLookFromRecordingPrefs(prefs) };
+			}
+		}
+		return { stream: preview, look: null };
+	}, []);
 
 	const stopWebcamPreviewStream = useCallback(() => {
 		const raw = webcamRawStream.current;
@@ -791,6 +815,9 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 							webcamVideoData !== undefined
 								? { videoData: webcamVideoData, fileName: webcamFileName }
 								: undefined,
+						...(webcamVideoData !== undefined && cameraLookSnapshot.current
+							? { cameraLook: cameraLookSnapshot.current }
+							: {}),
 						createdAt: activeRecordingId,
 						// What this take actually did, not what was requested. Only the browser
 						// pipeline reaches this finalizer (stopRecording returns earlier for all
@@ -843,6 +870,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 					if (discardRecordingId.current === activeRecordingId) {
 						discardRecordingId.current = null;
 					}
+					cameraLookSnapshot.current = null;
 					setSaving(false);
 				}
 			})();
@@ -964,6 +992,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 
 			const clearNativeRecordingState = () => {
 				nativeMacRecording.current = null;
+				cameraLookSnapshot.current = null;
 				setRecording(false);
 				setPaused(false);
 				setElapsedSeconds(0);
@@ -1001,6 +1030,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 						...(typeof activeNativeRecording.webcamOffsetMs === "number"
 							? { webcamOffsetMs: activeNativeRecording.webcamOffsetMs }
 							: {}),
+						...(cameraLookSnapshot.current ? { cameraLook: cameraLookSnapshot.current } : {}),
 					});
 					if (attachResult.success) {
 						result.session = attachResult.session;
@@ -1539,15 +1569,21 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				if (!isCountdownRunActive(countdownRunToken)) {
 					return true;
 				}
-				if (webcamStream.current) {
+				const take = await pickWebcamTake();
+				if (!isCountdownRunActive(countdownRunToken)) {
+					cameraLookSnapshot.current = null;
+					return true;
+				}
+				if (take) {
 					nativeWebcamRecorderStartedAtMs = performance.now();
+					cameraLookSnapshot.current = take.look;
 					// Stream to disk. Buffered in memory, a long take had to be flattened
 					// into one ArrayBuffer at finalize -- past ~2GB that throws, and the
 					// camera was dropped without a word (#253). The main process reuses the
 					// recordingId we send here, so this name is the one finalize rebuilds.
 					nativeWebcamRecorder = createRecorderHandle(
-						webcamStream.current,
-						webcamRecorderOptions(webcamStream.current),
+						take.stream,
+						webcamRecorderOptions(take.stream),
 						`${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`,
 					);
 				} else {
@@ -1762,6 +1798,8 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				if (!isCountdownRunActive(countdownRunToken)) {
 					return true;
 				}
+				// Linux compositor lacks beauty/avatar, so keep recording the baked stream.
+				cameraLookSnapshot.current = null;
 				if (webcamStream.current) {
 					nativeWebcamRecorderStartedAtMs = performance.now();
 					// See the identical comment in the macOS path: stream to disk so a long
@@ -2339,10 +2377,12 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				{ once: true },
 			);
 
-			if (webcamStream.current) {
+			const browserWebcamTake = webcamEnabled ? await pickWebcamTake() : null;
+			cameraLookSnapshot.current = browserWebcamTake?.look ?? null;
+			if (browserWebcamTake) {
 				webcamRecorder.current = createRecorderHandle(
-					webcamStream.current,
-					webcamRecorderOptions(webcamStream.current),
+					browserWebcamTake.stream,
+					webcamRecorderOptions(browserWebcamTake.stream),
 					`${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`,
 				);
 			}

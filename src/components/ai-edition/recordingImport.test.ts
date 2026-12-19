@@ -70,12 +70,16 @@ function stubElectronApi(
 	cursorCaptureMode: "editable-overlay" | "system" = "editable-overlay",
 	warning?: string,
 	screenDurationMs?: number,
+	webcamVideoPath?: string,
+	cameraLook?: import("@/lib/recordingSession").CameraLook,
 ) {
 	let session = normalizeRecordingSession({
 		screenVideoPath,
 		createdAt: 0,
 		cursorCaptureMode,
 		screenDurationMs,
+		...(webcamVideoPath ? { webcamVideoPath } : {}),
+		...(cameraLook ? { cameraLook } : {}),
 	});
 	const api = {
 		getCurrentRecordingSession: vi.fn(async () =>
@@ -327,6 +331,35 @@ describe("what the recording import leaves on the undo stack", () => {
 				size: 1.35,
 			},
 			cameraFxBaked: true,
+		});
+	});
+
+	it("replays a raw take's stored look non-destructively instead of current prefs", async () => {
+		stubElectronApi(SCREEN_PATH, "system", undefined, undefined, "/recordings/camera.webm", {
+			maskShape: "square",
+			roundness: 1,
+			mirrored: true,
+			backgroundMode: "blur",
+			blurIntensity: 0.65,
+			wallpaper: "",
+			beautyEnabled: true,
+			beauty: { smooth: 0.55, brighten: 0.3, tone: 0.2, slim: 0.25, clarity: 0.4 },
+			avatarEnabled: true,
+			avatarSize: 1.2,
+			avatarPackId: "procedural",
+		});
+		// Current prefs disagree on purpose: the take-start snapshot must win.
+		stubRecordingPrefs({ camBackgroundMode: "none", camAvatarEnabled: false });
+
+		await importPendingRecording();
+
+		const imported = useProjectStore.getState().document as AxcutDocument;
+		expect(imported.legacyEditor).toMatchObject({
+			webcamBackgroundMode: "blur",
+			webcamBlurIntensity: 0.65,
+			webcamBeauty: { enabled: true, smooth: 0.55, slim: 0.25, clarity: 0.4 },
+			webcamAvatar: { enabled: true, size: 1.2, packId: "builtin:original-amber.glb" },
+			cameraFxBaked: false,
 		});
 	});
 

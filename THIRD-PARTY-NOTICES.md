@@ -273,6 +273,18 @@ generated at build time and shipped beside this file.
 the PipeWire helper (Linux) and the compositor addon are part of this repository
 and are covered by [LICENSE](LICENSE).
 
+## Built-in virtual avatars
+
+- **Components**: `public/avatars/original-amber.glb` (Mio) and
+  `public/avatars/original-sage.glb` (Yuna).
+- **License**: **VRoid Project sample avatar license** (embedded in the source
+  VRM files) — use by everyone, commercial use, modification and redistribution
+  allowed; credit not required. Full URL in
+  [`public/avatars/LICENSE.txt`](public/avatars/LICENSE.txt).
+- **Source**: VRoid Project sample avatars `AvatarSample_B` and
+  `AvatarSample_C`, converted to bust-only GLBs by
+  `scripts/generate-avatar-packs.mjs`. Copyright pixiv Inc.
+
 ---
 
 To report an omission or request source for anything bundled here, open an issue

@@ -515,14 +515,15 @@ extern "C" {
 }
 
 /// Face / eye / mouth boxes + jaw contour from an RGBA8 camera frame.
-/// Layout: face[4], left_eye[4], right_eye[4], mouth[4], contour_count, contour[48].
+/// Layout: face[4], left_eye[4], right_eye[4], mouth[4], contour_count, contour[48],
+/// roll, yaw, pitch, blink, mouth_open, smile.
 #[cfg(target_os = "macos")]
 pub fn vision_face_from_rgba(rgba: &[u8], width: u32, height: u32) -> Option<Vec<f32>> {
     if width == 0 || height == 0 || rgba.len() < (width as usize) * (height as usize) * 4 {
         return None;
     }
-    let mut out = [0.0f32; 65];
-    let ok = unsafe { os_face_boxes_rgba(rgba.as_ptr(), width as i32, height as i32, out.as_mut_ptr(), 65) };
+    let mut out = [0.0f32; 71];
+    let ok = unsafe { os_face_boxes_rgba(rgba.as_ptr(), width as i32, height as i32, out.as_mut_ptr(), 71) };
     if ok != 0 { Some(out.to_vec()) } else { None }
 }
 

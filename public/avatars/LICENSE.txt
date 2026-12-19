@@ -1,0 +1,12 @@
+Built-in avatar packs: original-amber.glb (Mio), original-sage.glb (Yuna)
+
+Derived from the VRoid Project sample avatars AvatarSample_B.vrm and
+AvatarSample_C.vrm, converted to bust-only GLB packs by
+scripts/generate-avatar-packs.mjs.
+
+Author: VRoid Project (pixiv Inc.)
+Source license embedded in the VRM files:
+https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
+
+Permissions: use by everyone, commercial use, modification, redistribution.
+Credit is not required.
