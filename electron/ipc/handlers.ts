@@ -4,7 +4,7 @@ import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import type { DesktopCapturerSource, Rectangle, WebContents } from "electron";
 import {
 	app,
@@ -19,11 +19,7 @@ import {
 } from "electron";
 import { z } from "zod";
 import { DEFAULT_WEBCAM_QUALITY, type WebcamQualityId } from "../../src/hooks/webcamCaptureTarget";
-import {
-	type AxcutDocument,
-	isAxcutDocumentFile,
-	parseDocumentFile,
-} from "../../src/lib/ai-edition/schema";
+import { isAxcutDocumentFile, parseDocumentFile } from "../../src/lib/ai-edition/schema";
 import type { ShaderEffectImageStore } from "../../src/lib/ai-edition/shaderEffects";
 import { DEFAULT_AVATAR_PACK } from "../../src/lib/avatarPacks";
 import { type CameraLook, normalizeStoredCameraLook } from "../../src/lib/cameraLook";
@@ -44,7 +40,6 @@ import type { NativeWindowsRecordingRequest } from "../../src/lib/nativeWindowsR
 import {
 	type CursorCaptureMode,
 	normalizeCursorCaptureMode,
-	normalizeProjectMedia,
 	normalizeRecordingSession,
 	type ProjectMedia,
 	type RecordedVideoAssetInput,
@@ -77,7 +72,6 @@ import { ProjectThumbnailService } from "../ai-edition/project-thumbnails";
 import { StylePresetService } from "../ai-edition/style-preset-service";
 import { generateTeleprompterScript, getNotesAiStatus } from "../ai-edition/teleprompter-script";
 import { AppSettingsStore } from "../app-settings";
-import { writeFileReplacing } from "../atomic-rename";
 import { registerAvatarPackIpc } from "../avatar-packs";
 import { bringToFront } from "../bringToFront";
 import { CameraPreviewController } from "../cameraPreview";
@@ -103,7 +97,7 @@ import { McpSettingsStore } from "../mcp/mcp-settings-store";
 import { createMediaTools, type MediaToolDeps, type RecordRequest } from "../mcp/media-tools";
 import { createToolRunner, type McpToolDeps } from "../mcp/openscreen-mcp-server";
 import { RecordingCompletion } from "../mcp/recording-completion";
-import { type AudioPeaksResult, getAudioPeaks, resolveFfmpeg } from "../media/audioPeaks";
+import { resolveFfmpeg } from "../media/audioPeaks";
 import {
 	readCursorRecordingFile as readCursorRecordingFileFrom,
 	readCursorSidecar,
@@ -112,13 +106,7 @@ import {
 import { storeEffectImage } from "../media/effectImage";
 import { findMediaLinksByFingerprint, registerMediaLinks } from "../media/mediaLinksRegistry";
 import { relinkProjectMedia } from "../media/projectMediaRelinker";
-import {
-	DEFAULT_HOLD_SEC,
-	ensureStillClip,
-	IMAGE_EXTENSIONS,
-	isImagePath,
-	probeImageSize,
-} from "../media/stillClip";
+import { ensureStillClip, probeImageSize } from "../media/stillClip";
 import { showOpenDialogOver, showSaveDialogOver } from "../messageBox";
 import { registerNarrationIpc } from "../narration";
 import {
@@ -143,7 +131,6 @@ import {
 import { readMacScreenCaptureAccess } from "../native-bridge/screen/macScreenAccess";
 import { CompositorViewService } from "../native-bridge/services/compositorViewService";
 import { getMacPermissions, showPermissionsWindow } from "../permissions";
-import { scoreDeviceNameMatch } from "../recording/deviceNameMatching";
 import { recordingStorageProblem } from "../recording/diskSpaceCheck";
 import {
 	linuxCaptureBackend,
@@ -181,8 +168,6 @@ import {
 	waitForNativeWindowsCaptureStop,
 } from "../recording/nativeWindowsCaptureStop";
 import { removeEmptyCaptureOutput } from "../recording/removeEmptyCaptureOutput";
-import { patchWebmDurationOnDisk } from "../recording/webm-duration";
-import { reindexRecordingOnDisk } from "../recording/webm-seek-index";
 import {
 	describeRecordingSource,
 	enumerationIncludesSourceKind,
@@ -216,6 +201,29 @@ import {
 	watchWindowsCameraPreview,
 } from "../windowsCameraPreview";
 import { getSourcesByType, shouldEnumerateSourceTypesSeparately } from "./desktopSourceTypes";
+import { registerFileHandlers } from "./handlers/fileHandlers";
+import {
+	approveDocumentMedia,
+	approveFilePath,
+	approveReadableVideoPath,
+	finalizeRecordingFile,
+	getAllowedReadDirs,
+	getApprovedProjectSession,
+	hasAllowedImportMediaExtension,
+	isPathAllowed,
+	isPathWithinDir,
+	isValidDurationMs,
+	normalizeVideoSourcePath,
+	repairRecordingContainer,
+	resolveApprovedVideoPath,
+	resolveRecordingOutputPath,
+} from "./handlers/mediaPaths";
+import {
+	findNativeMacCaptureHelperPath,
+	findNativeWindowsCaptureHelperPath,
+	isWindowsGraphicsCaptureOsSupported,
+	resolveDirectShowWebcamClsid,
+} from "./handlers/nativeCaptureHelpers";
 import { registerNativeBridgeHandlers } from "./nativeBridge";
 import { createNativeMacMidCaptureErrorWatch } from "./nativeMacMidCaptureErrorWatch";
 import { registerRecordingPrefsHandlers } from "./recordingPrefs";
@@ -226,32 +234,11 @@ const PROJECT_FILE_EXTENSION = "openscreen";
 export const SHORTCUTS_FILE = path.join(app.getPath("userData"), "shortcuts.json");
 const RECORDING_FILE_PREFIX = "recording-";
 const RECORDING_SESSION_SUFFIX = ".session.json";
-const ALLOWED_IMPORT_VIDEO_EXTENSIONS = new Set([
-	".webm",
-	".mp4",
-	".mov",
-	".avi",
-	".mkv",
-	".m4v",
-	".wmv",
-	".flv",
-	".ts",
-]);
-const PREVIEW_AUDIO_DIR = path.join(app.getPath("userData"), "preview-audio");
 /** Adapters whose hardware H.264 encoder stalled on stop (getopenscreen/openscreen#1544). */
 const WINDOWS_SOFTWARE_ENCODER_ADAPTERS_FILE = path.join(
 	app.getPath("userData"),
 	"windows-software-encoder-adapters.json",
 );
-// See the save-recorded-voiceover handler: an upper bound on renderer-supplied
-// bytes written to disk, well past any plausible take.
-const MAX_RECORDED_VOICEOVER_BYTES = 512 * 1024 * 1024;
-// The bundled click-sound samples, staged for the compositor, which reads audio by path and not
-// by renderer URL. These are the only names the staging handler accepts, and they match
-// HIT_FILES in src/lib/ai-edition/clickSound.ts.
-const CLICK_SOUND_DIR = path.join(app.getPath("userData"), "click-sfx");
-const CLICK_SOUND_HIT_FILES: string[] = ["click-down.wav", "click-up.wav"];
-const MAX_CLICK_HIT_BYTES = 4 * 1024 * 1024;
 const nativeMacCaptureEvents = new EventEmitter();
 
 // Enumeration walks every display and window and grabs a thumbnail of each, so it
@@ -286,423 +273,6 @@ const keepEffectImage: ShaderEffectImageStore = (file) =>
 		if (!ffmpeg) throw new Error("OpenScreen found no ffmpeg to read the image with.");
 		return probeImageSize(ffmpeg, image);
 	});
-
-// Paths the user approved via file picker or project load (i.e. outside the default dirs).
-const approvedPaths = new Set<string>();
-
-function approveFilePath(filePath: string): void {
-	approvedPaths.add(path.resolve(filePath));
-}
-
-// The default folder stays readable after the user picks another one: every take made
-// before the change, and the projects that use them, are still there.
-// ponytail: a custom folder left for another custom folder is not remembered. The editor's
-// own projects still open (they grant what they declare); a v2 project file outside it
-// does not. Keep a list of past folders if that ever matters.
-function getAllowedReadDirs(): string[] {
-	return [RECORDINGS_DIR, DEFAULT_RECORDINGS_DIR];
-}
-
-function isPathWithinDir(filePath: string, dirPath: string): boolean {
-	const resolved = path.resolve(filePath);
-	const resolvedDir = path.resolve(dirPath);
-	return resolved === resolvedDir || resolved.startsWith(resolvedDir + path.sep);
-}
-
-function isPathAllowed(filePath: string): boolean {
-	const resolved = path.resolve(filePath);
-	if (approvedPaths.has(resolved)) return true;
-	return getAllowedReadDirs().some((dir) => isPathWithinDir(resolved, dir));
-}
-
-function resolveApprovedVideoPath(videoPath?: string | null): string | null {
-	const normalizedPath = normalizeVideoSourcePath(videoPath);
-	if (!normalizedPath) {
-		return null;
-	}
-
-	if (!hasAllowedImportVideoExtension(normalizedPath) || !isPathAllowed(normalizedPath)) {
-		return null;
-	}
-
-	return normalizedPath;
-}
-
-// Attach the parent window only when valid, to avoid passing a destroyed BrowserWindow to dialogs.
-function hasAllowedImportVideoExtension(filePath: string): boolean {
-	return ALLOWED_IMPORT_VIDEO_EXTENSIONS.has(path.extname(filePath).toLowerCase());
-}
-
-// Imported audio (issue #350). Kept separate from the video set so the two
-// pickers stay honest — an audio picker must not approve a video path and vice
-// versa. A SUBSET of SUPPORTED_AUDIO_EXTENSIONS in the document service, which
-// also accepts `.webm`: that gate is told the kind by its caller, while this one
-// only has the extension to go on and `.webm` is far more often a video.
-const ALLOWED_IMPORT_AUDIO_EXTENSIONS = new Set([
-	".mp3",
-	".wav",
-	".m4a",
-	".aac",
-	".flac",
-	".ogg",
-	".oga",
-	".opus",
-]);
-
-function hasAllowedImportAudioExtension(filePath: string): boolean {
-	return ALLOWED_IMPORT_AUDIO_EXTENSIONS.has(path.extname(filePath).toLowerCase());
-}
-
-// Video OR audio. The type-specific pickers stay honest (see the audio set's
-// comment), but the generic media READS — peaks, binary, file-info, chunk — serve
-// whichever kind the document points at, so they must accept both. Gating them on
-// video alone dropped every imported audio path once `approvedPaths` was empty
-// (a project reopen), and the waveform was lost for good (issue #350).
-function hasAllowedImportMediaExtension(filePath: string): boolean {
-	return hasAllowedImportVideoExtension(filePath) || hasAllowedImportAudioExtension(filePath);
-}
-
-function runProcess(
-	command: string,
-	args: string[],
-): Promise<{ code: number | null; stdout: string; stderr: string }> {
-	return new Promise((resolve, reject) => {
-		const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
-		let stdout = "";
-		let stderr = "";
-		child.stdout.on("data", (chunk) => {
-			stdout += chunk.toString();
-		});
-		child.stderr.on("data", (chunk) => {
-			stderr += chunk.toString();
-		});
-		child.on("error", reject);
-		child.on("close", (code) => resolve({ code, stdout, stderr }));
-	});
-}
-
-function parseAfinfoAudioTrackBitrates(output: string): number[] {
-	const bitrates: number[] = [];
-	const trackSections = output.split(/\n----\n/g).slice(1);
-	for (const section of trackSections) {
-		const match = section.match(/\bbit rate:\s*([0-9]+)\s*bits per second/i);
-		bitrates.push(match ? Number(match[1]) : 0);
-	}
-	return bitrates;
-}
-
-async function prepareSupplementalPreviewAudioTrack(videoPath: string) {
-	const normalizedPath = await approveReadableVideoPath(videoPath);
-	if (!normalizedPath) {
-		return {
-			success: false,
-			message: "File path is not approved or is not a supported video file",
-		};
-	}
-
-	if (process.platform !== "darwin" || path.extname(normalizedPath).toLowerCase() !== ".mp4") {
-		return { success: true, path: null };
-	}
-
-	const afinfo = await runProcess("/usr/bin/afinfo", [normalizedPath]);
-	if (afinfo.code !== 0) {
-		return { success: true, path: null };
-	}
-
-	const bitrates = parseAfinfoAudioTrackBitrates(`${afinfo.stdout}\n${afinfo.stderr}`);
-	if (bitrates.length <= 1) {
-		return { success: true, path: null };
-	}
-
-	let supplementalTrackIndex = 1;
-	for (let index = 2; index < bitrates.length; index += 1) {
-		if (bitrates[index] > bitrates[supplementalTrackIndex]) {
-			supplementalTrackIndex = index;
-		}
-	}
-
-	await fs.mkdir(PREVIEW_AUDIO_DIR, { recursive: true });
-	const sourceStat = await fs.stat(normalizedPath);
-	const parsedPath = path.parse(normalizedPath);
-	const outputPath = path.join(
-		PREVIEW_AUDIO_DIR,
-		`${parsedPath.name}.track-${supplementalTrackIndex}.${Math.round(sourceStat.mtimeMs)}.m4a`,
-	);
-
-	try {
-		const outputStat = await fs.stat(outputPath);
-		if (outputStat.mtimeMs >= sourceStat.mtimeMs) {
-			return { success: true, path: pathToFileURL(outputPath).toString() };
-		}
-	} catch {
-		// Generate below.
-	}
-
-	const conversion = await runProcess("/usr/bin/afconvert", [
-		"--read-track",
-		String(supplementalTrackIndex),
-		"-f",
-		"m4af",
-		"-d",
-		"aac",
-		normalizedPath,
-		outputPath,
-	]);
-	if (conversion.code !== 0) {
-		return {
-			success: false,
-			message: conversion.stderr || conversion.stdout || "Failed to prepare preview audio",
-		};
-	}
-
-	return { success: true, path: pathToFileURL(outputPath).toString() };
-}
-
-// Shared core behind the media path approvers. `hasAllowedExtension` is the ONLY
-// thing that differs between video and audio imports, so it is the single knob:
-// an already-approved path passes regardless, otherwise the extension gate,
-// optional trusted-dir confinement, and a stat check decide whether to approve.
-async function approveReadableMediaPath(
-	filePath: string | null | undefined,
-	hasAllowedExtension: (p: string) => boolean,
-	trustedDirs?: string[],
-): Promise<string | null> {
-	const normalizedPath = normalizeVideoSourcePath(filePath);
-	if (!normalizedPath) {
-		return null;
-	}
-
-	if (isPathAllowed(normalizedPath)) {
-		return normalizedPath;
-	}
-
-	if (!hasAllowedExtension(normalizedPath)) {
-		return null;
-	}
-
-	// With trustedDirs (e.g. project load), only auto-approve paths inside them so a
-	// malicious project file can't approve reads to arbitrary locations.
-	if (trustedDirs) {
-		const resolved = path.resolve(normalizedPath);
-		const withinTrusted = trustedDirs.some((dir) => isPathWithinDir(resolved, dir));
-		if (!withinTrusted) {
-			return null;
-		}
-	}
-
-	try {
-		const stats = await fs.stat(normalizedPath);
-		if (!stats.isFile()) {
-			return null;
-		}
-	} catch {
-		return null;
-	}
-
-	approveFilePath(normalizedPath);
-	return normalizedPath;
-}
-
-function approveReadableVideoPath(
-	filePath?: string | null,
-	trustedDirs?: string[],
-): Promise<string | null> {
-	return approveReadableMediaPath(filePath, hasAllowedImportVideoExtension, trustedDirs);
-}
-
-function approveReadableAudioPath(
-	filePath?: string | null,
-	trustedDirs?: string[],
-): Promise<string | null> {
-	return approveReadableMediaPath(filePath, hasAllowedImportAudioExtension, trustedDirs);
-}
-
-/**
- * A path a generic read may use — and NOT a way to obtain one.
- *
- * `approveReadableMediaPath` grants approval to any existing file with a media extension.
- * Behind a picker or a document load that is the point; behind `read-binary-file` it meant
- * the renderer could name any media file on the machine and have its bytes handed back,
- * which is a capability no generic handler should carry (CWE-200).
- *
- * Approval is granted in exactly three places now: the recordings directory, a file the user
- * picked, and the assets a loaded project declares (`approveDocumentMedia`). Everything else
- * spends one.
- */
-function readableApprovedPath(filePath?: string | null): string | null {
-	const normalizedPath = normalizeVideoSourcePath(filePath);
-	if (!normalizedPath) return null;
-	if (!isPathAllowed(normalizedPath)) return null;
-	// The extension check stays: an approval granted for a recording must not become a way
-	// to read the project file, the log, or anything else sitting beside it.
-	if (!hasAllowedImportMediaExtension(normalizedPath)) return null;
-	return normalizedPath;
-}
-
-/** Grant the media a loaded project declares. The document is the app's own file, and this
- *  is what the picker's approval decays into once the app restarts. */
-/**
- * `trustedDirs`, when given, confines the grant to media inside them: a project file read from
- * an arbitrary path gets the same rule as a v2 project (`getApprovedProjectSession`). Without
- * it, as for the editor's own projects, every declared path is granted.
- */
-function approveDocumentMedia(document: AxcutDocument, trustedDirs?: string[]): void {
-	const trusted = (filePath: string) =>
-		!trustedDirs || trustedDirs.some((dir) => isPathWithinDir(filePath, dir));
-	for (const asset of document.assets ?? []) {
-		const media = normalizeVideoSourcePath(asset.originalPath);
-		if (media && hasAllowedImportMediaExtension(media) && trusted(media)) approveFilePath(media);
-		const camera = normalizeVideoSourcePath(asset.cameraTrack?.sourcePath);
-		if (camera && hasAllowedImportMediaExtension(camera) && trusted(camera)) {
-			approveFilePath(camera);
-		}
-	}
-}
-
-function resolveRecordingOutputPath(fileName: string): string {
-	const trimmed = fileName.trim();
-	if (!trimmed) {
-		throw new Error("Invalid recording file name");
-	}
-
-	const parsedPath = path.parse(trimmed);
-	const hasTraversalSegments = trimmed.split(/[\\/]+/).some((segment) => segment === "..");
-	const isNestedPath =
-		parsedPath.dir !== "" ||
-		path.isAbsolute(trimmed) ||
-		trimmed.includes("/") ||
-		trimmed.includes("\\");
-	if (hasTraversalSegments || isNestedPath || parsedPath.base !== trimmed) {
-		throw new Error("Recording file name must not contain path segments");
-	}
-
-	return path.join(RECORDINGS_DIR, parsedPath.base);
-}
-
-function isValidDurationMs(value: number | undefined): value is number {
-	return typeof value === "number" && Number.isFinite(value) && value > 0;
-}
-
-/**
- * Finalize one recording file: flush/close the stream if it was streamed, else write
- * the buffered bytes (short recording or stream failed to open). Returns whether it was
- * streamed, so the caller knows if the WebM duration needs patching on disk.
- */
-async function finalizeRecordingFile(
-	registry: RecordingStreamRegistry,
-	fileName: string,
-	filePath: string,
-	videoData?: ArrayBuffer,
-): Promise<boolean> {
-	const streamed = await registry.finalize(fileName);
-	if (!streamed && videoData && videoData.byteLength > 0) {
-		await fs.writeFile(filePath, Buffer.from(videoData));
-	}
-	return streamed;
-}
-
-/**
- * Give a finalized recording a usable container, by whichever route works.
- *
- * MediaRecorder omits the `Duration` header, so without repair the editor sees
- * `duration = Infinity` and cannot scale its timeline.
- *
- * Two routes, in order of quality:
- *   1. A full container remux through libavformat's matroska muxer (Linux, where
- *      capture goes through MediaRecorder). The muxer derives `Duration` from
- *      the real packet timestamps rather than from the renderer's wall-clock
- *      measurement, and writes `Cues`/`SeekHead` on the way past.
- *   2. The EBML header patch, which splices the caller's `durationMs` into the
- *      Info section. Used on Windows/macOS, and on Linux whenever the remux is
- *      unavailable (no addon, or a `.node` predating it) or fails.
- *
- * Both rewrite the file exactly once, so route 1 is not the more expensive one —
- * it is the same I/O for a strictly better result. Either way a failure leaves
- * the original file intact; a recording is never lost to a failed repair.
- */
-async function repairRecordingContainer(filePath: string, durationMs: number): Promise<void> {
-	const reindexed = await reindexRecordingOnDisk(filePath);
-	if (reindexed.reindexed) {
-		console.info(
-			`[recording] re-muxed ${path.basename(filePath)}: ${reindexed.packets} packets, ` +
-				`${reindexed.streams} streams, ${reindexed.wallS.toFixed(3)}s`,
-		);
-		return;
-	}
-	await patchWebmDurationOnDisk(filePath, durationMs);
-}
-
-async function getApprovedProjectSession(
-	project: unknown,
-	projectFilePath?: string,
-): Promise<RecordingSession | null> {
-	if (!project || typeof project !== "object") {
-		return null;
-	}
-
-	const rawProject = project as { media?: unknown; videoPath?: unknown };
-	const media: ProjectMedia | null =
-		normalizeProjectMedia(rawProject.media) ??
-		(typeof rawProject.videoPath === "string"
-			? {
-					screenVideoPath: normalizeVideoSourcePath(rawProject.videoPath) ?? rawProject.videoPath,
-				}
-			: null);
-
-	if (!media) {
-		return null;
-	}
-
-	// Only auto-approve media within the project's dir or the recordings folders, so a crafted
-	// project file can't approve reads to arbitrary locations.
-	const trustedDirs = getAllowedReadDirs();
-	if (projectFilePath) {
-		trustedDirs.push(path.dirname(path.resolve(projectFilePath)));
-	}
-
-	// Packed/portable projects: when the stored absolute path no longer exists
-	// (project moved to another machine or directory), fall back to a file with
-	// the same basename next to the project file (see `openscreen pack`).
-	const resolveWithSiblingFallback = async (mediaPath: string): Promise<string> => {
-		if (!projectFilePath) return mediaPath;
-		const exists = await fs
-			.stat(mediaPath)
-			.then((stats) => stats.isFile())
-			.catch(() => false);
-		if (exists) return mediaPath;
-		const sibling = path.join(
-			path.dirname(path.resolve(projectFilePath)),
-			path.basename(mediaPath),
-		);
-		const siblingExists = await fs
-			.stat(sibling)
-			.then((stats) => stats.isFile())
-			.catch(() => false);
-		return siblingExists ? sibling : mediaPath;
-	};
-
-	const screenVideoPath = await approveReadableVideoPath(
-		await resolveWithSiblingFallback(media.screenVideoPath),
-		trustedDirs,
-	);
-	if (!screenVideoPath) {
-		throw new Error("Project references an invalid or unsupported screen video path");
-	}
-
-	const webcamVideoPath = media.webcamVideoPath
-		? await approveReadableVideoPath(
-				await resolveWithSiblingFallback(media.webcamVideoPath),
-				trustedDirs,
-			)
-		: undefined;
-	if (media.webcamVideoPath && !webcamVideoPath) {
-		throw new Error("Project references an invalid or unsupported webcam video path");
-	}
-
-	return webcamVideoPath
-		? { screenVideoPath, webcamVideoPath, createdAt: Date.now() }
-		: { screenVideoPath, createdAt: Date.now() };
-}
 
 type SelectedSource = {
 	name: string;
@@ -848,27 +418,6 @@ let currentVideoPath: string | null = null;
 
 function normalizePath(filePath: string) {
 	return path.resolve(filePath);
-}
-
-function normalizeVideoSourcePath(videoPath?: string | null): string | null {
-	if (typeof videoPath !== "string") {
-		return null;
-	}
-
-	const trimmed = videoPath.trim();
-	if (!trimmed) {
-		return null;
-	}
-
-	if (/^file:\/\//i.test(trimmed)) {
-		try {
-			return fileURLToPath(trimmed);
-		} catch {
-			// Fall through and keep best-effort string path below.
-		}
-	}
-
-	return trimmed;
 }
 
 function isTrustedProjectPath(filePath?: string | null) {
@@ -1267,160 +816,6 @@ function getSelectedDisplay() {
 	}
 
 	return screen.getAllDisplays().find((display) => display.id === sourceDisplayId) ?? null;
-}
-
-function resolveUnpackedAppPath(...segments: string[]) {
-	const resolved = path.join(app.getAppPath(), ...segments);
-	if (app.isPackaged) {
-		return resolved.replace(/\.asar([/\\])/, ".asar.unpacked$1");
-	}
-
-	return resolved;
-}
-
-function resolvePackagedResourcePath(...segments: string[]) {
-	if (!app.isPackaged) {
-		return null;
-	}
-
-	return path.join(process.resourcesPath, ...segments);
-}
-
-function getNativeWindowsCaptureHelperCandidates() {
-	const envPath = process.env.OPENSCREEN_WGC_CAPTURE_EXE?.trim();
-	const archTag = process.arch === "arm64" ? "win32-arm64" : "win32-x64";
-	return [
-		envPath,
-		resolveUnpackedAppPath(
-			"electron",
-			"native",
-			"wgc-capture",
-			"build",
-			"Release",
-			"wgc-capture.exe",
-		),
-		resolveUnpackedAppPath("electron", "native", "wgc-capture", "build", "wgc-capture.exe"),
-		resolveUnpackedAppPath("electron", "native", "bin", archTag, "wgc-capture.exe"),
-		resolvePackagedResourcePath("electron", "native", "bin", archTag, "wgc-capture.exe"),
-	].filter((candidate): candidate is string => Boolean(candidate));
-}
-
-async function findNativeWindowsCaptureHelperPath() {
-	if (process.platform !== "win32") {
-		return null;
-	}
-
-	for (const candidate of getNativeWindowsCaptureHelperCandidates()) {
-		try {
-			await fs.access(candidate, fsConstants.X_OK);
-			return candidate;
-		} catch {
-			// Try the next configured helper location.
-		}
-	}
-
-	return null;
-}
-
-function getNativeMacCaptureHelperCandidates() {
-	const envPath = process.env.OPENSCREEN_SCK_CAPTURE_EXE?.trim();
-	const archTag = process.arch === "arm64" ? "darwin-arm64" : "darwin-x64";
-	const helperName = "openscreen-screencapturekit-helper";
-	return [
-		envPath,
-		resolveUnpackedAppPath("electron", "native", "screencapturekit", "build", helperName),
-		resolveUnpackedAppPath("electron", "native", "bin", archTag, helperName),
-		resolvePackagedResourcePath("electron", "native", "bin", archTag, helperName),
-	].filter((candidate): candidate is string => Boolean(candidate));
-}
-
-async function findNativeMacCaptureHelperPath() {
-	if (process.platform !== "darwin") {
-		return null;
-	}
-
-	for (const candidate of getNativeMacCaptureHelperCandidates()) {
-		try {
-			await fs.access(candidate, fsConstants.X_OK);
-			return candidate;
-		} catch {
-			// Try the next configured helper location.
-		}
-	}
-
-	return null;
-}
-
-function isWindowsGraphicsCaptureOsSupported() {
-	if (process.platform !== "win32") {
-		return false;
-	}
-
-	const [, , build] = process.getSystemVersion().split(".").map(Number);
-	return Number.isFinite(build) && build >= 19041;
-}
-
-function queryDirectShowVideoInputRegistry() {
-	return new Promise<string>((resolve) => {
-		const proc = spawn(
-			"reg.exe",
-			["query", "HKCR\\CLSID\\{860BB310-5D01-11D0-BD3B-00A0C911CE86}\\Instance", "/s"],
-			{ windowsHide: true },
-		);
-		let stdout = "";
-		proc.stdout.on("data", (chunk: Buffer) => {
-			stdout += chunk.toString("utf16le").includes("\u0000")
-				? chunk.toString("utf16le")
-				: chunk.toString();
-		});
-		proc.on("close", () => resolve(stdout));
-		proc.on("error", () => resolve(""));
-	});
-}
-
-async function resolveDirectShowWebcamClsid(deviceName?: string) {
-	if (process.platform !== "win32" || !deviceName?.trim()) {
-		return null;
-	}
-
-	const output = await queryDirectShowVideoInputRegistry();
-	let current: { friendlyName?: string; clsid?: string } = {};
-	const entries: Array<{ friendlyName?: string; clsid?: string }> = [];
-	for (const rawLine of output.split(/\r?\n/)) {
-		const line = rawLine.trim();
-		if (!line) continue;
-		if (/^HKEY_/i.test(line)) {
-			if (current.friendlyName || current.clsid) entries.push(current);
-			current = {};
-			continue;
-		}
-		const match = line.match(/^(\S+)\s+REG_SZ\s+(.+)$/);
-		if (!match) continue;
-		if (match[1] === "FriendlyName") current.friendlyName = match[2].trim();
-		if (match[1] === "CLSID") current.clsid = match[2].trim();
-	}
-	if (current.friendlyName || current.clsid) entries.push(current);
-
-	let best: { clsid: string; friendlyName?: string; score: number } | null = null;
-	for (const entry of entries) {
-		if (!entry.clsid) continue;
-		const score = scoreDeviceNameMatch(entry.friendlyName ?? "", entry.clsid, deviceName);
-		if (!best || score > best.score) {
-			best = { clsid: entry.clsid, friendlyName: entry.friendlyName, score };
-		}
-	}
-
-	if (!best || best.score <= 0) {
-		return null;
-	}
-
-	console.info("[native-wgc] resolved DirectShow webcam filter", {
-		requestedName: deviceName,
-		filterName: best.friendlyName,
-		clsid: best.clsid,
-		score: best.score,
-	});
-	return best.clsid;
 }
 
 async function startCursorRecording(recordingId?: number) {
@@ -4755,459 +4150,15 @@ export function registerIpcHandlers(
 		return resolveAssetBasePath();
 	});
 
-	ipcMain.handle(
-		"pick-export-save-path",
-		async (event, fileName: string, exportFolder?: string) => {
-			try {
-				const isGif = fileName.toLowerCase().endsWith(".gif");
-				const filters = isGif
-					? [{ name: mainT("dialogs", "fileDialogs.gifImage"), extensions: ["gif"] }]
-					: [{ name: mainT("dialogs", "fileDialogs.mp4Video"), extensions: ["mp4"] }];
-
-				// Prefer the user's last export folder if it still exists, else ~/Downloads.
-				// Validate here because the renderer can't stat the filesystem.
-				let defaultDir = app.getPath("downloads");
-				if (exportFolder) {
-					try {
-						const stats = await fs.stat(exportFolder);
-						if (stats.isDirectory()) {
-							defaultDir = exportFolder;
-						}
-					} catch (err) {
-						console.warn(
-							`Could not access remembered export folder "${exportFolder}", falling back to Downloads:`,
-							err,
-						);
-					}
-				}
-				const dialogOptions: Electron.SaveDialogOptions = {
-					title: isGif
-						? mainT("dialogs", "fileDialogs.saveGif")
-						: mainT("dialogs", "fileDialogs.saveVideo"),
-					defaultPath: path.join(defaultDir, fileName),
-					filters,
-					properties: ["createDirectory", "showOverwriteConfirmation"],
-				};
-				const result = await showSaveDialogOver(
-					BrowserWindow.fromWebContents(event.sender),
-					dialogOptions,
-				);
-
-				if (result.canceled || !result.filePath) {
-					return { success: false, canceled: true, message: "Export canceled" };
-				}
-
-				return { success: true, path: path.normalize(result.filePath) };
-			} catch (error) {
-				console.error("Failed to show save dialog:", error);
-				return {
-					success: false,
-					message: "Failed to show save dialog",
-					error: String(error),
-				};
-			}
-		},
-	);
-
-	ipcMain.handle("write-export-to-path", async (_, videoData: ArrayBuffer, filePath: string) => {
-		try {
-			// Sanity-check the path: the renderer is trusted (contextIsolation on), but a
-			// stale-state bug shouldn't be able to clobber arbitrary files.
-			if (typeof filePath !== "string" || !path.isAbsolute(filePath)) {
-				return { success: false, message: "Invalid path" };
-			}
-			const lower = filePath.toLowerCase();
-			if (![".mp4", ".gif", ".wav", ".m4a"].some((extension) => lower.endsWith(extension))) {
-				return { success: false, message: "Invalid file type" };
-			}
-
-			const normalizedPath = path.normalize(filePath);
-			// Staged and renamed over the destination: a failed write keeps the file already
-			// there, such as the export a silent remux rewrites (#1104), and a replaced file
-			// keeps its permissions.
-			await writeFileReplacing(normalizedPath, Buffer.from(videoData));
-
-			return {
-				success: true,
-				path: normalizedPath,
-				message: "Video exported successfully",
-			};
-		} catch (error) {
-			console.error("Failed to write exported video:", error);
-			return {
-				success: false,
-				message: "Failed to save exported video",
-				error: String(error),
-			};
-		}
-	});
-
-	// The media tab imports VIDEO (it arranges clips), and images as the still clip
-	// made from them. Audio is imported from the timeline toolbar instead (issue
-	// #350) — see `open-audio-file-picker` below.
-	ipcMain.handle("open-video-file-picker", async (event) => {
-		try {
-			const dialogOptions: Electron.OpenDialogOptions = {
-				title: mainT("dialogs", "fileDialogs.selectVideoOrImage"),
-				defaultPath: RECORDINGS_DIR,
-				filters: [
-					{
-						name: mainT("dialogs", "fileDialogs.videoAndImageFiles"),
-						extensions: [
-							"webm",
-							"mp4",
-							"mov",
-							"avi",
-							"mkv",
-							"m4v",
-							"wmv",
-							"flv",
-							"ts",
-							...IMAGE_EXTENSIONS.map((ext) => ext.slice(1)),
-						],
-					},
-					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-				],
-				properties: ["openFile"],
-			};
-			const result = await showOpenDialogOver(
-				BrowserWindow.fromWebContents(event.sender),
-				dialogOptions,
-			);
-
-			if (result.canceled || result.filePaths.length === 0) {
-				return { success: false, canceled: true };
-			}
-
-			const picked = result.filePaths[0];
-			if (isImagePath(picked)) {
-				const still = await ensureStillClip(picked, DEFAULT_HOLD_SEC, RECORDINGS_DIR).catch(
-					(error: Error) => error,
-				);
-				if (still instanceof Error) return { success: false, message: still.message };
-				approveFilePath(still.path);
-				currentProjectPath = null;
-				return { success: true, path: still.path, name: path.basename(picked) };
-			}
-
-			const normalizedPath = await approveReadableVideoPath(picked);
-			if (!normalizedPath) {
-				return {
-					success: false,
-					message: "Selected file is not a supported readable video file",
-				};
-			}
-
-			currentProjectPath = null;
-			return {
-				success: true,
-				path: normalizedPath,
-			};
-		} catch (error) {
-			console.error("Failed to open file picker:", error);
-			return {
-				success: false,
-				message: "Failed to open file picker",
-				error: String(error),
-			};
-		}
-	});
-
-	// Import an external audio file (voiceover / BGM / SFX) — issue #350. Driven by
-	// the timeline's "Add audio" tool: audio is a timeline overlay (like an
-	// annotation), not a media-tab clip, so it has its own audio-only picker and the
-	// renderer adds it as a kind:"audio" asset + track at the playhead.
-	ipcMain.handle("open-audio-file-picker", async (event) => {
-		try {
-			const dialogOptions: Electron.OpenDialogOptions = {
-				title: mainT("dialogs", "fileDialogs.selectAudio"),
-				defaultPath: RECORDINGS_DIR,
-				filters: [
-					{
-						name: mainT("dialogs", "fileDialogs.audioFiles"),
-						extensions: ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus"],
-					},
-					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-				],
-				properties: ["openFile"],
-			};
-			const result = await showOpenDialogOver(
-				BrowserWindow.fromWebContents(event.sender),
-				dialogOptions,
-			);
-
-			if (result.canceled || result.filePaths.length === 0) {
-				return { success: false, canceled: true };
-			}
-
-			const normalizedPath = await approveReadableAudioPath(result.filePaths[0]);
-			if (!normalizedPath) {
-				return {
-					success: false,
-					message: "Selected file is not a supported readable audio file",
-				};
-			}
-
-			return {
-				success: true,
-				path: normalizedPath,
-			};
-		} catch (error) {
-			console.error("Failed to open audio file picker:", error);
-			return {
-				success: false,
-				message: "Failed to open audio file picker",
-				error: String(error),
-			};
-		}
-	});
-
-	// In-editor voiceover recording: the renderer hands over the raw MediaRecorder
-	// blob (webm/opus) and gets back the path it landed at, under the recordings
-	// dir so it lives with the project's other media and survives relaunches.
-	ipcMain.handle("save-recorded-voiceover", async (_event, data: ArrayBuffer) => {
-		try {
-			if (!(data instanceof ArrayBuffer) || data.byteLength === 0) {
-				return { success: false, message: "Empty recording" };
-			}
-			// A cap, because this writes renderer-supplied bytes straight to disk. An
-			// hour of Opus is a few tens of MB, so 512 MB is far past any real take
-			// and still refuses a runaway or malformed payload before it is buffered.
-			if (data.byteLength > MAX_RECORDED_VOICEOVER_BYTES) {
-				return { success: false, message: "Recording too large" };
-			}
-			await fs.mkdir(RECORDINGS_DIR, { recursive: true });
-			const fileName = `voiceover-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
-			const target = path.join(RECORDINGS_DIR, fileName);
-			await fs.writeFile(target, Buffer.from(data));
-			return { success: true, path: target };
-		} catch (error) {
-			console.error("Failed to save recorded voiceover:", error);
-			return {
-				success: false,
-				message: "Failed to save recorded voiceover",
-				error: String(error),
-			};
-		}
-	});
-
-	// The two click-sound samples the editor ships (src/lib/ai-edition/clickSound.ts). The
-	// compositor reads its audio from the filesystem, not from a renderer URL, so the bundled
-	// bytes are staged here once and the absolute path handed back. Renderer bytes like the
-	// recorded voiceover, but with nothing to sanitise: the name is checked against the two the
-	// app knows, so the payload cannot steer where anything lands.
-	ipcMain.handle("stage-click-sound-hit", async (_event, name: string, data: ArrayBuffer) => {
-		try {
-			if (!CLICK_SOUND_HIT_FILES.includes(name)) {
-				return { success: false, message: `Unknown click hit ${name}` };
-			}
-			if (!(data instanceof ArrayBuffer) || data.byteLength === 0) {
-				return { success: false, message: "Empty click hit" };
-			}
-			if (data.byteLength > MAX_CLICK_HIT_BYTES) {
-				return { success: false, message: "Click hit too large" };
-			}
-			const target = path.join(CLICK_SOUND_DIR, name);
-			await fs.mkdir(CLICK_SOUND_DIR, { recursive: true });
-			// Written fresh each time rather than checked for existence: the file the app shipped
-			// is the one the compositor must hear, and an update may have changed it.
-			await fs.writeFile(target, Buffer.from(data));
-			return { success: true, path: target };
-		} catch (error) {
-			console.error("Failed to stage click sound hit:", error);
-			return { success: false, message: "Failed to stage click sound hit", error: String(error) };
-		}
-	});
-
-	ipcMain.handle("reveal-in-folder", async (_, filePath: string) => {
-		try {
-			// showItemInFolder returns nothing, it throws on error
-			shell.showItemInFolder(filePath);
-			return { success: true };
-		} catch (error) {
-			console.error(`Error revealing item in folder: ${filePath}`, error);
-			// Fall back to opening the directory if revealing fails (file moved/deleted
-			// after export, or a path showItemInFolder rejects).
-			try {
-				const openPathResult = await shell.openPath(path.dirname(filePath));
-				if (openPathResult) {
-					// openPath returned an error message
-					return { success: false, error: openPathResult };
-				}
-				return { success: true, message: "Could not reveal item, but opened directory." };
-			} catch (openError) {
-				console.error(`Error opening directory: ${path.dirname(filePath)}`, openError);
-				return { success: false, error: String(error) };
-			}
-		}
-	});
-
-	ipcMain.handle("read-binary-file", async (_, filePath: string) => {
-		try {
-			const normalizedPath = readableApprovedPath(filePath);
-			if (!normalizedPath) {
-				return {
-					success: false,
-					message: "File path is not approved or is not a supported video file",
-				};
-			}
-
-			const data = await fs.readFile(normalizedPath);
-			return {
-				success: true,
-				data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
-				path: normalizedPath,
-			};
-		} catch (error) {
-			console.error("Failed to read binary file:", error);
-			return {
-				success: false,
-				message: "Failed to read binary file",
-				error: String(error),
-			};
-		}
-	});
-
-	// Stat an approved video file. Used to decide whether a recording is small
-	// enough to slurp via read-binary-file, or large enough that it must be
-	// streamed in chunks (Node's fs.readFile caps a single read at 2 GiB, so any
-	// recording above that can never be loaded whole — see read-file-chunk).
-	ipcMain.handle("get-readable-file-info", async (_, filePath: string) => {
-		try {
-			const normalizedPath = readableApprovedPath(filePath);
-			if (!normalizedPath) {
-				return {
-					success: false,
-					message: "File path is not approved or is not a supported video file",
-				};
-			}
-
-			const stat = await fs.stat(normalizedPath);
-			return {
-				success: true,
-				size: stat.size,
-				mtimeMs: stat.mtimeMs,
-				path: normalizedPath,
-			};
-		} catch (error) {
-			console.error("Failed to stat file:", error);
-			return {
-				success: false,
-				message: "Failed to stat file",
-				error: String(error),
-			};
-		}
-	});
-
-	// Waveform peaks for a timeline clip, decoded natively (see media/audioPeaks).
-	// The renderer's own pipelines take ~12s on a 32-minute recording because they
-	// decode the whole track in Chromium; ffmpeg does the same work in ~2s off the
-	// UI process, and the result is cached on disk so it is paid once per file.
-	// `peaks: null` means "no native path available" — the caller falls back to
-	// its own decoding rather than losing the waveform.
-	ipcMain.handle(
-		"get-audio-peaks",
-		async (_, filePath: string, durationSec: number): Promise<AudioPeaksResult> => {
-			try {
-				// Same approval gate as every other read of a renderer-supplied path.
-				const normalizedPath = readableApprovedPath(filePath);
-				if (!normalizedPath) {
-					return { success: false, message: "File path is not approved" };
-				}
-				const peaks = await getAudioPeaks(normalizedPath, durationSec);
-				return { success: true, peaks };
-			} catch (error) {
-				// A clip with no audio track lands here. Degrade quietly: the renderer
-				// draws no waveform, which is correct, and logs its own warning.
-				return { success: false, message: String(error) };
-			}
-		},
-	);
-
 	// The loudness-normalisation gain the export applies to a voice file, measured by the
 	// compositor over the whole file and cached there, so the preview plays the voice at the
-	// level the export writes it. `gainDb: 0` whenever there is nothing to apply — no addon, a
-	// file with no audio, a failed read — which is the preview as it played before.
+	// level the export writes it.
 	const loudnessService = new CompositorViewService();
-	ipcMain.handle(
-		"get-loudness-gain",
-		async (
-			_,
-			filePath: string,
-		): Promise<{ success: boolean; gainDb: number; message?: string }> => {
-			try {
-				// Same approval gate as every other read of a renderer-supplied path.
-				const normalizedPath = readableApprovedPath(filePath);
-				if (!normalizedPath) {
-					return { success: false, gainDb: 0, message: "File path is not approved" };
-				}
-				return {
-					success: true,
-					gainDb: (await loudnessService.loudnessGainDb(normalizedPath)) ?? 0,
-				};
-			} catch (error) {
-				return { success: false, gainDb: 0, message: String(error) };
-			}
+	registerFileHandlers({
+		clearCurrentProjectPath: () => {
+			currentProjectPath = null;
 		},
-	);
-
-	// Cap renderer-requested chunk sizes so a buggy or compromised renderer
-	// cannot make the main process allocate an arbitrarily large buffer.
-	const MAX_IPC_CHUNK_BYTES = 64 * 1024 * 1024;
-
-	// Read a byte range [offset, offset+length) from an approved video file.
-	// Lets the renderer stream a >2 GiB recording into OPFS one chunk at a time
-	// instead of materialising the whole file in memory, which fs.readFile cannot
-	// do (2 GiB cap) and a 16 GB machine cannot hold for multi-GB recordings.
-	ipcMain.handle("read-file-chunk", async (_, filePath: string, offset: number, length: number) => {
-		try {
-			const normalizedPath = readableApprovedPath(filePath);
-			if (!normalizedPath) {
-				return {
-					success: false,
-					message: "File path is not approved or is not a supported video file",
-				};
-			}
-			if (!Number.isFinite(offset) || offset < 0 || !Number.isFinite(length) || length <= 0) {
-				return { success: false, message: "Invalid chunk range" };
-			}
-			if (length > MAX_IPC_CHUNK_BYTES) {
-				return { success: false, message: "Requested chunk size exceeds limit" };
-			}
-
-			const handle = await fs.open(normalizedPath, "r");
-			try {
-				const buffer = Buffer.allocUnsafe(length);
-				const { bytesRead } = await handle.read(buffer, 0, length, offset);
-				return {
-					success: true,
-					data: buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + bytesRead),
-					bytesRead,
-				};
-			} finally {
-				await handle.close();
-			}
-		} catch (error) {
-			console.error("Failed to read file chunk:", error);
-			return {
-				success: false,
-				message: "Failed to read file chunk",
-				error: String(error),
-			};
-		}
-	});
-
-	ipcMain.handle("prepare-preview-audio-track", async (_, filePath: string) => {
-		try {
-			return await prepareSupplementalPreviewAudioTrack(filePath);
-		} catch (error) {
-			console.error("Failed to prepare preview audio track:", error);
-			return {
-				success: false,
-				message: "Failed to prepare preview audio track",
-				error: String(error),
-			};
-		}
+		loudnessService,
 	});
 
 	ipcMain.handle(
