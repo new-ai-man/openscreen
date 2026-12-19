@@ -3,10 +3,13 @@ import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
 import { mixAudioTracks } from "@/lib/audioMix";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
+import { supportsNativeCameraLook } from "@/lib/cameraEffectsSupport";
+import { type CameraLook, cameraLookFromRecordingPrefs } from "@/lib/cameraLook";
 import { shouldRecordMicrophone } from "@/lib/microphoneAvailability";
 import type { NativeMacPresenterOverlayState } from "@/lib/nativeMacRecording";
 import type { CursorCaptureMode } from "@/lib/recordingSession";
 import { saveUserPreferences } from "@/lib/userPreferences";
+import { probeCameraEffectsSupport } from "@/native/compositorViewClient";
 import type { CameraEffectsProcessor } from "../lib/cameraEffectsProcessor";
 import { createRecorderHandle, type RecorderHandle } from "./recorderHandle";
 import {
@@ -169,11 +172,13 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	const stream = useRef<MediaStream | null>(null);
 	const screenStream = useRef<MediaStream | null>(null);
 	const microphoneStream = useRef<MediaStream | null>(null);
-	/** Processed camera stream (live look): the single source for previews and recordings. */
+	/** Processed camera stream (live look): always used for previews; recorded on non-macOS. */
 	const webcamStream = useRef<MediaStream | null>(null);
-	/** Raw getUserMedia camera stream, owned for device identity (not recorded). */
+	/** Raw getUserMedia camera stream, owned for device identity and macOS raw recording. */
 	const webcamRawStream = useRef<MediaStream | null>(null);
 	const cameraProcessor = useRef<CameraEffectsProcessor | null>(null);
+	/** Take-start look for a raw macOS recording; null when the look was baked. */
+	const cameraLookSnapshot = useRef<CameraLook | null>(null);
 	const [webcamPreviewStream, setWebcamPreviewStream] = useState<MediaStream | null>(null);
 	const mixingContext = useRef<AudioContext | null>(null);
 	const recordingId = useRef<number>(0);
@@ -248,12 +253,31 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	);
 
 	/**
-	 * Pick what the webcam recorder records: the same processed stream the HUD and
-	 * floating preview show. Recording raw frames and replaying the look in a second
-	 * renderer made new macOS takes differ from what was seen live; one pipeline keeps
-	 * the preview, the sidecar file, the editor and the export on identical pixels.
+	 * Pick what the webcam recorder should record. When this compositor build can
+	 * render the full webcam look (beauty + virtual avatar + face tracking), record
+	 * the raw camera plus the take-start look snapshot (non-destructive, editable in
+	 * the editor and export). Elsewhere (Windows, and Linux while avatar/face tracking are
+	 * still missing, RM-005) record the processed stream so the baked look matches the preview.
 	 */
-	const pickWebcamTake = useCallback(async () => webcamStream.current, []);
+	const pickWebcamTake = useCallback(async () => {
+		const preview = webcamStream.current;
+		if (!preview) return null;
+		const raw = webcamRawStream.current;
+		if (raw) {
+			// Ask the compiled compositor rather than the platform string; an old addon or
+			// missing bridge answers null and falls back to the legacy platform answer.
+			const support = await probeCameraEffectsSupport();
+			if (supportsNativeCameraLook(support, window.electronAPI?.getPlatform?.())) {
+				const prefs = window.electronAPI.getRecordingPrefs
+					? await window.electronAPI.getRecordingPrefs().catch(() => null)
+					: null;
+				if (prefs) {
+					return { stream: raw, look: cameraLookFromRecordingPrefs(prefs) };
+				}
+			}
+		}
+		return { stream: preview, look: null };
+	}, []);
 
 	const setWebcamEnabled = useCallback(
 		async (enabled: boolean) => {
@@ -302,6 +326,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			nativeWindowsRecording,
 			nativeMacRecording,
 			nativeLinuxRecording,
+			cameraLookSnapshot,
 			accumulatedDurationMs,
 			segmentStartedAt,
 			finalizingRecordingId,
@@ -355,6 +380,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			nativeMacRecording,
 			nativeLinuxRecording,
 			startingNativeMacRecordingId,
+			cameraLookSnapshot,
 			recordingId,
 			accumulatedDurationMs,
 			segmentStartedAt,
@@ -694,11 +720,12 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				{ once: true },
 			);
 
-			const browserWebcamStream = webcamEnabled ? await pickWebcamTake() : null;
-			if (browserWebcamStream) {
+			const browserWebcamTake = webcamEnabled ? await pickWebcamTake() : null;
+			cameraLookSnapshot.current = browserWebcamTake?.look ?? null;
+			if (browserWebcamTake) {
 				webcamRecorder.current = createRecorderHandle(
-					browserWebcamStream,
-					webcamRecorderOptions(browserWebcamStream),
+					browserWebcamTake.stream,
+					webcamRecorderOptions(browserWebcamTake.stream),
 					webcamRecordingFileName(activeRecordingId),
 				);
 			}

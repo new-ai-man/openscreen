@@ -459,11 +459,12 @@ export async function importPendingRecording(
 				origin: "system",
 				reason: "Auto-imported recording",
 			});
-			// Beauty/background/avatar are baked into the recorded webcam sidecar by the
-			// same renderer-side pipeline that drives the live preview, so the editor only
-			// keeps shape, roundness and mirror; older raw takes still replay their stored
-			// look snapshot. The mapping lives in `cameraLook.ts` so recording settings and
-			// the editor's layout pane cannot describe the same camera differently.
+			// Camera appearance is non-destructive: the take stays raw and the editor's
+			// native compositor applies this look to the webcam on preview/export. The
+			// mapping lives in `cameraLook.ts` so recording settings and the editor's
+			// layout pane cannot describe the same camera differently.
+			// Raw macOS takes carry their own take-start look snapshot; replay that in the
+			// editor. Baked takes (or older sessions) fall back to the current prefs.
 			const storedLook = normalizeStoredCameraLook(result.session?.cameraLook);
 			let cameraLook: Record<string, unknown> | null;
 			if (storedLook) {

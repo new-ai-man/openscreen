@@ -2,6 +2,7 @@ import { fixWebmDuration } from "@fix-webm-duration/fix";
 import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback } from "react";
 import { toast } from "sonner";
 import type { useScopedT } from "@/contexts/I18nContext";
+import type { CameraLook } from "@/lib/cameraLook";
 import type { CursorCaptureMode, RecordedVideoAssetInput } from "@/lib/recordingSession";
 import type { RecorderHandle } from "../recorderHandle";
 import { screenRecordingFileName, webcamRecordingFileName } from "./constants";
@@ -20,6 +21,7 @@ type RecordingFinalizerRefs = {
 	nativeWindowsRecording: MutableRefObject<NativeWindowsRecordingHandle | null>;
 	nativeMacRecording: MutableRefObject<NativeMacRecordingHandle | null>;
 	nativeLinuxRecording: MutableRefObject<NativeLinuxRecordingHandle | null>;
+	cameraLookSnapshot: MutableRefObject<CameraLook | null>;
 	accumulatedDurationMs: MutableRefObject<number>;
 	segmentStartedAt: MutableRefObject<number | null>;
 	finalizingRecordingId: MutableRefObject<number | null>;
@@ -55,6 +57,7 @@ export function useRecordingFinalizers({
 		nativeWindowsRecording,
 		nativeMacRecording,
 		nativeLinuxRecording,
+		cameraLookSnapshot,
 		accumulatedDurationMs,
 		segmentStartedAt,
 		finalizingRecordingId,
@@ -145,6 +148,9 @@ export function useRecordingFinalizers({
 							webcamVideoData !== undefined
 								? { videoData: webcamVideoData, fileName: webcamFileName }
 								: undefined,
+						...(webcamVideoData !== undefined && cameraLookSnapshot.current
+							? { cameraLook: cameraLookSnapshot.current }
+							: {}),
 						createdAt: activeRecordingId,
 						// What this take actually did, not what was requested. Only the browser
 						// pipeline reaches this finalizer (stopRecording returns earlier for all
@@ -198,6 +204,7 @@ export function useRecordingFinalizers({
 					if (discardRecordingId.current === activeRecordingId) {
 						discardRecordingId.current = null;
 					}
+					cameraLookSnapshot.current = null;
 					setSaving(false);
 				}
 			})();
@@ -374,6 +381,7 @@ export function useRecordingFinalizers({
 
 			const clearNativeRecordingState = () => {
 				nativeMacRecording.current = null;
+				cameraLookSnapshot.current = null;
 				setRecording(false);
 				setPaused(false);
 				setElapsedSeconds(0);
@@ -411,6 +419,7 @@ export function useRecordingFinalizers({
 						...(typeof activeNativeRecording.webcamOffsetMs === "number"
 							? { webcamOffsetMs: activeNativeRecording.webcamOffsetMs }
 							: {}),
+						...(cameraLookSnapshot.current ? { cameraLook: cameraLookSnapshot.current } : {}),
 					});
 					if (attachResult.success) {
 						result.session = attachResult.session;
