@@ -12,6 +12,7 @@
 | [`oil-studio-gap.zh.md`](oil-studio-gap.zh.md) | 本地方案（中文） | 二次开发期记录的 Oil Studio 差距分析与规划，不代表已实现功能。 |
 | [`oil-studio-parity.zh.md`](oil-studio-parity.zh.md) | 已落地记录（中文） | 2026-12-18 落地的 Oil Studio 补齐项（编辑计划、字幕清理、SRT/VTT 导入、章节）及剩余差距。 |
 | [`teleprompter-voice-follow-next.zh.md`](teleprompter-voice-follow-next.zh.md) | 进行中（中文） | 提词器本地实时语音跟随的优化记录与后续路线；P1 已落地，云端 ASR 暂缓。 |
+| [`asr-streaming-evaluation.zh.md`](asr-streaming-evaluation.zh.md) | 技术评估（中文） | RM-004 原生流式本地 ASR 引擎前期评估（whisper.cpp 滚动窗 vs sherpa-onnx 等）；未接生产代码、未实测。 |
 | [`demos/`](demos) | 素材 | 演示用素材目录。 |
 
 ## 归属约定

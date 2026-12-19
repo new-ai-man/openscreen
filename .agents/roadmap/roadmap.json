@@ -44,14 +44,17 @@
 		{
 			"id": "RM-004",
 			"title": "评估原生流式本地 ASR 引擎",
-			"status": "todo",
+			"status": "done",
 			"priority": "P3",
 			"area": "teleprompter",
 			"platforms": ["all"],
 			"created": "2026-12-19",
 			"updated": "2026-12-19",
 			"verify": "给出中文短片段准确率、模型体积、三平台打包与内存占用的技术评估结论",
-			"source": "docs/teleprompter-voice-follow-next.zh.md「下一步优先级」P3"
+			"source": "docs/teleprompter-voice-follow-next.zh.md「下一步优先级」P3",
+			"started": "2026-12-19",
+			"done": "2026-12-19",
+			"evidence": "评估文档 docs/asr-streaming-evaluation.zh.md + docs/README.md 登记；结论：保留 whisper.cpp 2.8s 滚动窗为默认，sherpa-onnx 仅限提词器时限 PoC，整段转写/字幕继续 whisper.cpp；未实测、未下载模型"
 		},
 		{
 			"id": "RM-005",
