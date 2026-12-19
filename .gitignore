@@ -141,3 +141,6 @@ workbench/fixtures/
 /aur_ci.pub
 /aur_known_hosts
 tmp_handoff.md
+
+# Scratch scripts and probe outputs from local investigations
+.tmp/
