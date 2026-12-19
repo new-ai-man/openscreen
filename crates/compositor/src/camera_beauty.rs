@@ -14,7 +14,7 @@
 //! 3. bilateral skin smoothing over a face-scaled radius that retains part of the texture;
 //! 4. Lab tone: gentle brighten with shadow preservation and highlight roll-off, plus
 //!    warm/rosy tint;
-//! 5. clarity: multi-scale luma-detail boost over skin and eyes/lips.
+//! 5. clarity: multi-scale luma-detail boost on eyes/lips plus a subtle 1 px skin lift.
 //!
 //! It is intentionally beauty-only: background effects and the virtual avatar renderer
 //! stay out of this slice. Coordinates are top-left normalized frame uv for the full
@@ -381,10 +381,10 @@ pub fn apply_beauty_rgba(
             let mut out_rgb = c0;
             if amounts.smooth > 0.001 && smooth_mask > 0.001 {
                 let face_w_px = (face_h[0] * 2.0 * qpx[0]).max(24.0);
-                let rad = (face_w_px * 0.05).clamp(3.0, 16.0);
+                let rad = (face_w_px * 0.05).clamp(2.5, 10.0);
                 let step_px = rad * 0.25;
                 let r2 = rad * rad * 0.30 + 0.5;
-                let sigma_c = 0.06f32;
+                let sigma_c = 0.20f32;
                 let mut sum = c0;
                 let mut wsum = 1.0f32;
                 for dy in -4i32..=4 {
@@ -416,10 +416,10 @@ pub fn apply_beauty_rgba(
                         wsum += wgt;
                     }
                 }
-                let retain = 0.12 - 0.07 * amounts.smooth;
+                let retain = 0.08 - 0.04 * amounts.smooth;
                 let mean = [sum[0] / wsum, sum[1] / wsum, sum[2] / wsum];
-                let mix = smooth_mask * amounts.smooth * (1.0 - retain);
-                out_rgb = lerp3(c0, mean, mix);
+                let blend = (smooth_mask * 1.5).clamp(0.0, 1.0) * amounts.smooth * (1.0 - retain);
+                out_rgb = lerp3(c0, mean, blend);
             }
 
             if amounts.brighten > 0.001 || amounts.tone > 0.001 {
@@ -442,11 +442,11 @@ pub fn apply_beauty_rgba(
 
             if amounts.clarity > 0.001 {
                 let ec = amounts.clarity.clamp(0.0, 1.0);
-                let feat = rect_mask(geometry.eye_left, local01, 1.5)
+                let feat_feature = rect_mask(geometry.eye_left, local01, 1.5)
                     .max(rect_mask(geometry.eye_right, local01, 1.5))
-                    .max(rect_mask(geometry.mouth, local01, 1.3))
-                    .max(smooth_mask * 0.9);
-                if feat > 0.001 {
+                    .max(rect_mask(geometry.mouth, local01, 1.3));
+                let feat_skin = smooth_mask * 0.2;
+                if feat_feature > 0.001 || feat_skin > 0.001 {
                     let n = average3([
                         sample_frame(&frame, w, h, [bp[0] - 1.0, bp[1]], qpx),
                         sample_frame(&frame, w, h, [bp[0] + 1.0, bp[1]], qpx),
@@ -463,8 +463,11 @@ pub fn apply_beauty_rgba(
                     let soft = detail / (1.0 + detail.abs() * 4.0);
                     let detail2 = luma([out_rgb[0] - n2[0], out_rgb[1] - n2[1], out_rgb[2] - n2[2]]);
                     let soft2 = detail2 / (1.0 + detail2.abs() * 5.0);
-                    let gain = ec * (0.25 + 1.75 * ec);
-                    let boost = (soft * 1.4 + soft2 * 1.6) * gain * feat;
+                    let gain = ec * (0.2 + 1.1 * ec);
+                    let boost = (soft * 1.5 * feat_feature
+                        + soft * 0.8 * feat_skin
+                        + soft2 * 1.6 * feat_feature)
+                        * gain;
                     out_rgb = [out_rgb[0] + boost, out_rgb[1] + boost, out_rgb[2] + boost];
                 }
             }
@@ -1098,6 +1101,86 @@ mod tests {
         assert!(
             vc > v0 * 1.10,
             "clarity 100% should visibly boost skin texture: {v0:.1} -> {vc:.1}"
+        );
+    }
+
+    #[test]
+    fn smoothing_blends_yellow_blemishes_and_clarity_does_not_amplify_them() {
+        let geometry = BeautyFaceGeometry {
+            face: [0.1, 0.05, 0.9, 0.95],
+            eye_left: [0.34, 0.34, 0.44, 0.42],
+            eye_right: [0.56, 0.34, 0.66, 0.42],
+            mouth: [0.0; 4],
+            ..Default::default()
+        };
+        let skin = [205u8, 150, 120];
+        let spot = [225u8, 185, 95];
+        let mut base = solid_frame(128, 128, skin);
+        for y in 62..67 {
+            for x in 62..67 {
+                let i = (y * 128 + x) * 4;
+                base[i..i + 3].copy_from_slice(&spot);
+            }
+        }
+        let centre = |frame: &[u8]| -> f32 {
+            let p = pixel(frame, 128, 64, 64);
+            p[2] as f32 - p[0] as f32
+        };
+        let skin_blue_red = {
+            let p = pixel(&base, 128, 20, 20);
+            p[2] as f32 - p[0] as f32
+        };
+        let contrast = |frame: &[u8]| -> f32 { (centre(frame) - skin_blue_red).abs() };
+        let mut smoothed = base.clone();
+        apply_beauty_rgba(
+            128,
+            128,
+            &mut smoothed,
+            BeautyAmounts {
+                smooth: 0.9,
+                ..Default::default()
+            },
+            &geometry,
+        )
+        .unwrap();
+        let before = contrast(&base);
+        let after = contrast(&smoothed);
+        assert!(
+            after < before * 0.72,
+            "smoothing should blend a yellow blotch into nearby skin: {before:.1} -> {after:.1}"
+        );
+
+        let variance = |frame: &[u8]| -> f64 {
+            let mut count = 0.0f64;
+            let mut sum = 0.0f64;
+            let mut sum2 = 0.0f64;
+            for y in 32..96 {
+                for x in 32..96 {
+                    let l = luma8(pixel(frame, 128, x, y)) as f64;
+                    count += 1.0;
+                    sum += l;
+                    sum2 += l * l;
+                }
+            }
+            sum2 / count - (sum / count).powi(2)
+        };
+        let mut clear = base.clone();
+        apply_beauty_rgba(
+            128,
+            128,
+            &mut clear,
+            BeautyAmounts {
+                clarity: 1.0,
+                ..Default::default()
+            },
+            &geometry,
+        )
+        .unwrap();
+        let v0 = variance(&base);
+        let vc = variance(&clear);
+        assert!(
+            vc < v0 * 1.08,
+            "clarity must not turn a soft skin blotch into a hard spot: {v0:.1} -> {vc:.1}"
         );
     }
 

@@ -2676,10 +2676,10 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             // 3. Lissage bilateral des pixels de peau : grille 9x9 etalee sur un rayon lie au visage.
             if bs_smooth > 0.001 && smooth_mask > 0.001 {
                 let face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
-                let rad = clamp(face_w_px * 0.05, 3.0, 16.0);
+                let rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 let step_px = rad * 0.25;
                 let r2 = rad * rad * 0.30 + 0.5;
-                let sigma_c = 0.06;
+                let sigma_c = 0.20;
                 var sum = c0;
                 var wsum = 1.0;
                 for (var dy: i32 = -4; dy <= 4; dy = dy + 1) {
@@ -2696,8 +2696,9 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                         wsum = wsum + w;
                     }
                 }
-                let retain = 0.12 - 0.07 * bs_smooth;
-                out_rgb = mix(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * (1.0 - retain));
+                let retain = 0.08 - 0.04 * bs_smooth;
+                let blend = clamp(smooth_mask * 1.5, 0.0, 1.0) * bs_smooth * (1.0 - retain);
+                out_rgb = mix(c0, sum / max(wsum, 1e-4), blend);
             }
             // 4. Teinte Lab : eclaire + rehausse la peau avec ombres preservees et hautes lumieres
             //    adoucies (pas de blanc lave, pas d'ombres ecrasees).
@@ -2715,17 +2716,19 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                 lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
                 out_rgb = mix(out_rgb, bs_rgb(lab), tone_mask);
             }
-            // 5. Clarte : gain de detail multi-echelle sur la peau et les yeux/levres.
+            // 5. Clarte : detail multi-echelle sur les yeux/levres, simple leger 1px sur la peau
+            //    pour ne pas amplifier les irregularites de teint en taches.
             if bs_clarity > 0.001 {
                 let ec = clamp(bs_clarity, 0.0, 1.0);
-                let feat = max(
+                let feat_feature = max(
                     max(
                         beauty_rect_mask(layer.eye_l, local01, 1.5),
                         beauty_rect_mask(layer.eye_r, local01, 1.5),
                     ),
-                    max(beauty_rect_mask(layer.mouth, local01, 1.3), smooth_mask * 0.9),
+                    beauty_rect_mask(layer.mouth, local01, 1.3),
                 );
-                if feat > 0.001 {
+                let feat_skin = smooth_mask * 0.2;
+                if feat_feature > 0.001 || feat_skin > 0.001 {
                     let n = 0.25 * (
                         beauty_sample_yuv(bp + vec2<f32>(-1.0, 0.0)) +
                         beauty_sample_yuv(bp + vec2<f32>(1.0, 0.0)) +
@@ -2742,8 +2745,12 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                     let soft = detail / (1.0 + abs(detail) * 4.0);
                     let detail2 = beauty_luma(out_rgb - n2);
                     let soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-                    let gain = ec * (0.25 + 1.75 * ec);
-                    out_rgb = out_rgb + vec3<f32>((soft * 1.4 + soft2 * 1.6) * gain * feat);
+                    let gain = ec * (0.2 + 1.1 * ec);
+                    out_rgb = out_rgb
+                        + vec3<f32>(
+                            (soft * 1.5 * feat_feature + soft * 0.8 * feat_skin + soft2 * 1.6 * feat_feature)
+                                * gain,
+                        );
                 }
             }
             rgb = clamp(out_rgb, vec3<f32>(0.0), vec3<f32>(1.0));

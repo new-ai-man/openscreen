@@ -348,10 +348,10 @@ void main() {
 
 		outRgb = c0;
 		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius,
-		//    with colour weights keeping edges and features sharp while skin evens out.
+		//    with a colour tolerance wide enough to blend uneven skin tone into its surroundings.
 		if (uLook.x > 0.001 && smoothMask > 0.001) {
 			float faceWpx = max(faceHalf.x * 2.0 * q.x, 24.0);
-			float rad = clamp(faceWpx * 0.05, 3.0, 16.0);
+			float rad = clamp(faceWpx * 0.05, 2.5, 10.0);
 			float stepPx = rad * 0.25;
 			float r2 = rad * rad * 0.30 + 0.5;
 			vec3 sum = c0;
@@ -362,13 +362,14 @@ void main() {
 					vec2 off = vec2(float(dx), float(dy)) * stepPx / q;
 					vec3 s = videoAt(sampleUv + off);
 					vec3 d = s - c0;
-					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dot(d, d) / 0.0036));
+					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dot(d, d) / 0.04));
 					sum += s * w;
 					wsum += w;
 				}
 			}
-			float retain = 0.12 - 0.07 * uLook.x;
-			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * (1.0 - retain));
+			float retain = 0.08 - 0.04 * uLook.x;
+			float blend = clamp(smoothMask * 1.5, 0.0, 1.0) * uLook.x * (1.0 - retain);
+			outRgb = mix(c0, sum / wsum, blend);
 		}
 		// 3. Lab tone (brighten + warm/rosy, shadow + highlight protection).
 		if (uLook.y > 0.001 || uLook.z > 0.001) {
@@ -385,14 +386,16 @@ void main() {
 			lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
 			outRgb = mix(outRgb, labToRgb(lab), toneMask);
 		}
-		// 4. Clarity: multi-scale luma detail over skin and eyes/lips, strongest on features.
+		// 4. Clarity: multi-scale luma detail on eyes/lips, only a light 1px lift on skin so
+		//    uneven skin tone / blemishes are not amplified into spots.
 		if (uClarity > 0.001) {
 			float ec = clamp(uClarity, 0.0, 1.0);
-			float feat = max(
+			float featFeature = max(
 				max(rectMask(uEyeL, uv, 1.5), rectMask(uEyeR, uv, 1.5)),
-				max(rectMask(uMouth, uv, 1.3), smoothMask * 0.9)
+				rectMask(uMouth, uv, 1.3)
 			);
-			if (feat > 0.001) {
+			float featSkin = smoothMask * 0.2;
+			if (featFeature > 0.001 || featSkin > 0.001) {
 				vec2 px = 1.0 / q;
 				vec3 n = 0.25 * (
 					videoAt(sampleUv + vec2(-px.x, 0.0)) +
@@ -410,8 +413,10 @@ void main() {
 				float soft = detail / (1.0 + abs(detail) * 4.0);
 				float detail2 = luma(outRgb - n2);
 				float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-				float gain = ec * (0.25 + 1.75 * ec);
-				outRgb += vec3((soft * 1.4 + soft2 * 1.6) * gain * feat);
+				float gain = ec * (0.2 + 1.1 * ec);
+				outRgb += vec3(
+					(soft * 1.5 * featFeature + soft * 0.8 * featSkin + soft2 * 1.6 * featFeature) * gain
+				);
 			}
 		}
 		outRgb = clamp(outRgb, 0.0, 1.0);

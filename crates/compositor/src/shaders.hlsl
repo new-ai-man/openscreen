@@ -4488,10 +4488,10 @@ float4 ps_main(VSOut i) : SV_Target
             if (bs_smooth > 0.001 && smooth_mask > 0.001)
             {
                 float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
-                float rad = clamp(face_w_px * 0.05, 3.0, 16.0);
+                float rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 float step_px = rad * 0.25;
                 float r2 = rad * rad * 0.30 + 0.5;
-                float sigma_c = 0.06;
+                float sigma_c = 0.20;
                 float3 sum = c0;
                 float wsum = 1.0;
                 [loop] for (int dy = -4; dy <= 4; dy++)
@@ -4508,8 +4508,9 @@ float4 ps_main(VSOut i) : SV_Target
                         wsum += w;
                     }
                 }
-                float retain = 0.12 - 0.07 * bs_smooth;
-                out_rgb = lerp(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * (1.0 - retain));
+                float retain = 0.08 - 0.04 * bs_smooth;
+                float blend = clamp(smooth_mask * 1.5, 0.0, 1.0) * bs_smooth * (1.0 - retain);
+                out_rgb = lerp(c0, sum / max(wsum, 1e-4), blend);
             }
             // 4. Teinte Lab : éclaircit + rehausse la peau avec ombres préservées et hautes
             //    lumières adoucies (pas de blanc lavé, pas d'ombres écrasées).
@@ -4528,18 +4529,20 @@ float4 ps_main(VSOut i) : SV_Target
                 lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
                 out_rgb = lerp(out_rgb, bs_rgb(lab), tone_mask);
             }
-            // 5. Clarté : gain de détail multi-échelle sur la peau et les yeux/lèvres.
+            // 5. Clarté : détail multi-échelle sur les yeux/lèvres, simple léger 1px sur la peau
+            //    pour ne pas transformer les irrégularités de teint en taches.
             if (bs_clarity > 0.001)
             {
                 float ec = saturate(bs_clarity);
-                float feat = max(
+                float feat_feature = max(
                     max(
                         beauty_rect_mask(eye_l, local01, 1.5),
                         beauty_rect_mask(eye_r, local01, 1.5)
                     ),
-                    max(beauty_rect_mask(mouth, local01, 1.3), smooth_mask * 0.9)
+                    beauty_rect_mask(mouth, local01, 1.3)
                 );
-                if (feat > 0.001)
+                float feat_skin = smooth_mask * 0.2;
+                if (feat_feature > 0.001 || feat_skin > 0.001)
                 {
                     float3 n = 0.25 * (
                         beauty_sample_yuv(bp + float2(-1.0, 0.0)) +
@@ -4557,8 +4560,9 @@ float4 ps_main(VSOut i) : SV_Target
                     float soft = detail / (1.0 + abs(detail) * 4.0);
                     float detail2 = beauty_luma(out_rgb - n2);
                     float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-                    float gain = ec * (0.25 + 1.75 * ec);
-                    out_rgb = out_rgb + float3((soft * 1.4 + soft2 * 1.6) * gain * feat);
+                    float gain = ec * (0.2 + 1.1 * ec);
+                    out_rgb = out_rgb + float3(
+                        (soft * 1.5 * feat_feature + soft * 0.8 * feat_skin + soft2 * 1.6 * feat_feature) * gain);
                 }
             }
             rgb = saturate(out_rgb);

@@ -4558,15 +4558,15 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             float toneMask = baseSkin * faceMask;
 
             float3 out_rgb = c0;
-            // 3. Bilateral skin smoothing on valid skin pixels: an 81-tap lattice spread across
-            //    a face-scaled radius; colour weights keep edges/features sharp.
+            // 3. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius,
+            //    with a colour tolerance wide enough to blend uneven skin tone into its surroundings.
             if (bs_smooth > 0.001 && smoothMask > 0.001)
             {
                 float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
-                float rad = clamp(face_w_px * 0.05, 3.0, 16.0);
+                float rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 float step_px = rad * 0.25;
                 float r2 = rad * rad * 0.30 + 0.5;
-                float sigmaC = 0.06;
+                float sigmaC = 0.20;
                 float3 sum = c0;
                 float wsum = 1.0;
                 for (int dy = -4; dy <= 4; dy++)
@@ -4583,8 +4583,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         wsum += w;
                     }
                 }
-                float retain = 0.12 - 0.07 * bs_smooth;
-                out_rgb = mix(c0, sum / max(wsum, 1e-4), smoothMask * bs_smooth * (1.0 - retain));
+                float retain = 0.08 - 0.04 * bs_smooth;
+                float blend = clamp(smoothMask * 1.5, 0.0, 1.0) * bs_smooth * (1.0 - retain);
+                out_rgb = mix(c0, sum / max(wsum, 1e-4), blend);
             }
             // 4. Lab tone: brighten + warm/rosy skin with shadow preservation and highlight
             //    roll-off (no washed-out highlights, no crushed shadows).
@@ -4603,15 +4604,17 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                 lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
                 out_rgb = mix(out_rgb, bs_rgb(lab), toneMask);
             }
-            // 5. Clarity: multi-scale luma-detail boost over skin and eyes/lips, strongest on features.
+            // 5. Clarity: multi-scale luma detail on eyes/lips, only a light 1px lift on skin
+            //    so uneven skin tone / blemishes are not amplified into spots.
             if (bs_clarity > 0.001)
             {
                 float ec = saturate(bs_clarity);
-                float feat = max(
+                float featFeature = max(
                     max(beauty_rect_mask(layer, layer.eye_l, local01, 1.5),
                         beauty_rect_mask(layer, layer.eye_r, local01, 1.5)),
-                    max(beauty_rect_mask(layer, layer.mouth, local01, 1.3), smoothMask * 0.9));
-                if (feat > 0.001)
+                    beauty_rect_mask(layer, layer.mouth, local01, 1.3));
+                float featSkin = smoothMask * 0.2;
+                if (featFeature > 0.001 || featSkin > 0.001)
                 {
                     float3 n = 0.25 * (
                         beauty_sample_yuv(layer, bp + float2(-1.0, 0.0), texY, texUV) +
@@ -4627,8 +4630,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                     float soft = detail / (1.0 + abs(detail) * 4.0);
                     float detail2 = beauty_luma(out_rgb - n2);
                     float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-                    float gain = ec * (0.25 + 1.75 * ec);
-                    out_rgb += float3((soft * 1.4 + soft2 * 1.6) * gain * feat);
+                    float gain = ec * (0.2 + 1.1 * ec);
+                    out_rgb += float3(
+                        (soft * 1.5 * featFeature + soft * 0.8 * featSkin + soft2 * 1.6 * featFeature) * gain);
                 }
             }
             rgb = clamp(out_rgb, 0.0, 1.0);
