@@ -79,13 +79,16 @@ describe("smoothFaceTracking", () => {
 		expect(filtered[70]).toBeGreaterThan(0.6);
 	});
 
-	it("keeps beauty gain continuous whether or not a face is detected", () => {
-		// A face-detection toggle must not switch the skin/tone mask to a dimmer fallback:
-		// that read as the webcam portrait going dark then bright at start and during gaps.
+	it("keeps one soft beauty region mask so sliders cannot reveal selection boxes", () => {
+		// With a tracked face every slider uses the same soft face ellipse; no
+		// eye/lip protection boxes or chroma patches may show as a border at full strength.
 		expect(CAMERA_FRAGMENT_SHADER).toContain("float baseSkin = mix(fallback, skin, 0.72);");
-		expect(CAMERA_FRAGMENT_SHADER).toContain("float toneMask = baseSkin * faceMask;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain("float regionMask = hasFace ? faceMask : baseSkin;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain("float smoothMask = regionMask;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain("float toneMask = regionMask;");
+		expect(CAMERA_FRAGMENT_SHADER).not.toContain("float protect");
+		expect(CAMERA_FRAGMENT_SHADER).not.toContain("featFeature");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("baseSkin * 0.75");
-		expect(CAMERA_FRAGMENT_SHADER).not.toContain("hasFace ? 0.72 : 0.35");
 	});
 
 	it("adopts a new contour count without blending padded contour points", () => {

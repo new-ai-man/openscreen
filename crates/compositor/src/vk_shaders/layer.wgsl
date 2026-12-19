@@ -2655,33 +2655,30 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             let skin = skin_g * light;
             let fallback_skin = fallback_g * light;
             var face_mask = 1.0;
-            var protect = 0.0;
             if has_face {
                 let radius = max(face_h * vec2<f32>(1.15, 1.45), vec2<f32>(0.03));
                 let ellipse = length((local01 - face_c) / radius);
                 face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
-                protect = max(
-                    beauty_rect_mask(layer.eye_l, local01, 1.85),
-                    max(
-                        beauty_rect_mask(layer.eye_r, local01, 1.85),
-                        beauty_rect_mask(layer.mouth, local01, 1.5),
-                    ),
-                );
             }
             let base_skin = mix(fallback_skin, skin, 0.72);
-            let smooth_mask = base_skin * face_mask * (1.0 - 0.82 * protect);
-            let tone_mask = base_skin * face_mask;
+            // Avec un visage suivi, le masque est la douce ellipse du visage elle-meme : aucune
+            // bordure de boite yeux/bouche ni de classification chroma. Sans visage, peau douce.
+            let region_mask = select(base_skin, face_mask, has_face);
+            let smooth_mask = region_mask;
+            let tone_mask = region_mask;
 
             var out_rgb = c0;
-            // 3. Lissage bilateral des pixels de peau : grille 9x9 etalee sur un rayon lie au visage.
+            // 3. Lissage bilateral : grille 9x9 etalee sur un rayon lie au visage. Le poids de
+            //    portee suit seulement la lumiere : les taches jaunes/rouges de meme clarte se
+            //    fondent dans la peau, tandis que yeux, levres et sourcils sombres gardent leurs bords.
             if bs_smooth > 0.001 && smooth_mask > 0.001 {
                 let face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
                 let rad = clamp(face_w_px * 0.05, 2.5, 10.0);
                 let step_px = rad * 0.25;
                 let r2 = rad * rad * 0.30 + 0.5;
-                let sigma_c = 0.20;
                 var sum = c0;
                 var wsum = 1.0;
+                let l0 = beauty_luma(c0);
                 for (var dy: i32 = -4; dy <= 4; dy = dy + 1) {
                     for (var dx: i32 = -4; dx <= 4; dx = dx + 1) {
                         if dx == 0 && dy == 0 {
@@ -2689,16 +2686,14 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                         }
                         let off = vec2<f32>(f32(dx), f32(dy)) * step_px;
                         let s = beauty_sample_yuv(bp + off);
-                        let d = s - c0;
+                        let dl = beauty_luma(s) - l0;
                         let dist2 = f32(dx * dx + dy * dy) * step_px * step_px;
-                        let w = exp(-0.5 * (dist2 / r2 + dot(d, d) / (sigma_c * sigma_c)));
+                        let w = exp(-0.5 * (dist2 / r2 + dl * dl / 0.0064));
                         sum = sum + s * w;
                         wsum = wsum + w;
                     }
                 }
-                let retain = 0.08 - 0.04 * bs_smooth;
-                let blend = clamp(smooth_mask * 1.5, 0.0, 1.0) * bs_smooth * (1.0 - retain);
-                out_rgb = mix(c0, sum / max(wsum, 1e-4), blend);
+                out_rgb = mix(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * 0.96);
             }
             // 4. Teinte Lab : eclaire + rehausse la peau avec ombres preservees et hautes lumieres
             //    adoucies (pas de blanc lave, pas d'ombres ecrasees).
@@ -2716,42 +2711,28 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                 lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
                 out_rgb = mix(out_rgb, bs_rgb(lab), tone_mask);
             }
-            // 5. Clarte : detail multi-echelle sur les yeux/levres, simple leger 1px sur la peau
-            //    pour ne pas amplifier les irregularites de teint en taches.
-            if bs_clarity > 0.001 {
+            // 5. Clarte : detail multi-echelle uniforme sur tout le masque doux visage/peau, pour
+            //    que le curseur ne change que la force sans laisser de contour de boite yeux/levres.
+            if bs_clarity > 0.001 && smooth_mask > 0.001 {
                 let ec = clamp(bs_clarity, 0.0, 1.0);
-                let feat_feature = max(
-                    max(
-                        beauty_rect_mask(layer.eye_l, local01, 1.5),
-                        beauty_rect_mask(layer.eye_r, local01, 1.5),
-                    ),
-                    beauty_rect_mask(layer.mouth, local01, 1.3),
+                let n = 0.25 * (
+                    beauty_sample_yuv(bp + vec2<f32>(-1.0, 0.0)) +
+                    beauty_sample_yuv(bp + vec2<f32>(1.0, 0.0)) +
+                    beauty_sample_yuv(bp + vec2<f32>(0.0, -1.0)) +
+                    beauty_sample_yuv(bp + vec2<f32>(0.0, 1.0))
                 );
-                let feat_skin = smooth_mask * 0.2;
-                if feat_feature > 0.001 || feat_skin > 0.001 {
-                    let n = 0.25 * (
-                        beauty_sample_yuv(bp + vec2<f32>(-1.0, 0.0)) +
-                        beauty_sample_yuv(bp + vec2<f32>(1.0, 0.0)) +
-                        beauty_sample_yuv(bp + vec2<f32>(0.0, -1.0)) +
-                        beauty_sample_yuv(bp + vec2<f32>(0.0, 1.0))
-                    );
-                    let n2 = 0.25 * (
-                        beauty_sample_yuv(bp + vec2<f32>(-2.0, 0.0)) +
-                        beauty_sample_yuv(bp + vec2<f32>(2.0, 0.0)) +
-                        beauty_sample_yuv(bp + vec2<f32>(0.0, -2.0)) +
-                        beauty_sample_yuv(bp + vec2<f32>(0.0, 2.0))
-                    );
-                    let detail = beauty_luma(out_rgb - n);
-                    let soft = detail / (1.0 + abs(detail) * 4.0);
-                    let detail2 = beauty_luma(out_rgb - n2);
-                    let soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-                    let gain = ec * (0.2 + 1.1 * ec);
-                    out_rgb = out_rgb
-                        + vec3<f32>(
-                            (soft * 1.5 * feat_feature + soft * 0.8 * feat_skin + soft2 * 1.6 * feat_feature)
-                                * gain,
-                        );
-                }
+                let n2 = 0.25 * (
+                    beauty_sample_yuv(bp + vec2<f32>(-2.0, 0.0)) +
+                    beauty_sample_yuv(bp + vec2<f32>(2.0, 0.0)) +
+                    beauty_sample_yuv(bp + vec2<f32>(0.0, -2.0)) +
+                    beauty_sample_yuv(bp + vec2<f32>(0.0, 2.0))
+                );
+                let detail = beauty_luma(out_rgb - n);
+                let soft = detail / (1.0 + abs(detail) * 4.0);
+                let detail2 = beauty_luma(out_rgb - n2);
+                let soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
+                let gain = ec * (0.4 + 0.9 * ec);
+                out_rgb = out_rgb + vec3<f32>((soft * 0.35 + (soft - soft2) * 1.4) * gain * smooth_mask);
             }
             rgb = clamp(out_rgb, vec3<f32>(0.0), vec3<f32>(1.0));
         }

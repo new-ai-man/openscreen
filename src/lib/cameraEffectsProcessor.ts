@@ -335,20 +335,22 @@ void main() {
 		// without a face the whole skin mask gets the same weight a tracked face gets inside
 		// its ellipse, so face detection appearing/disappearing does not step brightness.
 		float faceMask = 1.0;
-		float protect = 0.0;
 		if (hasFace) {
 			vec2 radius = max(faceHalf * vec2(1.15, 1.45), vec2(0.03));
 			float ellipse = length((uv - faceCenter) / radius);
 			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
-			protect = max(rectMask(uEyeL, uv, 1.85), max(rectMask(uEyeR, uv, 1.85), rectMask(uMouth, uv, 1.5)));
 		}
 		float baseSkin = mix(fallback, skin, 0.72);
-		float smoothMask = baseSkin * faceMask * (1.0 - 0.82 * protect);
-		float toneMask = baseSkin * faceMask;
+		// With a tracked face, drive beauty with the soft face ellipse itself so mask edges never
+		// trace lip/eye boxes or chroma classification. Without a face, fall back to soft skin.
+		float regionMask = hasFace ? faceMask : baseSkin;
+		float smoothMask = regionMask;
+		float toneMask = regionMask;
 
 		outRgb = c0;
-		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius,
-		//    with a colour tolerance wide enough to blend uneven skin tone into its surroundings.
+		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius.
+		//    Range weight follows luma only, so yellow/red blotches with similar brightness blend
+		//    into surrounding skin while dark eyes, lips and eyebrows keep their edges.
 		if (uLook.x > 0.001 && smoothMask > 0.001) {
 			float faceWpx = max(faceHalf.x * 2.0 * q.x, 24.0);
 			float rad = clamp(faceWpx * 0.05, 2.5, 10.0);
@@ -356,20 +358,19 @@ void main() {
 			float r2 = rad * rad * 0.30 + 0.5;
 			vec3 sum = c0;
 			float wsum = 1.0;
+			float l0 = luma(c0);
 			for (int dy = -4; dy <= 4; dy++) {
 				for (int dx = -4; dx <= 4; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					vec2 off = vec2(float(dx), float(dy)) * stepPx / q;
 					vec3 s = videoAt(sampleUv + off);
-					vec3 d = s - c0;
-					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dot(d, d) / 0.04));
+					float dl = luma(s) - l0;
+					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dl * dl / 0.0064));
 					sum += s * w;
 					wsum += w;
 				}
 			}
-			float retain = 0.08 - 0.04 * uLook.x;
-			float blend = clamp(smoothMask * 1.5, 0.0, 1.0) * uLook.x * (1.0 - retain);
-			outRgb = mix(c0, sum / wsum, blend);
+			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * 0.96);
 		}
 		// 3. Lab tone (brighten + warm/rosy, shadow + highlight protection).
 		if (uLook.y > 0.001 || uLook.z > 0.001) {
@@ -386,38 +387,29 @@ void main() {
 			lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
 			outRgb = mix(outRgb, labToRgb(lab), toneMask);
 		}
-		// 4. Clarity: multi-scale luma detail on eyes/lips, only a light 1px lift on skin so
-		//    uneven skin tone / blemishes are not amplified into spots.
-		if (uClarity > 0.001) {
+		// 3. Clarity: uniform multi-scale luma detail over the whole soft face/skin mask, so
+		//    the slider changes strength only and never leaves eye/lip box outlines.
+		if (uClarity > 0.001 && smoothMask > 0.001) {
 			float ec = clamp(uClarity, 0.0, 1.0);
-			float featFeature = max(
-				max(rectMask(uEyeL, uv, 1.5), rectMask(uEyeR, uv, 1.5)),
-				rectMask(uMouth, uv, 1.3)
+			vec2 px = 1.0 / q;
+			vec3 n = 0.25 * (
+				videoAt(sampleUv + vec2(-px.x, 0.0)) +
+				videoAt(sampleUv + vec2(px.x, 0.0)) +
+				videoAt(sampleUv + vec2(0.0, -px.y)) +
+				videoAt(sampleUv + vec2(0.0, px.y))
 			);
-			float featSkin = smoothMask * 0.2;
-			if (featFeature > 0.001 || featSkin > 0.001) {
-				vec2 px = 1.0 / q;
-				vec3 n = 0.25 * (
-					videoAt(sampleUv + vec2(-px.x, 0.0)) +
-					videoAt(sampleUv + vec2(px.x, 0.0)) +
-					videoAt(sampleUv + vec2(0.0, -px.y)) +
-					videoAt(sampleUv + vec2(0.0, px.y))
-				);
-				vec3 n2 = 0.25 * (
-					videoAt(sampleUv + vec2(-2.0 * px.x, 0.0)) +
-					videoAt(sampleUv + vec2(2.0 * px.x, 0.0)) +
-					videoAt(sampleUv + vec2(0.0, -2.0 * px.y)) +
-					videoAt(sampleUv + vec2(0.0, 2.0 * px.y))
-				);
-				float detail = luma(outRgb - n);
-				float soft = detail / (1.0 + abs(detail) * 4.0);
-				float detail2 = luma(outRgb - n2);
-				float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
-				float gain = ec * (0.2 + 1.1 * ec);
-				outRgb += vec3(
-					(soft * 1.5 * featFeature + soft * 0.8 * featSkin + soft2 * 1.6 * featFeature) * gain
-				);
-			}
+			vec3 n2 = 0.25 * (
+				videoAt(sampleUv + vec2(-2.0 * px.x, 0.0)) +
+				videoAt(sampleUv + vec2(2.0 * px.x, 0.0)) +
+				videoAt(sampleUv + vec2(0.0, -2.0 * px.y)) +
+				videoAt(sampleUv + vec2(0.0, 2.0 * px.y))
+			);
+			float detail = luma(outRgb - n);
+			float soft = detail / (1.0 + abs(detail) * 4.0);
+			float detail2 = luma(outRgb - n2);
+			float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
+			float gain = ec * (0.4 + 0.9 * ec);
+			outRgb += vec3((soft * 0.35 + (soft - soft2) * 1.4) * gain * smoothMask);
 		}
 		outRgb = clamp(outRgb, 0.0, 1.0);
 	}
