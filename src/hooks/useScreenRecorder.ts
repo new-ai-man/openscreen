@@ -4,12 +4,10 @@ import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
 import { mixAudioTracks, nativeMicrophoneGain } from "@/lib/audioMix";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
+import { supportsNativeCameraLook } from "@/lib/cameraEffectsSupport";
 import { type CameraLook, cameraLookFromRecordingPrefs } from "@/lib/cameraLook";
 import { shouldRecordMicrophone } from "@/lib/microphoneAvailability";
-import {
-	type NativeLinuxRecordingRequest,
-	portalOwnsSourceSelection,
-} from "@/lib/nativeLinuxRecording";
+import { portalOwnsSourceSelection } from "@/lib/nativeLinuxRecording";
 import {
 	type NativeMacPresenterOverlayState,
 	type NativeMacRecordingRequest,
@@ -22,94 +20,68 @@ import {
 } from "@/lib/nativeWindowsRecording";
 import type { CursorCaptureMode, RecordedVideoAssetInput } from "@/lib/recordingSession";
 import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
-import { canRecordMicrophone } from "@/utils/platformUtils";
-import {
-	type CameraEffectsProcessor,
-	createCameraEffectsProcessor,
-} from "../lib/cameraEffectsProcessor";
+import { probeCameraEffectsSupport } from "@/native/compositorViewClient";
+import type { CameraEffectsProcessor } from "../lib/cameraEffectsProcessor";
 import { createRecorderHandle, type RecorderHandle } from "./recorderHandle";
 import {
-	DEFAULT_WEBCAM_QUALITY,
+	AUDIO_BITRATE_SYSTEM,
+	AUDIO_BITRATE_VOICE,
+	BITS_PER_MEGABIT,
+	CHROME_MEDIA_SOURCE,
+	CODEC_ALIGNMENT,
+	DEFAULT_HEIGHT,
+	DEFAULT_WIDTH,
+	MIN_FRAME_RATE,
+	screenRecordingFileName,
+	TARGET_FRAME_RATE,
+	TARGET_HEIGHT,
+	TARGET_WIDTH,
+	webcamRecordingFileName,
+} from "./recording/constants";
+import {
+	safeHideCountdownOverlay,
+	safeSetCountdownOverlayValue,
+	safeShowCountdownOverlay,
+} from "./recording/countdownOverlay";
+import {
+	buildNativeLinuxRecordingRequest,
+	type NativeLinuxRecordingHandle,
+	type NativeMacRecordingHandle,
+	type NativeWindowsRecordingHandle,
+} from "./recording/nativeSession";
+import {
+	computeBitrate,
+	effectiveBrowserCursorMode,
+	selectMimeType,
+	webcamRecorderOptions,
+} from "./recording/recorderFormat";
+import {
+	discardUnstartedRecorder,
+	prewarmLocalSttForRecording,
+	RecordingStartCancelled,
+	type RecordingStartOutcome,
+	reportUnfinishedRecording,
+} from "./recording/sessionLifecycle";
+import { useRecordingPreferences } from "./recording/useRecordingPreferences";
+import { useWebcamAcquisition } from "./recording/useWebcamAcquisition";
+import {
+	finalizeWebcamAsset,
+	webcamDurationForFinalize,
+	webcamOffsetMsFrom,
+} from "./recording/webcamAsset";
+import {
 	WEBCAM_TARGET_FRAME_RATE,
 	type WebcamQualityId,
 	webcamPresetFor,
-	webcamQualityFrom,
-	webcamVideoConstraints,
 } from "./webcamCaptureTarget";
 import { webcamDeviceIdentityFrom } from "./webcamDeviceIdentity";
-import { webcamRecorderOptions as cameraRecorderOptions } from "./webcamRecorderOptions";
 
-const TARGET_FRAME_RATE = 60;
-const MIN_FRAME_RATE = 30;
-const TARGET_WIDTH = 3840;
-const TARGET_HEIGHT = 2160;
-const FOUR_K_PIXELS = TARGET_WIDTH * TARGET_HEIGHT;
-const QHD_WIDTH = 2560;
-const QHD_HEIGHT = 1440;
-const QHD_PIXELS = QHD_WIDTH * QHD_HEIGHT;
-
-const BITRATE_4K = 45_000_000;
-const BITRATE_QHD = 28_000_000;
-const BITRATE_BASE = 18_000_000;
-const HIGH_FRAME_RATE_THRESHOLD = 60;
-const HIGH_FRAME_RATE_BOOST = 1.7;
-
-const DEFAULT_WIDTH = 1920;
-const DEFAULT_HEIGHT = 1080;
-
-const CODEC_ALIGNMENT = 2;
-
-const BITS_PER_MEGABIT = 1_000_000;
-const CHROME_MEDIA_SOURCE = "desktop";
-const RECORDING_FILE_PREFIX = "recording-";
-const VIDEO_FILE_EXTENSION = ".webm";
-const WEBCAM_FILE_SUFFIX = "-webcam";
-
-/**
- * Start loading the local Whisper model and helper while the editor is opening, so
- * transcription begins warm instead of paying the model/Metal shader cost after mount.
- * Fire and forget; failures surface through the normal transcription error path.
- */
-function prewarmLocalSttForRecording(): void {
-	if (!loadUserPreferences().autoTranscribe) return;
-	const api = (window as Window & { electronAPI?: { stt?: { warm?: () => Promise<unknown> } } })
-		.electronAPI?.stt;
-	if (typeof api?.warm !== "function") return;
-	// `warm()` is the single warm-up path: it starts the fast-pass pool first and
-	// downloads the quality model in the background. `prepare()` starts the
-	// separate quality helper and must only run when the user asks to prepare.
-	void api.warm().catch((error) => {
-		console.warn("[stt] prewarm failed:", error);
-	});
-}
-
-/**
- * The cursor mode a BROWSER-pipeline take can actually honour, which is not always the
- * one the user picked.
- *
- * Only win32 reaches that pipeline through `getDisplayMedia`, the sole browser API here
- * that can exclude the system cursor (`cursor: "never"`). Everywhere else the
- * desktop-capture stream bakes the real cursor into the pixels, so keeping
- * "editable-overlay" would start cursor telemetry and have the editor composite a
- * SECOND, synthetic cursor on top of it.
- *
- * This only bites when a platform falls back to browser capture with the editable cursor
- * selected — on macOS 12 that is now the normal path (#515), and on Linux it is the
- * no-PipeWire path, where the same latent defect lives.
- *
- * One function rather than the expression inlined twice: the mode reported to the main
- * process at start and the mode persisted at finalize have to agree, and they are ~1200
- * lines apart.
- */
-function effectiveBrowserCursorMode(
-	platform: string,
-	requested: CursorCaptureMode,
-): CursorCaptureMode {
-	return platform === "win32" ? requested : "system";
-}
-
-const AUDIO_BITRATE_VOICE = 128_000;
-const AUDIO_BITRATE_SYSTEM = 192_000;
+export type { RecordingStartOutcome } from "./recording/sessionLifecycle";
+export {
+	finalizeWebcamAsset,
+	isRecoverableWebcamConstraintError,
+	webcamOffsetMsFrom,
+} from "./recording/webcamAsset";
 
 type UseScreenRecorderReturn = {
 	webcamPreviewStream: MediaStream | null;
@@ -148,167 +120,6 @@ type UseScreenRecorderReturn = {
 	recordingPrefsLoaded: boolean;
 };
 
-type NativeWindowsRecordingHandle = {
-	recordingId: number;
-	finalizing: boolean;
-	paused: boolean;
-	/**
-	 * Milliseconds the renderer-recorded webcam clip started before the native
-	 * screen helper confirmed recording (negative), `null` when no renderer
-	 * webcam sidecar was recorded. The webcam sidecar captures the processed
-	 * stream, so beauty/background/avatar are already baked into the clip.
-	 */
-	webcamOffsetMs: number | null;
-};
-
-type NativeMacRecordingHandle = {
-	recordingId: number;
-	finalizing: boolean;
-	paused: boolean;
-	/**
-	 * Milliseconds the browser-recorded webcam clip started before the native
-	 * macOS helper confirmed its screen recording actually began (negative --
-	 * the webcam MediaRecorder starts immediately in the renderer, but the
-	 * ScreenCaptureKit helper needs to spawn a process and start capturing
-	 * before its own recording truly starts). `null` if webcam wasn't
-	 * recorded via the browser sidecar for this session.
-	 */
-	webcamOffsetMs: number | null;
-};
-
-type NativeLinuxRecordingHandle = {
-	recordingId: number;
-	finalizing: boolean;
-	paused: boolean;
-	/**
-	 * As on macOS: the webcam MediaRecorder starts immediately in the renderer,
-	 * while the helper has to spawn, negotiate a portal session and WAIT FOR THE
-	 * USER to answer a picker before its first frame exists. That last part makes
-	 * the gap here unbounded rather than merely a process spawn, so trimming it
-	 * matters more than it does on macOS. `null` when no webcam was recorded.
-	 */
-	webcamOffsetMs: number | null;
-};
-
-/**
- * How far AHEAD of the native screen recording the browser-recorded webcam
- * started, in whole milliseconds (negative, since the webcam always starts
- * first). `null` when this session recorded no webcam.
- *
- * WHOLE milliseconds on purpose. Both timestamps come from `performance.now()`,
- * whose resolution is 100 µs, so the raw subtraction is almost never an integer
- * — and this number ends up in `cameraTrack.offsetMs`, which the document schema
- * declares as an int. A fractional value failed validation, the camera link was
- * dropped as if the recording had no camera, and the editor drew the screen
- * video in the camera's place. Rounding loses nothing: one frame at 60 fps is
- * 16.7 ms.
- */
-export function isRecoverableWebcamConstraintError(
-	error: unknown,
-	savedDeviceName?: string,
-): boolean {
-	if (!savedDeviceName) return false;
-	return (
-		error instanceof DOMException &&
-		["OverconstrainedError", "NotFoundError", "DevicesNotFoundError"].includes(error.name)
-	);
-}
-
-export function webcamOffsetMsFrom(
-	webcamRecorder: RecorderHandle | null,
-	webcamStartedAtMs: number | null,
-	nativeStartedAtMs: number,
-): number | null {
-	if (!webcamRecorder || webcamStartedAtMs === null) {
-		return null;
-	}
-	return -Math.round(nativeStartedAtMs - webcamStartedAtMs);
-}
-
-/**
- * Turn a finished webcam recorder into the asset the native attach IPC wants, or
- * into the reason it cannot be saved. Shared by the macOS and Linux finalizers,
- * which differ only in the name they log under.
- *
- * A streamed recording resolves an empty blob by design — its bytes are already
- * on disk — so it hands over the file name alone and the main process closes the
- * stream and patches the duration there. Only a buffered recording is read into
- * memory, and flattening one of those into a single ArrayBuffer is exactly what
- * used to throw past ~2 GB and cost the user the whole camera track (#253).
- *
- * Never resolves to "nothing happened": every failure comes back with a reason,
- * because the screen recording still saves and a silent drop just opens the
- * editor with the camera mysteriously absent.
- */
-export async function finalizeWebcamAsset(
-	webcamRecorder: RecorderHandle,
-	fileName: string,
-	durationMs: number,
-	platformLabel: string,
-): Promise<{ asset?: RecordedVideoAssetInput; error?: string }> {
-	try {
-		if (webcamRecorder.recorder.state !== "inactive") {
-			webcamRecorder.recorder.stop();
-		}
-		// Rejects on a mid-stream write failure, so a truncated recording lands in
-		// the catch below rather than passing for a good one.
-		const webcamBlob = await webcamRecorder.recordedBlobPromise;
-		if (webcamRecorder.isStreaming()) {
-			return { asset: { videoData: new ArrayBuffer(0), fileName } };
-		}
-		if (!webcamBlob || webcamBlob.size === 0) {
-			return { error: "the webcam produced no data" };
-		}
-		const fixedWebcamBlob = await fixWebmDuration(webcamBlob, durationMs);
-		return { asset: { videoData: await fixedWebcamBlob.arrayBuffer(), fileName } };
-	} catch (error) {
-		console.error(`Failed to finalize native ${platformLabel} webcam recording:`, error);
-		return { error: error instanceof Error ? error.message : String(error) };
-	}
-}
-
-async function reportUnfinishedRecording(recordingId: number, cancelled: boolean) {
-	try {
-		await window.electronAPI?.reportRecordingOutcome?.({
-			recordingId,
-			status: cancelled ? "cancelled" : "failed",
-			message: cancelled
-				? "The recording was cancelled or discarded."
-				: "The recording could not be saved and opened. The recording bar says why.",
-		});
-	} catch (error) {
-		console.warn("Failed to report recording outcome:", error);
-	}
-}
-
-/** What became of an immediate start; a failed one flips no state a caller could watch. */
-export type RecordingStartOutcome =
-	| { kind: "started" }
-	| { kind: "cancelled" }
-	| { kind: "failed"; message: string };
-
-/** The user dismissed the system's source picker: the start stops, without an error. */
-class RecordingStartCancelled extends Error {}
-
-/**
- * Stops a recorder whose take never started and deletes what it streamed to disk.
- * Every start that fails or is cancelled after the webcam recorder came up goes
- * through here: left running, it filmed the user after they had declined to share.
- */
-function discardUnstartedRecorder(handle: RecorderHandle) {
-	try {
-		if (handle.recorder.state !== "inactive") handle.recorder.stop();
-	} catch (stopError) {
-		console.warn("Failed to stop the incomplete recording:", stopError);
-	}
-	void handle.recordedBlobPromise
-		.catch(() => undefined)
-		.then(() => handle.discard())
-		.catch((discardError) =>
-			console.warn("Failed to discard the incomplete recording:", discardError),
-		);
-}
-
 export function useScreenRecorder(): UseScreenRecorderReturn {
 	const t = useScopedT("editor");
 	const tLaunch = useScopedT("launch");
@@ -338,111 +149,30 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	const [paused, setPaused] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [elapsedSeconds, setElapsedSeconds] = useState(0);
-	const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
-	const [microphoneDeviceId, setMicrophoneDeviceId] = useState<string | undefined>(undefined);
-	const [microphoneDeviceName, setMicrophoneDeviceName] = useState<string | undefined>(undefined);
-	const [webcamDeviceId, setWebcamDeviceId] = useState<string | undefined>(undefined);
-	const [webcamQuality, setWebcamQuality] = useState<WebcamQualityId>(DEFAULT_WEBCAM_QUALITY);
-	const [webcamDeviceName, setWebcamDeviceName] = useState<string | undefined>(undefined);
-	const [systemAudioEnabled, setSystemAudioEnabled] = useState(false);
-	const [webcamEnabled, setWebcamEnabledState] = useState(false);
-	const [cursorCaptureMode, setCursorCaptureMode] = useState<CursorCaptureMode>("editable-overlay");
-	const [countdownSeconds, setCountdownSeconds] = useState(3);
+	const {
+		microphoneEnabled,
+		setMicrophoneEnabled,
+		microphoneDeviceId,
+		setMicrophoneDeviceId,
+		microphoneDeviceName,
+		setMicrophoneDeviceName,
+		webcamDeviceId,
+		setWebcamDeviceId,
+		webcamQuality,
+		setWebcamQuality,
+		webcamDeviceName,
+		setWebcamDeviceName,
+		systemAudioEnabled,
+		setSystemAudioEnabled,
+		webcamEnabled,
+		setWebcamEnabledState,
+		cursorCaptureMode,
+		setCursorCaptureMode,
+		countdownSeconds,
+		recordingPrefsLoaded,
+	} = useRecordingPreferences();
 	const [softwareEncoderFallbackNoticeVisible, setSoftwareEncoderFallbackNoticeVisible] =
 		useState(false);
-	const [recordingPrefsLoaded, setRecordingPrefsLoaded] = useState(false);
-
-	// Seed from the main-process recording-prefs SSOT on mount, so choices
-	// made in the editor's Rec-mode stage (a different renderer window) carry
-	// over instead of this hook silently reverting to its own hardcoded
-	// defaults every time startNewRecording() switches to the HUD window.
-	// Later saves from any window arrive on the same channel; applying every field
-	// (including null devices) keeps a live HUD in step with them.
-	useEffect(() => {
-		let cancelled = false;
-		let receivedNewerSnapshot = false;
-		let appliedCameraSelection: {
-			deviceId: string | undefined;
-			deviceName: string | undefined;
-		} | null = null;
-		const applyPrefs = (prefs: {
-			micEnabled: boolean;
-			micDeviceId?: string | null;
-			micDeviceName?: string | null;
-			camEnabled: boolean;
-			camDeviceId?: string | null;
-			camDeviceName?: string | null;
-			camQuality?: WebcamQualityId | null;
-			systemAudioEnabled: boolean;
-			cursorCaptureMode: CursorCaptureMode;
-			countdownSeconds?: number;
-		}) => {
-			if (cancelled) return;
-			// Not applied where a take cannot record the microphone (#700): it would ask
-			// for the microphone, for a take that comes out without it.
-			setMicrophoneEnabled(prefs.micEnabled && canRecordMicrophone());
-			setMicrophoneDeviceId(prefs.micDeviceId ?? undefined);
-			setMicrophoneDeviceName(prefs.micDeviceName ?? undefined);
-			const isCliRecord =
-				typeof window !== "undefined" &&
-				new URLSearchParams(window.location.search).get("windowType") === "cli-record";
-			if (!isCliRecord) {
-				setWebcamEnabledState(prefs.camEnabled);
-				const deviceId = prefs.camDeviceId ?? undefined;
-				const deviceName = prefs.camDeviceName ?? undefined;
-				// The HUD resolves a stored default (null) to a concrete device locally.
-				// An audio-only save republishes that same null: applying it again would
-				// reset the resolved device, stop its stream, and visibly blink the preview.
-				const isHud =
-					new URLSearchParams(window.location.search).get("windowType") === "hud-overlay";
-				if (
-					!isHud ||
-					!appliedCameraSelection ||
-					appliedCameraSelection.deviceId !== deviceId ||
-					appliedCameraSelection.deviceName !== deviceName
-				) {
-					setWebcamDeviceId(deviceId);
-					setWebcamDeviceName(deviceName);
-					appliedCameraSelection = { deviceId, deviceName };
-				}
-			}
-			setWebcamQuality(webcamQualityFrom(prefs.camQuality));
-			setSystemAudioEnabled(prefs.systemAudioEnabled);
-			setCursorCaptureMode(prefs.cursorCaptureMode);
-			const nextCountdown = prefs.countdownSeconds;
-			setCountdownSeconds(
-				typeof nextCountdown === "number" && Number.isFinite(nextCountdown)
-					? Math.min(10, Math.max(0, Math.round(nextCountdown)))
-					: 3,
-			);
-			setRecordingPrefsLoaded(true);
-		};
-		const stop = window.electronAPI?.onRecordingPrefsChanged?.((prefs) => {
-			receivedNewerSnapshot = true;
-			applyPrefs(prefs);
-		});
-		void window.electronAPI
-			?.getRecordingPrefs?.()
-			.then((prefs) => {
-				if (cancelled || receivedNewerSnapshot) return;
-				if (!prefs) {
-					setRecordingPrefsLoaded(true);
-					return;
-				}
-				applyPrefs(prefs);
-			})
-			.catch((err) => {
-				// Bare ipcRenderer.invoke — rejects if the main handler throws. Falling
-				// back to this hook's own defaults is acceptable; an unhandled rejection
-				// on every HUD mount is not.
-				console.warn("Failed to seed the recording prefs:", err);
-				if (!cancelled && !receivedNewerSnapshot) setRecordingPrefsLoaded(true);
-			});
-		return () => {
-			cancelled = true;
-			stop?.();
-		};
-	}, []);
 
 	const screenRecorder = useRef<RecorderHandle | null>(null);
 	const webcamRecorder = useRef<RecorderHandle | null>(null);
@@ -516,40 +246,6 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	 * three and left the browser pipeline encoding a 2160p camera at the
 	 * monitor's rate, capped well below what the frame needs.
 	 */
-	const webcamRecorderOptions = (stream: MediaStream | null): MediaRecorderOptions =>
-		cameraRecorderOptions(stream, window.electronAPI.getPlatform());
-
-	const selectMimeType = () => {
-		// H.264 first: hardware-accelerated, so sharp real-time output. AV1/VP9 are
-		// better for distribution but too CPU-heavy for live 60 fps capture (software
-		// encoder falls behind and produces blurry frames).
-		const preferred = [
-			"video/webm;codecs=h264",
-			"video/webm;codecs=vp8",
-			"video/webm;codecs=vp9",
-			"video/webm;codecs=av1",
-			"video/webm",
-		];
-
-		return preferred.find((type) => MediaRecorder.isTypeSupported(type)) ?? "video/webm";
-	};
-
-	const computeBitrate = (width: number, height: number) => {
-		const pixels = width * height;
-		const highFrameRateBoost =
-			TARGET_FRAME_RATE >= HIGH_FRAME_RATE_THRESHOLD ? HIGH_FRAME_RATE_BOOST : 1;
-
-		if (pixels >= FOUR_K_PIXELS) {
-			return Math.round(BITRATE_4K * highFrameRateBoost);
-		}
-
-		if (pixels >= QHD_PIXELS) {
-			return Math.round(BITRATE_QHD * highFrameRateBoost);
-		}
-
-		return Math.round(BITRATE_BASE * highFrameRateBoost);
-	};
-
 	const teardownMedia = useCallback(() => {
 		if (stream.current) {
 			stream.current.getTracks().forEach((track) => track.stop());
@@ -582,21 +278,27 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	);
 
 	/**
-	 * Pick what the webcam recorder should record. On macOS the native compositor
-	 * supports the full look, so record the raw camera plus the take-start look
-	 * snapshot (non-destructive, editable in the editor). Elsewhere record the
+	 * Pick what the webcam recorder should record. When this compositor build can
+	 * render the full webcam look (beauty + virtual avatar + face tracking), record
+	 * the raw camera plus the take-start look snapshot (non-destructive, editable in
+	 * the editor and export). Elsewhere (currently Windows/Linux, RM-005) record the
 	 * processed stream so the baked look matches the preview.
 	 */
 	const pickWebcamTake = useCallback(async () => {
 		const preview = webcamStream.current;
 		if (!preview) return null;
 		const raw = webcamRawStream.current;
-		if (raw && window.electronAPI?.getPlatform?.() === "darwin") {
-			const prefs = window.electronAPI.getRecordingPrefs
-				? await window.electronAPI.getRecordingPrefs().catch(() => null)
-				: null;
-			if (prefs) {
-				return { stream: raw, look: cameraLookFromRecordingPrefs(prefs) };
+		if (raw) {
+			// Ask the compiled compositor rather than the platform string; an old addon or
+			// missing bridge answers null and falls back to the legacy platform answer.
+			const support = await probeCameraEffectsSupport();
+			if (supportsNativeCameraLook(support, window.electronAPI?.getPlatform?.())) {
+				const prefs = window.electronAPI.getRecordingPrefs
+					? await window.electronAPI.getRecordingPrefs().catch(() => null)
+					: null;
+				if (prefs) {
+					return { stream: raw, look: cameraLookFromRecordingPrefs(prefs) };
+				}
 			}
 		}
 		return { stream: preview, look: null };
@@ -616,122 +318,26 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			setWebcamEnabledState(true);
 			return true;
 		},
-		[t],
+		[t, setWebcamEnabledState],
 	);
 
-	// Runs for the whole time the camera is enabled, including while a native take
-	// records its processed stream as a sidecar; no platform releases the preview
-	// through this effect any more.
-	useEffect(() => {
-		if (!webcamEnabled) return;
-
-		let cancelled = false;
-		let acquiredStream: MediaStream | null = null;
-		const thisAcquireId = ++webcamAcquireId.current;
-		webcamReady.current = false;
-
-		const acquire = async () => {
-			try {
-				const stream = await navigator.mediaDevices.getUserMedia({
-					audio: false,
-					video: webcamVideoConstraints(webcamDeviceId, webcamQuality),
-				});
-
-				if (cancelled || thisAcquireId !== webcamAcquireId.current) {
-					stream.getTracks().forEach((track) => {
-						track.onended = null;
-						track.stop();
-					});
-					return;
-				}
-
-				acquiredStream = stream;
-				stream.getVideoTracks().forEach((track) => {
-					track.onended = () => {
-						cameraProcessor.current?.stop();
-						cameraProcessor.current = null;
-						webcamRawStream.current = null;
-						webcamStream.current = null;
-						setWebcamPreviewStream(null);
-						if (!restarting.current) {
-							setWebcamEnabledState(false);
-							toast.error(t("recording.cameraDisconnected"));
-						}
-					};
-				});
-				webcamRawStream.current = stream;
-				cameraProcessor.current?.stop();
-				const processor = createCameraEffectsProcessor(stream);
-				cameraProcessor.current = processor;
-				if (processor) {
-					// The recorded camera file is this processed stream, so wait until the first
-					// frame/prefs exist instead of starting a take from an empty canvas.
-					await Promise.race([
-						processor.ready,
-						new Promise<void>((resolve) => setTimeout(resolve, 1500)),
-					]);
-				}
-				if (cancelled || thisAcquireId !== webcamAcquireId.current) {
-					processor?.stop();
-					stream.getTracks().forEach((track) => {
-						track.onended = null;
-						track.stop();
-					});
-					return;
-				}
-				const activeStream = processor?.stream ?? stream;
-				webcamStream.current = activeStream;
-				setWebcamPreviewStream(activeStream);
-				webcamReady.current = true;
-			} catch (cameraError) {
-				if (isRecoverableWebcamConstraintError(cameraError, webcamDeviceName)) {
-					console.warn("Waiting to resolve the restored camera identity:", cameraError);
-					return;
-				}
-				if (!cancelled) {
-					console.warn("Failed to get webcam access:", cameraError);
-					setWebcamEnabledState(false);
-					// The stored preference has to follow, or the editor's Record mode
-					// keeps reading "On" from it while the HUD shows the camera off (#967).
-					void window.electronAPI?.setRecordingPrefs?.({ camEnabled: false }).catch((error) => {
-						console.warn("Failed to persist the camera preference:", error);
-					});
-					const isDeviceError =
-						cameraError instanceof DOMException &&
-						[
-							"NotFoundError",
-							"DevicesNotFoundError",
-							"OverconstrainedError",
-							"NotReadableError",
-						].includes(cameraError.name);
-					toast.error(t(isDeviceError ? "recording.cameraNotFound" : "recording.cameraBlocked"));
-					webcamReady.current = true;
-				}
-			}
-		};
-
-		void acquire();
-
-		return () => {
-			cancelled = true;
-			webcamReady.current = false;
-			if (acquiredStream) {
-				cameraProcessor.current?.stop();
-				cameraProcessor.current = null;
-				const active = webcamStream.current;
-				acquiredStream.getTracks().forEach((track) => {
-					track.onended = null;
-					track.stop();
-				});
-				if (active && active !== acquiredStream) {
-					active.getTracks().forEach((track) => track.stop());
-				}
-				webcamRawStream.current = null;
-				webcamStream.current = null;
-				setWebcamPreviewStream(null);
-			}
-		};
-	}, [webcamEnabled, webcamDeviceId, webcamDeviceName, webcamQuality, t]);
+	useWebcamAcquisition({
+		webcamEnabled,
+		webcamDeviceId,
+		webcamDeviceName,
+		webcamQuality,
+		t,
+		setWebcamEnabledState,
+		setWebcamPreviewStream,
+		refs: {
+			webcamAcquireId,
+			webcamReady,
+			webcamRawStream,
+			webcamStream,
+			cameraProcessor,
+			restarting,
+		},
+	});
 
 	const finalizeRecording = useCallback(
 		(
@@ -784,8 +390,8 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 						return;
 					}
 
-					const screenFileName = `${RECORDING_FILE_PREFIX}${activeRecordingId}${VIDEO_FILE_EXTENSION}`;
-					const webcamFileName = `${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`;
+					const screenFileName = screenRecordingFileName(activeRecordingId);
+					const webcamFileName = webcamRecordingFileName(activeRecordingId);
 
 					// Only fix duration / convert to ArrayBuffer for in-memory data;
 					// streamed recordings are patched on disk by the main process.
@@ -899,9 +505,11 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			// Same accounting as the macOS/Linux sidecars: the renderer MediaRecorder
 			// starts before the native screen helper confirms its t=0, so the clip is
 			// longer by that head start and its duration must include it.
-			const webcamHeadStartMs = Math.max(0, -(activeNativeRecording.webcamOffsetMs ?? 0));
-			const webcamDurationMs = duration + webcamHeadStartMs;
-			const webcamFileName = `${RECORDING_FILE_PREFIX}${activeNativeRecording.recordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`;
+			const webcamDurationMs = webcamDurationForFinalize(
+				duration,
+				activeNativeRecording.webcamOffsetMs,
+			);
+			const webcamFileName = webcamRecordingFileName(activeNativeRecording.recordingId);
 			const webcamResultPromise: Promise<{
 				asset?: RecordedVideoAssetInput;
 				error?: string;
@@ -1031,9 +639,11 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			// element (which trusts the container's declared duration/seek range) --
 			// exactly the footage the editor needs to skip into to compensate for
 			// webcamOffsetMs, so it must stay reachable.
-			const webcamHeadStartMs = Math.max(0, -(activeNativeRecording.webcamOffsetMs ?? 0));
-			const webcamDurationMs = duration + webcamHeadStartMs;
-			const webcamFileName = `${RECORDING_FILE_PREFIX}${activeNativeRecording.recordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`;
+			const webcamDurationMs = webcamDurationForFinalize(
+				duration,
+				activeNativeRecording.webcamOffsetMs,
+			);
+			const webcamFileName = webcamRecordingFileName(activeNativeRecording.recordingId);
 			const webcamResultPromise: Promise<{
 				asset?: RecordedVideoAssetInput;
 				error?: string;
@@ -1156,9 +766,11 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			// See the identical comment in finalizeNativeMacRecording: the
 			// leading footage recorded while the portal picker was up must
 			// stay seekable, so the declared duration includes it.
-			const webcamHeadStartMs = Math.max(0, -(activeNativeRecording.webcamOffsetMs ?? 0));
-			const webcamDurationMs = duration + webcamHeadStartMs;
-			const webcamFileName = `${RECORDING_FILE_PREFIX}${activeNativeRecording.recordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`;
+			const webcamDurationMs = webcamDurationForFinalize(
+				duration,
+				activeNativeRecording.webcamOffsetMs,
+			);
+			const webcamFileName = webcamRecordingFileName(activeNativeRecording.recordingId);
 			const webcamResultPromise: Promise<{
 				asset?: RecordedVideoAssetInput;
 				error?: string;
@@ -1313,14 +925,6 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		}
 	});
 
-	const safeHideCountdownOverlay = useCallback(async (runId: number, completed = false) => {
-		try {
-			await window.electronAPI.hideCountdownOverlay(runId, completed);
-		} catch (error) {
-			console.warn("Failed to hide countdown overlay:", error);
-		}
-	}, []);
-
 	useEffect(() => {
 		let cleanup: (() => void) | undefined;
 
@@ -1374,34 +978,16 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		};
 	}, [
 		teardownMedia,
-		safeHideCountdownOverlay,
 		finalizeNativeWindowsRecording,
 		finalizeNativeMacRecording,
 		finalizeNativeLinuxRecording,
 	]);
-
-	const safeShowCountdownOverlay = async (value: number, runId: number) => {
-		try {
-			return await window.electronAPI.showCountdownOverlay(value, runId);
-		} catch (error) {
-			console.warn("Failed to show countdown overlay:", error);
-			return null;
-		}
-	};
 
 	const cancelCountdown = () => {
 		const activeRunId = countdownRunId.current;
 		countdownRunId.current += 1;
 		setCountdownActive(false);
 		void safeHideCountdownOverlay(activeRunId);
-	};
-
-	const safeSetCountdownOverlayValue = async (value: number, runId: number) => {
-		try {
-			await window.electronAPI.setCountdownOverlayValue(value, runId);
-		} catch (error) {
-			console.warn("Failed to update countdown overlay value:", error);
-		}
 	};
 
 	const isCountdownRunActive = (runId?: number) =>
@@ -1478,7 +1064,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 					nativeWebcamRecorder = createRecorderHandle(
 						webcamStream.current,
 						webcamRecorderOptions(webcamStream.current),
-						`${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`,
+						webcamRecordingFileName(activeRecordingId),
 					);
 				} else {
 					webcamAcquireId.current++;
@@ -1657,7 +1243,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 					nativeWebcamRecorder = createRecorderHandle(
 						take.stream,
 						webcamRecorderOptions(take.stream),
-						`${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`,
+						webcamRecordingFileName(activeRecordingId),
 					);
 				} else {
 					webcamAcquireId.current++;
@@ -1796,38 +1382,6 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	 * is the one negotiated at the start, so a divergence in audio or cursor
 	 * settings would record something the second call never asked for.
 	 */
-	const buildNativeLinuxRequest = (
-		recordMicrophone: boolean,
-		recordingId?: number,
-	): NativeLinuxRecordingRequest => ({
-		...(recordingId === undefined ? {} : { recordingId }),
-		video: {
-			// No bitrate on purpose. TARGET_WIDTH/HEIGHT are the app's 4K ceiling,
-			// not the capture size — on Wayland nobody knows that until the portal
-			// has negotiated it, and the user may well have picked a single window.
-			// Sending computeBitrate() of the ceiling asked for 76.5 Mbit/s for a
-			// 1080p capture. The helper derives it from the size it actually got.
-			fps: TARGET_FRAME_RATE,
-		},
-		audio: {
-			system: { enabled: systemAudioEnabled },
-			microphone: {
-				enabled: recordMicrophone,
-				// The device LABEL, not the id. Chromium's deviceId is an opaque
-				// per-origin hash that means nothing to PipeWire, whereas on a
-				// PipeWire system the label IS the node's `node.description` — which
-				// is what the helper matches against the graph it enumerates.
-				// Sending nothing here is what made a user who picked their built-in
-				// microphone get the empty headphone jack recorded, because the
-				// helper then fell back to the session default source.
-				...(microphoneDeviceName ? { deviceName: microphoneDeviceName } : {}),
-				// Boosted only over system audio, like the Windows request above.
-				gain: nativeMicrophoneGain(systemAudioEnabled),
-			},
-		},
-		cursor: { mode: cursorCaptureMode },
-	});
-
 	const startNativeLinuxRecordingIfAvailable = async (
 		recordMicrophone: boolean,
 		countdownRunToken?: number,
@@ -1880,7 +1434,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 					nativeWebcamRecorder = createRecorderHandle(
 						webcamStream.current,
 						webcamRecorderOptions(webcamStream.current),
-						`${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`,
+						webcamRecordingFileName(activeRecordingId),
 					);
 				} else {
 					webcamAcquireId.current++;
@@ -1889,7 +1443,13 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			}
 
 			const result = await window.electronAPI.startNativeLinuxRecording(
-				buildNativeLinuxRequest(recordMicrophone, activeRecordingId),
+				buildNativeLinuxRecordingRequest({
+					recordMicrophone,
+					recordingId: activeRecordingId,
+					systemAudioEnabled,
+					microphoneDeviceName,
+					cursorCaptureMode,
+				}),
 			);
 			if (result.cancelled) {
 				throw new RecordingStartCancelled();
@@ -2040,7 +1600,12 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		if (portalOwnsSource) {
 			try {
 				const prepared = await window.electronAPI.prepareNativeLinuxRecording(
-					buildNativeLinuxRequest(await shouldRecordMicrophone(microphoneEnabled)),
+					buildNativeLinuxRecordingRequest({
+						recordMicrophone: await shouldRecordMicrophone(microphoneEnabled),
+						systemAudioEnabled,
+						microphoneDeviceName,
+						cursorCaptureMode,
+					}),
 				);
 				if (prepared.success && typeof prepared.recordingId === "number") {
 					preparedRecordingId = prepared.recordingId;
@@ -2437,7 +2002,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 						? { audioBitsPerSecond: systemAudioTrack ? AUDIO_BITRATE_SYSTEM : AUDIO_BITRATE_VOICE }
 						: {}),
 				},
-				`${RECORDING_FILE_PREFIX}${activeRecordingId}${VIDEO_FILE_EXTENSION}`,
+				screenRecordingFileName(activeRecordingId),
 			);
 			screenRecorder.current.recorder.addEventListener(
 				"error",
@@ -2456,7 +2021,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 				webcamRecorder.current = createRecorderHandle(
 					browserWebcamTake.stream,
 					webcamRecorderOptions(browserWebcamTake.stream),
-					`${RECORDING_FILE_PREFIX}${activeRecordingId}${WEBCAM_FILE_SUFFIX}${VIDEO_FILE_EXTENSION}`,
+					webcamRecordingFileName(activeRecordingId),
 				);
 			}
 
