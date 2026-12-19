@@ -29,14 +29,17 @@
 		{
 			"id": "RM-003",
 			"title": "提词器 whisper-stt-server 流式 PCM 接口",
-			"status": "todo",
+			"status": "done",
 			"priority": "P2",
 			"area": "teleprompter",
 			"platforms": ["all"],
 			"created": "2026-12-19",
 			"updated": "2026-12-19",
 			"verify": "接入流式 PCM 后，本地模型下提词器跟读延迟低于当前整段重识别，并有 electron/stt 契约测试",
-			"source": "docs/teleprompter-voice-follow-next.zh.md「下一步优先级」P2"
+			"source": "docs/teleprompter-voice-follow-next.zh.md「下一步优先级」P2",
+			"started": "2026-12-19",
+			"done": "2026-12-19",
+			"evidence": "whisper-stt-server 新增 /stream/start|/stream/pcm|/stream/end 2.8s 滚动窗（修复常量 28*16000/10）并接入 Electron IPC/preload/提词器；双 tsc、electron/stt+提词器 13 文件 175 测试、biome 通过；darwin-arm64 helper 重建，小模型真机冒烟：window 2.8s、首包 0.43s、21 块 10.1s 跟完输出完整句；未做真实麦克风 UI 跟读"
 		},
 		{
 			"id": "RM-004",
@@ -53,14 +56,15 @@
 		{
 			"id": "RM-005",
 			"title": "补齐美颜/虚拟形象在 Windows/Linux 合成器的渲染后端",
-			"status": "todo",
+			"status": "doing",
 			"priority": "P2",
 			"area": "effects",
 			"platforms": ["windows", "linux"],
 			"created": "2026-12-19",
 			"updated": "2026-12-19",
 			"verify": "Windows/Linux 预览与导出应用美颜和虚拟形象后与 macOS 效果一致，并有平台测试或手动验收记录",
-			"source": "docs/oil-studio-parity.zh.md 总体判断与明确缺口"
+			"source": "docs/oil-studio-parity.zh.md 总体判断与明确缺口",
+			"started": "2026-12-19"
 		},
 		{
 			"id": "RM-006",
@@ -77,7 +81,7 @@
 		{
 			"id": "RM-007",
 			"title": "字幕面板整合词级转录与清理裁剪",
-			"status": "doing",
+			"status": "done",
 			"priority": "P1",
 			"area": "editor",
 			"platforms": ["all"],
@@ -85,7 +89,9 @@
 			"updated": "2026-12-19",
 			"verify": "编辑器中字幕列表按时间线展示，词级修正、剪词/恢复、口水词/重复/停顿清理建议均可在列表内点击完成裁剪并可撤销；类型检查、单测和 check.mjs 通过",
 			"source": "用户 2026-12-19 要求：把转录整合进时间线字幕列表",
-			"started": "2026-12-19"
+			"started": "2026-12-19",
+			"done": "2026-12-19",
+			"evidence": "字幕面板词级修正/剪词恢复/清理建议裁剪与列表内撤销已实现（bde4a6b56）；双 tsc、字幕相关 11 文件 109 测试、biome、check.mjs 8/8 全过（7cdf1f7a7）"
 		},
 		{
 			"id": "RM-008",
