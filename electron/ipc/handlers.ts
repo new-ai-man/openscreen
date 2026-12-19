@@ -2,14 +2,11 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import type { DesktopCapturerSource, Rectangle, WebContents } from "electron";
 import {
 	app,
 	BrowserWindow,
-	clipboard,
 	desktopCapturer,
 	ipcMain,
 	safeStorage,
@@ -19,7 +16,6 @@ import {
 } from "electron";
 import { z } from "zod";
 import { DEFAULT_WEBCAM_QUALITY, type WebcamQualityId } from "../../src/hooks/webcamCaptureTarget";
-import { isAxcutDocumentFile, parseDocumentFile } from "../../src/lib/ai-edition/schema";
 import type { ShaderEffectImageStore } from "../../src/lib/ai-edition/shaderEffects";
 import { DEFAULT_AVATAR_PACK } from "../../src/lib/avatarPacks";
 import { type CameraLook, normalizeStoredCameraLook } from "../../src/lib/cameraLook";
@@ -40,7 +36,6 @@ import type { NativeWindowsRecordingRequest } from "../../src/lib/nativeWindowsR
 import {
 	type CursorCaptureMode,
 	normalizeCursorCaptureMode,
-	normalizeRecordingSession,
 	type ProjectMedia,
 	type RecordedVideoAssetInput,
 	type RecordingSession,
@@ -49,8 +44,6 @@ import {
 import {
 	AI_EDITION_OPEN_PROJECT_CHANNEL,
 	type CursorRecordingData,
-	type ProjectFileResult,
-	type ProjectPathResult,
 } from "../../src/native/contracts";
 import { PRODUCT_NAME } from "../about";
 import {
@@ -77,16 +70,10 @@ import { bringToFront } from "../bringToFront";
 import { CameraPreviewController } from "../cameraPreview";
 import { createRunnerHost } from "../cli/runnerHost";
 import { hideCountdownOverlay, waitForWaylandCountdownRenderer } from "../countdownOverlay";
-import { isDiagnosticModeEnabled, mainLogFile } from "../diagnostics/main-log-file";
-import { createZip } from "../diagnostics/zip";
+import { isDiagnosticModeEnabled } from "../diagnostics/main-log-file";
 import { mainT } from "../i18n";
 import { getInstallChannel } from "../install-channel";
-import {
-	DEFAULT_RECORDINGS_DIR,
-	getRecordingsDirInfo,
-	RECORDINGS_DIR,
-	setRecordingsDir,
-} from "../main";
+import { DEFAULT_RECORDINGS_DIR, RECORDINGS_DIR } from "../main";
 import { createAppRecorder, pickTakePrefs, takePrefs } from "../mcp/app-recorder";
 import { EditorDocumentHost } from "../mcp/editor-document-host";
 import { frameImages } from "../mcp/frame-images";
@@ -104,10 +91,8 @@ import {
 	readCursorTelemetryFile as readCursorTelemetryFileFrom,
 } from "../media/cursorSidecar";
 import { storeEffectImage } from "../media/effectImage";
-import { findMediaLinksByFingerprint, registerMediaLinks } from "../media/mediaLinksRegistry";
-import { relinkProjectMedia } from "../media/projectMediaRelinker";
+import { registerMediaLinks } from "../media/mediaLinksRegistry";
 import { ensureStillClip, probeImageSize } from "../media/stillClip";
-import { showOpenDialogOver, showSaveDialogOver } from "../messageBox";
 import { registerNarrationIpc } from "../narration";
 import {
 	isPortalCancelled,
@@ -116,10 +101,6 @@ import {
 } from "../native-bridge/capture/linuxNativeCaptureSession";
 import { compactCursorTelemetryPauseRanges } from "../native-bridge/cursor/recording/cursorPauseRanges";
 import { createCursorRecordingSession } from "../native-bridge/cursor/recording/factory";
-import {
-	isMacCursorHelperUnavailable,
-	requestMacCursorAccessibilityAccess,
-} from "../native-bridge/cursor/recording/macNativeCursorRecordingSession";
 import { findLinuxCaptureHelperPath } from "../native-bridge/cursor/recording/pipeWireCursorRecordingSession";
 import type { CursorRecordingSession } from "../native-bridge/cursor/recording/session";
 import { toHelperRect } from "../native-bridge/helperCoordinates";
@@ -131,7 +112,6 @@ import {
 import { readMacScreenCaptureAccess } from "../native-bridge/screen/macScreenAccess";
 import { CompositorViewService } from "../native-bridge/services/compositorViewService";
 import { getMacPermissions, showPermissionsWindow } from "../permissions";
-import { recordingStorageProblem } from "../recording/diskSpaceCheck";
 import {
 	linuxCaptureBackend,
 	linuxPortalOwnsSources,
@@ -201,16 +181,14 @@ import {
 	watchWindowsCameraPreview,
 } from "../windowsCameraPreview";
 import { getSourcesByType, shouldEnumerateSourceTypesSeparately } from "./desktopSourceTypes";
+import { writeDiagnosticFile } from "./handlers/diagnosticFile";
 import { registerFileHandlers } from "./handlers/fileHandlers";
 import {
 	approveDocumentMedia,
 	approveFilePath,
-	approveReadableVideoPath,
 	finalizeRecordingFile,
 	getAllowedReadDirs,
-	getApprovedProjectSession,
 	hasAllowedImportMediaExtension,
-	isPathAllowed,
 	isPathWithinDir,
 	isValidDurationMs,
 	normalizeVideoSourcePath,
@@ -224,14 +202,21 @@ import {
 	isWindowsGraphicsCaptureOsSupported,
 	resolveDirectShowWebcamClsid,
 } from "./handlers/nativeCaptureHelpers";
+import { registerProjectSessionHandlers } from "./handlers/projectSession";
+import { registerRecordingEnvironmentHandlers } from "./handlers/recordingEnvironmentHandlers";
+import {
+	registerSystemHandlers,
+	resolveAssetBasePath,
+	SHORTCUTS_FILE,
+} from "./handlers/systemHandlers";
 import { registerNativeBridgeHandlers } from "./nativeBridge";
 import { createNativeMacMidCaptureErrorWatch } from "./nativeMacMidCaptureErrorWatch";
 import { registerRecordingPrefsHandlers } from "./recordingPrefs";
 import { RecordingStreamRegistry, registerRecordingStreamHandlers } from "./recordingStream";
 import { type SelectSourceContext, selectSourceWithOwnership } from "./selectSourceOwnership";
 
-const PROJECT_FILE_EXTENSION = "openscreen";
-export const SHORTCUTS_FILE = path.join(app.getPath("userData"), "shortcuts.json");
+export { SHORTCUTS_FILE };
+
 const RECORDING_FILE_PREFIX = "recording-";
 const RECORDING_SESSION_SUFFIX = ".session.json";
 /** Adapters whose hardware H.264 encoder stalled on stop (getopenscreen/openscreen#1544). */
@@ -751,20 +736,6 @@ const agentCursorTelemetryReader: CursorTelemetryReader = {
 	},
 };
 
-function resolveAssetBasePath() {
-	try {
-		if (app.isPackaged) {
-			const assetPath = path.join(process.resourcesPath, "assets");
-			return pathToFileURL(`${assetPath}${path.sep}`).toString();
-		}
-		const assetPath = path.join(app.getAppPath(), "public", "assets");
-		return pathToFileURL(`${assetPath}${path.sep}`).toString();
-	} catch (err) {
-		console.error("Failed to resolve asset base path:", err);
-		return null;
-	}
-}
-
 /** Sources always come from the app's own picker, matching Record mode's source stage. */
 function macPickerOwnsSources() {
 	return false;
@@ -1263,151 +1234,7 @@ function setCurrentRecordingSessionState(session: RecordingSession | null) {
 	currentVideoPath = session?.screenVideoPath ?? null;
 }
 
-function getSessionManifestPathForVideo(videoPath: string) {
-	const parsedPath = path.parse(videoPath);
-	const baseName = parsedPath.name.endsWith("-webcam")
-		? parsedPath.name.slice(0, -"-webcam".length)
-		: parsedPath.name;
-	return path.join(parsedPath.dir, `${baseName}${RECORDING_SESSION_SUFFIX}`);
-}
-
-async function loadRecordedSessionForVideoPath(
-	videoPath: string,
-): Promise<RecordingSession | null> {
-	try {
-		const manifestPath = getSessionManifestPathForVideo(videoPath);
-		if (!isPathAllowed(manifestPath)) {
-			const parsedVideoPath = path.parse(videoPath);
-			if (!isPathWithinDir(path.resolve(manifestPath), parsedVideoPath.dir)) {
-				return null;
-			}
-		}
-
-		const content = await fs.readFile(manifestPath, "utf-8");
-		const session = normalizeRecordingSession(JSON.parse(content));
-		if (!session) {
-			return null;
-		}
-
-		const normalizedVideoPath = normalizePath(videoPath);
-		const matchesScreen = normalizePath(session.screenVideoPath) === normalizedVideoPath;
-		const matchesWebcam =
-			typeof session.webcamVideoPath === "string" &&
-			normalizePath(session.webcamVideoPath) === normalizedVideoPath;
-		if (!matchesScreen && !matchesWebcam) {
-			return null;
-		}
-
-		if (!isPathAllowed(session.screenVideoPath)) {
-			const approvedScreen = await approveReadableVideoPath(session.screenVideoPath, [
-				path.dirname(manifestPath),
-				RECORDINGS_DIR,
-			]);
-			if (!approvedScreen) {
-				return null;
-			}
-			session.screenVideoPath = approvedScreen;
-		}
-
-		if (session.webcamVideoPath && !isPathAllowed(session.webcamVideoPath)) {
-			const approvedWebcam = await approveReadableVideoPath(session.webcamVideoPath, [
-				path.dirname(manifestPath),
-				RECORDINGS_DIR,
-			]);
-			if (!approvedWebcam) {
-				session.webcamVideoPath = undefined;
-			} else {
-				session.webcamVideoPath = approvedWebcam;
-			}
-		}
-
-		approveFilePath(session.screenVideoPath);
-		if (session.webcamVideoPath) {
-			approveFilePath(session.webcamVideoPath);
-		}
-		return session;
-	} catch (error) {
-		const nodeError = error as NodeJS.ErrnoException;
-		if (nodeError.code !== "ENOENT") {
-			console.error("Failed to restore recording session manifest:", error);
-		}
-		return null;
-	}
-}
-
-// P4 — resolves the camera (and cursor-telemetry path, though callers that
-// only care about the camera can ignore it) for a screen-recording video,
-// trying the cheap path-adjacency sidecar first (handles "just recorded" and
-// pre-existing recordings) and falling back to the fingerprint registry
-// (handles the file having been moved/renamed/imported from elsewhere).
-// `videoPath` must already be normalized + approved by the caller.
-async function resolveMediaLinksForVideo(videoPath: string): Promise<{
-	webcamVideoPath?: string;
-	webcamOffsetMs?: number;
-	cursorTelemetryPath?: string;
-	resolvedVia: "sidecar" | "fingerprint" | "none";
-}> {
-	const session = await loadRecordedSessionForVideoPath(videoPath);
-	const cursorTelemetryPath = `${videoPath}.cursor.json`;
-	const hasCursorTelemetry = await fs
-		.access(cursorTelemetryPath, fsConstants.F_OK)
-		.then(() => true)
-		.catch(() => false);
-
-	if (session?.webcamVideoPath || hasCursorTelemetry) {
-		// Opportunistic backfill so the link survives a later move even if this
-		// recording predates the registry, or if its sidecar doesn't travel with it.
-		await registerMediaLinks(DEFAULT_RECORDINGS_DIR, videoPath, {
-			...(session?.webcamVideoPath ? { webcamVideoPath: session.webcamVideoPath } : {}),
-			...(session?.webcamVideoPath && Number.isFinite(session.webcamOffsetMs)
-				? { webcamOffsetMs: session.webcamOffsetMs }
-				: {}),
-			...(hasCursorTelemetry ? { cursorTelemetryPath } : {}),
-		}).catch((error) => console.warn("[media-links] backfill failed:", error));
-
-		return {
-			...(session?.webcamVideoPath
-				? {
-						webcamVideoPath: session.webcamVideoPath,
-						webcamOffsetMs: session.webcamOffsetMs ?? 0,
-					}
-				: {}),
-			...(hasCursorTelemetry ? { cursorTelemetryPath } : {}),
-			resolvedVia: "sidecar",
-		};
-	}
-
-	try {
-		const links = await findMediaLinksByFingerprint(DEFAULT_RECORDINGS_DIR, videoPath);
-		if (links?.webcamVideoPath || links?.cursorTelemetryPath) {
-			let webcamVideoPath = links.webcamVideoPath;
-			if (webcamVideoPath && !isPathAllowed(webcamVideoPath)) {
-				webcamVideoPath =
-					(await approveReadableVideoPath(webcamVideoPath, getAllowedReadDirs())) ?? undefined;
-			}
-			return {
-				...(webcamVideoPath ? { webcamVideoPath, webcamOffsetMs: links.webcamOffsetMs ?? 0 } : {}),
-				...(links.cursorTelemetryPath ? { cursorTelemetryPath: links.cursorTelemetryPath } : {}),
-				resolvedVia: "fingerprint",
-			};
-		}
-	} catch (error) {
-		console.warn("[media-links] fingerprint lookup failed:", error);
-	}
-
-	return { resolvedVia: "none" };
-}
-
-/**
- * Writes the diagnostic bundle a bug report needs, as a `.zip`: `diagnostic.json` with
- * app/OS facts, the native helpers' raw stdout/stderr (which is where `[stop-timing]` and
- * `encoder-selection` land — see nativeWindowsCaptureStop.ts) and the tail of the main
- * process's log, next to that log's files whole (`main.log`, and `main.old.log` once it
- * has rotated), which reach back into earlier launches. Shared by the renderer's IPC call and
- * the menu/tray "Save Diagnostics" entry point in main.ts, which has no
- * renderer-side `projectState`/`logs` to offer and does not need to.
- */
-export async function exportDiagnosticFile(
+export function exportDiagnosticFile(
 	payload: {
 		error: string;
 		stack?: string;
@@ -1416,58 +1243,11 @@ export async function exportDiagnosticFile(
 	},
 	parent: BrowserWindow | null,
 ) {
-	// Owned by the requesting window: on macOS a sheet, which an app switch cannot bury (#1667).
-	const { filePath, canceled } = await showSaveDialogOver(parent, {
-		title: "Save Diagnostic File",
-		defaultPath: `openscreen-diagnostic-${Date.now()}.zip`,
-		filters: [{ name: "ZIP", extensions: ["zip"] }],
+	return writeDiagnosticFile(payload, parent, {
+		windows: nativeWindowsCaptureOutput,
+		mac: nativeMacCaptureOutput,
+		linux: lastLinuxCaptureSession?.helperOutput ?? "",
 	});
-
-	if (canceled || !filePath) return { success: false, canceled: true };
-
-	const HELPER_OUTPUT_MAX_BYTES = 64 * 1024;
-	const MAIN_PROCESS_LOGS_MAX_BYTES = 256 * 1024;
-	const tail = (s: string, max: number) => (s.length <= max ? s : s.slice(s.length - max));
-	// Read before `logFileError` below, so a failed read is reported in the same bundle.
-	const logFiles = mainLogFile.readFiles();
-
-	const diagnostic = {
-		timestamp: new Date().toISOString(),
-		appVersion: app.getVersion(),
-		platform: process.platform,
-		arch: process.arch,
-		// The same fact the About box leads with, and for the same reason: it is what
-		// explains why a copy does or does not offer an update check. This file is the
-		// artifact users actually attach, so it must not be the one that omits it.
-		channel: getInstallChannel(),
-		osRelease: os.release(),
-		osVersion: os.version(),
-		totalMemoryMB: Math.round(os.totalmem() / 1024 / 1024),
-		nodeVersion: process.versions.node,
-		electronVersion: process.versions.electron,
-		chromeVersion: process.versions.chrome,
-		error: payload.error,
-		stack: payload.stack,
-		projectState: payload.projectState,
-		recentLogs: payload.logs,
-		helperOutput: {
-			windows: tail(nativeWindowsCaptureOutput, HELPER_OUTPUT_MAX_BYTES),
-			mac: tail(nativeMacCaptureOutput, HELPER_OUTPUT_MAX_BYTES),
-			linux: tail(lastLinuxCaptureSession?.helperOutput ?? "", HELPER_OUTPUT_MAX_BYTES),
-		},
-		mainProcessLogs: mainLogFile.readTail(MAIN_PROCESS_LOGS_MAX_BYTES),
-		logFile: mainLogFile.filePath,
-		logFileError: mainLogFile.lastError,
-	};
-
-	try {
-		const json = Buffer.from(JSON.stringify(diagnostic, null, 2), "utf-8");
-		await fs.writeFile(filePath, createZip([{ name: "diagnostic.json", data: json }, ...logFiles]));
-		return { success: true, path: filePath };
-	} catch (error) {
-		console.error("Failed to write diagnostic file:", error);
-		return { success: false, error: String(error) };
-	}
 }
 
 export function registerIpcHandlers(
@@ -1520,18 +1300,7 @@ export function registerIpcHandlers(
 	const sameSelectedSource = (left: SelectedSource | null, right: SelectedSource | null) =>
 		left?.id === right?.id && left?.name === right?.name && left?.display_id === right?.display_id;
 
-	// Issue #738: the renderer's `navigator.clipboard.writeText` is always denied
-	// here (NotAllowedError: Write permission denied — Electron withholds the
-	// clipboard-sanitized-write permission from the renderer), so chat's
-	// "Copy message" fell to its error toast and the clipboard kept its old
-	// content. Main's `clipboard` module has no such permission gate; the
-	// preload exposes this as `copyToClipboard`.
-	ipcMain.handle("clipboard:write-text", (_event, text: unknown) => {
-		if (typeof text !== "string") {
-			throw new TypeError("clipboard:write-text expects a string");
-		}
-		clipboard.writeText(text);
-	});
+	registerSystemHandlers();
 
 	/** The sources the pickers list, in their order: the in-app MCP server's startRecording
 	 *  picks from the same list its listSources shows. */
@@ -1921,128 +1690,7 @@ export function registerIpcHandlers(
 
 	// Asked before every take starts. A disk that fills up mid-take used to be found only
 	// when the take was saved, and the take was lost with it.
-	ipcMain.handle("check-recording-storage", async () => {
-		if (isWindowsUpdatePending()) {
-			return { success: false, error: WINDOWS_UPDATE_PENDING_MESSAGE };
-		}
-		const problem = await recordingStorageProblem(RECORDINGS_DIR);
-		if (!problem) return { success: true };
-		if (problem.kind === "unavailable") {
-			return {
-				success: false,
-				error: mainT("dialogs", "recording.folderUnavailable", { path: RECORDINGS_DIR }),
-			};
-		}
-		const availableMb = Math.max(0, Math.floor(problem.availableBytes / (1024 * 1024)));
-		return {
-			success: false,
-			error: mainT("dialogs", "recording.lowDiskSpace", { availableMb }),
-		};
-	});
-
-	ipcMain.handle("get-recordings-dir", () => getRecordingsDirInfo());
-
-	// The folder comes from the native picker, never from the renderer: everything in it
-	// becomes readable through the media handlers.
-	ipcMain.handle("choose-recordings-dir", async (event) => {
-		const result = await showOpenDialogOver(BrowserWindow.fromWebContents(event.sender), {
-			title: mainT("dialogs", "fileDialogs.selectRecordingsFolder"),
-			defaultPath: RECORDINGS_DIR,
-			properties: ["openDirectory", "createDirectory"],
-		});
-		if (result.canceled || result.filePaths.length === 0) {
-			return { success: false, canceled: true };
-		}
-		try {
-			return { success: true, path: await setRecordingsDir(result.filePaths[0]) };
-		} catch (error) {
-			console.error("Failed to switch recordings folder:", error);
-			return { success: false, message: String(error) };
-		}
-	});
-
-	ipcMain.handle("reset-recordings-dir", async () => {
-		try {
-			return { success: true, path: await setRecordingsDir(null) };
-		} catch (error) {
-			console.error("Failed to reset recordings folder:", error);
-			return { success: false, message: String(error) };
-		}
-	});
-
-	ipcMain.handle("open-recordings-dir", async () => {
-		try {
-			await fs.mkdir(RECORDINGS_DIR, { recursive: true });
-			const error = await shell.openPath(RECORDINGS_DIR);
-			return error ? { success: false, message: error } : { success: true };
-		} catch (error) {
-			console.error("Failed to open recordings folder:", error);
-			return { success: false, message: String(error) };
-		}
-	});
-
-	ipcMain.handle("request-camera-access", async () => {
-		if (process.platform !== "darwin") {
-			return { success: true, granted: true, status: "granted" };
-		}
-
-		try {
-			const status = systemPreferences.getMediaAccessStatus("camera");
-			if (status === "granted") {
-				return { success: true, granted: true, status };
-			}
-
-			if (status === "not-determined") {
-				const granted = await systemPreferences.askForMediaAccess("camera");
-				return {
-					success: true,
-					granted,
-					status: granted ? "granted" : systemPreferences.getMediaAccessStatus("camera"),
-				};
-			}
-
-			return { success: true, granted: false, status };
-		} catch (error) {
-			console.error("Failed to request camera access:", error);
-			return {
-				success: false,
-				granted: false,
-				status: "unknown",
-				error: String(error),
-			};
-		}
-	});
-
-	ipcMain.handle("request-native-mac-cursor-access", async () => {
-		const access = await requestMacCursorAccessibilityAccess();
-
-		// Pop the native Accessibility dialog ONLY for a genuine denial — the helper ran,
-		// asked, and was told no. Every other !granted status means the helper never got
-		// to ask (absent from the build, killed by the loader, crashed, hung), and telling
-		// the user to grant a permission they may well already hold is what made #515
-		// impossible to escape. Those degrade silently instead; the recorder falls back to
-		// position-only cursor telemetry and the countdown still runs.
-		if (process.platform === "darwin" && !access.granted) {
-			if (isMacCursorHelperUnavailable(access.status)) {
-				console.warn(
-					`[cursor-macos] editable cursor unavailable (status=${access.status}${
-						access.error ? `, error=${access.error}` : ""
-					}); the app ${
-						access.accessibilityTrusted ? "does" : "does not"
-					} hold Accessibility trust. Recording continues with position-only cursor telemetry.`,
-				);
-				return access;
-			}
-
-			// Accessibility improves cursor shape hints but is not required to record.
-			// Remember that the helper raised the system prompt so a later visit to the
-			// permissions window can direct the user to Settings, but don't reopen that
-			// window from every Record press.
-			getMacPermissions().noteRequested("accessibility");
-		}
-
-		return access;
-	});
+	registerRecordingEnvironmentHandlers();
 
 	/** The selection the direct X11 backend records; the portal path takes none. */
 	async function linuxX11Source(): Promise<{ source?: NativeLinuxCaptureSource }> {
@@ -4123,33 +3771,6 @@ export function registerIpcHandlers(
 		return readCursorTelemetryFile(targetVideoPath);
 	});
 
-	// Protocol allowlist. `shell.openExternal` hands the string to the OS handler,
-	// so `file:`, `ms-msdt:`, a UNC path, or any registered custom scheme is a
-	// launch primitive — the renderer runs with webSecurity:false and now renders
-	// model-generated content, so "the renderer is trusted" is not a strong enough
-	// premise to skip this. http/https/mailto is everything the app actually opens.
-	const EXTERNAL_URL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
-
-	ipcMain.handle("open-external-url", async (_, url: string) => {
-		try {
-			const parsed = new URL(url);
-			if (!EXTERNAL_URL_PROTOCOLS.has(parsed.protocol)) {
-				console.warn(`Refused to open external URL with protocol ${parsed.protocol}`);
-				return { success: false, error: `Unsupported URL protocol: ${parsed.protocol}` };
-			}
-			await shell.openExternal(parsed.toString());
-			return { success: true };
-		} catch (error) {
-			console.error("Failed to open URL:", error);
-			return { success: false, error: String(error) };
-		}
-	});
-
-	// Return base path for assets so renderer can resolve file:// paths in production
-	ipcMain.handle("get-asset-base-path", () => {
-		return resolveAssetBasePath();
-	});
-
 	// The loudness-normalisation gain the export applies to a voice file, measured by the
 	// compositor over the whole file and cached there, so the preview plays the voice at the
 	// level the export writes it.
@@ -4161,284 +3782,22 @@ export function registerIpcHandlers(
 		loudnessService,
 	});
 
-	ipcMain.handle(
-		"save-project-file",
-		async (event, projectData: unknown, suggestedName?: string, existingProjectPath?: string) => {
-			return saveProjectFile(
-				projectData,
-				suggestedName,
-				existingProjectPath,
-				BrowserWindow.fromWebContents(event.sender),
-			);
+	const projectSession = registerProjectSessionHandlers({
+		getCurrentProjectPath: () => currentProjectPath,
+		setCurrentProjectPath: (value) => {
+			currentProjectPath = value;
 		},
-	);
-
-	async function saveProjectFile(
-		projectData: unknown,
-		suggestedName?: string,
-		existingProjectPath?: string,
-		parent?: BrowserWindow | null,
-	): Promise<ProjectFileResult> {
-		try {
-			const trustedExistingProjectPath = isTrustedProjectPath(existingProjectPath)
-				? existingProjectPath
-				: null;
-
-			if (trustedExistingProjectPath) {
-				await fs.writeFile(
-					trustedExistingProjectPath,
-					JSON.stringify(projectData, null, 2),
-					"utf-8",
-				);
-				currentProjectPath = trustedExistingProjectPath;
-				return {
-					success: true,
-					path: trustedExistingProjectPath,
-					message: "Project saved successfully",
-				};
-			}
-
-			const safeName = (suggestedName || `project-${Date.now()}`).replace(/[^a-zA-Z0-9-_]/g, "_");
-			const defaultName = safeName.endsWith(`.${PROJECT_FILE_EXTENSION}`)
-				? safeName
-				: `${safeName}.${PROJECT_FILE_EXTENSION}`;
-
-			const dialogOptions: Electron.SaveDialogOptions = {
-				title: mainT("dialogs", "fileDialogs.saveProject"),
-				defaultPath: path.join(RECORDINGS_DIR, defaultName),
-				filters: [
-					{
-						name: mainT("dialogs", "fileDialogs.openscreenProject"),
-						extensions: [PROJECT_FILE_EXTENSION],
-					},
-					{ name: "JSON", extensions: ["json"] },
-				],
-				properties: ["createDirectory", "showOverwriteConfirmation"],
-			};
-			const result = await showSaveDialogOver(parent, dialogOptions);
-
-			if (result.canceled || !result.filePath) {
-				return {
-					success: false,
-					canceled: true,
-					message: "Save project canceled",
-				};
-			}
-
-			await fs.writeFile(result.filePath, JSON.stringify(projectData, null, 2), "utf-8");
-			currentProjectPath = result.filePath;
-
-			return {
-				success: true,
-				path: result.filePath,
-				message: "Project saved successfully",
-			};
-		} catch (error) {
-			console.error("Failed to save project file:", error);
-			return {
-				success: false,
-				message: "Failed to save project file",
-				error: String(error),
-			};
-		}
-	}
-
-	ipcMain.handle("load-project-file", async (event, projectFolder?: string) => {
-		return loadProjectFile(projectFolder, BrowserWindow.fromWebContents(event.sender));
-	});
-
-	async function loadProjectFile(
-		projectFolder?: string,
-		parent?: BrowserWindow | null,
-	): Promise<ProjectFileResult> {
-		try {
-			// Default to the projects directory, where the editor actually stores
-			// openable project files (one `.openscreen` per project). Prefer the user's
-			// last opened-project folder if given and still valid; only fall back to
-			// RECORDINGS_DIR if the projects dir doesn't exist yet (fresh install).
-			// Validate here because the renderer can't stat the filesystem.
-			const projectsDir = path.join(app.getPath("userData"), "projects");
-			let defaultDir = RECORDINGS_DIR;
-			try {
-				const stats = await fs.stat(projectsDir);
-				if (stats.isDirectory()) defaultDir = projectsDir;
-			} catch {
-				// projects dir not created yet — keep RECORDINGS_DIR fallback.
-			}
-			if (projectFolder) {
-				try {
-					const stats = await fs.stat(projectFolder);
-					if (stats.isDirectory()) {
-						defaultDir = projectFolder;
-					}
-				} catch (err) {
-					// Stat can fail if the folder was moved/deleted (expected) or on a
-					// permission error (worth surfacing). We fall back either way, but log it.
-					console.warn(
-						`Could not access remembered project folder "${projectFolder}", falling back to default:`,
-						err,
-					);
-				}
-			}
-			const dialogOptions: Electron.OpenDialogOptions = {
-				title: mainT("dialogs", "fileDialogs.openProject"),
-				defaultPath: defaultDir,
-				filters: [
-					{
-						name: mainT("dialogs", "fileDialogs.openscreenProject"),
-						// All projects are `.openscreen`; `.axcut` is kept only so files
-						// written by older builds (pre-migration) still show up.
-						extensions: [PROJECT_FILE_EXTENSION, "axcut"],
-					},
-					{ name: "JSON", extensions: ["json"] },
-					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
-				],
-				properties: ["openFile"],
-			};
-			const result = await showOpenDialogOver(parent, dialogOptions);
-
-			if (result.canceled || result.filePaths.length === 0) {
-				return { success: false, canceled: true, message: "Open project canceled" };
-			}
-
-			const filePath = result.filePaths[0];
-			const content = await fs.readFile(filePath, "utf-8");
-			const project = await relinkProjectMedia(JSON.parse(content), DEFAULT_RECORDINGS_DIR);
-			currentProjectPath = filePath;
-			let session: RecordingSession | null = null;
-			try {
-				session = await getApprovedProjectSession(project, filePath);
-			} catch (sessionError) {
-				console.warn(
-					"[loadProjectFile] Could not approve session paths, proceeding without session:",
-					sessionError,
-				);
-			}
-			setCurrentRecordingSessionState(session);
-
-			return {
-				success: true,
-				path: filePath,
-				project,
-				storedProjectId: aiEditionDocuments.storedProjectId(filePath),
-			};
-		} catch (error) {
-			console.error("Failed to load project file:", error);
-			return {
-				success: false,
-				message: "Failed to load project file",
-				error: String(error),
-			};
-		}
-	}
-
-	ipcMain.handle("load-project-file-from-path", async (_event, filePath: string) => {
-		return loadProjectFileFromPath(filePath);
-	});
-
-	async function loadProjectFileFromPath(filePath: string): Promise<ProjectFileResult> {
-		try {
-			if (!filePath || typeof filePath !== "string") {
-				return { success: false, message: "Invalid file path" };
-			}
-			// Validate extension and readability
-			if (path.extname(filePath).toLowerCase() !== `.${PROJECT_FILE_EXTENSION}`) {
-				return { success: false, message: "Not an Openscreen project file" };
-			}
-			const stats = await fs.stat(filePath).catch(() => null);
-			if (!stats?.isFile()) {
-				return { success: false, message: "File not found" };
-			}
-			const content = await fs.readFile(filePath, "utf-8");
-			const project = await relinkProjectMedia(JSON.parse(content), DEFAULT_RECORDINGS_DIR);
-			currentProjectPath = filePath;
-			// A document the editor saved grants the media it declares, within the same trusted
-			// dirs as a legacy v2 project below: the recordings dir and the project's own dir.
-			// This file came from an arbitrary path, not from the editor's projects dir.
-			if (isAxcutDocumentFile(project)) {
-				try {
-					approveDocumentMedia(parseDocumentFile(project), [
-						...getAllowedReadDirs(),
-						path.dirname(path.resolve(filePath)),
-					]);
-				} catch {
-					// Not a valid document: nothing is granted, and the caller reports the parse error.
-				}
-			}
-
-			// Approve session paths but tolerate failures (e.g. video moved outside trusted
-			// dirs) so the project still loads and the renderer can show "video not found".
-			let session: import("../../src/lib/recordingSession").RecordingSession | null = null;
-			try {
-				session = await getApprovedProjectSession(project, filePath);
-			} catch (sessionError) {
-				console.warn(
-					"[loadProjectFileFromPath] Could not approve session paths, proceeding without session:",
-					sessionError,
-				);
-			}
-			setCurrentRecordingSessionState(session);
-			return {
-				success: true,
-				path: filePath,
-				project,
-				storedProjectId: aiEditionDocuments.storedProjectId(filePath),
-			};
-		} catch (error) {
-			console.error("Failed to load project file from path:", error);
-			return {
-				success: false,
-				message: "Failed to load project file",
-				error: String(error),
-			};
-		}
-	}
-
-	ipcMain.handle("load-current-project-file", async () => {
-		return loadCurrentProjectFile();
-	});
-
-	async function loadCurrentProjectFile(): Promise<ProjectFileResult> {
-		try {
-			if (!currentProjectPath) {
-				return { success: false, message: "No active project" };
-			}
-
-			const content = await fs.readFile(currentProjectPath, "utf-8");
-			const project = JSON.parse(content);
-			setCurrentRecordingSessionState(await getApprovedProjectSession(project, currentProjectPath));
-			return {
-				success: true,
-				path: currentProjectPath,
-				project,
-			};
-		} catch (error) {
-			console.error("Failed to load current project file:", error);
-			return {
-				success: false,
-				message: "Failed to load current project file",
-				error: String(error),
-			};
-		}
-	}
-
-	ipcMain.handle("set-current-video-path", async (_, path: string) => {
-		return setCurrentVideoPath(path);
-	});
-
-	ipcMain.handle("set-current-recording-session", (_, session: RecordingSession | null) => {
-		const normalizedSession = normalizeRecordingSession(session);
-		setCurrentRecordingSessionState(normalizedSession);
-		currentVideoPath = normalizedSession?.screenVideoPath ?? null;
-		currentProjectPath = null;
-		if (normalizedSession) {
-			mcpAppRecorder.takeSaved(normalizedSession.screenVideoPath);
-			// Every capture path stamps the session's `createdAt` with its recordingId (the
-			// `Date.now()` it started at), so it names the take `recordingCompletion` tracks.
-			// Any other session (an opened file) carries a fresh `Date.now()` and matches none.
-			recordingCompletion.saved(normalizedSession.createdAt, normalizedSession.screenVideoPath);
-		}
-		return { success: true, session: currentRecordingSession };
+		getCurrentVideoPath: () => currentVideoPath,
+		assignCurrentVideoPath: (value) => {
+			currentVideoPath = value;
+		},
+		getCurrentRecordingSession: () => currentRecordingSession,
+		setCurrentRecordingSessionState,
+		getNativeRecordingWarning: () => nativeRecordingWarning,
+		getAiEditionDocuments: () => aiEditionDocuments,
+		getMcpAppRecorder: () => mcpAppRecorder,
+		recordingCompletion,
+		isTrustedProjectPath,
 	});
 
 	// A renderer acknowledgement of the actual hand-off, after the duration and
@@ -4471,126 +3830,6 @@ export function registerIpcHandlers(
 		);
 		mcpAppRecorder.recordingFinished(outcome.recordingId);
 		return { success: true };
-	});
-
-	ipcMain.handle("get-current-recording-session", () => {
-		if (!currentRecordingSession) {
-			return { success: false };
-		}
-		const warning =
-			nativeRecordingWarning?.screenVideoPath === currentRecordingSession.screenVideoPath
-				? nativeRecordingWarning.message
-				: undefined;
-		return { success: true, session: currentRecordingSession, ...(warning ? { warning } : {}) };
-	});
-
-	// returns the webcam path (if any) for a given screen video by
-	// reading its sibling session.json — drives the cameraTrack auto-link on
-	// `addAsset` in the new editor's project store.
-	ipcMain.handle(
-		"find-recording-camera",
-		async (
-			_event,
-			videoPath: string,
-		): Promise<{
-			success: boolean;
-			webcamVideoPath?: string;
-			offsetMs?: number;
-			error?: string;
-		}> => {
-			try {
-				const normalized = normalizeVideoSourcePath(videoPath);
-				if (!normalized || !isPathAllowed(normalized)) {
-					return { success: false, error: "Video path has not been approved" };
-				}
-				const resolution = await resolveMediaLinksForVideo(normalized);
-				if (!resolution.webcamVideoPath) {
-					return { success: false, error: "No camera attached to this recording" };
-				}
-				return {
-					success: true,
-					webcamVideoPath: resolution.webcamVideoPath,
-					offsetMs: resolution.webcamOffsetMs ?? 0,
-				};
-			} catch (err) {
-				return {
-					success: false,
-					error: err instanceof Error ? err.message : String(err),
-				};
-			}
-		},
-	);
-
-	async function setCurrentVideoPath(path: string): Promise<ProjectPathResult> {
-		const normalizedPath = normalizeVideoSourcePath(path);
-		if (!normalizedPath || !isPathAllowed(normalizedPath)) {
-			return {
-				success: false,
-				message: "Video path has not been approved",
-			};
-		}
-
-		const restoredSession = await loadRecordedSessionForVideoPath(normalizedPath);
-		if (restoredSession) {
-			setCurrentRecordingSessionState(restoredSession);
-		} else {
-			setCurrentRecordingSessionState({
-				screenVideoPath: normalizedPath,
-				createdAt: Date.now(),
-			});
-		}
-		currentProjectPath = null;
-		return { success: true, path: currentVideoPath ?? normalizedPath };
-	}
-
-	ipcMain.handle("get-current-video-path", () => {
-		return getCurrentVideoPathResult();
-	});
-
-	function getCurrentVideoPathResult(): ProjectPathResult {
-		return currentVideoPath ? { success: true, path: currentVideoPath } : { success: false };
-	}
-
-	ipcMain.handle("clear-current-video-path", () => {
-		return clearCurrentVideoPath();
-	});
-
-	function clearCurrentVideoPath(): ProjectPathResult {
-		currentVideoPath = null;
-		currentProjectPath = null;
-		setCurrentRecordingSessionState(null);
-		return { success: true };
-	}
-
-	// Keep the native Windows/Linux window-control overlay in the app's theme
-	// colours. The renderer sends the resolved CSS values so the palette stays in
-	// one place. No-op on macOS (traffic lights aren't tintable) and on any window
-	// that wasn't created with an overlay, which is what setTitleBarOverlay throws on.
-	ipcMain.on("set-titlebar-overlay", (event, color: string, symbolColor: string) => {
-		try {
-			BrowserWindow.fromWebContents(event.sender)?.setTitleBarOverlay({ color, symbolColor });
-		} catch {
-			// Best-effort cosmetic.
-		}
-	});
-
-	ipcMain.handle("get-shortcuts", async () => {
-		try {
-			const data = await fs.readFile(SHORTCUTS_FILE, "utf-8");
-			return JSON.parse(data);
-		} catch {
-			return null;
-		}
-	});
-
-	ipcMain.handle("save-shortcuts", async (_, shortcuts: unknown) => {
-		try {
-			await fs.writeFile(SHORTCUTS_FILE, JSON.stringify(shortcuts, null, 2), "utf-8");
-			return { success: true };
-		} catch (error) {
-			console.error("Failed to save shortcuts:", error);
-			return { success: false, error: String(error) };
-		}
 	});
 
 	ipcMain.handle(
@@ -4835,13 +4074,13 @@ export function registerIpcHandlers(
 		getPlatform: () => process.platform,
 		getCurrentProjectPath: () => currentProjectPath,
 		getCurrentVideoPath: () => currentVideoPath,
-		saveProjectFile,
-		loadProjectFile,
-		loadCurrentProjectFile,
-		loadProjectFileFromPath,
-		setCurrentVideoPath,
-		getCurrentVideoPathResult,
-		clearCurrentVideoPath,
+		saveProjectFile: projectSession.saveProjectFile,
+		loadProjectFile: projectSession.loadProjectFile,
+		loadCurrentProjectFile: projectSession.loadCurrentProjectFile,
+		loadProjectFileFromPath: projectSession.loadProjectFileFromPath,
+		setCurrentVideoPath: projectSession.setCurrentVideoPath,
+		getCurrentVideoPathResult: projectSession.getCurrentVideoPathResult,
+		clearCurrentVideoPath: projectSession.clearCurrentVideoPath,
 		resolveAssetBasePath,
 		resolveVideoPath: (videoPath?: string | null) =>
 			normalizeVideoSourcePath(videoPath ?? currentVideoPath),
