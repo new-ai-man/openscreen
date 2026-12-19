@@ -47,8 +47,8 @@ pub use background::{
     webcam_shape_code, BackgroundKey, LiveParams, WALLPAPER_MOTION_PERIOD_S,
 };
 pub use cache_keys::{
-    cursor_model_cache_spec, cursor_sculpt_group, device_model_cache_spec, CursorModelCacheSpec,
-    CursorModelPoseKey, DeviceModelCacheKey, LayerCB,
+    cursor_model_cache_spec, cursor_sculpt_group, device_model_cache_spec, lru_evictions,
+    CursorModelCacheSpec, CursorModelPoseKey, DeviceModelCacheKey, LayerCB,
 };
 pub use cursor_model::{
     cursor_model_cb, cursor_pose, cursor_tap_weight, model_shape, pointing_factor, CursorPose,
@@ -175,39 +175,6 @@ pub use privacy::{FootageQuad, PrivacyMask, PRIVACY_MASK_PAD_PX};
 //   (`texY`).
 
 
-/// Les clés à évincer d'un cache de textures pour repasser sous `budget`, la moins récemment
-/// utilisée d'abord. `entries` porte `(clé, octets, tick d'usage)`.
-///
-/// `protect_from` est le tick au DÉBUT DE LA FRAME EN COURS : toute entrée touchée depuis est
-/// intouchable. Protéger la seule entrée qu'on vient de poser ne suffit pas — une frame échantillonne
-/// plusieurs textures (fond d'écran, fond de caméra, sprites de curseur), et évincer l'une d'elles
-/// parce qu'une autre vient d'arriver la ferait recharger à la frame suivante, puis rechasser la
-/// suivante : le cache se mettrait à battre au lieu de servir. Un décodage mesuré à 129 ms en
-/// release contre les ~3,5 ms d'une frame, c'est un échange qu'aucun budget mémoire ne justifie.
-///
-/// Si le jeu actif dépasse à lui seul le budget, la fonction s'arrête AU-DESSUS du budget plutôt
-/// que d'y toucher. Dépasser est le moindre mal.
-///
-/// Partagé plutôt que recopié dans chaque backend, pour la raison qui vaut pour tout ce module :
-/// trois copies d'une politique d'éviction finiraient par diverger sans que rien ne le dise.
-pub fn lru_evictions(entries: &[(String, u64, u64)], budget: u64, protect_from: u64) -> Vec<String> {
-    let mut total: u64 = entries.iter().map(|(_, bytes, _)| *bytes).sum();
-    if total <= budget {
-        return Vec::new();
-    }
-    let mut candidates: Vec<&(String, u64, u64)> =
-        entries.iter().filter(|(_, _, tick)| *tick < protect_from).collect();
-    candidates.sort_by_key(|(_, _, tick)| *tick);
-    let mut out = Vec::new();
-    for (key, bytes, _) in candidates {
-        if total <= budget {
-            break;
-        }
-        total -= bytes;
-        out.push(key.clone());
-    }
-    out
-}
 
 #[cfg(test)]
 mod tests {
