@@ -397,6 +397,12 @@ export function registerNativeBridgeHandlers(context: NativeBridgeContext) {
 							return createSuccessResponse(requestId, {
 								support: compositorViewService.probeSegmentation(),
 							});
+						case "probeCameraEffects":
+							// Recording-take selection asks whether the native compositor can replay
+							// the camera look, before deciding raw vs processed webcam stream.
+							return createSuccessResponse(requestId, {
+								support: compositorViewService.probeCameraEffects(),
+							});
 						case "segmentFrame":
 							return createSuccessResponse(requestId, {
 								mask: await compositorViewService.segmentFrame(request.payload.rgba),

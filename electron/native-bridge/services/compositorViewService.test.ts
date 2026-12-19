@@ -8,11 +8,85 @@ import type { CompositorViewAddon, GifExportStats } from "../../native/composito
 import {
 	buildCandidatePaths,
 	CompositorViewService,
+	cameraEffectsSupportFor,
 	ffmpegSharedBinCandidates,
 	resolveSceneAssetPaths,
 	SHARED_SLOT_RELEASE_DELAY_MS,
 	sharedSlotHoldMs,
 } from "./compositorViewService";
+
+describe("camera effects capability probe", () => {
+	it("trusts the addon answer over the platform, so a capability change needs no renderer edit", () => {
+		const addon = {
+			probeCameraEffects: () => ({ beauty: true, avatar: true, faceTracking: true }),
+		};
+		expect(cameraEffectsSupportFor(addon, "linux")).toEqual({
+			beauty: true,
+			avatar: true,
+			faceTracking: true,
+		});
+		const macWithoutBeauty = {
+			probeCameraEffects: () => ({ beauty: false, avatar: true, faceTracking: true }),
+		};
+		expect(cameraEffectsSupportFor(macWithoutBeauty, "darwin")).toEqual({
+			beauty: false,
+			avatar: true,
+			faceTracking: true,
+		});
+	});
+
+	it("keeps the legacy platform answer for a stale addon or missing addon", () => {
+		expect(cameraEffectsSupportFor({}, "darwin")).toEqual({
+			beauty: true,
+			avatar: true,
+			faceTracking: true,
+		});
+		expect(cameraEffectsSupportFor({}, "win32")).toEqual({
+			beauty: false,
+			avatar: false,
+			faceTracking: false,
+		});
+		expect(cameraEffectsSupportFor(null, "linux")).toEqual({
+			beauty: false,
+			avatar: false,
+			faceTracking: false,
+		});
+	});
+
+	it("falls back to the legacy answer when the probe throws", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		const throwing = {
+			probeCameraEffects: () => {
+				throw new Error("stale binding");
+			},
+		};
+		expect(cameraEffectsSupportFor(throwing, "darwin")).toEqual({
+			beauty: true,
+			avatar: true,
+			faceTracking: true,
+		});
+		expect(cameraEffectsSupportFor(throwing, "win32")).toEqual({
+			beauty: false,
+			avatar: false,
+			faceTracking: false,
+		});
+		expect(warn).toHaveBeenCalled();
+		warn.mockRestore();
+	});
+
+	it("exposes the probe through the service", () => {
+		const service = new CompositorViewService({
+			addon: {
+				probeCameraEffects: () => ({ beauty: false, avatar: false, faceTracking: false }),
+			} as unknown as CompositorViewAddon,
+		});
+		expect(service.probeCameraEffects()).toEqual({
+			beauty: false,
+			avatar: false,
+			faceTracking: false,
+		});
+	});
+});
 
 describe("native GIF cancellation capability", () => {
 	it("passes one opaque control to native start and cancel before settlement", async () => {

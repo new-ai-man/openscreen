@@ -10,6 +10,8 @@
 import type { ShaderEffectCheck } from "@/lib/ai-edition/shaderEffects";
 import { requireNativeBridgeData } from "./client";
 import type {
+	CameraEffectsSupport,
+	CameraEffectsSupportResult,
 	CompositorBackend,
 	CompositorBackendResult,
 	CompositorClipInput,
@@ -58,6 +60,34 @@ export async function probeSegmentationSupport(): Promise<SegmentationSupport> {
 		return result.support;
 	} catch {
 		return "none";
+	}
+}
+
+/** What the native compositor can render for the webcam look (beauty + virtual avatar).
+ *  `null` when the bridge or addon cannot answer — callers fall back to the legacy platform
+ *  check rather than silently treating an unknown backend as capable. */
+export async function probeCameraEffectsSupport(): Promise<CameraEffectsSupport | null> {
+	try {
+		const result = await requireNativeBridgeData<CameraEffectsSupportResult>({
+			domain: "compositor",
+			action: "probeCameraEffects",
+		});
+		const support = result?.support;
+		if (
+			!support ||
+			typeof support.beauty !== "boolean" ||
+			typeof support.avatar !== "boolean" ||
+			typeof support.faceTracking !== "boolean"
+		) {
+			return null;
+		}
+		return {
+			beauty: support.beauty,
+			avatar: support.avatar,
+			faceTracking: support.faceTracking,
+		};
+	} catch {
+		return null;
 	}
 }
 

@@ -154,6 +154,21 @@ export interface SegmentationSupportResult {
 	support: SegmentationSupport;
 }
 
+/** What the native compositor can render for the webcam look (beauty + virtual avatar).
+ *
+ *  Asked of the compiled backend rather than guessed from `process.platform`: a recording
+ *  keeps the raw camera plus a look snapshot only where the compositor can replay beauty
+ *  and the virtual avatar, and otherwise records the processed camera stream baked. */
+export interface CameraEffectsSupport {
+	beauty: boolean;
+	avatar: boolean;
+	faceTracking: boolean;
+}
+
+export interface CameraEffectsSupportResult {
+	support: CameraEffectsSupport;
+}
+
 /** A self-describing preview frame returned by `readFrame` (native → renderer): pixels
  *  (`data`, RGBA8, `width * height * 4` bytes) plus their dimensions and a monotonic
  *  generation. The hook keeps `gen` and passes it back as `sinceGen`; an unchanged frame
@@ -944,6 +959,11 @@ export type NativeBridgeRequest =
 	| {
 			domain: "compositor";
 			action: "probeSegmentation";
+			requestId?: string;
+	  }
+	| {
+			domain: "compositor";
+			action: "probeCameraEffects";
 			requestId?: string;
 	  }
 	| {

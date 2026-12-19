@@ -151,6 +151,14 @@ export type CompositorBackend = "hardware" | "cpu" | "none";
  *  boundary and the IPC boundary each own their shape. */
 export type SegmentationSupport = "ready" | "no-runtime" | "no-model" | "none";
 
+/** What this compositor build can render for the webcam look (beauty + virtual avatar).
+ *  Mirrored in `src/native/contracts.ts`. */
+export interface CameraEffectsSupport {
+	beauty: boolean;
+	avatar: boolean;
+	faceTracking: boolean;
+}
+
 export interface CompositorViewAddon {
 	/** What this machine offers, asked without allocating a view — the export dialog
 	 *  needs the answer before any preview exists. Cached native-side. */
@@ -168,6 +176,12 @@ export interface CompositorViewAddon {
 	 *  the platform: upstream publishes no ONNX build for Intel Macs, and a dev checkout or a
 	 *  `--dir` build has none either. */
 	segmentationRuntimeAvailable(): boolean;
+
+	/** What the compiled compositor renders for the webcam look on this target. Asked before
+	 *  choosing a recording take: the raw camera + look snapshot needs native beauty and
+	 *  avatar; everywhere else the processed stream is recorded baked. Optional: an older
+	 *  `.node` predates it. */
+	probeCameraEffects?(): CameraEffectsSupport;
 
 	/** Subject mask for ONE frame, outside any view — the crop thumbnail shows the camera
 	 *  background with it. `rgba` is already at the model's size (256x144 RGBA8); resolves one

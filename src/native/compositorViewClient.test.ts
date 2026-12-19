@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NativeBridgeRequestError } from "./client";
-import { cancelExportNative, exportGifNative, exportMultiNative } from "./compositorViewClient";
+import {
+	cancelExportNative,
+	exportGifNative,
+	exportMultiNative,
+	probeCameraEffectsSupport,
+} from "./compositorViewClient";
 import type { NativeBridgeRequest } from "./contracts";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -38,6 +43,30 @@ describe("export bridge client", () => {
 				payload: expect.objectContaining({ exportId: "mp4-1", params: { fps: 30 } }),
 			}),
 		);
+	});
+
+	it("asks the compositor for camera-effects capability and resolves null when unavailable", async () => {
+		const invoke = vi.fn(
+			async (_request: NativeBridgeRequest): Promise<Record<string, unknown>> => ({
+				ok: true,
+				data: { support: { beauty: false, avatar: false, faceTracking: false } },
+			}),
+		);
+		vi.stubGlobal("window", { electronAPI: { invokeNativeBridge: invoke } });
+		await expect(probeCameraEffectsSupport()).resolves.toEqual({
+			beauty: false,
+			avatar: false,
+			faceTracking: false,
+		});
+		expect(invoke.mock.calls[0]?.[0]).toEqual(
+			expect.objectContaining({ domain: "compositor", action: "probeCameraEffects" }),
+		);
+
+		invoke.mockResolvedValueOnce({ ok: false, error: { code: "INTERNAL", message: "old" } });
+		await expect(probeCameraEffectsSupport()).resolves.toBeNull();
+
+		invoke.mockResolvedValueOnce({ ok: true, data: { support: { beauty: true } } });
+		await expect(probeCameraEffectsSupport()).resolves.toBeNull();
 	});
 
 	it("preserves confirmed cancellation as a typed error", async () => {

@@ -18,6 +18,7 @@ import {
 	resolveCursorSprites,
 } from "../../../src/lib/cursor/cursorThemes";
 import type {
+	CameraEffectsSupport,
 	CompositorSharedFrameMeta,
 	CompositorSharedFrameReceipt,
 } from "../../../src/native/contracts";
@@ -151,6 +152,37 @@ function resolveCursorSpritePaths(
  *  has copied it. Resolved here rather than in the renderer: the compositor runs in this
  *  process, and the renderer has no business knowing the on-disk layout. */
 const SEGMENTATION_MODEL_ASSET = "mediapipe/selfie_segmentation/selfie_segmentation_landscape.onnx";
+
+/** Legacy answer for an addon too old to expose `probeCameraEffects`: before RM-005 only the
+ *  macOS compositor rendered beauty/avatar and supplied face tracking. */
+function legacyCameraEffectsSupport(platform: NodeJS.Platform): CameraEffectsSupport {
+	const mac = platform === "darwin";
+	return { beauty: mac, avatar: mac, faceTracking: mac };
+}
+
+/** Resolve the camera-effects capability from an addon, falling back to the legacy platform
+ *  answer only when the probe itself is absent or throws (stale `.node`). A probe that answers
+ *  is authoritative and validated field by field. */
+export function cameraEffectsSupportFor(
+	addon: Pick<CompositorViewAddon, "probeCameraEffects"> | null,
+	platform: NodeJS.Platform,
+): CameraEffectsSupport {
+	const legacy = legacyCameraEffectsSupport(platform);
+	if (!addon || typeof addon.probeCameraEffects !== "function") {
+		return legacy;
+	}
+	try {
+		const answer = addon.probeCameraEffects();
+		return {
+			beauty: answer.beauty === true,
+			avatar: answer.avatar === true,
+			faceTracking: answer.faceTracking === true,
+		};
+	} catch (err) {
+		console.warn("[compositor-view] probeCameraEffects unavailable:", err);
+		return legacy;
+	}
+}
 
 export function resolveSceneAssetPaths(sceneJson: string): string {
 	try {
@@ -640,6 +672,16 @@ export class CompositorViewService {
 		// The model is resolved by this process, not the addon, so it is checked here — and it
 		// is the same lookup `resolveSceneAssetPaths` performs, so the two cannot disagree.
 		return resolveSceneAssetPath(SEGMENTATION_MODEL_ASSET) ? "ready" : "no-model";
+	}
+
+	/** What this compositor build can render for the webcam look (RM-005).
+	 *
+	 *  New addons answer from their compiled backend (`probe_camera_effects`): macOS reports
+	 *  beauty/avatar/faceTracking, Windows and Linux report false until their renderers exist.
+	 *  An older `.node` without the probe keeps the legacy platform answer so macOS recordings
+	 *  still take the raw camera + look snapshot. */
+	probeCameraEffects(): CameraEffectsSupport {
+		return cameraEffectsSupportFor(this.ensureAddon(), process.platform);
 	}
 
 	/** Checks an agent-written effect's WGSL in the compositor (`docs/shader-effects.md`, E.3): the

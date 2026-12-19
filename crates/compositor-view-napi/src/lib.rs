@@ -92,6 +92,30 @@ pub fn segmentation_runtime_available() -> bool {
     openscreen_compositor::segmentation::runtime_available()
 }
 
+/// What this compositor build can render for the webcam look (beauty + virtual avatar).
+///
+/// Asked instead of guessed from `process.platform`: the renderer records the raw camera
+/// plus a look snapshot only where the native compositor can replay that look in the
+/// editor and export, and records the processed camera stream everywhere else so the
+/// effects are not lost. Windows/Linux report `false` until RM-005 gives them native
+/// beauty/avatar renderers.
+#[napi(object)]
+pub struct CameraEffectsSupport {
+    pub beauty: bool,
+    pub avatar: bool,
+    pub face_tracking: bool,
+}
+
+#[napi]
+pub fn probe_camera_effects() -> CameraEffectsSupport {
+    let support = openscreen_compositor::camera_effects::support();
+    CameraEffectsSupport {
+        beauty: support.beauty,
+        avatar: support.avatar,
+        face_tracking: support.face_tracking,
+    }
+}
+
 pub struct SegmentFrameTask {
     model_path: String,
     rgba: Vec<u8>,
