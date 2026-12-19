@@ -4372,13 +4372,11 @@ export function registerIpcHandlers(
 	 * Writes a browser-recorded webcam clip next to a natively-recorded screen
 	 * video and rewrites the session manifest to include both.
 	 *
-	 * Shared by macOS and Linux, whose native helpers both leave the camera to
-	 * the renderer's `MediaRecorder`: opening the device a second time from the
-	 * helper would fight the preview for an exclusive claim, and buys nothing
-	 * that the screen capture needs. (Windows is the exception — its helper takes
-	 * the webcam through DirectShow so both streams share one start clock.)
+	 * Shared by macOS and Linux (raw camera + stored look, or baked stream) and
+	 * Windows (the renderer's processed stream is baked in, so the helper never
+	 * opens the camera and the preview/effects stay alive during the take).
 	 *
-	 * Nothing in here is platform-specific; the two `ipcMain.handle` calls below
+	 * Nothing in here is platform-specific; the `ipcMain.handle` calls below
 	 * differ only in which platform they accept.
 	 */
 	const attachNativeWebcamRecording = async (
@@ -4500,6 +4498,16 @@ export function registerIpcHandlers(
 				return { success: false, error: "Native Linux webcam attachment requires Linux." };
 			}
 			return attachNativeWebcamRecording("Linux", payload);
+		},
+	);
+
+	ipcMain.handle(
+		"attach-native-windows-webcam-recording",
+		async (_, payload: AttachNativeMacWebcamRecordingInput) => {
+			if (process.platform !== "win32") {
+				return { success: false, error: "Native Windows webcam attachment requires Windows." };
+			}
+			return attachNativeWebcamRecording("Windows", payload);
 		},
 	);
 

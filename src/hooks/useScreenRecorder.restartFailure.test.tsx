@@ -18,6 +18,12 @@ vi.mock("./recorderHandle", () => ({
 		const recorder = Object.assign(new EventTarget(), {
 			state: "recording" as RecordingState,
 			stop: () => undefined,
+			pause: () => {
+				recorder.state = "paused";
+			},
+			resume: () => {
+				recorder.state = "recording";
+			},
 		});
 		recorder.stop = () => {
 			recorder.state = "inactive";
@@ -27,7 +33,7 @@ vi.mock("./recorderHandle", () => ({
 			recorder,
 			recordedBlobPromise: Promise.resolve(new Blob()),
 			isStreaming: () => true,
-			discard: async () => undefined,
+			discard: vi.fn(async () => undefined),
 		};
 	}),
 }));
@@ -57,6 +63,13 @@ function stubElectronAPI(platform: "win32" | "linux") {
 		isNativeWindowsCaptureAvailable: vi.fn(async () => ({ success: true, available: true })),
 		startNativeWindowsRecording: vi.fn(async () => ({ success: true, recordingId: 7 })),
 		stopNativeWindowsRecording: vi.fn(async () => ({ success: true, discarded: true })),
+		pauseNativeWindowsRecording: vi.fn(async () => ({ success: true })),
+		resumeNativeWindowsRecording: vi.fn(async () => ({ success: true })),
+		attachNativeWindowsWebcamRecording: vi.fn(async () => ({ success: true, session: {} })),
+		reportRecordingOutcome: vi.fn(async () => ({ success: true })),
+		setCurrentRecordingSession: vi.fn(async () => undefined),
+		setCurrentVideoPath: vi.fn(async () => undefined),
+		switchToEditor: vi.fn(async () => undefined),
 		isNativeLinuxCaptureAvailable: vi.fn(async () => ({ success: true, available: true })),
 		prepareNativeLinuxRecording: vi.fn(async () => ({ success: false })),
 		cancelNativeLinuxPrepare: vi.fn(async () => ({ success: true })),
@@ -323,6 +336,10 @@ function stubWindowsCamera() {
 		systemAudioEnabled: false,
 		cursorCaptureMode: "editable-overlay",
 	});
+	const stream = {
+		getTracks: () => [track],
+		getVideoTracks: () => [track],
+	};
 	const track = { stop: vi.fn(), onended: null, getSettings: () => ({ deviceId: "camera-1" }) };
 	const getUserMedia = vi.fn(async () => ({
 		getTracks: () => [track],
@@ -332,35 +349,31 @@ function stubWindowsCamera() {
 		configurable: true,
 		value: { getUserMedia },
 	});
-	return { getUserMedia, track };
+	vi.stubGlobal("MediaRecorder", { isTypeSupported: () => true });
+	return { getUserMedia, track, stream };
 }
 
-describe("Windows camera handoff back to the idle preview", () => {
-	it("waits for Cancel to release the helper before reacquiring the enabled camera", async () => {
+describe("Windows camera sidecar", () => {
+	it("keeps the processed preview alive and records it beside the native screen take", async () => {
 		const { getUserMedia, track } = stubWindowsCamera();
 		const view = renderHook(() => useScreenRecorder());
 		await startTake(view);
-		expect(track.stop).toHaveBeenCalled();
-		expect(view.result.current.webcamPreviewStream).toBeNull();
-		const calls = getUserMedia.mock.calls.length;
-		let finishStop: ((result: { success: boolean; discarded: boolean }) => void) | undefined;
-		api.stopNativeWindowsRecording.mockImplementationOnce(
-			() =>
-				new Promise((resolve) => {
-					finishStop = resolve;
-				}),
-		);
-		await act(async () => view.result.current.cancelRecording());
-		expect(getUserMedia).toHaveBeenCalledTimes(calls);
-		await act(async () => finishStop?.({ success: true, discarded: true }));
-		await settle();
-		expect(view.result.current.recording).toBe(false);
-		expect(view.result.current.webcamEnabled).toBe(true);
+
+		expect(track.stop).not.toHaveBeenCalled();
 		expect(view.result.current.webcamPreviewStream).not.toBeNull();
-		expect(getUserMedia).toHaveBeenCalledTimes(calls + 1);
+		expect(api.startNativeWindowsRecording).toHaveBeenCalledWith(
+			expect.objectContaining({
+				webcam: expect.objectContaining({ enabled: false }),
+			}),
+		);
+		expect(createRecorderHandle).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(createRecorderHandle).mock.calls[0]?.[0]).toBe(
+			view.result.current.webcamPreviewStream,
+		);
+		expect(getUserMedia).toHaveBeenCalledTimes(1);
 	});
 
-	it("reacquires the enabled camera when the native start fails", async () => {
+	it("keeps the existing preview when the native start fails", async () => {
 		const { getUserMedia, track } = stubWindowsCamera();
 		api.startNativeWindowsRecording.mockResolvedValueOnce({ success: false, error: "no helper" });
 		const view = renderHook(() => useScreenRecorder());
@@ -371,13 +384,101 @@ describe("Windows camera handoff back to the idle preview", () => {
 		});
 		await settle(3_500);
 		expect(view.result.current.recording).toBe(false);
-		expect(track.stop).toHaveBeenCalled();
+		expect(track.stop).not.toHaveBeenCalled();
 		expect(view.result.current.webcamEnabled).toBe(true);
 		expect(view.result.current.webcamPreviewStream).not.toBeNull();
-		expect(getUserMedia).toHaveBeenCalledTimes(calls + 1);
+		expect(getUserMedia).toHaveBeenCalledTimes(calls);
+		const handle = vi.mocked(createRecorderHandle).mock.results.at(-1)?.value;
+		expect(handle?.discard).toHaveBeenCalled();
 	});
 
-	it("does not open a competing renderer camera on Restart", async () => {
+	it("stops the native take without reopening the preview camera and attaches the baked sidecar", async () => {
+		stubWindowsCamera();
+		api.stopNativeWindowsRecording.mockResolvedValue({
+			success: true,
+			path: "/rec/a.mp4",
+			session: { screenVideoPath: "/rec/a.mp4", createdAt: 7, cursorCaptureMode: "system" },
+		});
+		api.attachNativeWindowsWebcamRecording.mockResolvedValue({
+			success: true,
+			session: {
+				screenVideoPath: "/rec/a.mp4",
+				webcamVideoPath: "/rec/a.webm",
+				createdAt: 7,
+				cursorCaptureMode: "system",
+			},
+		});
+		const view = renderHook(() => useScreenRecorder());
+		await startTake(view);
+
+		await act(async () => {
+			view.result.current.toggleRecording();
+		});
+		await settle();
+
+		const payload = api.attachNativeWindowsWebcamRecording.mock.calls[0]?.[0];
+		expect(payload).toMatchObject({
+			screenVideoPath: "/rec/a.mp4",
+			recordingId: 7,
+			cursorCaptureMode: "system",
+			webcam: { fileName: expect.stringContaining("-webcam.webm") },
+		});
+		expect(payload).not.toHaveProperty("cameraLook");
+		expect(api.setCurrentRecordingSession).toHaveBeenCalledWith(
+			expect.objectContaining({ webcamVideoPath: "/rec/a.webm" }),
+		);
+		expect(api.switchToEditor).toHaveBeenCalled();
+		expect(view.result.current.webcamPreviewStream).not.toBeNull();
+	});
+
+	it("pauses and resumes the sidecar together with the native take", async () => {
+		stubWindowsCamera();
+		const view = renderHook(() => useScreenRecorder());
+		await startTake(view);
+		const handle = vi.mocked(createRecorderHandle).mock.results.at(-1)?.value;
+		if (!handle) throw new Error("expected a webcam sidecar handle");
+		handle.recorder.state = "recording";
+
+		await act(async () => {
+			view.result.current.togglePaused();
+		});
+		await settle();
+		expect(api.pauseNativeWindowsRecording).toHaveBeenCalledOnce();
+		expect(handle.recorder.state).toBe("paused");
+
+		await act(async () => {
+			view.result.current.togglePaused();
+		});
+		await settle();
+		expect(api.resumeNativeWindowsRecording).toHaveBeenCalledOnce();
+		expect(handle.recorder.state).toBe("recording");
+	});
+
+	it("discards the sidecar on Cancel without touching the live preview", async () => {
+		const { getUserMedia } = stubWindowsCamera();
+		const view = renderHook(() => useScreenRecorder());
+		await startTake(view);
+		const calls = getUserMedia.mock.calls.length;
+		const handle = vi.mocked(createRecorderHandle).mock.results.at(-1)?.value;
+		if (!handle) throw new Error("expected a webcam sidecar handle");
+		let finishStop: ((result: { success: boolean; discarded: boolean }) => void) | undefined;
+		api.stopNativeWindowsRecording.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finishStop = resolve;
+				}),
+		);
+		await act(async () => view.result.current.cancelRecording());
+		await act(async () => finishStop?.({ success: true, discarded: true }));
+		await settle();
+		expect(view.result.current.recording).toBe(false);
+		expect(view.result.current.webcamEnabled).toBe(true);
+		expect(view.result.current.webcamPreviewStream).not.toBeNull();
+		expect(getUserMedia).toHaveBeenCalledTimes(calls);
+		expect(handle.discard).toHaveBeenCalled();
+	});
+
+	it("swaps sidecars on Restart without opening a competing renderer camera", async () => {
 		const { getUserMedia } = stubWindowsCamera();
 		const view = renderHook(() => useScreenRecorder());
 		await startTake(view);
@@ -386,7 +487,7 @@ describe("Windows camera handoff back to the idle preview", () => {
 		expect(view.result.current.recording).toBe(true);
 		expect(api.startNativeWindowsRecording).toHaveBeenCalledTimes(2);
 		expect(getUserMedia).toHaveBeenCalledTimes(calls);
-		expect(view.result.current.webcamPreviewStream).toBeNull();
+		expect(view.result.current.webcamPreviewStream).not.toBeNull();
 	});
 });
 
