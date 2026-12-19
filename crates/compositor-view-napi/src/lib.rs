@@ -97,8 +97,9 @@ pub fn segmentation_runtime_available() -> bool {
 /// Asked instead of guessed from `process.platform`: the renderer records the raw camera
 /// plus a look snapshot only where the native compositor can replay that look in the
 /// editor and export, and records the processed camera stream everywhere else so the
-/// effects are not lost. Windows/Linux report `false` until RM-005 gives them native
-/// beauty/avatar renderers.
+/// effects are not lost. macOS reports all three capabilities; Linux reports beauty only
+/// (wgpu WGSL pass), with avatar/face tracking and all Windows native effects still
+/// pending RM-005.
 #[napi(object)]
 pub struct CameraEffectsSupport {
     pub beauty: bool,

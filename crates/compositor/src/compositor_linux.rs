@@ -3048,8 +3048,8 @@ impl Compositor {
                 ..Default::default()
             };
             // Beaute webcam (mode 0) : champs trail_a/trail_b + grille de lissage de repli.
-            // La capacite `beauty` reste annoncee fausse tant que ce chemin WGSL n'a pas ete
-            // verifie sur une machine Linux (cf. `camera_effects::support`).
+            // La capacite `beauty` est annoncee sur Linux (cf. `camera_effects::support`) ;
+            // ce chemin WGSL est valide par naga mais pas encore verifie sur une machine Linux.
             crate::camera_beauty::apply_beauty_layer_fallback(&mut cb, lp.webcam_beauty);
             // Le masque est lie par `make_bind` sur tous les draws, pas seulement
             // celui-ci : le layout l'exige (cf. `tex_entry(4)`).

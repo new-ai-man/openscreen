@@ -22,10 +22,11 @@
 //!
 //! Linux (wgpu) also has the same pass in `vk_shaders/layer.wgsl` (mode 0), fed by
 //! [`apply_beauty_layer_fallback`] with the shader's fallback face ellipse and slimming grid.
-//! That pass is compile-validated with naga but has not been verified on Linux hardware yet,
-//! so [`beauty_backend`] still returns `None` off macOS and capability advertisement stays
-//! honest. Windows still has no native beauty pass; it can use the CPU path through the same
-//! fallback contract.
+//! That pass is compile-validated with naga and advertised through `camera_effects::support`,
+//! but has not been verified on Linux hardware yet. Windows has the matching HLSL pass and
+//! layer packing wired into its D3D11 webcam draw, but neither has been compiled by FXC or
+//! verified on Windows hardware here; capability advertisement stays off and the portable
+//! CPU path remains available through the same fallback contract.
 //!
 //! The CPU path is not a GPU performance claim: callers should run it at the camera
 //! preview resolution or as an explicit fallback, and a native GPU pass remains the
@@ -225,7 +226,7 @@ impl std::error::Error for BeautyFrameError {}
 /// Which renderer actually draws webcam beauty into compositor output on this target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BeautyBackend {
-    /// Native GPU pass inside the compositor (macOS Metal today).
+    /// Native GPU pass inside the compositor (macOS Metal, Linux wgpu).
     NativeGpu,
     /// Portable CPU pass ([`apply_beauty_rgba`]) invoked by a platform pipeline.
     SoftwareFallback,
@@ -234,16 +235,20 @@ pub enum BeautyBackend {
 /// Renderer producing webcam beauty in compositor output on this target.
 ///
 /// - macOS: native Metal pass.
-/// - Windows / Linux: `None` until the D3D11 / wgpu pipelines call the software fallback;
+/// - Linux: native wgpu WGSL pass, fed by the shared layer packing
+///   ([`apply_beauty_layer_fallback`] / [`crate::camera_beauty_slim_pairs`]). It is
+///   compile-validated with naga but not yet verified on Linux hardware.
+/// - Windows and other targets: `None` until the Windows HLSL pass has been compiled and
+///   verified on Windows hardware; the HLSL pass is present and wired, and
 ///   [`apply_beauty_rgba`] itself is compiled and available on every target.
 ///
 /// `camera_effects::support().beauty` must agree with `beauty_backend().is_some()`.
 pub const fn beauty_backend() -> Option<BeautyBackend> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         Some(BeautyBackend::NativeGpu)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         None
     }
@@ -1077,10 +1082,52 @@ mod tests {
         assert!(software_beauty_available());
         let support = crate::camera_effects::support();
         assert_eq!(support.beauty, beauty_backend().is_some());
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         assert_eq!(beauty_backend(), Some(BeautyBackend::NativeGpu));
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         assert_eq!(beauty_backend(), None);
+    }
+
+    #[test]
+    fn hlsl_layer_shader_declares_the_beauty_contract() {
+        let hlsl = include_str!("shaders.hlsl");
+        let start = hlsl.find("cbuffer Layer").expect("cbuffer Layer");
+        let end = hlsl[start..].find("};").expect("cbuffer end") + start;
+        let block = &hlsl[start..end];
+        let mut cursor = 0;
+        for field in [
+            " dst;",
+            " src;",
+            " quad_px;",
+            " radius_px;",
+            " mode;",
+            " color;",
+            " fx;",
+            " src_prev;",
+            " dst_prev;",
+            " mb;",
+            " trail_a;",
+            " trail_b;",
+            " trail_mb;",
+            " face;",
+            " eye_l;",
+            " eye_r;",
+            " mouth;",
+            " slim_meta;",
+            " slim_pairs[",
+        ] {
+            let at = block[cursor..]
+                .find(field)
+                .unwrap_or_else(|| panic!("cbuffer Layer missing `{field}` after offset {cursor}"))
+                + cursor;
+            cursor = at + field.len();
+        }
+        assert!(hlsl.contains("beauty_sample_yuv("));
+        assert!(hlsl.contains("beauty_rect_mask("));
+        assert!(hlsl.contains("bs_lab("));
+        assert!(hlsl.contains("float2 fg_mask_uv = uv_now;"));
+        assert!(hlsl.contains("rgb = saturate(out_rgb);"));
+        assert!(hlsl.contains("float2 mask_uv = fg_mask_uv / max(fx.xy, 1e-6);"));
     }
 
     #[test]

@@ -256,8 +256,8 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	 * Pick what the webcam recorder should record. When this compositor build can
 	 * render the full webcam look (beauty + virtual avatar + face tracking), record
 	 * the raw camera plus the take-start look snapshot (non-destructive, editable in
-	 * the editor and export). Elsewhere (currently Windows/Linux, RM-005) record the
-	 * processed stream so the baked look matches the preview.
+	 * the editor and export). Elsewhere (Windows, and Linux while avatar/face tracking are
+	 * still missing, RM-005) record the processed stream so the baked look matches the preview.
 	 */
 	const pickWebcamTake = useCallback(async () => {
 		const preview = webcamStream.current;

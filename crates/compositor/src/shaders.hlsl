@@ -23,6 +23,14 @@ cbuffer Layer : register(b0)
     float4 trail_a;   // mode 8 : coins TL, TR du plan à la frame précédente (px locaux, comme fx) ; mode 18 incliné : en fractions de sortie
     float4 trail_b;   // mode 8 : coins BR, BL du plan à la frame précédente (comme src_prev) ; mode 18 incliné : en fractions de sortie
     float4 trail_mb;  // mode 8 : x = taps, y = force du flou de mouvement (ceux du mode 0) ; mode 18 incliné : le `mb` du mode 8 (profondeur de champ), et `color.xy` sa lampe ; 0 ailleurs
+    // Beauté webcam (mode 0) : mêmes champs que `shaders.metal`, `layer.wgsl` et `LayerCB`.
+    // trail_a = [smooth, brighten, tone, slim], trail_b.x = clarity ; nuls => branche ignorée.
+    float4 face;      // boîte du visage (uv de la source complète) ; nulle => ellipse de repli
+    float4 eye_l;     // boîte de l'œil gauche (protection + clarté)
+    float4 eye_r;     // boîte de l'œil droit
+    float4 mouth;     // boîte de la bouche (protection + clarté)
+    float4 slim_meta; // [colonnes, lignes, actif, déplacement max]
+    float4 slim_pairs[28]; // grille B-spline 8x7, 2 déplacements par vec4
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
 // de la section « Curseur modélisé » (`cursor_model_cb`). Mode 17 (appareil modelé) : en tête de
@@ -536,6 +544,95 @@ float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 local_px)
         total += w;
     }
     return sum / max(total, 1e-4);
+}
+
+// ---- Beauté webcam (mode 0) : port de `layer.wgsl` / `shaders.metal` (mêmes constantes) ----
+float3 beauty_sample_yuv(float2 local_px)
+{
+    float2 q = max(quad_px, float2(1.0, 1.0));
+    float2 local01 = local_px / q;
+    float2 uv = src.xy + local01 * (src.zw - src.xy);
+    float2 vmax = saturate(fx.xy);
+    float2 lo = max(min(src.xy, src.zw), float2(0.0, 0.0));
+    float2 hi = min(max(src.xy, src.zw), vmax);
+    return sample_yuv(clamp(uv, lo, max(lo, hi)));
+}
+
+float beauty_luma(float3 c)
+{
+    return dot(c, float3(0.299, 0.587, 0.114));
+}
+
+float3 bs_linear(float3 c)
+{
+    float3 hi = pow(max((c + 0.055) / 1.055, 0.0), 2.4);
+    return lerp(c / 12.92, hi, step(0.04045, c));
+}
+
+float3 bs_gamma(float3 c)
+{
+    float3 cc = max(c, 0.0);
+    float3 hi = 1.055 * pow(cc, 1.0 / 2.4) - 0.055;
+    return lerp(cc * 12.92, hi, step(0.0031308, cc));
+}
+
+float3 bs_lab(float3 rgb)
+{
+    float3 c = bs_linear(rgb);
+    float3 xyz = float3(
+        dot(c, float3(0.4124564, 0.3575761, 0.1804375)) / 0.95047,
+        dot(c, float3(0.2126729, 0.7151522, 0.0721750)),
+        dot(c, float3(0.0193339, 0.1191920, 0.9503041)) / 1.08883
+    );
+    float3 f = lerp(
+        7.787037 * xyz + 16.0 / 116.0,
+        pow(max(xyz, 0.0), 1.0 / 3.0),
+        step(0.008856, xyz)
+    );
+    return float3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
+}
+
+float3 bs_rgb(float3 lab)
+{
+    float y = (lab.x + 16.0) / 116.0;
+    float3 f = float3(y + lab.y / 500.0, y, y - lab.z / 200.0);
+    float3 xyz = lerp(
+        (f - 16.0 / 116.0) / 7.787037,
+        f * f * f,
+        step(6.0 / 29.0, f)
+    ) * float3(0.95047, 1.0, 1.08883);
+    float3 rgb = float3(
+        dot(xyz, float3(3.2404542, -1.5371385, -0.4985314)),
+        dot(xyz, float3(-0.9692660, 1.8760108, 0.0415560)),
+        dot(xyz, float3(0.0556434, -0.2040259, 1.0572252))
+    );
+    return saturate(bs_gamma(rgb));
+}
+
+float4 bs_basis4(float t)
+{
+    float c = saturate(t);
+    float om = 1.0 - c;
+    float c2 = c * c;
+    float c3 = c2 * c;
+    return float4(
+        om * om * om / 6.0,
+        (3.0 * c3 - 6.0 * c2 + 4.0) / 6.0,
+        (-3.0 * c3 + 3.0 * c2 + 3.0 * c + 1.0) / 6.0,
+        c3 / 6.0
+    );
+}
+
+float beauty_rect_mask(float4 rect, float2 l01, float expand)
+{
+    if (rect.z <= rect.x + 1e-4 || rect.w <= rect.y + 1e-4) return 0.0;
+    float2 s0 = src.xy;
+    float2 ds = src.zw - src.xy;
+    if (abs(ds.x) < 1e-5 || abs(ds.y) < 1e-5) return 0.0;
+    float2 c = ((rect.xy + rect.zw) * 0.5 - s0) / ds;
+    float2 h = abs((rect.zw - rect.xy) * 0.5 / ds) * expand;
+    float2 d = abs(l01 - c) / max(h, float2(1e-4, 1e-4));
+    return 1.0 - smoothstep(0.72, 1.15, max(d.x, d.y));
 }
 
 // ============ Curseur MODÉLISÉ (mode 15) ============
@@ -4285,6 +4382,176 @@ float4 ps_main(VSOut i) : SV_Target
             rgb = acc / (float) taps;
         }
 
+        // Beaute webcam (mode 0) : port de `layer.wgsl` / `shaders.metal` (mêmes constantes,
+        // mêmes étapes). trail_a = [smooth, brighten, tone, slim], trail_b.x = clarity ; nuls =>
+        // branche ignorée. Sans suivi de visage, les boîtes sont nulles et le shader retombe
+        // sur son ellipse et sa grille de lissage de repli (`apply_beauty_layer_fallback`).
+        float2 fg_mask_uv = uv_now;
+        float bs_smooth = saturate(trail_a.x);
+        float bs_bright = saturate(trail_a.y);
+        float bs_tone = saturate(trail_a.z);
+        float bs_slim = saturate(trail_a.w);
+        float bs_clarity = saturate(trail_b.x);
+        if (max(max(max(bs_smooth, bs_bright), max(bs_tone, bs_slim)), bs_clarity) > 0.001)
+        {
+            float2 qpx = max(quad_px, float2(1.0, 1.0));
+            float2 s0 = src.xy;
+            float2 ds = src.zw - src.xy;
+            bool has_face = face.z > face.x + 0.02 && face.w > face.y + 0.02
+                && abs(ds.x) > 1e-5 && abs(ds.y) > 1e-5;
+            float2 face_c = float2(0.5, 0.45);
+            float2 face_h = float2(0.16, 0.20);
+            if (has_face)
+            {
+                face_c = ((face.xy + face.zw) * 0.5 - s0) / ds;
+                face_h = max(abs((face.zw - face.xy) * 0.5 / ds), float2(0.03, 0.03));
+            }
+            float2 local01 = i.local / qpx;
+
+            // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, déplacement borné.
+            float2 bp = i.local;
+            if (bs_slim > 0.001 && slim_meta.z > 0.5)
+            {
+                float2 f = (local01 - face_c) / max(face_h, float2(1e-4, 1e-4));
+                float2 dom = (f + 1.25) / 2.5;
+                if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0)
+                {
+                    int cols = (int) round(slim_meta.x);
+                    int rows = (int) round(slim_meta.y);
+                    float sx = dom.x * (float) (cols - 3);
+                    float sy = dom.y * (float) (rows - 3);
+                    int i0 = clamp((int) floor(sx), 0, cols - 4);
+                    int j0 = clamp((int) floor(sy), 0, rows - 4);
+                    float4 bx = bs_basis4(sx - (float) i0);
+                    float4 by = bs_basis4(sy - (float) j0);
+                    float2 disp = float2(0.0, 0.0);
+                    [loop] for (int dj = 0; dj < 4; dj++)
+                    {
+                        [loop] for (int di = 0; di < 4; di++)
+                        {
+                            int idx = (j0 + dj) * cols + (i0 + di);
+                            float4 pair = slim_pairs[idx / 2];
+                            float2 delta = ((idx % 2) == 0) ? pair.xy : pair.zw;
+                            disp += delta * (bx[di] * by[dj]);
+                        }
+                    }
+                    disp = disp * bs_slim;
+                    float mag = length(disp);
+                    float max_d = slim_meta.w;
+                    if (mag > max_d && mag > 1e-6)
+                    {
+                        disp = disp * (max_d / mag);
+                    }
+                    bp = (local01 + disp * face_h) * qpx;
+                }
+            }
+            // Le mât suit le warp de lissage pour que le fond remplisse le contour libéré.
+            fg_mask_uv = src.xy + (bp / qpx) * (src.zw - src.xy);
+            float3 c0 = beauty_sample_yuv(bp);
+
+            // 2. Masques de peau : probabilité chroma-gaussienne + repli, portée par la lumière,
+            //    intersectée avec l'ellipse du visage et les protections yeux/bouche si visage.
+            float3 cc = saturate(c0);
+            float yl = beauty_luma(cc);
+            float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
+            float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
+            float2 chroma = float2(cb, cr);
+            float2 skin_delta = (chroma - float2(0.43, 0.60)) / 0.085;
+            float skin_g = exp(-0.5 * dot(skin_delta, skin_delta));
+            float2 fallback_delta = (chroma - float2(0.46, 0.59)) / 0.12;
+            float fallback_g = exp(-0.5 * dot(fallback_delta, fallback_delta));
+            float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl))
+                * smoothstep(0.02, 0.07, cr - cb);
+            float skin = skin_g * light;
+            float fallback_skin = fallback_g * light;
+            float face_mask = 1.0;
+            float protect = 0.0;
+            if (has_face)
+            {
+                float2 radius = max(face_h * float2(1.15, 1.45), float2(0.03, 0.03));
+                float ellipse = length((local01 - face_c) / radius);
+                face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+                protect = max(
+                    beauty_rect_mask(eye_l, local01, 1.85),
+                    max(
+                        beauty_rect_mask(eye_r, local01, 1.85),
+                        beauty_rect_mask(mouth, local01, 1.5)
+                    )
+                );
+            }
+            float base_skin = lerp(fallback_skin, skin, 0.72);
+            float smooth_mask = base_skin * face_mask * (1.0 - 0.82 * protect);
+            float tone_mask = base_skin * face_mask;
+
+            float3 out_rgb = c0;
+            // 3. Lissage bilatéral des pixels de peau (poids spatial + couleur), texture préservée.
+            if (bs_smooth > 0.001 && smooth_mask > 0.001)
+            {
+                float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
+                int rad = (int) clamp(round(face_w_px * 0.025), 1.0, 4.0);
+                float r2 = (float) (rad * rad) + 0.5;
+                float sigma_c = 0.075;
+                float3 sum = c0;
+                float wsum = 1.0;
+                [loop] for (int dy = -rad; dy <= rad; dy++)
+                {
+                    [loop] for (int dx = -rad; dx <= rad; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        float3 s = beauty_sample_yuv(bp + float2((float) dx, (float) dy));
+                        float3 d = s - c0;
+                        float w = exp(-0.5 * ((float) (dx * dx + dy * dy) / r2 + dot(d, d) / (sigma_c * sigma_c)));
+                        sum += s * w;
+                        wsum += w;
+                    }
+                }
+                float retain = 0.30 - 0.10 * bs_smooth;
+                out_rgb = lerp(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * (1.0 - retain));
+            }
+            // 4. Teinte Lab : éclaircit + rehausse la peau avec ombres préservées et hautes
+            //    lumières adoucies (pas de blanc lavé, pas d'ombres écrasées).
+            if (bs_bright > 0.001 || bs_tone > 0.001)
+            {
+                float3 lab = bs_lab(out_rgb);
+                float eb = sqrt(saturate(bs_bright));
+                float et = saturate(bs_tone);
+                float shadow = smoothstep(12.0, 40.0, lab.x);
+                float peak = max(lab.x, max(out_rgb.r, max(out_rgb.g, out_rgb.b)) * 100.0 * 0.86);
+                float roll = 1.0 - smoothstep(72.0, 98.0, peak);
+                float lift = eb * 22.0 * shadow * roll;
+                float chroma_scale = 1.0 - 0.08 * saturate(lift / 22.0);
+                lab.x = lab.x + lift;
+                lab.y = lab.y * chroma_scale + et * 6.0 * shadow * roll;
+                lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
+                out_rgb = lerp(out_rgb, bs_rgb(lab), tone_mask);
+            }
+            // 5. Clarté : petit gain de détail de luminance sur yeux/lèvres seulement.
+            if (bs_clarity > 0.001)
+            {
+                float ec = sqrt(saturate(bs_clarity));
+                float feat = max(
+                    max(
+                        beauty_rect_mask(eye_l, local01, 1.5),
+                        beauty_rect_mask(eye_r, local01, 1.5)
+                    ),
+                    max(beauty_rect_mask(mouth, local01, 1.3), skin * 0.55)
+                );
+                if (feat > 0.001)
+                {
+                    float3 n = 0.25 * (
+                        beauty_sample_yuv(bp + float2(-1.0, 0.0)) +
+                        beauty_sample_yuv(bp + float2(1.0, 0.0)) +
+                        beauty_sample_yuv(bp + float2(0.0, -1.0)) +
+                        beauty_sample_yuv(bp + float2(0.0, 1.0))
+                    );
+                    float detail = beauty_luma(out_rgb - n);
+                    float soft = detail / (1.0 + abs(detail) * 4.0);
+                    out_rgb = out_rgb + float3(soft * (0.12 + ec) * 1.35 * feat);
+                }
+            }
+            rgb = saturate(out_rgb);
+        }
+
         // Effet d'arriere-plan webcam. fx.z : 1 = detourage, 2 = flou, 3 = fond personnalise.
         // `color` porte la couleur de fond du mode 3, fx.w l'intensite du flou du mode 2.
         // fx.xy porte l'etendue VALIDE de la texture webcam (wcw/wtw, wch/wth) : le masque a
@@ -4297,7 +4564,7 @@ float4 ps_main(VSOut i) : SV_Target
         float effect = fx.z;
         if (effect > 0.5)
         {
-            float2 mask_uv = uv_now / max(fx.xy, 1e-6);
+            float2 mask_uv = fg_mask_uv / max(fx.xy, 1e-6);
             float person = saturate(texMask.Sample(samp, mask_uv));
             if (effect > 2.5)
             {

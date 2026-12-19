@@ -1,11 +1,13 @@
 import type { CameraEffectsSupport } from "@/native/contracts";
 
 /** Legacy capability answer for when the native probe cannot answer (no addon/bridge, or an
- *  addon older than `probeCameraEffects`). Before RM-005 only the macOS compositor rendered
- *  beauty/avatar and supplied face tracking, so this preserves the pre-probe recording choice. */
+ *  addon older than `probeCameraEffects`). Mirrors the compiled compositor capability table:
+ *  macOS renders beauty/avatar with face tracking, Linux renders beauty only; Windows and
+ *  other platforms render none of them natively yet (RM-005). */
 export function legacyCameraEffectsSupport(platform: string | undefined): CameraEffectsSupport {
 	const mac = platform === "darwin";
-	return { beauty: mac, avatar: mac, faceTracking: mac };
+	const linux = platform === "linux";
+	return { beauty: mac || linux, avatar: mac, faceTracking: mac };
 }
 
 /** Whether a take can record the raw camera plus a look snapshot for the native compositor to

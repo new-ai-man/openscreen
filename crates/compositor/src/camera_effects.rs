@@ -25,13 +25,17 @@ pub struct CameraEffectsSupport {
 ///
 /// - macOS: Metal + Apple Vision render beauty and the virtual avatar, and supply face
 ///   tracking.
-/// - Linux: the wgpu shader has the beauty pass wired (compile-validated, not yet verified
-///   on Linux hardware), but capability advertisement stays off until real-device
-///   validation; the virtual avatar and face tracking are still unimplemented.
-/// - Windows: neither `webcam_beauty` nor `webcam_avatar` has a render backend yet
-///   (RM-005); the portable CPU beauty fallback is available as a building block, and
-///   face detection returns no result.
-/// - Off macOS, recording keeps using the renderer-processed camera stream.
+/// - Linux: the wgpu compositor renders beauty through its WGSL pass on both the preview
+///   and the export paths; the virtual avatar and face tracking are still unimplemented.
+///   The pass is compile-validated with naga and covered by the shared layer packing, but
+///   has not been verified on Linux hardware yet.
+/// - Windows: the beauty fields are wired into the D3D11 webcam draw and the HLSL pass is
+///   present, but it has not been compiled by FXC or verified on Windows hardware yet, so
+///   capability advertisement stays off (RM-005). Neither `webcam_avatar` nor face
+///   detection has a Windows renderer; the portable CPU beauty fallback is available as a
+///   building block.
+/// - Where native beauty is unavailable (Windows and other targets), recording keeps using
+///   the renderer-processed camera stream.
 #[cfg(target_os = "macos")]
 pub const fn support() -> CameraEffectsSupport {
     CameraEffectsSupport {
@@ -41,7 +45,16 @@ pub const fn support() -> CameraEffectsSupport {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub const fn support() -> CameraEffectsSupport {
+    CameraEffectsSupport {
+        beauty: true,
+        avatar: false,
+        face_tracking: false,
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub const fn support() -> CameraEffectsSupport {
     CameraEffectsSupport {
         beauty: false,
@@ -66,7 +79,16 @@ mod tests {
                 face_tracking: true,
             }
         );
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "linux")]
+        assert_eq!(
+            support,
+            CameraEffectsSupport {
+                beauty: true,
+                avatar: false,
+                face_tracking: false,
+            }
+        );
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         assert_eq!(
             support,
             CameraEffectsSupport {

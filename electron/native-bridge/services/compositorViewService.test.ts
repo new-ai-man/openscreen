@@ -47,7 +47,7 @@ describe("camera effects capability probe", () => {
 			faceTracking: false,
 		});
 		expect(cameraEffectsSupportFor(null, "linux")).toEqual({
-			beauty: false,
+			beauty: true,
 			avatar: false,
 			faceTracking: false,
 		});
@@ -67,6 +67,11 @@ describe("camera effects capability probe", () => {
 		});
 		expect(cameraEffectsSupportFor(throwing, "win32")).toEqual({
 			beauty: false,
+			avatar: false,
+			faceTracking: false,
+		});
+		expect(cameraEffectsSupportFor(throwing, "linux")).toEqual({
+			beauty: true,
 			avatar: false,
 			faceTracking: false,
 		});

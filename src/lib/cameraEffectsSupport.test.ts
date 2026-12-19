@@ -12,6 +12,11 @@ describe("camera effects capability contract", () => {
 		expect(
 			supportsNativeCameraLook({ beauty: false, avatar: false, faceTracking: false }, "darwin"),
 		).toBe(false);
+		// Linux can render beauty but has no avatar/face tracking yet, so a look snapshot
+		// still cannot replace the renderer-processed camera stream.
+		expect(
+			supportsNativeCameraLook({ beauty: true, avatar: false, faceTracking: false }, "linux"),
+		).toBe(false);
 	});
 
 	it("falls back to the legacy platform answer only when the probe is unanswered", () => {
@@ -28,6 +33,11 @@ describe("camera effects capability contract", () => {
 			faceTracking: true,
 		});
 		expect(legacyCameraEffectsSupport("linux")).toEqual({
+			beauty: true,
+			avatar: false,
+			faceTracking: false,
+		});
+		expect(legacyCameraEffectsSupport("win32")).toEqual({
 			beauty: false,
 			avatar: false,
 			faceTracking: false,

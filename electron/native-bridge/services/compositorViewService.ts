@@ -153,11 +153,13 @@ function resolveCursorSpritePaths(
  *  process, and the renderer has no business knowing the on-disk layout. */
 const SEGMENTATION_MODEL_ASSET = "mediapipe/selfie_segmentation/selfie_segmentation_landscape.onnx";
 
-/** Legacy answer for an addon too old to expose `probeCameraEffects`: before RM-005 only the
- *  macOS compositor rendered beauty/avatar and supplied face tracking. */
+/** Legacy answer for an addon too old to expose `probeCameraEffects`, mirroring the compiled
+ *  compositor capability table: macOS renders beauty/avatar with face tracking, Linux renders
+ *  beauty only, and Windows or other platforms render none of them natively yet (RM-005). */
 function legacyCameraEffectsSupport(platform: NodeJS.Platform): CameraEffectsSupport {
 	const mac = platform === "darwin";
-	return { beauty: mac, avatar: mac, faceTracking: mac };
+	const linux = platform === "linux";
+	return { beauty: mac || linux, avatar: mac, faceTracking: mac };
 }
 
 /** Resolve the camera-effects capability from an addon, falling back to the legacy platform

@@ -35,8 +35,9 @@ import { classifyWallpaper, resolveImageWallpaperUrl } from "./wallpaper";
  * The processed MediaStream is marked so preview components draw it as-is instead of
  * applying a second, different approximation. On macOS the recorder stores the raw
  * camera file alongside the look snapshot so the native editor compositor replays
- * (and lets the user edit) the look non-destructively; on Windows/Linux the processed
- * stream itself is recorded because those compositors do not implement beauty/avatar.
+ * (and lets the user edit) the look non-destructively; on Windows and Linux the processed
+ * stream itself is recorded because those compositors do not yet implement the full
+ * beauty/avatar/face-tracking look.
  */
 
 export interface CameraLookPrefs {

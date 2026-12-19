@@ -3228,25 +3228,26 @@ impl Compositor {
                 // d'annotation, qui utilisent eux aussi le slot 2 et au-delà.
                 self.ctx.PSSetShaderResources(3, Some(&[Some(m.srv.clone())]));
             }
-            self.draw_video(
-                &LayerCB {
-                    dst: w_dst,
-                    src: [u0, sv0, u1, sv1],
-                    quad_px: w_px,
-                    radius_px: w_radius,
-                    mode: 0.0,
-                    // `color.a` porte l'alpha du découpage (`color.a * personne`) ; le RGB n'est
-                    // plus lu, le fond ayant déjà été peint sous la caméra.
-                    color: [0.0, 0.0, 0.0, 1.0],
-                    fx: [w_valid[0], w_valid[1], effect_code, blur_intensity],
-                    src_prev: [u0, sv0, u1, sv1], // src fixe (pas de zoom webcam)
-                    dst_prev: w_dst_prev,
-                    mb: [mb_taps, mb_amount, 1.0, 0.0],
-                    ..Default::default()
-                },
-                &wy,
-                &wuv,
-            );
+            let mut cb = LayerCB {
+                dst: w_dst,
+                src: [u0, sv0, u1, sv1],
+                quad_px: w_px,
+                radius_px: w_radius,
+                mode: 0.0,
+                // `color.a` porte l'alpha du découpage (`color.a * personne`) ; le RGB n'est
+                // plus lu, le fond ayant déjà été peint sous la caméra.
+                color: [0.0, 0.0, 0.0, 1.0],
+                fx: [w_valid[0], w_valid[1], effect_code, blur_intensity],
+                src_prev: [u0, sv0, u1, sv1], // src fixe (pas de zoom webcam)
+                dst_prev: w_dst_prev,
+                mb: [mb_taps, mb_amount, 1.0, 0.0],
+                ..Default::default()
+            };
+            // Beauté webcam (mode 0) : mêmes champs `trail_a`/`trail_b` + repli sans suivi.
+            // La capacité reste annoncée fausse sur Windows tant que ce chemin HLSL n'a pas
+            // été compilé par FXC et vérifié sur une machine Windows (cf. camera_effects::support).
+            crate::camera_beauty::apply_beauty_layer_fallback(&mut cb, lp.webcam_beauty);
+            self.draw_video(&cb, &wy, &wuv);
             if mask.is_some() {
                 self.ctx.PSSetShaderResources(3, Some(&[None]));
             }
