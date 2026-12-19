@@ -123,18 +123,93 @@ export function cameraLookPrefsFromRecordingPrefs(
 }
 
 /** Vision jitter at the 256-wide analysis grid is ~1–1.5 px = 0.004–0.006 uv. */
-const FACE_GEOMETRY_DEADBAND = 0.008;
-const FACE_GEOMETRY_GAIN = 0.25;
-const FACE_GEOMETRY_FAST_GAIN = 0.45;
-const FACE_GEOMETRY_FAST_DELTA = 0.03;
+const FACE_GEOMETRY_DEADBAND = 0.0065;
+/** Dead-band while the face is moving: just enough to hide sub-pixel vision jitter. */
+const FACE_GEOMETRY_MOVING_DEADBAND = 0.002;
 const FACE_EXPRESSION_GAIN = 0.5;
+/** Below this speed (uv/s) the tracked face is treated as still and jitter is held. */
+const FACE_VELOCITY_MIN_SPEED = 0.12;
+const FACE_PREDICTION_MAX_MS = 90;
+const FACE_PREDICTION_MAX_OFFSET = 0.12;
+const FACE_HOLD_MS = 250;
 
-function stableGeometry(current: number, next: number): number {
+export interface FaceVelocity {
+	x: number;
+	y: number;
+}
+
+/**
+ * A constant dead-band follower: for any real movement the remaining lag stays at the
+ * jitter dead-band instead of growing with speed (the old 25%/45% gains lagged a fast
+ * head by tens of pixels), while stationary jitter inside the dead-band is held exactly.
+ */
+function stableGeometry(current: number, next: number, deadband = FACE_GEOMETRY_DEADBAND): number {
 	const delta = next - current;
-	if (Math.abs(delta) <= FACE_GEOMETRY_DEADBAND) return current;
-	const gain =
-		Math.abs(delta) >= FACE_GEOMETRY_FAST_DELTA ? FACE_GEOMETRY_FAST_GAIN : FACE_GEOMETRY_GAIN;
+	const distance = Math.abs(delta);
+	if (distance <= deadband) return current;
+	const gain = 1 - deadband / distance;
 	return current + delta * gain;
+}
+
+function faceCenter(face: Float32Array): [number, number] | null {
+	if (face.length < 4) return null;
+	const cx = (face[0] + face[2]) * 0.5;
+	const cy = (face[1] + face[3]) * 0.5;
+	if (!(face[2] > face[0]) || !(face[3] > face[1])) return null;
+	return [cx, cy];
+}
+
+/**
+ * Estimate the face translation speed from consecutive raw observations. Smoothing the
+ * signed velocity cancels alternating Vision jitter; the threshold drops noise to zero so
+ * a still face is never extrapolated.
+ */
+export function updateFaceVelocity(
+	previousRaw: Float32Array | null,
+	nextRaw: Float32Array,
+	dtMs: number,
+	current: FaceVelocity,
+): FaceVelocity {
+	const prev = previousRaw ? faceCenter(previousRaw) : null;
+	const next = faceCenter(nextRaw);
+	if (!prev || !next || !(dtMs > 0) || dtMs > 250) return { x: 0, y: 0 };
+	const dt = Math.max(dtMs, 16) / 1000;
+	const rawX = Math.max(-3, Math.min(3, (next[0] - prev[0]) / dt));
+	const rawY = Math.max(-3, Math.min(3, (next[1] - prev[1]) / dt));
+	const x = current.x * 0.65 + rawX * 0.35;
+	const y = current.y * 0.65 + rawY * 0.35;
+	if (Math.hypot(x, y) < FACE_VELOCITY_MIN_SPEED) return { x: 0, y: 0 };
+	return { x, y };
+}
+
+/**
+ * Extrapolate the last filtered face forward between detections (or across one missed
+ * Vision frame) so a moving mask stays on the face instead of trailing a detection step
+ * behind. The offset is capped so a stale velocity can never fling the mask off-screen.
+ */
+export function predictFaceTrack(
+	face: Float32Array | null,
+	velocity: FaceVelocity,
+	elapsedMs: number,
+): Float32Array | null {
+	if (!face) return null;
+	const speed = Math.hypot(velocity.x, velocity.y);
+	if (speed < FACE_VELOCITY_MIN_SPEED || !(elapsedMs > 0)) return face;
+	const elapsed = Math.min(elapsedMs, FACE_PREDICTION_MAX_MS) / 1000;
+	let dx = velocity.x * elapsed;
+	let dy = velocity.y * elapsed;
+	const offset = Math.hypot(dx, dy);
+	if (offset > FACE_PREDICTION_MAX_OFFSET) {
+		const scale = FACE_PREDICTION_MAX_OFFSET / offset;
+		dx *= scale;
+		dy *= scale;
+	}
+	if (offset < 1e-5) return face;
+	const out = new Float32Array(face);
+	for (let i = 0; i < 16; i += 1) out[i] += i % 2 === 0 ? dx : dy;
+	const count = Math.max(0, Math.min(24, Math.round(face[16] ?? 0)));
+	for (let i = 0; i < count * 2; i += 1) out[17 + i] += i % 2 === 0 ? dx : dy;
+	return out;
 }
 
 /**
@@ -149,6 +224,7 @@ function stableGeometry(current: number, next: number): number {
 export function smoothFaceTracking(
 	previous: Float32Array | null,
 	next: Float32Array,
+	deadband = FACE_GEOMETRY_DEADBAND,
 ): Float32Array {
 	const out = new Float32Array(next.length);
 	if (!previous || previous.length !== next.length) {
@@ -158,12 +234,12 @@ export function smoothFaceTracking(
 	const nextCount = Math.max(0, Math.min(24, Math.round(next[16] ?? 0)));
 	const prevCount = Math.max(0, Math.min(24, Math.round(previous[16] ?? 0)));
 	for (let i = 0; i < 16; i += 1) {
-		out[i] = stableGeometry(previous[i], next[i]);
+		out[i] = stableGeometry(previous[i], next[i], deadband);
 	}
 	out[16] = nextCount;
 	if (nextCount === prevCount && nextCount > 0) {
 		for (let i = 0; i < nextCount * 2; i += 1) {
-			out[17 + i] = stableGeometry(previous[17 + i], next[17 + i]);
+			out[17 + i] = stableGeometry(previous[17 + i], next[17 + i], deadband);
 		}
 	} else {
 		for (let i = 0; i < nextCount * 2; i += 1) {
@@ -744,7 +820,9 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	let look: CameraLookPrefs = cameraLookPrefsFromRecordingPrefs({});
 	let faceData: Float32Array | null = null;
 	let faceHoldUntil = 0;
-	let slimPairs = new Float32Array(28 * 4);
+	let faceObservedAt = 0;
+	let faceVelocity: FaceVelocity = { x: 0, y: 0 };
+	let faceRawPrevious: Float32Array | null = null;
 	let slimActive = 0;
 	let maskData: Uint8Array | null = null;
 	let uploadedMask: Uint8Array | null = null;
@@ -756,7 +834,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	let avatarModel: AvatarGlbModel | null = null;
 	let avatarModelId = "";
 	let alive = true;
-	let analysisBusy = false;
+	let faceAnalysisBusy = false;
+	let segmentAnalysisBusy = false;
 	let analysisTimer: ReturnType<typeof setInterval> | null = null;
 	let rafId = 0;
 
@@ -854,58 +933,72 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		}
 	};
 
-	const updateSlimGrid = () => {
-		const grid = computeSlimGrid(faceData);
-		slimPairs = new Float32Array(grid.pairs);
-	};
-
-	const analyze = async () => {
-		if (!alive || analysisBusy || video.readyState < 2) return;
-		if (!look.avatarEnabled && look.bgMode === 0 && !look.beauty) return;
-		analysisBusy = true;
+	const analyze = () => {
+		if (!alive || video.readyState < 2) return;
+		const wantFace = (look.beauty || look.avatarEnabled) && !faceAnalysisBusy;
+		const wantSegment = !look.avatarEnabled && look.bgMode !== 0 && !segmentAnalysisBusy;
+		if (!wantFace && !wantSegment) return;
 		try {
 			const analysisCanvas = analysisCanvasRef;
 			if (!analysisCanvas || !analysisContext) return;
 			analysisContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
 			const image = analysisContext.getImageData(0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
 			const rgba = new Uint8Array(image.data.buffer);
-			const tasks: Promise<void>[] = [];
-			if (!look.avatarEnabled && look.bgMode !== 0) {
-				tasks.push(
-					segmentCameraFrame(rgba)
-						.then((mask) => {
-							if (alive && mask) maskData = mask;
-						})
-						.catch(() => undefined),
-				);
+			if (wantSegment) {
+				segmentAnalysisBusy = true;
+				void segmentCameraFrame(rgba)
+					.then((mask) => {
+						if (alive && mask) maskData = mask;
+					})
+					.catch(() => undefined)
+					.finally(() => {
+						segmentAnalysisBusy = false;
+					});
 			}
-			if (look.beauty || look.avatarEnabled) {
-				tasks.push(
-					detectCameraFace(rgba)
-						.then((face) => {
-							if (!alive) return;
-							if (face && face.length >= 17) {
-								// A plain EMA still let Vision jitter move the skin ellipse and tone mask
-								// (a pulsing brightness on the face); smoothFaceTracking adds a dead-band
-								// to the geometry while keeping expression channels responsive.
-								faceData = smoothFaceTracking(faceData, face);
-								faceHoldUntil = performance.now() + 1200;
-								updateSlimGrid();
-							} else if (faceData && performance.now() > faceHoldUntil) {
-								// Only drop the face after a sustained loss; a single missed detection
-								// must not switch the tone/smoothing mask off for a frame.
-								faceData = null;
-								updateSlimGrid();
-							}
-						})
-						.catch(() => undefined),
-				);
+			if (wantFace) {
+				faceAnalysisBusy = true;
+				void detectCameraFace(rgba)
+					.then((face) => {
+						if (!alive) return;
+						const now = performance.now();
+						if (face && face.length >= 17) {
+							const observedGap = now - faceObservedAt;
+							const previousRaw = observedGap > 250 ? null : faceRawPrevious;
+							const dtMs = faceRawPrevious ? observedGap : 0;
+							faceVelocity = updateFaceVelocity(
+								previousRaw,
+								face,
+								dtMs,
+								previousRaw ? faceVelocity : { x: 0, y: 0 },
+							);
+							faceRawPrevious = new Float32Array(face.subarray(0, 4));
+							// Extrapolate the previous filtered track to this observation before
+							// filtering, then follow with a tighter dead-band while moving so a
+							// steadily moving head stays locked instead of trailing the dead-band.
+							const previousPredicted = predictFaceTrack(faceData, faceVelocity, observedGap);
+							const moving = Math.hypot(faceVelocity.x, faceVelocity.y) >= FACE_VELOCITY_MIN_SPEED;
+							faceData = smoothFaceTracking(
+								previousPredicted,
+								face,
+								moving ? FACE_GEOMETRY_MOVING_DEADBAND : FACE_GEOMETRY_DEADBAND,
+							);
+							faceObservedAt = now;
+							faceHoldUntil = now + FACE_HOLD_MS;
+						} else if (faceData && now > faceHoldUntil) {
+							// Drop a stale mask quickly: holding it for over a second left the beauty
+							// patch floating where the face used to be when Vision missed a moving head.
+							faceData = null;
+							faceRawPrevious = null;
+							faceVelocity = { x: 0, y: 0 };
+						}
+					})
+					.catch(() => undefined)
+					.finally(() => {
+						faceAnalysisBusy = false;
+					});
 			}
-			await Promise.all(tasks);
 		} catch {
 			// Analysis failures simply leave the previous mask/face in place.
-		} finally {
-			analysisBusy = false;
 		}
 	};
 
@@ -929,6 +1022,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 			canvas.height = targetH;
 			if (look.bgMode === 2) paintWallpaper();
 		}
+		const now = performance.now();
+		const face = predictFaceTrack(faceData, faceVelocity, now - faceObservedAt);
 		if (look.avatarEnabled) {
 			// Virtual avatar replaces the camera person entirely: preview (and the baked
 			// Windows/Linux recording) draws the same figure, driven by tracked expression.
@@ -942,7 +1037,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 				packId: look.avatarPackId,
 				model: avatarModel,
 				size: look.avatarSize,
-				pose: avatarPoseFromFace(faceData, performance.now()),
+				pose: avatarPoseFromFace(face, now),
 			});
 			return;
 		}
@@ -973,8 +1068,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.uniform1f(uniforms.beauty, look.beauty ? 1 : 0);
 		gl.uniform1f(uniforms.slimActive, slimActive);
 		gl.uniform1f(uniforms.maxDisp, 0.32);
-		gl.uniform4fv(uniforms.slimPairs, slimPairs);
-		const face = faceData;
+		// Rebuild the slim grid from the predicted face so slimming follows motion too.
+		gl.uniform4fv(uniforms.slimPairs, computeSlimGrid(face).pairs);
 		const hasFace = !!face && face.length >= 17 && face[2] > face[0] + 0.02;
 		gl.uniform4f(uniforms.face, face?.[0] ?? 0, face?.[1] ?? 0, face?.[2] ?? 0, face?.[3] ?? 0);
 		gl.uniform4f(uniforms.eyeL, face?.[4] ?? 0, face?.[5] ?? 0, face?.[6] ?? 0, face?.[7] ?? 0);
@@ -1038,7 +1133,9 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		metadataReady = true;
 		maybeReady();
 		if (!rafId) rafId = requestAnimationFrame(draw);
-		if (!analysisTimer) analysisTimer = setInterval(() => void analyze(), 60);
+		// Detect at 30 Hz independently of segmentation so a slow mask pass can never
+		// throttle face tracking; between detections draw() extrapolates the face.
+		if (!analysisTimer) analysisTimer = setInterval(analyze, 33);
 	};
 	video.addEventListener("loadedmetadata", startPlayback);
 	if (video.readyState >= 1) startPlayback();

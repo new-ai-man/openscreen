@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CAMERA_FRAGMENT_SHADER, smoothFaceTracking } from "./cameraEffectsProcessor";
+import {
+	CAMERA_FRAGMENT_SHADER,
+	predictFaceTrack,
+	smoothFaceTracking,
+	updateFaceVelocity,
+} from "./cameraEffectsProcessor";
 
 function baseTrack(): Float32Array {
 	const t = new Float32Array(71);
@@ -89,6 +94,69 @@ describe("smoothFaceTracking", () => {
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("float protect");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("featFeature");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("baseSkin * 0.75");
+	});
+
+	it("follows steady head motion with a bounded dead-band lag instead of falling behind", () => {
+		let raw = baseTrack();
+		let filtered: Float32Array | null = smoothFaceTracking(null, raw);
+		for (let step = 0; step < 15; step += 1) {
+			raw = new Float32Array(raw);
+			raw[0] += 0.01;
+			raw[2] += 0.01;
+			filtered = smoothFaceTracking(filtered, raw);
+			const lag = raw[0] - (filtered as Float32Array)[0];
+			// The residual stays at the jitter dead-band on every frame and never grows
+			// with speed, as the old 25%/45% follower did.
+			expect(lag).toBeGreaterThan(0.0064);
+			expect(lag).toBeLessThan(0.0066);
+		}
+		// While the track is moving, the live loop uses a tighter dead-band.
+		const tight = smoothFaceTracking(filtered, raw, 0.002);
+		expect(Math.abs((tight as Float32Array)[2] - raw[2])).toBeLessThan(0.0021);
+		expect(raw[2] - smoothFaceTracking(tight, raw, 0.002)[2]).toBeLessThan(0.0021);
+	});
+
+	it("estimates face velocity from coherent motion and ignores Vision jitter", () => {
+		let velocity = { x: 0, y: 0 };
+		let previous = baseTrack();
+		for (let sample = 0; sample < 6; sample += 1) {
+			const next = new Float32Array(previous);
+			next[0] += 0.02;
+			next[2] += 0.02;
+			velocity = updateFaceVelocity(previous, next, 33, velocity);
+			previous = next;
+		}
+		expect(velocity.x).toBeGreaterThan(0.3);
+		expect(Math.abs(velocity.y)).toBeLessThan(1e-6);
+
+		let jitterVelocity = { x: 0, y: 0 };
+		let prevJitter = baseTrack();
+		for (let n = 0; n < 60; n += 1) {
+			const next = withJitter(baseTrack(), 0.006, n + 1);
+			jitterVelocity = updateFaceVelocity(prevJitter, next, 33, jitterVelocity);
+			prevJitter = next;
+			expect(Math.hypot(jitterVelocity.x, jitterVelocity.y)).toBeLessThan(0.12);
+		}
+	});
+
+	it("extrapolates the tracked face between detections without moving expressions", () => {
+		const filtered = baseTrack();
+		const velocity = { x: 0.6, y: -0.3 };
+		const predicted = predictFaceTrack(filtered, velocity, 33);
+		expect(predicted).not.toBeNull();
+		const out = predicted as Float32Array;
+		expect(out[0] - filtered[0]).toBeCloseTo(0.6 * 0.033, 5);
+		expect(out[1] - filtered[1]).toBeCloseTo(-0.3 * 0.033, 5);
+		expect(out[2] - filtered[2]).toBeCloseTo(0.6 * 0.033, 5);
+		// Eye/mouth boxes and jaw contour translate with the face.
+		expect(out[4] - filtered[4]).toBeCloseTo(0.6 * 0.033, 5);
+		expect(out[12 + 1] - filtered[12 + 1]).toBeCloseTo(-0.3 * 0.033, 5);
+		expect(out[17] - filtered[17]).toBeCloseTo(0.6 * 0.033, 5);
+		expect(out[65]).toBe(filtered[65]);
+		// Still faces are never extrapolated, and stale elapsed time is capped.
+		expect(predictFaceTrack(filtered, { x: 0, y: 0 }, 33)).toBe(filtered);
+		const capped = predictFaceTrack(filtered, { x: 3, y: 3 }, 500) as Float32Array;
+		expect(Math.hypot(capped[0] - filtered[0], capped[1] - filtered[1])).toBeLessThan(0.12 + 1e-4);
 	});
 
 	it("adopts a new contour count without blending padded contour points", () => {

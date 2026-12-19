@@ -451,24 +451,22 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
 
 /// Vision jitters the face/eye/mouth boxes by ~1–1.5 px on the analysis grid (0.004–0.006
 /// uv). The beauty masks read those boxes, so sub-pixel box movement reads as a pulsing
-/// brightness on the face. Geometry inside this dead-band is held; real movement follows
-/// with a faster gain.
-const FACE_GEOMETRY_DEADBAND: f32 = 0.008;
-const FACE_GEOMETRY_GAIN: f32 = 0.25;
-const FACE_GEOMETRY_FAST_GAIN: f32 = 0.45;
-const FACE_GEOMETRY_FAST_DELTA: f32 = 0.03;
+/// brightness on the face. Stationary geometry inside this dead-band is held exactly.
+///
+/// For real movement the residual stays at the dead-band (`gain = 1 - dead-band / |Δ|`)
+/// instead of closing only 25–45 % of the gap per frame: a fast head turn used to trail by
+/// tens of pixels while the follower caught up frame by frame. Step changes now snap in
+/// roughly one frame and steady motion trails by at most the dead-band, which is ~1–2 px
+/// in a typical webcam PiP.
+const FACE_GEOMETRY_DEADBAND: f32 = 0.006;
 
 fn mix_geometry(cur: f32, target: f32) -> f32 {
     let delta = target - cur;
-    if delta.abs() <= FACE_GEOMETRY_DEADBAND {
+    let distance = delta.abs();
+    if distance <= FACE_GEOMETRY_DEADBAND {
         return cur;
     }
-    let gain = if delta.abs() >= FACE_GEOMETRY_FAST_DELTA {
-        FACE_GEOMETRY_FAST_GAIN
-    } else {
-        FACE_GEOMETRY_GAIN
-    };
-    cur + delta * gain
+    cur + delta * (1.0 - FACE_GEOMETRY_DEADBAND / distance)
 }
 
 fn mix_geometry4(cur: [f32; 4], target: [f32; 4]) -> [f32; 4] {
@@ -478,6 +476,47 @@ fn mix_geometry4(cur: [f32; 4], target: [f32; 4]) -> [f32; 4] {
         mix_geometry(cur[2], target[2]),
         mix_geometry(cur[3], target[3]),
     ]
+}
+
+/// Translate every tracked face rectangle and jaw contour point by the same offset, used to
+/// coast the mask across short Vision misses while the measured motion is non-zero.
+fn shift_pose(pose: &mut AvatarPose, dx: f32, dy: f32) {
+    fn shift4(r: &mut [f32; 4], dx: f32, dy: f32) {
+        r[0] = (r[0] + dx).clamp(0.0, 1.0);
+        r[2] = (r[2] + dx).clamp(0.0, 1.0);
+        r[1] = (r[1] + dy).clamp(0.0, 1.0);
+        r[3] = (r[3] + dy).clamp(0.0, 1.0);
+    }
+    shift4(&mut pose.face, dx, dy);
+    shift4(&mut pose.left_eye, dx, dy);
+    shift4(&mut pose.right_eye, dx, dy);
+    shift4(&mut pose.mouth_box, dx, dy);
+    let n = pose.contour_count.clamp(0, 24) as usize;
+    for p in pose.contour.iter_mut().take(n) {
+        p[0] = (p[0] + dx).clamp(0.0, 1.0);
+        p[1] = (p[1] + dy).clamp(0.0, 1.0);
+    }
+    pose.slim_pairs = build_slim_pairs(pose.face, &pose.contour, n);
+}
+
+/// Slimming grid matching the shader's no-face fallback ellipse (centre 0.5/0.45).
+fn fallback_face_grid() -> ([f32; 4], [[f32; 2]; 24], usize) {
+    let fb = [0.34, 0.25, 0.66, 0.65];
+    let cx = 0.5f32;
+    let cy = 0.45f32;
+    let hx = 0.16f32;
+    let hy = 0.20f32;
+    let mut anchors = [[0.0f32; 2]; 24];
+    let fpts: [[f32; 2]; 4] = [[-0.72, 0.15], [-0.62, 0.65], [0.72, 0.15], [0.62, 0.65]];
+    for (i, p) in fpts.iter().enumerate() {
+        anchors[i] = [cx + p[0] * hx, cy + p[1] * hy];
+    }
+    (fb, anchors, 4usize)
+}
+
+fn fallback_face_pose() -> AvatarPose {
+    let (face, contour, count) = fallback_face_grid();
+    AvatarPose { slim_pairs: build_slim_pairs(face, &contour, count), ..AvatarPose::default() }
 }
 
 /// Suivi de visage de l'avatar virtuel. Une analyse Vision par frame distincte (le même
@@ -490,11 +529,23 @@ struct AvatarTracker {
     /// Consecutive frames without a detected face; holds the last boxes briefly so a
     /// transient Vision miss does not pulse the beauty tone/smoothing mask.
     missed: u32,
+    /// Smoothed per-frame face-centre displacement (uv) from real detections. Across a
+    /// short Vision dropout the pose keeps drifting along it instead of freezing at the
+    /// position where detection was last lost.
+    motion: [f32; 2],
+    last_face_center: Option<[f32; 2]>,
 }
 
 impl AvatarTracker {
     fn new() -> Self {
-        Self { pose: AvatarPose::default(), last_frame: None, enabled: false, missed: 0 }
+        Self {
+            pose: fallback_face_pose(),
+            last_frame: None,
+            enabled: false,
+            missed: 0,
+            motion: [0.0, 0.0],
+            last_face_center: None,
+        }
     }
 
     fn update(
@@ -507,13 +558,18 @@ impl AvatarTracker {
             self.enabled = false;
             self.last_frame = None;
             self.missed = 0;
-            self.pose = AvatarPose::default();
+            self.motion = [0.0, 0.0];
+            self.last_face_center = None;
+            self.pose = fallback_face_pose();
             return self.pose;
         }
         if !self.enabled {
             self.enabled = true;
             self.last_frame = None;
-            self.pose = AvatarPose::default();
+            self.missed = 0;
+            self.motion = [0.0, 0.0];
+            self.last_face_center = None;
+            self.pose = fallback_face_pose();
         }
         // Always re-detect while enabled: a paused frame recomposes the same `frame` index
         // (e.g. while dragging a beauty slider), and caching by that index would keep the
@@ -561,13 +617,46 @@ impl AvatarTracker {
         }
         if found_any {
             self.missed = 0;
-        } else if pixel_buffer.is_some() {
-            self.missed = self.missed.saturating_add(1);
-            if self.missed <= 20 {
-                // Hold the last boxes/pose across short detection gaps (about 0.5 s at 30 fps)
-                // so brightness/smoothing never flickers frame-to-frame.
-                raw = self.pose;
+            let cx = (raw.face[0] + raw.face[2]) * 0.5;
+            let cy = (raw.face[1] + raw.face[3]) * 0.5;
+            if let Some(last) = self.last_face_center {
+                // Smooth the signed displacement: alternating Vision jitter averages out to
+                // ~0 while a steadily moving head keeps a coherent per-frame step.
+                let step_x = (cx - last[0]).clamp(-0.08, 0.08);
+                let step_y = (cy - last[1]).clamp(-0.08, 0.08);
+                self.motion[0] = self.motion[0] * 0.6 + step_x * 0.4;
+                self.motion[1] = self.motion[1] * 0.6 + step_y * 0.4;
+                if self.motion[0].hypot(self.motion[1]) < 0.0045 {
+                    self.motion = [0.0, 0.0];
+                }
+            } else {
+                self.motion = [0.0, 0.0];
             }
+            self.last_face_center = Some([cx, cy]);
+        } else {
+            if pixel_buffer.is_none() {
+                // No frame to analyse (e.g. webcam not ready): hold the current pose as-is.
+                return self.pose;
+            }
+            self.missed = self.missed.saturating_add(1);
+            self.last_face_center = None;
+            if self.missed > 15 {
+                // Sustained loss: drop the mask/pose instead of keeping a stale patch at
+                // the last detected position; keep the fallback slimming grid ready.
+                self.pose = fallback_face_pose();
+                self.motion = [0.0, 0.0];
+                return self.pose;
+            }
+            if self.missed <= 6 && (self.motion[0].abs() > 1e-6 || self.motion[1].abs() > 1e-6) {
+                // Short Vision dropout while the head is moving: coast with the measured
+                // motion instead of freezing the beauty mask behind the face.
+                shift_pose(&mut self.pose, self.motion[0], self.motion[1]);
+                self.motion[0] *= 0.72;
+                self.motion[1] *= 0.72;
+            }
+            // Otherwise hold the last boxes/pose so brightness/smoothing never flickers
+            // frame-to-frame across a transient miss.
+            return self.pose;
         }
         // 0.5 : réagit en ~2 frames, garde assez de lissage pour ne pas trembler.
         let k = 0.5;
@@ -599,17 +688,7 @@ impl AvatarTracker {
         let (grid_face, grid_contour, grid_count) = if raw.face[2] > raw.face[0] + 0.02 {
             (face, contour, n.max(0) as usize)
         } else {
-            let fb = [0.34, 0.25, 0.66, 0.65];
-            let cx = 0.5f32;
-            let cy = 0.45f32;
-            let hx = 0.16f32;
-            let hy = 0.20f32;
-            let mut anchors = [[0.0f32; 2]; 24];
-            let fpts: [[f32; 2]; 4] = [[-0.72, 0.15], [-0.62, 0.65], [0.72, 0.15], [0.62, 0.65]];
-            for (i, p) in fpts.iter().enumerate() {
-                anchors[i] = [cx + p[0] * hx, cy + p[1] * hy];
-            }
-            (fb, anchors, 4usize)
+            fallback_face_grid()
         };
         let slim_pairs = build_slim_pairs(grid_face, &grid_contour, grid_count);
         self.pose = AvatarPose {
@@ -4455,13 +4534,14 @@ mod tests {
         // lost and regained the face.
         let shader = include_str!("shaders.metal");
         assert!(shader.contains("float baseSkin = mix(fallback, skin, 0.72);"));
-        assert!(shader.contains("float toneMask = baseSkin * faceMask;"));
+        assert!(shader.contains("float regionMask = has_face ? faceMask : baseSkin;"));
+        assert!(shader.contains("float toneMask = regionMask;"));
         assert!(!shader.contains("baseSkin * 0.75"));
         assert!(!shader.contains("has_face ? 0.72 : 0.35"));
     }
 
     #[test]
-    fn face_geometry_ignores_sub_pixel_jitter_but_follows_real_motion() {
+    fn face_geometry_holds_jitter_and_follows_motion_without_lagging() {
         // Vision box jitter of +/-1.5 px on the 256-wide analysis grid (0.006 uv) must not
         // move the beauty mask geometry.
         for seed in 0..64 {
@@ -4469,13 +4549,24 @@ mod tests {
             assert_eq!(mix_geometry(0.5, 0.5 + jitter), 0.5);
             assert_eq!(mix_geometry(0.36, 0.36 + 0.005), 0.36);
         }
-        // A real head movement is still followed (two-speed gain, 45% for large steps).
-        let mut x = 0.36;
-        for _ in 0..20 {
-            x = mix_geometry(x, 0.54);
+        // A big head move closes the gap down to the dead-band in a single frame instead
+        // of the old 45 %-per-frame crawl.
+        let jumped = mix_geometry(0.5, 0.7);
+        assert!(((0.7 - jumped) - FACE_GEOMETRY_DEADBAND).abs() < 1e-5, "jumped={jumped}");
+        // Steady movement trails only by the dead-band on every frame (constant, not
+        // accumulating as it did with the low per-frame gain).
+        let mut x = 0.30f32;
+        let mut raw = 0.30f32;
+        for _ in 0..12 {
+            raw += 0.02;
+            x = mix_geometry(x, raw);
+            assert!(
+                (raw - x - FACE_GEOMETRY_DEADBAND).abs() < 1e-4,
+                "steady motion lag should stay at the dead-band: raw={raw} filtered={x}"
+            );
         }
-        assert!((x - 0.54).abs() < 0.01, "real movement should converge, got {x}");
-        assert_eq!(mix_geometry(0.5, 0.5 + 0.02), 0.5 + 0.02 * FACE_GEOMETRY_GAIN);
+        assert_eq!(mix_geometry(x, x + 0.006), x);
+        assert_eq!(mix_geometry(x, x - 0.005), x);
     }
 
     // -----------------------------------------------------------------------
