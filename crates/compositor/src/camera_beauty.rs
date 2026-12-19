@@ -19,10 +19,13 @@
 //! It is intentionally beauty-only: background effects and the virtual avatar renderer
 //! stay out of this slice. Coordinates are top-left normalized frame uv for the full
 //! frame (`src = [0, 0, 1, 1]`), the same convention as the Vision boxes in `LayerCB`.
-//! The renderer is available on every target that compiles this crate, but
-//! [`beauty_backend`] still returns `None` off macOS until a platform pipeline actually
-//! wires it into its output path — capability advertisement must not get ahead of the
-//! rendered frames.
+//!
+//! Linux (wgpu) also has the same pass in `vk_shaders/layer.wgsl` (mode 0), fed by
+//! [`apply_beauty_layer_fallback`] with the shader's fallback face ellipse and slimming grid.
+//! That pass is compile-validated with naga but has not been verified on Linux hardware yet,
+//! so [`beauty_backend`] still returns `None` off macOS and capability advertisement stays
+//! honest. Windows still has no native beauty pass; it can use the CPU path through the same
+//! fallback contract.
 //!
 //! The CPU path is not a GPU performance claim: callers should run it at the camera
 //! preview resolution or as an explicit fallback, and a native GPU pass remains the
@@ -31,6 +34,8 @@
 //! [`beauty_backend`]: crate::camera_beauty::beauty_backend
 
 use std::fmt;
+
+use crate::frame_geometry::LayerCB;
 
 /// Number of columns in the slimming control grid (matches the shader's `slim_meta.x`).
 pub const BEAUTY_SLIM_COLS: usize = 8;
@@ -118,6 +123,35 @@ impl BeautyAmounts {
             .max(self.clarity)
             > 0.001
     }
+}
+
+/// Packs `[smooth, brighten, tone, slim, clarity]` and the geometry-free fallback
+/// ellipse/slimming grid into a mode-0 `LayerCB` for the beauty pass.
+///
+/// This is the shared contract for backends without face tracking: `layer.wgsl` on Linux
+/// consumes the packed fields directly, and a CPU fallback can read the same values. It
+/// overwrites the fallback geometry fields (`face`, eye/mouth boxes are zeroed) and
+/// returns `true` when any amount is above the shader's activation threshold. Inactive
+/// values leave `cb` untouched, matching the existing macOS no-op behavior.
+pub fn apply_beauty_layer_fallback(cb: &mut LayerCB, values: [f32; 5]) -> bool {
+    let amounts = BeautyAmounts::from_array(values).clamped();
+    if !amounts.is_active_after_clamp() {
+        return false;
+    }
+    cb.trail_a = [amounts.smooth, amounts.brighten, amounts.tone, amounts.slim];
+    cb.trail_b = [amounts.clarity, 0.0, 0.0, 0.0];
+    cb.face = [0.0; 4];
+    cb.eye_l = [0.0; 4];
+    cb.eye_r = [0.0; 4];
+    cb.mouth = [0.0; 4];
+    cb.slim_meta = [
+        BEAUTY_SLIM_COLS as f32,
+        BEAUTY_SLIM_ROWS as f32,
+        1.0,
+        BEAUTY_SLIM_MAX,
+    ];
+    cb.slim_pairs = fallback_slim_pairs();
+    true
 }
 
 /// Face/eye/mouth boxes and optional contour in raw uv (origin top-left, full frame).
@@ -1047,5 +1081,51 @@ mod tests {
         assert_eq!(beauty_backend(), Some(BeautyBackend::NativeGpu));
         #[cfg(not(target_os = "macos"))]
         assert_eq!(beauty_backend(), None);
+    }
+
+    #[test]
+    fn fallback_layer_cb_packs_clamped_amounts_and_grid() {
+        let mut cb = LayerCB::default();
+        assert!(!apply_beauty_layer_fallback(
+            &mut cb,
+            [0.0, 0.0005, f32::NAN, 0.0, 0.0]
+        ));
+        assert_eq!(cb.trail_a, [0.0; 4]);
+        assert_eq!(cb.trail_b, [0.0; 4]);
+        assert_eq!(cb.slim_meta, [0.0; 4]);
+
+        assert!(apply_beauty_layer_fallback(
+            &mut cb,
+            [1.4, -0.2, 0.5, 0.75, 2.0]
+        ));
+        assert_eq!(cb.trail_a, [1.0, 0.0, 0.5, 0.75]);
+        assert_eq!(cb.trail_b, [1.0, 0.0, 0.0, 0.0]);
+        assert_eq!(cb.face, [0.0; 4]);
+        assert_eq!(cb.eye_l, [0.0; 4]);
+        assert_eq!(cb.eye_r, [0.0; 4]);
+        assert_eq!(cb.mouth, [0.0; 4]);
+        assert_eq!(
+            cb.slim_meta,
+            [BEAUTY_SLIM_COLS as f32, BEAUTY_SLIM_ROWS as f32, 1.0, BEAUTY_SLIM_MAX]
+        );
+        assert_eq!(cb.slim_pairs, fallback_slim_pairs());
+        assert!(cb.slim_pairs.iter().flatten().any(|v| v.abs() > 1e-4));
+    }
+
+    #[test]
+    fn linux_layer_shader_validates_with_beauty_fields() {
+        for models in ["false", "true"] {
+            let src = format!(
+                "const LAYER_MODELS: bool = {models};\n{}",
+                include_str!("vk_shaders/layer.wgsl")
+            );
+            let module = naga::front::wgsl::parse_str(&src).expect("layer.wgsl parses");
+            naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::empty(),
+            )
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("layer.wgsl validates (models={models}): {e:?}"));
+        }
     }
 }

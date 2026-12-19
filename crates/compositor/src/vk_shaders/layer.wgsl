@@ -40,6 +40,13 @@ struct Layer {
     trail_a: vec4<f32>,   // mode 8 : coins TL, TR du plan a la frame precedente (px locaux, comme fx) ; mode 18 incline : en fractions de sortie
     trail_b: vec4<f32>,   // mode 8 : coins BR, BL du plan a la frame precedente (comme src_prev) ; mode 18 incline : en fractions de sortie
     trail_mb: vec4<f32>,  // mode 8 : x = taps, y = force du flou de mouvement (ceux du mode 0) ; mode 18 incline : le `mb` du mode 8 (profondeur de champ), et `color.xy` sa lampe ; 0 ailleurs
+    // Beaute webcam (mode 0) : memes champs que `shaders.metal` et `LayerCB` (cf. camera_beauty.rs).
+    face: vec4<f32>,                  // boite visage uv brute ; nulle => ellipse de repli
+    eye_l: vec4<f32>,                 // boite oeil gauche (protege + clarity)
+    eye_r: vec4<f32>,                 // boite oeil droit
+    mouth: vec4<f32>,                 // boite bouche
+    slim_meta: vec4<f32>,             // [colonnes, lignes, actif, deplacement max]
+    slim_pairs: array<vec4<f32>, 28>, // grille B-spline 8x7, 2 deplacements par vec4
 }
 
 @group(0) @binding(0) var<uniform> layer: Layer;
@@ -116,6 +123,94 @@ fn sample_yuv_level(uv: vec2<f32>) -> vec3<f32> {
         textureSampleLevel(texV, samp, uv, 0.0).r,
     );
     return yuv709_limited(y, cbcr);
+}
+
+// ---- Beaute webcam (mode 0) : port de `shaders.metal` (memes constantes, meme ordre) ----
+
+// Echantillonne la frame au voisinage d'un point local du quad, dans le rect source reel
+// (miroir et recadrage compris). LOD explicite : appele sous des branches non uniformes.
+fn beauty_sample_yuv(local_px: vec2<f32>) -> vec3<f32> {
+    let q = max(layer.quad_px, vec2<f32>(1.0));
+    let local01 = local_px / q;
+    let uv = layer.src.xy + local01 * (layer.src.zw - layer.src.xy);
+    let vmax = clamp(layer.fx.xy, vec2<f32>(0.0), vec2<f32>(1.0));
+    let lo = max(min(layer.src.xy, layer.src.zw), vec2<f32>(0.0));
+    let hi = min(max(layer.src.xy, layer.src.zw), vmax);
+    return sample_yuv_level(clamp(uv, lo, max(lo, hi)));
+}
+
+fn beauty_luma(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.299, 0.587, 0.114));
+}
+
+fn bs_linear(c: vec3<f32>) -> vec3<f32> {
+    let hi = pow(max((c + vec3<f32>(0.055)) / vec3<f32>(1.055), vec3<f32>(0.0)), vec3<f32>(2.4));
+    return select(c / vec3<f32>(12.92), hi, c > vec3<f32>(0.04045));
+}
+
+fn bs_gamma(c: vec3<f32>) -> vec3<f32> {
+    let cc = max(c, vec3<f32>(0.0));
+    let hi = vec3<f32>(1.055) * pow(cc, vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055);
+    return select(cc * vec3<f32>(12.92), hi, cc > vec3<f32>(0.0031308));
+}
+
+fn bs_lab(rgb: vec3<f32>) -> vec3<f32> {
+    let c = bs_linear(rgb);
+    let xyz = vec3<f32>(
+        dot(c, vec3<f32>(0.4124564, 0.3575761, 0.1804375)) / 0.95047,
+        dot(c, vec3<f32>(0.2126729, 0.7151522, 0.0721750)),
+        dot(c, vec3<f32>(0.0193339, 0.1191920, 0.9503041)) / 1.08883,
+    );
+    let f = select(
+        7.787037 * xyz + vec3<f32>(16.0 / 116.0),
+        pow(max(xyz, vec3<f32>(0.0)), vec3<f32>(1.0 / 3.0)),
+        xyz > vec3<f32>(0.008856),
+    );
+    return vec3<f32>(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
+}
+
+fn bs_rgb(lab: vec3<f32>) -> vec3<f32> {
+    let y = (lab.x + 16.0) / 116.0;
+    let f = vec3<f32>(y + lab.y / 500.0, y, y - lab.z / 200.0);
+    let xyz = select(
+        (f - vec3<f32>(16.0 / 116.0)) / vec3<f32>(7.787037),
+        f * f * f,
+        f > vec3<f32>(6.0 / 29.0),
+    ) * vec3<f32>(0.95047, 1.0, 1.08883);
+    let rgb = vec3<f32>(
+        dot(xyz, vec3<f32>(3.2404542, -1.5371385, -0.4985314)),
+        dot(xyz, vec3<f32>(-0.9692660, 1.8760108, 0.0415560)),
+        dot(xyz, vec3<f32>(0.0556434, -0.2040259, 1.0572252)),
+    );
+    return clamp(bs_gamma(rgb), vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+fn bs_basis4(t: f32) -> vec4<f32> {
+    let c = clamp(t, 0.0, 1.0);
+    let om = 1.0 - c;
+    let c2 = c * c;
+    let c3 = c2 * c;
+    return vec4<f32>(
+        om * om * om / 6.0,
+        (3.0 * c3 - 6.0 * c2 + 4.0) / 6.0,
+        (-3.0 * c3 + 3.0 * c2 + 3.0 * c + 1.0) / 6.0,
+        c3 / 6.0,
+    );
+}
+
+fn beauty_rect_mask(rect: vec4<f32>, l01: vec2<f32>, expand: f32) -> f32 {
+    if (rect.z <= rect.x + 1e-4 || rect.w <= rect.y + 1e-4) {
+        return 0.0;
+    }
+    let s0 = layer.src.xy;
+    let ds = layer.src.zw - layer.src.xy;
+    if (abs(ds.x) < 1e-5 || abs(ds.y) < 1e-5) {
+        return 0.0;
+    }
+    let c = ((rect.xy + rect.zw) * 0.5 - s0) / ds;
+    let h = abs((rect.zw - rect.xy) * 0.5 / ds) * expand;
+    let d = abs(l01 - c) / max(h, vec2<f32>(1e-4));
+    return 1.0 - smoothstep(0.72, 1.15, max(d.x, d.y));
 }
 
 // Mode 18 -- l'ecran CADRE (ombre, cadre, metrage, appareil) floute comme UN objet rigide
@@ -2482,12 +2577,173 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             }
         }
 
+        // Beaute webcam (mode 0) : port de `shaders.metal` (memes constantes, memes etapes).
+        // trail_a = [smooth, brighten, tone, slim], trail_b.x = clarity ; nuls => branche ignoree.
+        // Sans suivi de visage (plateformes hors macOS), les boites sont nulles et le shader
+        // retombe sur son ellipse et sa grille de lissage de repli (`apply_beauty_layer_fallback`).
+        var fg_mask_uv = i.uv;
+        let bs_smooth = clamp(layer.trail_a.x, 0.0, 1.0);
+        let bs_bright = clamp(layer.trail_a.y, 0.0, 1.0);
+        let bs_tone = clamp(layer.trail_a.z, 0.0, 1.0);
+        let bs_slim = clamp(layer.trail_a.w, 0.0, 1.0);
+        let bs_clarity = clamp(layer.trail_b.x, 0.0, 1.0);
+        if max(max(max(bs_smooth, bs_bright), max(bs_tone, bs_slim)), bs_clarity) > 0.001 {
+            let qpx = max(layer.quad_px, vec2<f32>(1.0));
+            let s0 = layer.src.xy;
+            let ds = layer.src.zw - layer.src.xy;
+            let has_face = layer.face.z > layer.face.x + 0.02
+                && layer.face.w > layer.face.y + 0.02
+                && abs(ds.x) > 1e-5
+                && abs(ds.y) > 1e-5;
+            var face_c = vec2<f32>(0.5, 0.45);
+            var face_h = vec2<f32>(0.16, 0.20);
+            if has_face {
+                face_c = ((layer.face.xy + layer.face.zw) * 0.5 - s0) / ds;
+                face_h = max(abs((layer.face.zw - layer.face.xy) * 0.5 / ds), vec2<f32>(0.03));
+            }
+            let local01 = i.local / qpx;
+
+            // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, deplacement borne.
+            var bp = i.local;
+            if bs_slim > 0.001 && layer.slim_meta.z > 0.5 {
+                let f = (local01 - face_c) / max(face_h, vec2<f32>(1e-4));
+                let dom = (f + vec2<f32>(1.25)) / 2.5;
+                if dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0 {
+                    let cols = i32(round(layer.slim_meta.x));
+                    let rows = i32(round(layer.slim_meta.y));
+                    let sx = dom.x * f32(cols - 3);
+                    let sy = dom.y * f32(rows - 3);
+                    let i0 = clamp(i32(floor(sx)), 0, cols - 4);
+                    let j0 = clamp(i32(floor(sy)), 0, rows - 4);
+                    let bx = bs_basis4(sx - f32(i0));
+                    let by = bs_basis4(sy - f32(j0));
+                    var disp = vec2<f32>(0.0);
+                    for (var dj: i32 = 0; dj < 4; dj = dj + 1) {
+                        for (var di: i32 = 0; di < 4; di = di + 1) {
+                            let idx = (j0 + dj) * cols + (i0 + di);
+                            let pair = layer.slim_pairs[u32(idx / 2)];
+                            let delta = select(pair.zw, pair.xy, (idx % 2) == 0);
+                            disp = disp + delta * (bx[u32(di)] * by[u32(dj)]);
+                        }
+                    }
+                    disp = disp * bs_slim;
+                    let mag = length(disp);
+                    let max_d = layer.slim_meta.w;
+                    if mag > max_d && mag > 1e-6 {
+                        disp = disp * (max_d / mag);
+                    }
+                    bp = (local01 + disp * face_h) * qpx;
+                }
+            }
+            // Le mat suit le warp de lissage pour que le fond remplisse le contour libere.
+            fg_mask_uv = layer.src.xy + (bp / qpx) * (layer.src.zw - layer.src.xy);
+            let c0 = beauty_sample_yuv(bp);
+
+            // 2. Masques de peau : probabilite chroma-gaussienne + repli, portee par la lumiere,
+            //    intersectee avec l'ellipse du visage et les protections yeux/bouche si visage.
+            let cc = clamp(c0, vec3<f32>(0.0), vec3<f32>(1.0));
+            let yl = beauty_luma(cc);
+            let cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
+            let cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
+            let chroma = vec2<f32>(cb, cr);
+            let skin_delta = (chroma - vec2<f32>(0.43, 0.60)) / 0.085;
+            let skin_g = exp(-0.5 * dot(skin_delta, skin_delta));
+            let fallback_delta = (chroma - vec2<f32>(0.46, 0.59)) / 0.12;
+            let fallback_g = exp(-0.5 * dot(fallback_delta, fallback_delta));
+            let light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl))
+                * smoothstep(0.02, 0.07, cr - cb);
+            let skin = skin_g * light;
+            let fallback_skin = fallback_g * light;
+            var face_mask = 1.0;
+            var protect = 0.0;
+            if has_face {
+                let radius = max(face_h * vec2<f32>(1.15, 1.45), vec2<f32>(0.03));
+                let ellipse = length((local01 - face_c) / radius);
+                face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+                protect = max(
+                    beauty_rect_mask(layer.eye_l, local01, 1.85),
+                    max(
+                        beauty_rect_mask(layer.eye_r, local01, 1.85),
+                        beauty_rect_mask(layer.mouth, local01, 1.5),
+                    ),
+                );
+            }
+            let base_skin = mix(fallback_skin, skin, 0.72);
+            let smooth_mask = base_skin * face_mask * (1.0 - 0.82 * protect);
+            let tone_mask = base_skin * face_mask;
+
+            var out_rgb = c0;
+            // 3. Lissage bilateral des pixels de peau (poids spatial + couleur), texture preservee.
+            if bs_smooth > 0.001 && smooth_mask > 0.001 {
+                let face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
+                let rad = i32(clamp(round(face_w_px * 0.025), 1.0, 4.0));
+                let r2 = f32(rad * rad) + 0.5;
+                let sigma_c = 0.075;
+                var sum = c0;
+                var wsum = 1.0;
+                for (var dy: i32 = -rad; dy <= rad; dy = dy + 1) {
+                    for (var dx: i32 = -rad; dx <= rad; dx = dx + 1) {
+                        if dx == 0 && dy == 0 {
+                            continue;
+                        }
+                        let s = beauty_sample_yuv(bp + vec2<f32>(f32(dx), f32(dy)));
+                        let d = s - c0;
+                        let w = exp(-0.5 * (f32(dx * dx + dy * dy) / r2 + dot(d, d) / (sigma_c * sigma_c)));
+                        sum = sum + s * w;
+                        wsum = wsum + w;
+                    }
+                }
+                let retain = 0.30 - 0.10 * bs_smooth;
+                out_rgb = mix(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * (1.0 - retain));
+            }
+            // 4. Teinte Lab : eclaire + rehausse la peau avec ombres preservees et hautes lumieres
+            //    adoucies (pas de blanc lave, pas d'ombres ecrasees).
+            if bs_bright > 0.001 || bs_tone > 0.001 {
+                var lab = bs_lab(out_rgb);
+                let eb = sqrt(clamp(bs_bright, 0.0, 1.0));
+                let et = clamp(bs_tone, 0.0, 1.0);
+                let shadow = smoothstep(12.0, 40.0, lab.x);
+                let peak = max(lab.x, max(out_rgb.r, max(out_rgb.g, out_rgb.b)) * 100.0 * 0.86);
+                let roll = 1.0 - smoothstep(72.0, 98.0, peak);
+                let lift = eb * 22.0 * shadow * roll;
+                let chroma_scale = 1.0 - 0.08 * clamp(lift / 22.0, 0.0, 1.0);
+                lab.x = lab.x + lift;
+                lab.y = lab.y * chroma_scale + et * 6.0 * shadow * roll;
+                lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
+                out_rgb = mix(out_rgb, bs_rgb(lab), tone_mask);
+            }
+            // 5. Clarte : petit gain de detail de luminance sur yeux/levres seulement.
+            if bs_clarity > 0.001 {
+                let ec = sqrt(clamp(bs_clarity, 0.0, 1.0));
+                let feat = max(
+                    max(
+                        beauty_rect_mask(layer.eye_l, local01, 1.5),
+                        beauty_rect_mask(layer.eye_r, local01, 1.5),
+                    ),
+                    max(beauty_rect_mask(layer.mouth, local01, 1.3), skin * 0.55),
+                );
+                if feat > 0.001 {
+                    let n = 0.25 * (
+                        beauty_sample_yuv(bp + vec2<f32>(-1.0, 0.0)) +
+                        beauty_sample_yuv(bp + vec2<f32>(1.0, 0.0)) +
+                        beauty_sample_yuv(bp + vec2<f32>(0.0, -1.0)) +
+                        beauty_sample_yuv(bp + vec2<f32>(0.0, 1.0))
+                    );
+                    let detail = beauty_luma(out_rgb - n);
+                    let soft = detail / (1.0 + abs(detail) * 4.0);
+                    out_rgb = out_rgb + vec3<f32>(soft * (0.12 + ec) * 1.35 * feat);
+                }
+            }
+            rgb = clamp(out_rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+        }
+
         // Effet d'arriere-plan webcam. Miroir exact des branches HLSL et MSL : fx.z porte le
         // mode (1 = detourage, 2 = flou, 3 = fond plat), fx.w l'intensite du flou, fx.xy
         // l'etendue valide de la texture webcam pour ramener uv dans l'espace du masque.
+        // Le masque suit le warp de lissage (fg_mask_uv), pas le centre du flou.
         let effect = layer.fx.z;
         if effect > 0.5 {
-            let mask_uv = i.uv / max(layer.fx.xy, vec2<f32>(1e-6));
+            let mask_uv = fg_mask_uv / max(layer.fx.xy, vec2<f32>(1e-6));
             let person = clamp(textureSample(texMask, samp, mask_uv).r, 0.0, 1.0);
             if effect > 2.5 {
                 rgb = mix(layer.color.rgb, rgb, person);

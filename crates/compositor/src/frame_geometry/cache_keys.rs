@@ -1,4 +1,4 @@
-/// Constant buffer d'un calque : **176 octets**, un par draw.
+/// Constant buffer d'un calque : **704 octets** (176 + beauté webcam), un par draw.
 ///
 /// C'est le contrat partagé par les trois côtés — `cbuffer Layer` dans `shaders.hlsl`,
 /// `struct Layer` dans `shaders.metal` et `vk_shaders/layer.wgsl`, et ce struct. Ils doivent
@@ -34,8 +34,9 @@ pub struct LayerCB {
     pub trail_b: [f32; 4],
     pub trail_mb: [f32; 4],
     /// Vision face / eye / mouth boxes in raw camera uv (origin top-left), for the
-    /// macOS beauty pass. Appended after the existing fields so other backends' shader
-    /// layouts keep their offsets; all zeros when tracking found no face.
+    /// beauty pass (`shaders.metal` on macOS, `layer.wgsl` on Linux). Appended after
+    /// the existing fields so the first 176 bytes keep their offsets; all zeros when
+    /// tracking found no face (or when a backend uses the fallback ellipse).
     pub face: [f32; 4],
     pub eye_l: [f32; 4],
     pub eye_r: [f32; 4],

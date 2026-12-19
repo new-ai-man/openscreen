@@ -25,9 +25,13 @@ pub struct CameraEffectsSupport {
 ///
 /// - macOS: Metal + Apple Vision render beauty and the virtual avatar, and supply face
 ///   tracking.
-/// - Windows / Linux: neither `webcam_beauty` nor `webcam_avatar` has a render backend
-///   yet (RM-005), and face detection returns no result. Recording keeps using the
-///   renderer-processed camera stream there.
+/// - Linux: the wgpu shader has the beauty pass wired (compile-validated, not yet verified
+///   on Linux hardware), but capability advertisement stays off until real-device
+///   validation; the virtual avatar and face tracking are still unimplemented.
+/// - Windows: neither `webcam_beauty` nor `webcam_avatar` has a render backend yet
+///   (RM-005); the portable CPU beauty fallback is available as a building block, and
+///   face detection returns no result.
+/// - Off macOS, recording keeps using the renderer-processed camera stream.
 #[cfg(target_os = "macos")]
 pub const fn support() -> CameraEffectsSupport {
     CameraEffectsSupport {

@@ -67,12 +67,12 @@ fn layer_source(models: bool) -> String {
 /// en parcourant les 18 wallpapers livres) en laissant le jeu actif resident.
 const IMG_CACHE_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
 
-/// Taille du buffer uniforme d'un calque : `LayerCB` entier (176 octets), le `struct Layer` de
+/// Taille du buffer uniforme d'un calque : `LayerCB` entier (704 octets), le `struct Layer` de
 /// `layer.wgsl`. `blur.wgsl` n'en lit que les 128 premiers.
 const LAYER_BYTES: u64 = std::mem::size_of::<LayerCB>() as u64;
 
 /// `&LayerCB` -> ses octets. `LayerCB` est `#[repr(C, align(16))]`, son layout EST le buffer
-/// uniforme WGSL (dix vec4 et un vec2 + 2 f32 = 176 octets).
+/// uniforme WGSL (dix vec4, un vec2 + 2 f32, puis les champs beaute webcam = 704 octets).
 fn layer_bytes(cb: &LayerCB) -> &[u8] {
     unsafe { std::slice::from_raw_parts(cb as *const LayerCB as *const u8, LAYER_BYTES as usize) }
 }
@@ -3028,7 +3028,7 @@ impl Compositor {
             // precedente, et un rect source qui ne correspond pas au calque
             // dessine ferait diverger la trainee vers une zone de la texture qui
             // n'a jamais ete affichee. Seul `dst_prev` porte le mouvement.
-            let cb = LayerCB {
+            let mut cb = LayerCB {
                 dst: g.w_dst,
                 src: [u0, cv0, u1, cv1],
                 quad_px: g.w_px,
@@ -3047,6 +3047,10 @@ impl Compositor {
                 mb: [g.mb_taps, g.mb_amount, 1.0, 0.0],
                 ..Default::default()
             };
+            // Beaute webcam (mode 0) : champs trail_a/trail_b + grille de lissage de repli.
+            // La capacite `beauty` reste annoncee fausse tant que ce chemin WGSL n'a pas ete
+            // verifie sur une machine Linux (cf. `camera_effects::support`).
+            crate::camera_beauty::apply_beauty_layer_fallback(&mut cb, lp.webcam_beauty);
             // Le masque est lie par `make_bind` sur tous les draws, pas seulement
             // celui-ci : le layout l'exige (cf. `tex_entry(4)`).
             self.make_bind(&cb, Some((wy, wu, wv)), &dummy)
