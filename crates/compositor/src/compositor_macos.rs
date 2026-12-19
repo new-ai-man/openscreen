@@ -408,7 +408,7 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
             }
             let side = smoothstep01((gx.abs() - 0.18) / 0.42);
             let vert = smoothstep01((gy + 0.35) / 0.50) * (1.0 - smoothstep01((gy - 0.70) / 0.45));
-            let mag = 0.16 * w * side * vert;
+            let mag = 0.26 * w * side * vert;
             let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
             disp[j * COLS + i] = [dir * mag, 0.0];
         }
@@ -4102,9 +4102,9 @@ impl Compositor {
                     eye_r: if beauty_on { avatar_pose.right_eye } else { [0.0; 4] },
                     mouth: if beauty_on { avatar_pose.mouth_box } else { [0.0; 4] },
                     slim_meta: if beauty_on {
-                        [8.0, 7.0, 1.0, 0.22]
+                        [8.0, 7.0, 1.0, crate::camera_beauty::BEAUTY_SLIM_MAX]
                     } else {
-                        [8.0, 7.0, 0.0, 0.22]
+                        [8.0, 7.0, 0.0, crate::camera_beauty::BEAUTY_SLIM_MAX]
                     },
                     slim_pairs: if beauty_on {
                         avatar_pose.slim_pairs

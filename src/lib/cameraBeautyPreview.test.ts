@@ -16,7 +16,7 @@ describe("beautyPreviewFilter", () => {
 			camBeautyClarity: 0.5,
 		});
 		expect(beautyPreviewFilter(look)).toBe(
-			"brightness(2.050) contrast(1.140) saturate(1.120) sepia(0.000)",
+			"brightness(1.220) contrast(1.080) saturate(1.080) sepia(0.000)",
 		);
 	});
 });

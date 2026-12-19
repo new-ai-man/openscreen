@@ -4456,9 +4456,9 @@ float4 ps_main(VSOut i) : SV_Target
             float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
             float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
             float2 chroma = float2(cb, cr);
-            float2 skin_delta = (chroma - float2(0.43, 0.60)) / 0.085;
+            float2 skin_delta = (chroma - float2(0.43, 0.60)) / 0.095;
             float skin_g = exp(-0.5 * dot(skin_delta, skin_delta));
-            float2 fallback_delta = (chroma - float2(0.46, 0.59)) / 0.12;
+            float2 fallback_delta = (chroma - float2(0.46, 0.59)) / 0.14;
             float fallback_g = exp(-0.5 * dot(fallback_delta, fallback_delta));
             float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl))
                 * smoothstep(0.02, 0.07, cr - cb);
@@ -4484,28 +4484,31 @@ float4 ps_main(VSOut i) : SV_Target
             float tone_mask = base_skin * face_mask;
 
             float3 out_rgb = c0;
-            // 3. Lissage bilatéral des pixels de peau (poids spatial + couleur), texture préservée.
+            // 3. Lissage bilatéral : grille 9x9 étalée sur un rayon lié au visage.
             if (bs_smooth > 0.001 && smooth_mask > 0.001)
             {
                 float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
-                int rad = (int) clamp(round(face_w_px * 0.025), 1.0, 4.0);
-                float r2 = (float) (rad * rad) + 0.5;
-                float sigma_c = 0.075;
+                float rad = clamp(face_w_px * 0.05, 3.0, 16.0);
+                float step_px = rad * 0.25;
+                float r2 = rad * rad * 0.30 + 0.5;
+                float sigma_c = 0.06;
                 float3 sum = c0;
                 float wsum = 1.0;
-                [loop] for (int dy = -rad; dy <= rad; dy++)
+                [loop] for (int dy = -4; dy <= 4; dy++)
                 {
-                    [loop] for (int dx = -rad; dx <= rad; dx++)
+                    [loop] for (int dx = -4; dx <= 4; dx++)
                     {
                         if (dx == 0 && dy == 0) continue;
-                        float3 s = beauty_sample_yuv(bp + float2((float) dx, (float) dy));
+                        float2 off = float2((float) dx, (float) dy) * step_px;
+                        float3 s = beauty_sample_yuv(bp + off);
                         float3 d = s - c0;
-                        float w = exp(-0.5 * ((float) (dx * dx + dy * dy) / r2 + dot(d, d) / (sigma_c * sigma_c)));
+                        float dist2 = (float) (dx * dx + dy * dy) * step_px * step_px;
+                        float w = exp(-0.5 * (dist2 / r2 + dot(d, d) / (sigma_c * sigma_c)));
                         sum += s * w;
                         wsum += w;
                     }
                 }
-                float retain = 0.30 - 0.10 * bs_smooth;
+                float retain = 0.12 - 0.07 * bs_smooth;
                 out_rgb = lerp(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * (1.0 - retain));
             }
             // 4. Teinte Lab : éclaircit + rehausse la peau avec ombres préservées et hautes
@@ -4513,28 +4516,28 @@ float4 ps_main(VSOut i) : SV_Target
             if (bs_bright > 0.001 || bs_tone > 0.001)
             {
                 float3 lab = bs_lab(out_rgb);
-                float eb = sqrt(saturate(bs_bright));
+                float eb = pow(saturate(bs_bright), 1.35);
                 float et = saturate(bs_tone);
                 float shadow = smoothstep(12.0, 40.0, lab.x);
                 float peak = max(lab.x, max(out_rgb.r, max(out_rgb.g, out_rgb.b)) * 100.0 * 0.86);
                 float roll = 1.0 - smoothstep(72.0, 98.0, peak);
-                float lift = eb * 22.0 * shadow * roll;
-                float chroma_scale = 1.0 - 0.08 * saturate(lift / 22.0);
+                float lift = eb * 13.0 * shadow * roll;
+                float chroma_scale = 1.0 - 0.08 * saturate(lift / 13.0);
                 lab.x = lab.x + lift;
                 lab.y = lab.y * chroma_scale + et * 6.0 * shadow * roll;
                 lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
                 out_rgb = lerp(out_rgb, bs_rgb(lab), tone_mask);
             }
-            // 5. Clarté : petit gain de détail de luminance sur yeux/lèvres seulement.
+            // 5. Clarté : gain de détail multi-échelle sur la peau et les yeux/lèvres.
             if (bs_clarity > 0.001)
             {
-                float ec = sqrt(saturate(bs_clarity));
+                float ec = saturate(bs_clarity);
                 float feat = max(
                     max(
                         beauty_rect_mask(eye_l, local01, 1.5),
                         beauty_rect_mask(eye_r, local01, 1.5)
                     ),
-                    max(beauty_rect_mask(mouth, local01, 1.3), skin * 0.55)
+                    max(beauty_rect_mask(mouth, local01, 1.3), smooth_mask * 0.9)
                 );
                 if (feat > 0.001)
                 {
@@ -4544,9 +4547,18 @@ float4 ps_main(VSOut i) : SV_Target
                         beauty_sample_yuv(bp + float2(0.0, -1.0)) +
                         beauty_sample_yuv(bp + float2(0.0, 1.0))
                     );
+                    float3 n2 = 0.25 * (
+                        beauty_sample_yuv(bp + float2(-2.0, 0.0)) +
+                        beauty_sample_yuv(bp + float2(2.0, 0.0)) +
+                        beauty_sample_yuv(bp + float2(0.0, -2.0)) +
+                        beauty_sample_yuv(bp + float2(0.0, 2.0))
+                    );
                     float detail = beauty_luma(out_rgb - n);
                     float soft = detail / (1.0 + abs(detail) * 4.0);
-                    out_rgb = out_rgb + float3(soft * (0.12 + ec) * 1.35 * feat);
+                    float detail2 = beauty_luma(out_rgb - n2);
+                    float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
+                    float gain = ec * (0.25 + 1.75 * ec);
+                    out_rgb = out_rgb + float3((soft * 1.4 + soft2 * 1.6) * gain * feat);
                 }
             }
             rgb = saturate(out_rgb);

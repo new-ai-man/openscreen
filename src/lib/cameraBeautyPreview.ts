@@ -14,9 +14,11 @@ export function beautyPreviewFilter(
 ): string | undefined {
 	if (!look.beautyEnabled) return undefined;
 	const { brighten, tone, clarity } = look.beauty;
-	const brightness = 1 + brighten * 1.05;
-	const contrast = 1 + clarity * 0.28;
-	const saturate = 1 + tone * 0.45 + brighten * 0.12;
+	// Keep the live CSS approximation in the same gentle range as the real beauty shader:
+	// the old 1 + 1.05*brighten over-brightened the self-view from the first slider step.
+	const brightness = 1 + brighten * 0.22;
+	const contrast = 1 + clarity * 0.16;
+	const saturate = 1 + tone * 0.45 + brighten * 0.08;
 	const sepia = tone * 0.18;
 	// No CSS `blur()` here: it blurs the whole picture (background included) on the live
 	// recording preview instead of just the skin. Skin smoothing is rendered by the native

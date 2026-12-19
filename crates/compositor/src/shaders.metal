@@ -4528,9 +4528,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
             float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
             float2 chroma = float2(cb, cr);
-            float2 skinDelta = (chroma - float2(0.43, 0.60)) / 0.085;
+            float2 skinDelta = (chroma - float2(0.43, 0.60)) / 0.095;
             float skin = exp(-0.5 * dot(skinDelta, skinDelta));
-            float2 fallbackDelta = (chroma - float2(0.46, 0.59)) / 0.12;
+            float2 fallbackDelta = (chroma - float2(0.46, 0.59)) / 0.14;
             float fallback = exp(-0.5 * dot(fallbackDelta, fallbackDelta));
             float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl))
                         * smoothstep(0.02, 0.07, cr - cb);
@@ -4558,31 +4558,32 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             float toneMask = baseSkin * faceMask;
 
             float3 out_rgb = c0;
-            // 3. Bilateral skin smoothing on valid skin pixels only (spatial + colour distance
-            //    weights); retain a share of the original texture so skin never looks blurred.
+            // 3. Bilateral skin smoothing on valid skin pixels: an 81-tap lattice spread across
+            //    a face-scaled radius; colour weights keep edges/features sharp.
             if (bs_smooth > 0.001 && smoothMask > 0.001)
             {
                 float face_w_px = max(face_h.x * 2.0 * qpx.x, 24.0);
-                int rad = int(clamp(round(face_w_px * 0.025), 1.0, 4.0));
-                float r2 = float(rad * rad) + 0.5;
-                float sigmaC = 0.075;
+                float rad = clamp(face_w_px * 0.05, 3.0, 16.0);
+                float step_px = rad * 0.25;
+                float r2 = rad * rad * 0.30 + 0.5;
+                float sigmaC = 0.06;
                 float3 sum = c0;
                 float wsum = 1.0;
-                for (int dy = -rad; dy <= rad; dy++)
+                for (int dy = -4; dy <= 4; dy++)
                 {
-                    for (int dx = -rad; dx <= rad; dx++)
+                    for (int dx = -4; dx <= 4; dx++)
                     {
                         if (dx == 0 && dy == 0) continue;
-                        float3 s = beauty_sample_yuv(layer, bp + float2(float(dx), float(dy)), texY, texUV);
+                        float2 off = float2(float(dx), float(dy)) * step_px;
+                        float3 s = beauty_sample_yuv(layer, bp + off, texY, texUV);
                         float3 d = s - c0;
-                        float w = exp(-0.5 * (float(dx * dx + dy * dy) / r2 + dot(d, d) / (sigmaC * sigmaC)));
+                        float dist2 = float(dx * dx + dy * dy) * step_px * step_px;
+                        float w = exp(-0.5 * (dist2 / r2 + dot(d, d) / (sigmaC * sigmaC)));
                         sum += s * w;
                         wsum += w;
                     }
                 }
-                // Keep natural skin texture: even at 100% the bilateral result only replaces
-                // part of the pixel (and the tighter colour sigma keeps edges/features sharp).
-                float retain = 0.30 - 0.10 * bs_smooth;
+                float retain = 0.12 - 0.07 * bs_smooth;
                 out_rgb = mix(c0, sum / max(wsum, 1e-4), smoothMask * bs_smooth * (1.0 - retain));
             }
             // 4. Lab tone: brighten + warm/rosy skin with shadow preservation and highlight
@@ -4590,26 +4591,26 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             if (bs_bright > 0.001 || bs_tone > 0.001)
             {
                 float3 lab = bs_lab(out_rgb);
-                float eb = sqrt(saturate(bs_bright));
+                float eb = pow(saturate(bs_bright), 1.35);
                 float et = saturate(bs_tone);
                 float shadow = smoothstep(12.0, 40.0, lab.x);
                 float peak = max(lab.x, max(out_rgb.r, max(out_rgb.g, out_rgb.b)) * 100.0 * 0.86);
                 float roll = 1.0 - smoothstep(72.0, 98.0, peak);
-                float lift = eb * 22.0 * shadow * roll;
-                float chromaScale = 1.0 - 0.08 * clamp(lift / 22.0, 0.0, 1.0);
+                float lift = eb * 13.0 * shadow * roll;
+                float chromaScale = 1.0 - 0.08 * clamp(lift / 13.0, 0.0, 1.0);
                 lab.x += lift;
                 lab.y = lab.y * chromaScale + et * 6.0 * shadow * roll;
                 lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
                 out_rgb = mix(out_rgb, bs_rgb(lab), toneMask);
             }
-            // 5. Clarity: small luma-detail boost ONLY on eyes/lips (never whole-face sharpening).
+            // 5. Clarity: multi-scale luma-detail boost over skin and eyes/lips, strongest on features.
             if (bs_clarity > 0.001)
             {
-                float ec = sqrt(saturate(bs_clarity));
+                float ec = saturate(bs_clarity);
                 float feat = max(
                     max(beauty_rect_mask(layer, layer.eye_l, local01, 1.5),
                         beauty_rect_mask(layer, layer.eye_r, local01, 1.5)),
-                    max(beauty_rect_mask(layer, layer.mouth, local01, 1.3), skin * 0.55));
+                    max(beauty_rect_mask(layer, layer.mouth, local01, 1.3), smoothMask * 0.9));
                 if (feat > 0.001)
                 {
                     float3 n = 0.25 * (
@@ -4617,9 +4618,17 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         beauty_sample_yuv(layer, bp + float2(1.0, 0.0), texY, texUV) +
                         beauty_sample_yuv(layer, bp + float2(0.0, -1.0), texY, texUV) +
                         beauty_sample_yuv(layer, bp + float2(0.0, 1.0), texY, texUV));
+                    float3 n2 = 0.25 * (
+                        beauty_sample_yuv(layer, bp + float2(-2.0, 0.0), texY, texUV) +
+                        beauty_sample_yuv(layer, bp + float2(2.0, 0.0), texY, texUV) +
+                        beauty_sample_yuv(layer, bp + float2(0.0, -2.0), texY, texUV) +
+                        beauty_sample_yuv(layer, bp + float2(0.0, 2.0), texY, texUV));
                     float detail = beauty_luma(out_rgb - n);
                     float soft = detail / (1.0 + abs(detail) * 4.0);
-                    out_rgb += float3(soft * (0.12 + ec) * 1.35 * feat);
+                    float detail2 = beauty_luma(out_rgb - n2);
+                    float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
+                    float gain = ec * (0.25 + 1.75 * ec);
+                    out_rgb += float3((soft * 1.4 + soft2 * 1.6) * gain * feat);
                 }
             }
             rgb = clamp(out_rgb, 0.0, 1.0);

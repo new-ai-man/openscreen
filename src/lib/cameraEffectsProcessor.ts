@@ -323,9 +323,9 @@ void main() {
 		float yl = luma(cc);
 		float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
 		float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
-		vec2 skinDelta = (vec2(cb, cr) - vec2(0.43, 0.60)) / 0.085;
+		vec2 skinDelta = (vec2(cb, cr) - vec2(0.43, 0.60)) / 0.095;
 		float skin = exp(-0.5 * dot(skinDelta, skinDelta));
-		vec2 fbDelta = (vec2(cb, cr) - vec2(0.46, 0.59)) / 0.12;
+		vec2 fbDelta = (vec2(cb, cr) - vec2(0.46, 0.59)) / 0.14;
 		float fallback = exp(-0.5 * dot(fbDelta, fbDelta));
 		float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl)) * smoothstep(0.02, 0.07, cr - cb);
 		skin *= light;
@@ -347,48 +347,50 @@ void main() {
 		float toneMask = baseSkin * faceMask;
 
 		outRgb = c0;
-		// 2. Bilateral skin smoothing (5x5, spatial + colour weights, detail retained).
+		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius,
+		//    with colour weights keeping edges and features sharp while skin evens out.
 		if (uLook.x > 0.001 && smoothMask > 0.001) {
 			float faceWpx = max(faceHalf.x * 2.0 * q.x, 24.0);
-			float radf = clamp(round(faceWpx * 0.025), 1.0, 4.0);
-			float r2 = radf * radf + 0.5;
+			float rad = clamp(faceWpx * 0.05, 3.0, 16.0);
+			float stepPx = rad * 0.25;
+			float r2 = rad * rad * 0.30 + 0.5;
 			vec3 sum = c0;
 			float wsum = 1.0;
 			for (int dy = -4; dy <= 4; dy++) {
 				for (int dx = -4; dx <= 4; dx++) {
 					if (dx == 0 && dy == 0) continue;
-					vec2 off = vec2(float(dx), float(dy)) / q;
+					vec2 off = vec2(float(dx), float(dy)) * stepPx / q;
 					vec3 s = videoAt(sampleUv + off);
 					vec3 d = s - c0;
-					float w = exp(-0.5 * (float(dx * dx + dy * dy) / r2 + dot(d, d) / 0.005625));
+					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dot(d, d) / 0.0036));
 					sum += s * w;
 					wsum += w;
 				}
 			}
-			float retain = 0.30 - 0.10 * uLook.x;
+			float retain = 0.12 - 0.07 * uLook.x;
 			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * (1.0 - retain));
 		}
 		// 3. Lab tone (brighten + warm/rosy, shadow + highlight protection).
 		if (uLook.y > 0.001 || uLook.z > 0.001) {
 			vec3 lab = rgbToLab(outRgb);
-			float eb = sqrt(clamp(uLook.y, 0.0, 1.0));
+			float eb = pow(clamp(uLook.y, 0.0, 1.0), 1.35);
 			float et = clamp(uLook.z, 0.0, 1.0);
 			float shadow = smoothstep(12.0, 40.0, lab.x);
 			float peak = max(lab.x, max(outRgb.r, max(outRgb.g, outRgb.b)) * 100.0 * 0.86);
 			float roll = 1.0 - smoothstep(72.0, 98.0, peak);
-			float lift = eb * 22.0 * shadow * roll;
-			float chromaScale = 1.0 - 0.08 * clamp(lift / 22.0, 0.0, 1.0);
+			float lift = eb * 13.0 * shadow * roll;
+			float chromaScale = 1.0 - 0.08 * clamp(lift / 13.0, 0.0, 1.0);
 			lab.x += lift;
 			lab.y = lab.y * chromaScale + et * 6.0 * shadow * roll;
 			lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
 			outRgb = mix(outRgb, labToRgb(lab), toneMask);
 		}
-		// 4. Clarity only on eyes/lips.
+		// 4. Clarity: multi-scale luma detail over skin and eyes/lips, strongest on features.
 		if (uClarity > 0.001) {
-			float ec = sqrt(clamp(uClarity, 0.0, 1.0));
+			float ec = clamp(uClarity, 0.0, 1.0);
 			float feat = max(
 				max(rectMask(uEyeL, uv, 1.5), rectMask(uEyeR, uv, 1.5)),
-				max(rectMask(uMouth, uv, 1.3), skin * 0.55)
+				max(rectMask(uMouth, uv, 1.3), smoothMask * 0.9)
 			);
 			if (feat > 0.001) {
 				vec2 px = 1.0 / q;
@@ -398,9 +400,18 @@ void main() {
 					videoAt(sampleUv + vec2(0.0, -px.y)) +
 					videoAt(sampleUv + vec2(0.0, px.y))
 				);
+				vec3 n2 = 0.25 * (
+					videoAt(sampleUv + vec2(-2.0 * px.x, 0.0)) +
+					videoAt(sampleUv + vec2(2.0 * px.x, 0.0)) +
+					videoAt(sampleUv + vec2(0.0, -2.0 * px.y)) +
+					videoAt(sampleUv + vec2(0.0, 2.0 * px.y))
+				);
 				float detail = luma(outRgb - n);
 				float soft = detail / (1.0 + abs(detail) * 4.0);
-				outRgb += vec3(soft * (0.12 + ec) * 1.35 * feat);
+				float detail2 = luma(outRgb - n2);
+				float soft2 = detail2 / (1.0 + abs(detail2) * 5.0);
+				float gain = ec * (0.25 + 1.75 * ec);
+				outRgb += vec3((soft * 1.4 + soft2 * 1.6) * gain * feat);
 			}
 		}
 		outRgb = clamp(outRgb, 0.0, 1.0);
@@ -571,7 +582,7 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 			}
 			const side = smooth((Math.abs(gx) - 0.18) / 0.42);
 			const vert = smooth((gy + 0.35) / 0.5) * (1 - smooth((gy - 0.7) / 0.45));
-			const mag = 0.16 * w * side * vert;
+			const mag = 0.26 * w * side * vert;
 			const base = (j * COLS + i) * 2;
 			disp[base] = (gx >= 0 ? 1 : -1) * mag;
 			disp[base + 1] = 0;
@@ -958,7 +969,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.uniform1f(uniforms.clarity, look.clarity);
 		gl.uniform1f(uniforms.beauty, look.beauty ? 1 : 0);
 		gl.uniform1f(uniforms.slimActive, slimActive);
-		gl.uniform1f(uniforms.maxDisp, 0.22);
+		gl.uniform1f(uniforms.maxDisp, 0.32);
 		gl.uniform4fv(uniforms.slimPairs, slimPairs);
 		const face = faceData;
 		const hasFace = !!face && face.length >= 17 && face[2] > face[0] + 0.02;
