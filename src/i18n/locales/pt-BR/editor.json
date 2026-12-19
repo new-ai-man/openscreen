@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Som da contagem regressiva",
-		"countdownSoundTip": "Ativado: um toque suave por segundo, um acento mais agudo no último segundo e um sino ascendente ao iniciar. Desativado: silencioso.",
+		"countdownSoundTip": "Ativado: o mesmo toque suave por segundo (3, 2, 1) e um sino ascendente separado ao iniciar a gravação. Desativado: silencioso.",
 		"countdownSoundVolume": "Volume",
 		"countdownSoundVolumeTip": "Ajusta o volume dos avisos da contagem regressiva."
 	},

@@ -59,7 +59,10 @@ import { getAssetPath } from "@/lib/assetPath";
 import { DEFAULT_AVATAR_PACK, normalizeAvatarPackId } from "@/lib/avatarPacks";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
 import { beautyPreviewFilter } from "@/lib/cameraBeautyPreview";
-import { editorCameraLookPatchFromRecordingPatch } from "@/lib/cameraLook";
+import {
+	cameraLookFromRecordingPrefs,
+	editorCameraLookPatchFromRecordingPatch,
+} from "@/lib/cameraLook";
 import { cameraPreviewBorderRadius } from "@/lib/cameraPreview";
 import { splitFolderPath } from "@/lib/folderPath";
 import { canTurnMicrophoneOn } from "@/lib/microphoneAvailability";
@@ -1779,12 +1782,7 @@ export function RecStage({
 										mirrored={prefs.camMirrored}
 										style={{ position: "absolute", inset: 0 }}
 										videoStyle={{
-											filter: beautyPreviewFilter(prefs.camBeautyEnabled, {
-												smooth: prefs.camBeautySmooth,
-												brighten: prefs.camBeautyBrighten,
-												tone: prefs.camBeautyTone,
-												clarity: prefs.camBeautyClarity,
-											}),
+											filter: beautyPreviewFilter(cameraLookFromRecordingPrefs(prefs)),
 										}}
 									/>
 								) : isMac() && prefs.camAvatarEnabled ? (

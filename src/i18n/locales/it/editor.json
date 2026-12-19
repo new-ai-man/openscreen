@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Suono del conto alla rovescia",
-		"countdownSoundTip": "Attivo: un tono morbido ogni secondo, un accento più acuto nell'ultimo secondo e un rintocco ascendente all'avvio. Disattivo: silenzioso.",
+		"countdownSoundTip": "Attivo: lo stesso tono morbido ogni secondo (3, 2, 1) e un rintocco ascendente distinto all'avvio della registrazione. Disattivo: silenzioso.",
 		"countdownSoundVolume": "Volume",
 		"countdownSoundVolumeTip": "Regola il volume dei segnali del conto alla rovescia."
 	},

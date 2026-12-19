@@ -87,6 +87,8 @@ export type HideCountdownOverlayOptions = {
 	 * Hiding then would take the new countdown off the screen.
 	 */
 	isSuperseded?: () => boolean;
+	/** True when every countdown digit has finished; false when the take was cancelled. */
+	completed?: boolean;
 	timeoutMs?: number;
 };
 
@@ -96,6 +98,7 @@ export async function hideCountdownOverlay(
 	{
 		platform,
 		isSuperseded = () => false,
+		completed = false,
 		timeoutMs = COUNTDOWN_OVERLAY_CLEAR_TIMEOUT_MS,
 	}: HideCountdownOverlayOptions,
 ): Promise<void> {
@@ -105,7 +108,7 @@ export async function hideCountdownOverlay(
 			? waitForCleared(overlay.webContents.ipc, runId, timeoutMs)
 			: null;
 
-	overlay.webContents.send("countdown-overlay-value", null, runId);
+	overlay.webContents.send("countdown-overlay-value", null, runId, completed);
 
 	if (cleared) {
 		await cleared;

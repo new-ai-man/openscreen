@@ -42,6 +42,31 @@ const assetBaseUrl = assetBaseUrlArg ? assetBaseUrlArg.slice(ASSET_BASE_URL_ARG_
 // so a synchronous read here saves the renderer's every-call IPC round-trip.
 const PLATFORM = process.platform;
 
+// Countdown overlay values can arrive before React has subscribed to them (the window is
+// already loaded and the first digit is sent the moment it is shown), so keep the last value
+// until a listener attaches instead of dropping the first tick.
+type CountdownOverlayValueListener = (
+	value: number | null,
+	runId: number,
+	completed?: boolean,
+) => void;
+const countdownOverlayValueListeners = new Set<CountdownOverlayValueListener>();
+let pendingCountdownOverlayValue: {
+	value: number | null;
+	runId: number;
+	completed: boolean;
+} | null = null;
+ipcRenderer.on(
+	"countdown-overlay-value",
+	(_event, value: number | null, runId: number, completed = false) => {
+		// Keep the latest value even when a listener is attached: React StrictMode remounts
+		// effects in development, and the replacement listener must still receive its first digit.
+		pendingCountdownOverlayValue = { value, runId, completed: completed === true };
+		for (const listener of countdownOverlayValueListeners) listener(value, runId, completed);
+	},
+);
+ipcRenderer.send("countdown-overlay-ready");
+
 // Preview frames the main process hands over as shared GPU textures (see
 // `compositorViewService`). Electron gives up on a send after 1 s without a receiver, so it is
 // registered here, at load, and forwards to whichever listener the page has set.
@@ -703,15 +728,20 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	setCountdownOverlayValue: (value: number, runId: number) => {
 		return ipcRenderer.invoke("countdown-overlay-set-value", value, runId);
 	},
-	hideCountdownOverlay: (runId: number) => {
-		return ipcRenderer.invoke("countdown-overlay-hide", runId);
+	hideCountdownOverlay: (runId: number, completed = false) => {
+		return ipcRenderer.invoke("countdown-overlay-hide", runId, completed);
 	},
-	onCountdownOverlayValue: (callback: (value: number | null, runId: number) => void) => {
-		const listener = (_event: unknown, value: number | null, runId: number) =>
-			callback(value, runId);
-		ipcRenderer.on("countdown-overlay-value", listener);
-		ipcRenderer.send("countdown-overlay-ready");
-		return () => ipcRenderer.removeListener("countdown-overlay-value", listener);
+	onCountdownOverlayValue: (
+		callback: (value: number | null, runId: number, completed?: boolean) => void,
+	) => {
+		countdownOverlayValueListeners.add(callback);
+		if (pendingCountdownOverlayValue) {
+			const pending = pendingCountdownOverlayValue;
+			callback(pending.value, pending.runId, pending.completed);
+		}
+		return () => {
+			countdownOverlayValueListeners.delete(callback);
+		};
 	},
 	notifyCountdownOverlayCleared: (runId: number) => {
 		ipcRenderer.send("countdown-overlay-cleared", runId);

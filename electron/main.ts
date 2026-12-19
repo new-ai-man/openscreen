@@ -1689,6 +1689,9 @@ appReady?.then(async () => {
 	}
 
 	createWindow();
+	// Warm the hidden countdown overlay as soon as the app starts, so the first "record" click
+	// shows the digit and plays its cue immediately instead of waiting for a renderer to boot.
+	createCountdownOverlayWindowWrapper();
 	// Off unless the user turned it on in Settings → AI. Started here rather than
 	// in registerIpcHandlers so neither the headless CLI nor a bench run binds it.
 	void mcpController.startIfEnabled();

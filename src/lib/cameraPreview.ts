@@ -1,3 +1,5 @@
+import { cameraRoundness } from "./cameraShape";
+
 export const CAMERA_PREVIEW_SIZES = [160, 224, 320] as const;
 export const CAMERA_PREVIEW_DEFAULT_SIZE = 224;
 /** Kept for IPC compatibility; the preview window is always square now. */
@@ -66,11 +68,5 @@ export function cameraPreviewBorderRadius(
 	shape: "square" | "circle" | undefined,
 	roundness: number | undefined,
 ): string {
-	const value =
-		shape === "circle"
-			? 1
-			: typeof roundness === "number" && Number.isFinite(roundness)
-				? Math.min(1, Math.max(0, roundness))
-				: 0.7;
-	return `${value * 50}%`;
+	return `${cameraRoundness(shape, roundness) * 50}%`;
 }

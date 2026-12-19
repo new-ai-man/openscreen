@@ -21,8 +21,8 @@ function fakeOverlay({ visible = true } = {}) {
 			calls.push("hide");
 		}),
 		webContents: {
-			send: vi.fn((channel: string, value: unknown, runId: unknown) => {
-				calls.push(`send ${channel} ${String(value)} ${String(runId)}`);
+			send: vi.fn((channel: string, value: unknown, runId: unknown, completed: unknown) => {
+				calls.push(`send ${channel} ${String(value)} ${String(runId)} ${String(completed)}`);
 			}),
 			ipc,
 		},
@@ -111,27 +111,27 @@ describe("hideCountdownOverlay", () => {
 			});
 
 			await settle();
-			expect(calls).toEqual(["send countdown-overlay-value null 7"]);
+			expect(calls).toEqual(["send countdown-overlay-value null 7 false"]);
 			expect(overlay.hide).not.toHaveBeenCalled();
 			// The caller starts the capture when this resolves, so it must still be pending.
 			expect(done).toBe(false);
 
 			cleared(7);
 			await hiding;
-			expect(calls).toEqual(["send countdown-overlay-value null 7", "hide"]);
+			expect(calls).toEqual(["send countdown-overlay-value null 7 false", "hide"]);
 			expect(overlay.webContents.ipc.listenerCount(COUNTDOWN_OVERLAY_CLEARED_CHANNEL)).toBe(0);
 		});
 
 		it("listens for the report before asking for the clear, so a fast renderer is not missed", async () => {
 			const { overlay, calls } = fakeOverlay();
-			overlay.webContents.send.mockImplementation((channel, value, runId) => {
-				calls.push(`send ${channel} ${String(value)} ${String(runId)}`);
+			overlay.webContents.send.mockImplementation((channel, value, runId, completed) => {
+				calls.push(`send ${channel} ${String(value)} ${String(runId)} ${String(completed)}`);
 				overlay.webContents.ipc.emit(COUNTDOWN_OVERLAY_CLEARED_CHANNEL, {}, runId);
 			});
 
 			await hideCountdownOverlay(overlay, 3, { platform: "linux" });
 
-			expect(calls).toEqual(["send countdown-overlay-value null 3", "hide"]);
+			expect(calls).toEqual(["send countdown-overlay-value null 3 false", "hide"]);
 		});
 
 		it("ignores a cleared report from another countdown run", async () => {
@@ -191,9 +191,20 @@ describe("hideCountdownOverlay", () => {
 
 			await hideCountdownOverlay(overlay, 2, { platform: "linux" });
 
-			expect(calls).toEqual(["send countdown-overlay-value null 2", "hide"]);
+			expect(calls).toEqual(["send countdown-overlay-value null 2 false", "hide"]);
 			expect(overlay.webContents.ipc.listenerCount(COUNTDOWN_OVERLAY_CLEARED_CHANNEL)).toBe(0);
 		});
+	});
+
+	it("forwards that the countdown completed before hiding", async () => {
+		const { overlay, calls, cleared } = fakeOverlay();
+		const hiding = hideCountdownOverlay(overlay, 5, { platform: "linux", completed: true });
+
+		await settle();
+		expect(calls).toEqual(["send countdown-overlay-value null 5 true"]);
+		cleared(5);
+		await hiding;
+		expect(calls).toEqual(["send countdown-overlay-value null 5 true", "hide"]);
 	});
 
 	it.each([
@@ -205,7 +216,7 @@ describe("hideCountdownOverlay", () => {
 		// Not awaited: the hide must already have happened synchronously.
 		void hideCountdownOverlay(overlay, 6, { platform });
 
-		expect(calls).toEqual(["send countdown-overlay-value null 6", "hide"]);
+		expect(calls).toEqual(["send countdown-overlay-value null 6 false", "hide"]);
 		expect(overlay.webContents.ipc.listenerCount(COUNTDOWN_OVERLAY_CLEARED_CHANNEL)).toBe(0);
 	});
 });

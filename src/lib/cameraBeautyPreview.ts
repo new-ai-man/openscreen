@@ -1,19 +1,19 @@
-import { DEFAULT_WEBCAM_BEAUTY, type WebcamBeautySettings } from "./projectDefaults";
+import type { CameraLook } from "./cameraLook";
 
 /**
  * A CSS filter approximation of the compositor's beauty pass, for the live self-view
  * previews while recording. The exported video is rendered by the compositor with the real
  * beauty shader; this keeps the on-screen preview aligned with the amounts the user chose,
  * without touching the recorded camera track.
+ *
+ * Takes the shared normalised look so missing/out-of-range amounts fall back and clamp
+ * exactly like the WebGL2 processor and the native compositor.
  */
 export function beautyPreviewFilter(
-	enabled: boolean,
-	params?: Partial<Pick<WebcamBeautySettings, "smooth" | "brighten" | "tone" | "clarity">>,
+	look: Pick<CameraLook, "beautyEnabled" | "beauty">,
 ): string | undefined {
-	if (!enabled) return undefined;
-	const brighten = params?.brighten ?? DEFAULT_WEBCAM_BEAUTY.brighten;
-	const tone = params?.tone ?? DEFAULT_WEBCAM_BEAUTY.tone;
-	const clarity = params?.clarity ?? DEFAULT_WEBCAM_BEAUTY.clarity;
+	if (!look.beautyEnabled) return undefined;
+	const { brighten, tone, clarity } = look.beauty;
 	const brightness = 1 + brighten * 1.05;
 	const contrast = 1 + clarity * 0.28;
 	const saturate = 1 + tone * 0.45 + brighten * 0.12;

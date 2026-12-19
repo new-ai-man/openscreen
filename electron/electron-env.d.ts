@@ -604,9 +604,9 @@ interface Window {
 		}) => void;
 		showCountdownOverlay: (value: number, runId: number) => Promise<boolean>;
 		setCountdownOverlayValue: (value: number, runId: number) => Promise<void>;
-		hideCountdownOverlay: (runId: number) => Promise<void>;
+		hideCountdownOverlay: (runId: number, completed?: boolean) => Promise<void>;
 		onCountdownOverlayValue: (
-			callback: (value: number | null, runId: number) => void,
+			callback: (value: number | null, runId: number, completed?: boolean) => void,
 		) => () => void;
 		/** The overlay painted a frame without the digit; a Linux hide waits for this. */
 		notifyCountdownOverlayCleared: (runId: number) => void;

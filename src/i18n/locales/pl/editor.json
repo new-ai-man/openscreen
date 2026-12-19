@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Dźwięk odliczania",
-		"countdownSoundTip": "Wł.: miękki sygnał co sekundę, wyraźniejszy akcent w ostatniej sekundzie i wznoszący dzwonek na starcie. Wył.: cisza.",
+		"countdownSoundTip": "Wł.: co sekundę ten sam miękki sygnał (3, 2, 1) i osobny wznoszący dzwonek na początku nagrywania. Wył.: cisza.",
 		"countdownSoundVolume": "Głośność",
 		"countdownSoundVolumeTip": "Reguluje głośność sygnałów odliczania."
 	},

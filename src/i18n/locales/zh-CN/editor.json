@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "倒计时提示音",
-		"countdownSoundTip": "开启：每秒播放柔和短音，最后 1 秒升调强调，开始录制时播放上扬双音；关闭：倒计时静音。",
+		"countdownSoundTip": "开启：3、2、1 每秒播放相同的柔和短音，正式开始录制时单独播放上扬提示音；关闭：倒计时静音。",
 		"countdownSoundVolume": "音量",
 		"countdownSoundVolumeTip": "调节倒计时提示音的大小。"
 	},

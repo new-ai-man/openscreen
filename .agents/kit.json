@@ -14,6 +14,7 @@
 	"gateScripts": [
 		{ "script": "scripts/sync-agent-entry.mjs", "args": ["--check"], "label": "stub 与入口指针" },
 		{ "script": "scripts/handoff.mjs", "args": ["check"], "label": "交接包体检" },
+		{ "script": "scripts/roadmap.mjs", "args": ["check"], "label": "路线图体检" },
 		{ "script": "scripts/check-docs.mjs", "args": [], "label": "项目文档引用（docs:check）" },
 		{
 			"script": "scripts/check-design.mjs",

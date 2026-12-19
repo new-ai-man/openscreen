@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { CountdownSoundPlayer, GO_DELAY_MS } from "@/lib/countdownSound";
+import { CountdownSoundPlayer } from "@/lib/countdownSound";
 
 /**
  * Display frames to let pass after the digit is cleared before saying so: one for Chromium to
@@ -21,7 +21,6 @@ function afterAnimationFrames(count: number, callback: () => void) {
 interface CountdownRunState {
 	active: boolean;
 	runId: number | null;
-	goPlayed: boolean;
 }
 
 export function CountdownOverlay() {
@@ -31,7 +30,7 @@ export function CountdownOverlay() {
 		playerRef.current = new CountdownSoundPlayer();
 	}
 	const player = playerRef.current;
-	const runRef = useRef<CountdownRunState>({ active: false, runId: null, goPlayed: false });
+	const runRef = useRef<CountdownRunState>({ active: false, runId: null });
 
 	useEffect(() => {
 		let active = true;
@@ -55,39 +54,36 @@ export function CountdownOverlay() {
 	}, [player]);
 
 	useEffect(() => {
-		const unsubscribe = window.electronAPI.onCountdownOverlayValue((nextValue, runId) => {
-			if (nextValue !== null) {
-				player.playTick(nextValue);
-				runRef.current = { active: true, runId, goPlayed: false };
-				if (nextValue === 1) {
-					player.scheduleGo(GO_DELAY_MS, () => {
-						if (runRef.current.runId === runId) runRef.current.goPlayed = true;
-					});
-				}
-			} else {
-				const run = runRef.current;
-				if (run.active && run.runId === runId) {
-					if (!run.goPlayed) {
-						// Hidden before the go chime could play: the take was cancelled.
-						player.playCancel();
+		const unsubscribe = window.electronAPI.onCountdownOverlayValue(
+			(nextValue, runId, completed) => {
+				if (nextValue !== null) {
+					player.playTick(nextValue);
+					runRef.current = { active: true, runId };
+				} else {
+					const run = runRef.current;
+					if (run.runId !== runId) {
+						// A late clear from an earlier run must not cut off a newer countdown's audio.
+					} else if (run.active) {
+						if (completed) {
+							// All digits finished: play the distinct start chime after the final tick.
+							player.playGoNotes();
+						} else {
+							player.playCancel();
+						}
+						runRef.current = { active: false, runId };
 					} else {
-						// Natural completion: the chime already started (or is on its tail).
-						player.cancelScheduledGo();
+						player.stop();
 					}
-					runRef.current = { active: false, runId: null, goPlayed: false };
-				} else if (!run.active) {
-					// A late clear from an earlier run must not cut off a newer countdown's audio.
-					player.stop();
 				}
-			}
-			// Committed now rather than batched, so every frame counted below is already empty.
-			flushSync(() => setValue(nextValue));
-			if (nextValue === null) {
-				afterAnimationFrames(CLEARED_AFTER_FRAMES, () =>
-					window.electronAPI.notifyCountdownOverlayCleared(runId),
-				);
-			}
-		});
+				// Committed now rather than batched, so every frame counted below is already empty.
+				flushSync(() => setValue(nextValue));
+				if (nextValue === null) {
+					afterAnimationFrames(CLEARED_AFTER_FRAMES, () =>
+						window.electronAPI.notifyCountdownOverlayCleared(runId),
+					);
+				}
+			},
+		);
 
 		return () => {
 			unsubscribe();

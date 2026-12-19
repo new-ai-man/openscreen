@@ -1,18 +1,10 @@
 // @vitest-environment jsdom
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	CANCEL_END_HZ,
-	GO_DELAY_MS,
-	GO_HIGH_HZ,
-	GO_LOW_HZ,
-	LAST_TICK_HIGH_HZ,
-	LAST_TICK_LOW_HZ,
-	TICK_HZ,
-} from "@/lib/countdownSound";
+import { CANCEL_END_HZ, GO_HIGH_HZ, GO_LOW_HZ, TICK_HZ } from "@/lib/countdownSound";
 import { CLEARED_AFTER_FRAMES, CountdownOverlay } from "./CountdownOverlay";
 
-type ValueListener = (value: number | null, runId: number) => void;
+type ValueListener = (value: number | null, runId: number, completed?: boolean) => void;
 type PrefsListener = (prefs: {
 	countdownSoundEnabled?: boolean;
 	countdownSoundVolume?: number;
@@ -158,7 +150,7 @@ describe("CountdownOverlay", () => {
 		expect(notifyCleared).not.toHaveBeenCalled();
 	});
 
-	it("ticks each second, accents the last second, and glides down on cancel", () => {
+	it("plays the same tick for 3, 2 and 1, and glides down on cancel", () => {
 		act(() => pushValue(3, 4));
 		expect(audioContexts).toHaveLength(1);
 		const context = audioContexts[0];
@@ -172,61 +164,51 @@ describe("CountdownOverlay", () => {
 		expect(context.oscillators.at(-1)?.frequency.value).toBe(TICK_HZ);
 
 		act(() => pushValue(1, 4));
-		expect(context.oscillators).toHaveLength(4);
-		expect(context.oscillators[2].frequency.value).toBe(LAST_TICK_LOW_HZ);
-		expect(context.oscillators[3].frequency.value).toBe(LAST_TICK_HIGH_HZ);
-		expect(context.oscillators[3].startedAt).toBeCloseTo(20.075);
+		expect(context.oscillators).toHaveLength(3);
+		expect(context.oscillators.at(-1)?.frequency.value).toBe(TICK_HZ);
+		expect(context.oscillators.at(-1)?.startedAt).toBe(20);
 
 		act(() => pushValue(null, 4));
 		const cancel = context.oscillators.at(-1);
-		expect(context.oscillators).toHaveLength(5);
+		expect(context.oscillators).toHaveLength(4);
 		expect(cancel?.frequency.value).toBe(CANCEL_END_HZ);
 		expect(cancel?.frequency.ramps).toEqual([{ value: CANCEL_END_HZ, time: 20.2 }]);
 	});
 
-	it("plays the rising go chime after the final tick on natural completion", () => {
-		vi.useFakeTimers();
+	it("plays the rising go chime separately once all digits have completed", () => {
 		act(() => pushValue(1, 7));
 		const context = audioContexts[0];
-		expect(context.oscillators).toHaveLength(2);
+		expect(context.oscillators).toHaveLength(1);
+		expect(context.oscillators[0].frequency.value).toBe(TICK_HZ);
 
-		act(() => vi.advanceTimersByTime(GO_DELAY_MS - 1));
-		expect(context.oscillators).toHaveLength(2);
-		act(() => vi.advanceTimersByTime(1));
-		expect(context.oscillators).toHaveLength(6);
-		expect(context.oscillators.slice(2).map((oscillator) => oscillator.frequency.value)).toEqual([
+		act(() => pushValue(null, 7, true));
+		expect(context.oscillators).toHaveLength(5);
+		expect(context.oscillators.slice(1).map((oscillator) => oscillator.frequency.value)).toEqual([
 			GO_LOW_HZ,
 			GO_LOW_HZ * 2,
 			GO_HIGH_HZ,
 			GO_HIGH_HZ * 2,
 		]);
-		expect(context.oscillators[4].startedAt).toBeCloseTo(20.09);
-
-		// A natural completion keeps the chime and adds no cancel glide.
-		act(() => pushValue(null, 7));
-		expect(context.oscillators).toHaveLength(6);
+		expect(context.oscillators[3].startedAt).toBeCloseTo(20.11);
 	});
 
-	it("drops the pending go chime and falls into the cancel glide when hidden early", () => {
-		vi.useFakeTimers();
+	it("plays the falling cancel glide and no go chime when hidden early", () => {
 		act(() => pushValue(1, 8));
-		act(() => vi.advanceTimersByTime(GO_DELAY_MS - 10));
-		act(() => pushValue(null, 8));
-		act(() => vi.advanceTimersByTime(GO_DELAY_MS));
+		act(() => pushValue(null, 8, false));
 		const oscillators = audioContexts[0].oscillators;
-		expect(oscillators).toHaveLength(3);
+		expect(oscillators).toHaveLength(2);
 		expect(oscillators.at(-1)?.frequency.value).toBe(CANCEL_END_HZ);
+		expect(oscillators.some((oscillator) => oscillator.frequency.value === GO_LOW_HZ)).toBe(false);
 	});
 
 	it("does not let a stale clear from an earlier run stop the current countdown", () => {
-		vi.useFakeTimers();
 		act(() => pushValue(1, 1));
 		act(() => pushValue(1, 2));
 		const context = audioContexts[0];
 		const before = context.oscillators.length;
-		act(() => pushValue(null, 1));
+		act(() => pushValue(null, 1, true));
 		expect(context.oscillators).toHaveLength(before);
-		act(() => vi.advanceTimersByTime(GO_DELAY_MS));
+		act(() => pushValue(null, 2, true));
 		expect(context.oscillators).toHaveLength(before + 4);
 	});
 

@@ -41,6 +41,19 @@ public final class MicrophoneVoiceProcessor {
 	/// Small makeup after the denoiser so the cleaned voice is not quieter than the raw mic.
 	private static let makeupGain = 1.26
 	private static let limiterCeiling = 0.95
+	/// Voice-activity gate: closes to `gateFloor` during speech-free stretches so leading,
+	/// trailing and inter-sentence room noise is cut, while the spectral denoiser stays gentle.
+	private static let voiceBandLowBin = 5 // ~234 Hz
+	private static let voiceBandHighBin = 85 // ~3.98 kHz
+	private static let vadOnRatio: Float = 3.5
+	/// Two consecutive loud/periodic hops (~10 ms) before opening: single noise spikes alone
+	/// must not open the gate.
+	private static let vadOnHops = 2
+	/// Keep the gate open through short gaps between words and unvoiced tails.
+	private static let gateHangoverHops = 60 // 60 * 256 / 48000 = 320 ms
+	/// About -36.5 dB: leaves no audible wind/hiss bed under the voice.
+	private static let gateFloor: Float = 0.015
+	private static let voicedCorrelationThreshold: Float = 0.5
 
 	private let log2n = vDSP_Length(10)
 	private let fftSetup: FFTSetup
@@ -69,6 +82,21 @@ public final class MicrophoneVoiceProcessor {
 	private let limiterRelease: Double
 	private var fedFrames: Int64 = 0
 	private var emittedFrames: Int64 = 0
+
+	// Voice activity / gate state. Hops are 256 frames (5.3 ms).
+	private var voiceBandSmooth: Float = 0
+	private var voiceFloor: Float = 0
+	private var voiceFloorReady = false
+	private var voiceHoldHops = 0
+	private var voiceCandidateHops = 0
+	private var gateGain: Float = 0.015
+	private var voiceActiveThisFrame = false
+	private var frameIsDigitalSilence = false
+	private let bandSmoothing: Float
+	private let noiseFloorRise: Float
+	private let noiseFloorFall: Float
+	private let gateAttack: Float
+	private let gateRelease: Float
 
 	public init() {
 		fftSetup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
@@ -120,6 +148,12 @@ public final class MicrophoneVoiceProcessor {
 		// Fast attack keeps peaks under the ceiling; slower release avoids gain pumping.
 		limiterAttack = exp(-1.0 / (0.0002 * Self.sampleRate))
 		limiterRelease = exp(-1.0 / (0.08 * Self.sampleRate))
+		let hopSeconds = Double(Self.hop) / Self.sampleRate
+		bandSmoothing = Float(exp(-hopSeconds / 0.03))
+		noiseFloorRise = Float(1 - exp(-hopSeconds / 1.5))
+		noiseFloorFall = Float(exp(-hopSeconds / 0.5))
+		gateAttack = Float(exp(-hopSeconds / 0.008))
+		gateRelease = Float(exp(-hopSeconds / 0.09))
 	}
 
 	deinit {
@@ -213,8 +247,9 @@ public final class MicrophoneVoiceProcessor {
 					limiterEnvelope > Self.limiterCeiling
 					? Self.limiterCeiling / limiterEnvelope
 					: 1.0
-				output.append(Float(max(-0.98, min(0.98, left * limitGain))))
-				output.append(Float(max(-0.98, min(0.98, right * limitGain))))
+				let gate = Double(gateGain)
+				output.append(Float(max(-0.98, min(0.98, left * limitGain * gate))))
+				output.append(Float(max(-0.98, min(0.98, right * limitGain * gate))))
 			}
 
 			for channel in 0..<Self.channelCount {
@@ -262,7 +297,16 @@ public final class MicrophoneVoiceProcessor {
 			power[bin] = real[bin] * real[bin] + imag[bin] * imag[bin]
 		}
 
-		updateNoiseModel(power: power, channel: channel)
+		if channel == 0 {
+			updateVoiceGate(power: power, frame: frame)
+		}
+		if !frameIsDigitalSilence {
+			updateNoiseModel(
+				power: power,
+				channel: channel,
+				freezeMinimum: voiceActiveThisFrame || voiceCandidateHops > 0
+			)
+		}
 
 		// Noise estimate: minimum smoothed power over the last ~1.6 s, biased upward
 		// because the minimum of a smoothed periodogram under-estimates its mean.
@@ -275,7 +319,12 @@ public final class MicrophoneVoiceProcessor {
 					minimum = min(minimum, blockHistory[channel][slot][bin])
 				}
 			}
-			noise[bin] = max(minimum, 1e-12) * Self.noiseBias
+			// No floor learned yet (speech from the very first frame): trust the signal and
+			// leave the gain at 1 instead of turning the sentinel into an infinite estimate.
+			noise[bin] =
+				minimum == .greatestFiniteMagnitude
+				? 0
+				: max(minimum, 1e-12) * Self.noiseBias
 		}
 
 		var gain = [Float](repeating: Self.gainFloor, count: binCount)
@@ -332,7 +381,128 @@ public final class MicrophoneVoiceProcessor {
 		return output
 	}
 
-	private func updateNoiseModel(power: [Float], channel: Int) {
+	/// Tracks whether the microphone is carrying speech. Speech is either clearly above the
+	/// learned noise floor in the voice band, or voiced (periodic) even when a loud fan/wind
+	/// bed keeps the raw energy ratio low. Periodicity is measured on a 12 kHz decimation of
+	/// the high-passed frame, looking for a pitch peak between ~75 and 400 Hz.
+	private func updateVoiceGate(power: [Float], frame: [Float]) {
+		var peak: Float = 0
+		for sample in frame {
+			peak = max(peak, abs(sample))
+		}
+		let digitalSilence = peak < 1e-6
+		frameIsDigitalSilence = digitalSilence
+		if digitalSilence {
+			// Packet-gap padding or a muted frame: never let it collapse the floor or close early.
+			if voiceHoldHops > 0 {
+				voiceHoldHops -= 1
+				voiceActiveThisFrame = true
+			} else {
+				voiceActiveThisFrame = false
+			}
+			advanceGate(active: voiceActiveThisFrame)
+			return
+		}
+
+		var bandPower: Float = 0
+		for bin in Self.voiceBandLowBin...Self.voiceBandHighBin {
+			bandPower += power[bin]
+		}
+		if voiceBandSmooth == 0 {
+			voiceBandSmooth = bandPower
+		} else {
+			voiceBandSmooth =
+				bandSmoothing * voiceBandSmooth + (1 - bandSmoothing) * bandPower
+		}
+		if !voiceFloorReady {
+			voiceFloor = max(voiceBandSmooth, 1e-12)
+			voiceFloorReady = true
+		}
+		let ratio = voiceBandSmooth / max(voiceFloor, 1e-12)
+		let triggered = ratio >= Self.vadOnRatio || isVoicedSpeech(frame: frame)
+		if triggered {
+			voiceCandidateHops = min(Self.vadOnHops, voiceCandidateHops + 1)
+			if voiceCandidateHops >= Self.vadOnHops {
+				voiceHoldHops = Self.gateHangoverHops
+			}
+		} else {
+			voiceCandidateHops = 0
+		}
+		var active = voiceHoldHops > 0
+		if active {
+			voiceHoldHops -= 1
+		}
+		voiceActiveThisFrame = active
+		if !active {
+			if voiceBandSmooth < voiceFloor {
+				voiceFloor = voiceBandSmooth + noiseFloorFall * (voiceFloor - voiceBandSmooth)
+			} else {
+				voiceFloor += (voiceBandSmooth - voiceFloor) * noiseFloorRise
+			}
+			voiceFloor = max(voiceFloor, 1e-12)
+		}
+		advanceGate(active: active)
+	}
+
+	private func advanceGate(active: Bool) {
+		let target: Float = active ? 1 : Self.gateFloor
+		if target > gateGain {
+			gateGain = gateAttack * gateGain + (1 - gateAttack) * target
+		} else {
+			gateGain = gateRelease * gateGain + (1 - gateRelease) * target
+		}
+	}
+
+	private func isVoicedSpeech(frame: [Float]) -> Bool {
+		let decimation = 4
+		let count = frame.count / decimation
+		guard count >= 128 else {
+			return false
+		}
+		var samples = [Float](repeating: 0, count: count)
+		var mean: Float = 0
+		for index in 0..<count {
+			let value = frame[index * decimation]
+			samples[index] = value
+			mean += value
+		}
+		mean /= Float(count)
+		var total: Float = 0
+		for index in 0..<count {
+			samples[index] -= mean
+			total += samples[index] * samples[index]
+		}
+		guard total > 1e-7 else {
+			return false
+		}
+		let lowRate = Self.sampleRate / Double(decimation)
+		let minLag = Int(lowRate / 1_000) // ~12 samples = 1 ms
+		let maxLag = min(count - 32, Int(lowRate / 75)) // ~160 samples = 13.3 ms
+		guard maxLag > minLag else {
+			return false
+		}
+		var best: Float = 0
+		for lag in minLag...maxLag {
+			var dot: Float = 0
+			var energyA: Float = 0
+			var energyB: Float = 0
+			let span = count - lag
+			for index in 0..<span {
+				let a = samples[index]
+				let b = samples[index + lag]
+				dot += a * b
+				energyA += a * a
+				energyB += b * b
+			}
+			let denominator = (energyA * energyB).squareRoot()
+			if denominator > 1e-9 {
+				best = max(best, dot / denominator)
+			}
+		}
+		return best >= Self.voicedCorrelationThreshold
+	}
+
+	private func updateNoiseModel(power: [Float], channel: Int, freezeMinimum: Bool) {
 		let binCount = Self.halfFrame + 1
 		for bin in 0..<binCount {
 			let previous = smoothedPower[channel][bin]
@@ -341,7 +511,15 @@ public final class MicrophoneVoiceProcessor {
 				? power[bin]
 				: Self.powerSmoothing * previous + (1 - Self.powerSmoothing) * power[bin]
 			smoothedPower[channel][bin] = smoothed
-			currentBlockMin[channel][bin] = min(currentBlockMin[channel][bin], smoothed)
+		}
+		// During speech, hold the minimum-statistics estimate at the background level: without
+		// this the speech valleys become the "noise" estimate after ~1.6 s and the processor
+		// ducks whole sentences, which then releases as a noise swell in the pause.
+		guard !freezeMinimum else {
+			return
+		}
+		for bin in 0..<binCount {
+			currentBlockMin[channel][bin] = min(currentBlockMin[channel][bin], smoothedPower[channel][bin])
 		}
 		blockFrameCounts[channel] += 1
 		if blockFrameCounts[channel] >= Self.blockFrames {

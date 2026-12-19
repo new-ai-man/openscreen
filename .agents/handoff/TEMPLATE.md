@@ -4,6 +4,7 @@
 
 scope: <config | project:项目名>
 state: <进行中 | 已阻塞 | 待验收>
+roadmap: <RM-xxx，多个用逗号；没有写 无>
 receiver: <agent | human>
 owner: <opencode | trae | 我> · <YYYY-MM-DD>
 

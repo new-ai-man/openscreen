@@ -19,17 +19,12 @@ export const COUNTDOWN_SOUND_DEFAULTS: CountdownSoundSettings = {
 	volume: 0.65,
 };
 
-/** Regular 3 / 2 second tick. */
+/** The same tick for every countdown digit (3, 2, 1). */
 export const TICK_HZ = 587.33;
-/** Last-second accent: two short notes rising in pitch. */
-export const LAST_TICK_LOW_HZ = 880;
-export const LAST_TICK_HIGH_HZ = 1108.73;
-/** Start chime: a rising fifth when capture begins. */
-export const GO_LOW_HZ = 659.25;
-export const GO_HIGH_HZ = 880;
-/** How far into the final countdown second the go chime begins: just ahead of the overlay
- * clear at the 1 s mark, so the rising notes land on the capture start. */
-export const GO_DELAY_MS = 900;
+/** Start chime: a longer, higher rising pair, distinct from the countdown tick, played once
+ * the countdown has finished and recording is starting. */
+export const GO_LOW_HZ = 1046.5;
+export const GO_HIGH_HZ = 1318.51;
 /** Cancel glide, falling so it can't be mistaken for the start chime. */
 export const CANCEL_START_HZ = 440;
 export const CANCEL_END_HZ = 293.66;
@@ -66,7 +61,6 @@ export class CountdownSoundPlayer {
 	private contextUnavailable = false;
 	private settings: CountdownSoundSettings = { ...COUNTDOWN_SOUND_DEFAULTS };
 	private active = new Set<Voice>();
-	private goTimer: ReturnType<typeof setTimeout> | null = null;
 
 	constructor(private readonly createContext: AudioContextFactory = defaultAudioContextFactory) {}
 
@@ -85,50 +79,19 @@ export class CountdownSoundPlayer {
 		return { ...this.settings };
 	}
 
-	/** Plays the tick for a countdown digit. Values <= 0 are silent. */
+	/** Plays the same tick for every countdown digit (3, 2, 1). Values <= 0 are silent. */
 	playTick(value: number): void {
 		if (!Number.isFinite(value) || value <= 0) return;
 		this.silence();
 		if (!this.isAudible()) return;
-		if (value <= 1) {
-			this.tone(LAST_TICK_LOW_HZ, 0, 0.07, 0.26);
-			this.tone(LAST_TICK_HIGH_HZ, 0.075, 0.1, 0.3);
-			return;
-		}
-		this.tone(TICK_HZ, 0, 0.085, 0.24);
+		this.tone(TICK_HZ, 0, 0.12, 0.44);
 	}
 
-	/**
-	 * Schedules the go chime after the final tick's leading delay. When the
-	 * timer fires, `onPlayed` runs even if sound was switched off meanwhile, so
-	 * the overlay can tell a natural completion from a cancel.
-	 */
-	scheduleGo(delayMs = GO_DELAY_MS, onPlayed?: () => void): void {
-		this.cancelScheduledGo();
-		if (!this.isAudible()) return;
-		this.goTimer = setTimeout(
-			() => {
-				this.goTimer = null;
-				onPlayed?.();
-				this.playGoNotes();
-			},
-			Math.max(0, delayMs),
-		);
-	}
-
-	/** Clears a pending go chime. Returns whether one was actually pending. */
-	cancelScheduledGo(): boolean {
-		if (this.goTimer === null) return false;
-		clearTimeout(this.goTimer);
-		this.goTimer = null;
-		return true;
-	}
-
-	/** Plays the rising two-note chime that confirms capture is starting. */
+	/** Plays the rising two-note chime that confirms the countdown ended and recording starts. */
 	playGoNotes(): void {
 		if (!this.isAudible()) return;
-		this.chime(GO_LOW_HZ, 0, 0.24, 0.34);
-		this.chime(GO_HIGH_HZ, 0.09, 0.29, 0.38);
+		this.chime(GO_LOW_HZ, 0, 0.3, 0.46);
+		this.chime(GO_HIGH_HZ, 0.11, 0.38, 0.5);
 	}
 
 	/** Falling glide for a countdown the user cancelled. */
@@ -174,7 +137,6 @@ export class CountdownSoundPlayer {
 	}
 
 	private silence(): void {
-		this.cancelScheduledGo();
 		for (const voice of this.active) {
 			try {
 				voice.osc.stop();

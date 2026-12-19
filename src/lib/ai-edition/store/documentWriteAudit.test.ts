@@ -181,7 +181,7 @@ const DECLARED: WritePath[] = [
 	// The window is closing and the user answered "save".
 	w("src/components/ai-edition/NewEditorShell.tsx", "unsubSaveBeforeClose", "save", "gesture"),
 	// Changing a passage from the Layout pane is an explicit edit.
-	w("src/components/ai-edition/RightPanes.tsx", "LayoutPane", "save", "gesture"),
+	w("src/components/ai-edition/panes/LayoutPane.tsx", "LayoutPane", "save", "gesture"),
 	// Drag previews and rollbacks never record; only release commits the gesture.
 	w("src/components/ai-edition/v4/LayoutLane.tsx", "cancel", "set", "automatic"),
 	w("src/components/ai-edition/v4/LayoutLane.tsx", "finish", "save", "gesture"),

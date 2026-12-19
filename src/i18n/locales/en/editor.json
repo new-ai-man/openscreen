@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Countdown sound",
-		"countdownSoundTip": "On: soft ticks each second, a brighter accent on the last second, and a chime when recording starts.",
+		"countdownSoundTip": "On: the same soft tick each second (3, 2, 1) and a separate rising chime when recording starts.",
 		"countdownSoundVolume": "Volume",
 		"countdownSoundVolumeTip": "Adjusts how loud the countdown cues are."
 	},

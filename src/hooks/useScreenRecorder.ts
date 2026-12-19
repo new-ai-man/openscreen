@@ -1313,9 +1313,9 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 		}
 	});
 
-	const safeHideCountdownOverlay = useCallback(async (runId: number) => {
+	const safeHideCountdownOverlay = useCallback(async (runId: number, completed = false) => {
 		try {
-			await window.electronAPI.hideCountdownOverlay(runId);
+			await window.electronAPI.hideCountdownOverlay(runId, completed);
 		} catch (error) {
 			console.warn("Failed to hide countdown overlay:", error);
 		}
@@ -2112,7 +2112,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			}
 
 			setCountdownActive(false);
-			await safeHideCountdownOverlay(runId);
+			await safeHideCountdownOverlay(runId, true);
 			overlayHiddenBeforeStart = true;
 
 			if (countdownRunId.current !== runId) {

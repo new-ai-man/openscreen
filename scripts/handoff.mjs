@@ -32,6 +32,7 @@ const CURRENT = path.join(DIR, "CURRENT.md");
 const ARCHIVE_DIR = path.join(DIR, "archive");
 const LOG = path.join(DIR, "LOG.md");
 const LOCAL_TEMPLATE = path.join(DIR, "TEMPLATE.md");
+const ROADMAP = path.join(ROOT, ".agents", "roadmap", "roadmap.json");
 
 const HANDOFF_HOME =
 	process.env.HANDOFF_HOME || path.join(os.homedir(), ".config", "opencode", "handoff");
@@ -39,6 +40,7 @@ const HANDOFF_SH = path.join(HANDOFF_HOME, "handoff.sh");
 const GLOBAL_TEMPLATE = path.join(HANDOFF_HOME, "TEMPLATE.md");
 
 const VALID_STATES = ["进行中", "已阻塞", "待验收"];
+const ROADMAP_STATUS_LABEL = { todo: "待办", doing: "进行中", blocked: "阻塞", done: "已完成" };
 const STALE_WARN_DAYS = 7;
 const STALE_ERROR_DAYS = 30;
 const PATH_PREFIXES = [".agents/", "scripts/", "docs/", "src/", "pages/", "components/", "test/"];
@@ -94,6 +96,25 @@ function commitsAfter(date) {
 }
 
 const worktreeDirty = () => Boolean(gitOutput("status --porcelain"));
+
+function roadmapItems() {
+	if (!exists(ROADMAP)) return null;
+	try {
+		const data = JSON.parse(fs.readFileSync(ROADMAP, "utf8"));
+		return new Map((data.items || []).map((item) => [item.id, item]));
+	} catch {
+		return null;
+	}
+}
+
+function roadmapLinks(parsed) {
+	const raw = String(parsed.headers.roadmap || "").trim();
+	if (!raw || raw === "无" || raw.toLowerCase() === "none") return [];
+	return raw
+		.split(/[,\s，]+/)
+		.filter(Boolean)
+		.map((id) => id.toUpperCase());
+}
 
 function slugify(s) {
 	return (
@@ -226,6 +247,35 @@ function projectChecks(parsed) {
 	const todoLeft = (parsed.body.match(/^- \[ \]/gm) || []).length;
 	if (todoLeft > 0) info.push(`未勾选待办 ${todoLeft} 条`);
 
+	const links = roadmapLinks(parsed);
+	if (links.length) {
+		const items = roadmapItems();
+		if (!items) {
+			errors.push(
+				"交接包写了 roadmap 关联项，但读不到 .agents/roadmap/roadmap.json（跑 node scripts/roadmap.mjs check）",
+			);
+		} else {
+			for (const id of links) {
+				if (!/^RM-\d{3,}$/.test(id)) {
+					errors.push(`roadmap 头部的 ${id} 不是 RM-xxx 编号`);
+					continue;
+				}
+				const item = items.get(id);
+				if (!item) {
+					errors.push(`roadmap 指向不存在的项：${id}（跑 node scripts/roadmap.mjs list）`);
+				} else if (item.status === "done") {
+					errors.push(`roadmap 项 ${item.id} 已完成；更新交接包关联项或直接归档当前交接`);
+				} else if (item.status === "todo") {
+					warnings.push(`关联路线图项 ${item.id} 还是 todo，记得 start 或说明为什么还没开始`);
+				} else {
+					info.push(
+						`关联路线图项：${item.id}（${ROADMAP_STATUS_LABEL[item.status] || item.status} · ${item.priority}）${item.title}`,
+					);
+				}
+			}
+		}
+	}
+
 	return { errors, warnings, info };
 }
 
@@ -250,6 +300,19 @@ function cmdStart() {
 	if (parsed.title) console.log(`${"task".padEnd(8)} ${parsed.title}`);
 	for (const key of ["scope", "state", "receiver", "owner"]) {
 		if (parsed.headers[key]) console.log(`${key.padEnd(8)} ${parsed.headers[key]}`);
+	}
+	const linked = roadmapLinks(parsed);
+	if (linked.length) {
+		console.log("\n=== 关联路线图 ===");
+		const items = roadmapItems();
+		for (const id of linked) {
+			const item = items?.get(id);
+			console.log(
+				item
+					? `  ${item.id} [${item.status} · ${item.priority}] ${item.title}`
+					: `  ! 找不到路线图项：${id}`,
+			);
+		}
 	}
 	console.log("\n=== 体检 ===");
 	const struct = structureCheck(CURRENT);
@@ -358,6 +421,16 @@ function cmdDone() {
 	fs.rmSync(CURRENT);
 	appendLog(`[done] ${parsed.title || "未命名"} → archive/${name}`);
 	console.log(`已归档并关闭：.agents/handoff/archive/${name}`);
+	const items = roadmapItems();
+	const stillOpen = roadmapLinks(parsed).filter((id) => {
+		const item = items?.get(id);
+		return !item || item.status !== "done";
+	});
+	if (stillOpen.length) {
+		console.log(
+			`提醒：关联的路线图项尚未完成（${stillOpen.join(", ")}）；未完成部分必须留在路线图继续跟踪，别随交接一起丢掉。`,
+		);
+	}
 }
 
 function appendLog(msg) {

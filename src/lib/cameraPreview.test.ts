@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cameraPreviewBounds, resizedCameraPreviewBounds } from "./cameraPreview";
+import {
+	cameraPreviewBorderRadius,
+	cameraPreviewBounds,
+	resizedCameraPreviewBounds,
+} from "./cameraPreview";
 
 const workArea = { x: 0, y: 25, width: 1512, height: 900 };
 const bar = { x: 300, y: 840, width: 900, height: 64 };
@@ -29,6 +33,13 @@ describe("camera preview placement", () => {
 			}
 		}
 		expect(cameraPreviewBounds(workArea, bar)).toMatchObject({ width: 240, height: 240 });
+	});
+
+	it("follows the shared camera roundness contract", () => {
+		expect(cameraPreviewBorderRadius(undefined, undefined)).toBe("35%");
+		expect(cameraPreviewBorderRadius("square", 2)).toBe("50%");
+		expect(cameraPreviewBorderRadius("square", -1)).toBe("0%");
+		expect(cameraPreviewBorderRadius("circle", 0)).toBe("50%");
 	});
 
 	it("keeps a preview on-screen on negative-origin displays and near the screen edge", () => {

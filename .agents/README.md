@@ -58,6 +58,7 @@
 ├── README.md               本文件
 ├── rules/                  本地细分规则正文（铁律在 AGENTS.md，这里按主题放正文）
 ├── skills/                 本地项目技能（design/ 为入口；每技能 = <名>/SKILL.md；README.md 是索引）
+├── roadmap/                项目路线图 / 待办唯一真源（roadmap.json + 生成的 ROADMAP.md + README.md）
 └── handoff/                会话交接（CURRENT.md / TEMPLATE.md；archive / LOG 由脚本维护）
 ```
 
@@ -80,12 +81,20 @@
 - 交接节奏：`CURRENT.md` 只放当前任务；任务收尾先 `log "一句话"` 再 `done`（自动归档为
   `archive/YYYY-MM-DD-标题.md` 并在 `LOG.md` 记 `[done]`）；切换下一个任务用 `new --title "标题"`，
   旧包自动归档，不要只改 `CURRENT.md` 不留历史。
+- 路线图 / 待办（项目未完成事项的唯一真源）：`.agents/roadmap/roadmap.json`；`.agents/roadmap/ROADMAP.md`
+  是 `node scripts/roadmap.mjs render` 生成的视图，不手改。开始任务前先 `node scripts/roadmap.mjs list`
+  （或 `npm run roadmap -- list`）；新任务/新缺口先
+  `add "标题" --verify "怎么验收" --priority P1 --area <领域> --platform <平台>`，开工 `start RM-xxx`，
+  卡住 `block RM-xxx --reason "卡点"`；**真实验证通过后**才能 `done RM-xxx --evidence "实际验证结果"`，
+  未验证/存疑/占位符会被脚本和门禁拒绝。交接包用头部 `roadmap: RM-xxx` 关联；能力差距、待验收和未验证项
+  必须留在路线图，不能只写在聊天、提交信息或 `下一步` 表格里。详见 `.agents/roadmap/README.md` 与技能
+  `.agents/skills/roadmap/SKILL.md`。
 
 ## 脚本门禁分层
 
 | 何时 | 跑什么 | 覆盖范围 |
 |---|---|---|
-| 改完代码（默认） | `node scripts/check.mjs`（= `npm run check`） | kit 入口 / 交接 / 文档引用 / 设计门禁（token 同步、设计文档链接与反引号路径、颜色基线含非测试 TS/TSX 字符串）+ `i18n:check` + Biome lint + TypeScript（app 与 tests），约 15s |
+| 改完代码（默认） | `node scripts/check.mjs`（= `npm run check`） | kit 入口 / 交接 / 路线图 / 文档引用 / 设计门禁（token 同步、设计文档链接与反引号路径、颜色基线含非测试 TS/TSX 字符串）+ `i18n:check` + Biome lint + TypeScript（app 与 tests），约 15s |
 | 收尾 / 提 PR 前 | `npm run check:full` | 默认门禁 + 全量 Vitest（`npm run test`）+ 插件测试（`npm run test:plugin`） |
 | 提交瞬间（husky） | `.husky/pre-commit` → lint-staged → Biome | 仅暂存区 `ts/tsx/js/jsx/mjs/cjs/mts/cts/json` |
 | CI（`.github/workflows/ci.yml`） | GitHub Actions | 仅 push / PR 到 `main`、`feat/ai-edition`、`release/**`、`integration/**` 触发；覆盖 lint、两套 typecheck、docs、AppStream、全量 test + plugin test、Vite build、Rust/Swift 与平台打包检查。当前 `feat/glb-virtual-avatar` 这类功能分支 push 不触发，提 PR 到 `main` 才跑，所以本地先过 `check.mjs` / `check:full` |
@@ -107,4 +116,5 @@
 | 界面/设计本地规则 | `.agents/rules/design.md`、本地技能 `.agents/skills/design/SKILL.md` |
 | 设计系统与品牌技能 | `design/readme.md`、`design/DESIGN.md`、`design/SKILL.md` |
 | 当前交接 | `.agents/handoff/CURRENT.md`（`node scripts/handoff.mjs start`） |
+| 路线图 / 待办 | `.agents/roadmap/ROADMAP.md`（生成视图；`node scripts/roadmap.mjs list`；规则见 `.agents/roadmap/README.md`） |
 | 开源归属与改名边界 | `NOTICE.md`、本文件「改名边界」 |

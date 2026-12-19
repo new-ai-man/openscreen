@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Âm thanh đếm ngược",
-		"countdownSoundTip": "Bật: mỗi giây một tiếng ngắn nhẹ, giây cuối cao hơn và tiếng chuông đi lên khi bắt đầu ghi. Tắt: im lặng.",
+		"countdownSoundTip": "Bật: cùng một tiếng ngắn nhẹ mỗi giây (3, 2, 1) và một tiếng chuông đi lên riêng khi bắt đầu ghi. Tắt: im lặng.",
 		"countdownSoundVolume": "Âm lượng",
 		"countdownSoundVolumeTip": "Điều chỉnh độ lớn của âm báo đếm ngược."
 	},

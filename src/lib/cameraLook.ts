@@ -15,6 +15,7 @@ import type {
 } from "@/lib/ai-edition/store/editorSettings";
 import { DEFAULT_AVATAR_PACK, normalizeAvatarPackId } from "./avatarPacks";
 import { clampAvatarSize } from "./avatarPreview";
+import { cameraRoundness } from "./cameraShape";
 import { DEFAULT_WEBCAM_BEAUTY, type WebcamBeautySettings } from "./projectDefaults";
 
 export type CameraLookBackgroundMode = "none" | "transparent" | "blur" | "custom";
@@ -86,7 +87,7 @@ const DEFAULT_LOOK_BEAUTY: CameraLookBeauty = {
 
 /** The look currently configured for recording (what a fresh take starts from). */
 export function cameraLookFromRecordingPrefs(prefs: RecordingCameraLookSource): CameraLook {
-	const roundness = prefs.camShape === "circle" ? 1 : clamp01(clamp(prefs.camRoundness, 0.7));
+	const roundness = cameraRoundness(prefs.camShape, prefs.camRoundness);
 	return {
 		maskShape: "square",
 		roundness,

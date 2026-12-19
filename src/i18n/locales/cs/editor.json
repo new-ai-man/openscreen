@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Zvuk odpočtu",
-		"countdownSoundTip": "Zap.: jemný tón každou sekundu, výraznější akcent v poslední sekundě a stoupající zvonění na začátku. Vyp.: ticho.",
+		"countdownSoundTip": "Zap.: stejný jemný tón každou sekundu (3, 2, 1) a samostatné stoupající zvonění při zahájení nahrávání. Vyp.: ticho.",
 		"countdownSoundVolume": "Hlasitost",
 		"countdownSoundVolumeTip": "Nastavuje hlasitost zvuků odpočtu."
 	},

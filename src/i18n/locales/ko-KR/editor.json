@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "카운트다운 소리",
-		"countdownSoundTip": "켜짐: 매초 부드러운 짧은 음, 마지막 1초는 높은 강조음, 녹화 시작 시 상승 차임. 꺼짐: 무음.",
+		"countdownSoundTip": "켜짐: 매초 같은 부드러운 짧은 음(3, 2, 1), 녹화 시작 시 별도의 상승 차임. 꺼짐: 무음.",
 		"countdownSoundVolume": "음량",
 		"countdownSoundVolumeTip": "카운트다운 신호음의 크기를 조절합니다."
 	},

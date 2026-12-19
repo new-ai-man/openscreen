@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "カウントダウン効果音",
-		"countdownSoundTip": "オン：毎秒やわらかい短音、最後の 1 秒は高めのアクセント、録画開始時に上昇するチャイム。オフ：無音。",
+		"countdownSoundTip": "オン：毎秒同じやわらかい短音（3・2・1）、録画開始時に別の上昇チャイム。オフ：無音。",
 		"countdownSoundVolume": "音量",
 		"countdownSoundVolumeTip": "カウントダウン効果音の大きさを調整します。"
 	},

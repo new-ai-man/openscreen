@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Sonido de cuenta atrás",
-		"countdownSoundTip": "Activado: un tono suave por segundo, un acento más agudo en el último segundo y un tañido ascendente al empezar. Desactivado: silencio.",
+		"countdownSoundTip": "Activado: el mismo tono suave cada segundo (3, 2, 1) y un tañido ascendente distinto al empezar a grabar. Desactivado: silencio.",
 		"countdownSoundVolume": "Volumen",
 		"countdownSoundVolumeTip": "Ajusta el volumen de los avisos de cuenta atrás."
 	},

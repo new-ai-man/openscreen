@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Son de compte à rebours",
-		"countdownSoundTip": "Activé : un bip doux par seconde, un accent plus aigu sur la dernière seconde et un carillon montant au démarrage. Désactivé : silencieux.",
+		"countdownSoundTip": "Activé : le même bip doux chaque seconde (3, 2, 1) et un carillon montant distinct au début de l’enregistrement. Désactivé : silencieux.",
 		"countdownSoundVolume": "Volume",
 		"countdownSoundVolumeTip": "Règle le volume des repères sonores du compte à rebours."
 	},

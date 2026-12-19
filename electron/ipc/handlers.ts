@@ -2891,7 +2891,7 @@ export function registerIpcHandlers(
 
 	// Resolves once the overlay is hidden, and the renderer starts the take only then: on Linux
 	// that is after a frame without the digit has been painted, so the capture cannot record it.
-	ipcMain.handle("countdown-overlay-hide", async (_, runId: number) => {
+	ipcMain.handle("countdown-overlay-hide", async (_, runId: number, completed = false) => {
 		if (pendingCountdownShow?.runId === runId) pendingCountdownShow = null;
 		const overlayWindow = getCountdownOverlayWindow?.();
 		if (!overlayWindow || overlayWindow.isDestroyed()) {
@@ -2902,6 +2902,7 @@ export function registerIpcHandlers(
 		await hideCountdownOverlay(overlayWindow, runId, {
 			platform: process.platform,
 			isSuperseded: () => countdownOverlayShows !== showsAtHide,
+			completed: completed === true,
 		});
 	});
 

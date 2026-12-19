@@ -5,20 +5,23 @@ import {
 	segmentCameraFrame,
 } from "../native/compositorViewClient";
 import type { AvatarGlbModel, AvatarRenderPose } from "./avatarGlbPreview";
-import { DEFAULT_AVATAR_PACK, isProceduralAvatarPack, normalizeAvatarPackId } from "./avatarPacks";
+import { isProceduralAvatarPack } from "./avatarPacks";
 import {
 	avatarPoseAt,
-	clampAvatarSize,
 	drawAvatarBackdrop,
 	drawAvatarFigure,
 	getAvatarModel,
 } from "./avatarPreview";
 import {
+	type CameraLook,
+	cameraLookFromRecordingPrefs,
+	type RecordingCameraLookSource,
+} from "./cameraLook";
+import {
 	getLinearGradientPoints,
 	parseCssGradient,
 	resolveLinearGradientAngle,
 } from "./exporter/gradientParser";
-import { DEFAULT_WEBCAM_BEAUTY } from "./projectDefaults";
 import { classifyWallpaper, resolveImageWallpaperUrl } from "./wallpaper";
 
 /**
@@ -90,38 +93,33 @@ export function avatarPoseFromFace(
 	};
 }
 
-const DEFAULT_LOOK: CameraLookPrefs = {
-	bgMode: 0,
-	blur: 0.5,
-	wallpaper: null,
-	beauty: DEFAULT_WEBCAM_BEAUTY.enabled,
-	smooth: DEFAULT_WEBCAM_BEAUTY.smooth,
-	brighten: DEFAULT_WEBCAM_BEAUTY.brighten,
-	tone: DEFAULT_WEBCAM_BEAUTY.tone,
-	slim: DEFAULT_WEBCAM_BEAUTY.slim,
-	clarity: DEFAULT_WEBCAM_BEAUTY.clarity,
-	avatarEnabled: false,
-	avatarPackId: DEFAULT_AVATAR_PACK,
-	avatarSize: 1,
-};
+/**
+ * Adapt the shared camera look to the processor's flattened uniform layout. This is the
+ * only translation between recording preferences and the live WebGL2 pipeline, so the
+ * preview and recorder cannot drift from the editor/native camera contract.
+ */
+export function cameraLookPrefsFromLook(look: CameraLook): CameraLookPrefs {
+	return {
+		bgMode: look.backgroundMode === "blur" ? 1 : look.backgroundMode === "custom" ? 2 : 0,
+		blur: look.blurIntensity,
+		wallpaper: look.wallpaper || null,
+		beauty: look.beautyEnabled,
+		smooth: look.beauty.smooth,
+		brighten: look.beauty.brighten,
+		tone: look.beauty.tone,
+		slim: look.beauty.slim,
+		clarity: look.beauty.clarity,
+		avatarEnabled: look.avatarEnabled,
+		avatarPackId: look.avatarPackId,
+		avatarSize: look.avatarSize,
+	};
+}
 
-type RawPrefs = {
-	camBackgroundMode?: string;
-	camBackgroundBlur?: number;
-	camBackgroundWallpaper?: string | null;
-	camBeautyEnabled?: boolean;
-	camBeautySmooth?: number;
-	camBeautyBrighten?: number;
-	camBeautyTone?: number;
-	camBeautySlim?: number;
-	camBeautyClarity?: number;
-	camAvatarEnabled?: boolean;
-	camAvatarPackId?: string;
-	camAvatarSize?: number;
-};
-
-const clamp01 = (value: unknown, fallback: number): number =>
-	typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+export function cameraLookPrefsFromRecordingPrefs(
+	prefs: RecordingCameraLookSource | null | undefined,
+): CameraLookPrefs {
+	return cameraLookPrefsFromLook(cameraLookFromRecordingPrefs(prefs ?? {}));
+}
 
 /** Vision jitter at the 256-wide analysis grid is ~1–1.5 px = 0.004–0.006 uv. */
 const FACE_GEOMETRY_DEADBAND = 0.008;
@@ -175,27 +173,6 @@ export function smoothFaceTracking(
 		out[i] = previous[i] + (next[i] - previous[i]) * FACE_EXPRESSION_GAIN;
 	}
 	return out;
-}
-
-function lookFromPrefs(prefs: RawPrefs | null | undefined): CameraLookPrefs {
-	if (!prefs) return { ...DEFAULT_LOOK };
-	const mode =
-		prefs.camBackgroundMode === "blur" ? 1 : prefs.camBackgroundMode === "custom" ? 2 : 0;
-	return {
-		bgMode: mode,
-		blur: clamp01(prefs.camBackgroundBlur, DEFAULT_LOOK.blur),
-		wallpaper:
-			typeof prefs.camBackgroundWallpaper === "string" ? prefs.camBackgroundWallpaper : null,
-		beauty: prefs.camBeautyEnabled !== false,
-		smooth: clamp01(prefs.camBeautySmooth, DEFAULT_LOOK.smooth),
-		brighten: clamp01(prefs.camBeautyBrighten, DEFAULT_LOOK.brighten),
-		tone: clamp01(prefs.camBeautyTone, DEFAULT_LOOK.tone),
-		slim: clamp01(prefs.camBeautySlim, DEFAULT_LOOK.slim),
-		clarity: clamp01(prefs.camBeautyClarity, DEFAULT_LOOK.clarity),
-		avatarEnabled: prefs.camAvatarEnabled === true,
-		avatarPackId: normalizeAvatarPackId(prefs.camAvatarPackId, DEFAULT_AVATAR_PACK),
-		avatarSize: clampAvatarSize(typeof prefs.camAvatarSize === "number" ? prefs.camAvatarSize : 1),
-	};
 }
 
 const VERTEX_SHADER = `#version 300 es
@@ -749,7 +726,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	gl.uniform1i(uniforms.mask, 1);
 	gl.uniform1i(uniforms.wallpaper, 2);
 
-	let look: CameraLookPrefs = { ...DEFAULT_LOOK };
+	let look: CameraLookPrefs = cameraLookPrefsFromRecordingPrefs({});
 	let faceData: Float32Array | null = null;
 	let faceHoldUntil = 0;
 	let slimPairs = new Float32Array(28 * 4);
@@ -836,8 +813,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		}
 	};
 
-	const applyPrefs = (prefs: RawPrefs | null | undefined) => {
-		const next = lookFromPrefs(prefs);
+	const applyPrefs = (prefs: RecordingCameraLookSource | null | undefined) => {
+		const next = cameraLookPrefsFromRecordingPrefs(prefs);
 		const wallpaperChanged = next.wallpaper !== look.wallpaper || next.bgMode !== look.bgMode;
 		look = next;
 		slimActive = look.beauty && look.slim > 0.001 ? 1 : 0;
@@ -1016,7 +993,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	const initialPrefs = window.electronAPI?.getRecordingPrefs?.();
 	if (initialPrefs && typeof initialPrefs.then === "function") {
 		void initialPrefs
-			.then((prefs) => applyPrefs(prefs as RawPrefs))
+			.then((prefs) => applyPrefs(prefs as RecordingCameraLookSource))
 			.catch(() => undefined)
 			.finally(() => {
 				prefsReady = true;
@@ -1026,7 +1003,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		prefsReady = true;
 	}
 	prefsUnsubscribe = window.electronAPI?.onRecordingPrefsChanged?.((prefs) =>
-		applyPrefs(prefs as RawPrefs),
+		applyPrefs(prefs as RecordingCameraLookSource),
 	);
 
 	const startPlayback = () => {

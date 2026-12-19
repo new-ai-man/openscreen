@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Countdown-geluid",
-		"countdownSoundTip": "Aan: elke seconde een zachte tik, een fellere accenttoon in de laatste seconde en een stijgende beltoon bij de start. Uit: stil.",
+		"countdownSoundTip": "Aan: elke seconde dezelfde zachte tik (3, 2, 1) en bij de start van de opname een aparte stijgende beltoon. Uit: stil.",
 		"countdownSoundVolume": "Volume",
 		"countdownSoundVolumeTip": "Past het volume van de countdownsignalen aan."
 	},

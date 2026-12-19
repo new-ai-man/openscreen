@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Geri sayım sesi",
-		"countdownSoundTip": "Açık: her saniye yumuşak bir tık, son saniyede daha parlak bir vurgu ve kayıt başlarken yükselen bir çan sesi. Kapalı: sessiz.",
+		"countdownSoundTip": "Açık: her saniye aynı yumuşak tık (3, 2, 1) ve kayıt başlarken ayrı bir yükselen çan sesi. Kapalı: sessiz.",
 		"countdownSoundVolume": "Ses düzeyi",
 		"countdownSoundVolumeTip": "Geri sayım uyarılarının ses yüksekliğini ayarlar."
 	},

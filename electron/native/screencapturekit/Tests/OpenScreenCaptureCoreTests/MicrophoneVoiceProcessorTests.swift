@@ -126,6 +126,86 @@ final class MicrophoneVoiceProcessorTests: XCTestCase {
 		XCTAssertGreaterThan(voiceRatio, 0.4, "1 kHz component vanished (\(voiceRatio))")
 	}
 
+	/// Wind/fan-like bed (low rumble plus gusting broadband hiss) with optional speech spans.
+	private func makeNoisySignal(seconds: Double, speech: [(Double, Double)]) -> [Float] {
+		let frames = Int(seconds * Double(sampleRate))
+		var mono = [Float](repeating: 0, count: frames)
+		var seed: UInt32 = 0x9E37_79B9
+		var lowNoise = 0.0
+		for frame in 0..<frames {
+			let time = Double(frame) / Double(sampleRate)
+			let gust = 0.65 + 0.35 * sin(2 * Double.pi * 0.35 * time)
+			seed = 1_664_525 &* seed &+ 1_013_904_223
+			let white = Double(seed & 0xFFFF) / 32_768.0 - 1.0
+			seed = 1_664_525 &* seed &+ 1_013_904_223
+			let white2 = Double(seed & 0xFFFF) / 32_768.0 - 1.0
+			lowNoise = 0.9 * lowNoise + 0.1 * white2
+			// Broadband wind/fan bed with a low-frequency body and slow gusts (no pure tone).
+			var value = 0.11 * gust * white + 0.22 * gust * lowNoise
+			for (start, end) in speech where time >= start && time < end {
+				let within = time - start
+				let envelope = 0.55 + 0.45 * sin(2 * Double.pi * 3.1 * within)
+				value += 0.24 * envelope * sin(2 * Double.pi * 180 * time)
+				value += 0.12 * envelope * sin(2 * Double.pi * 540 * time)
+				value += 0.06 * envelope * sin(2 * Double.pi * 1_620 * time)
+			}
+			mono[frame] = Float(value)
+		}
+		var interleaved = [Float](repeating: 0, count: frames * 2)
+		for frame in 0..<frames {
+			interleaved[frame * 2] = mono[frame]
+			interleaved[frame * 2 + 1] = mono[frame]
+		}
+		return interleaved
+	}
+
+	private func rmsReductionDb(_ input: [Float], _ output: [Float], start: Double, end: Double) -> Double {
+		let startFrame = Int(start * Double(sampleRate))
+		let endFrame = Int(end * Double(sampleRate))
+		let inputRms = rms(input, startFrame: startFrame, endFrame: endFrame)
+		let outputRms = rms(output, startFrame: startFrame, endFrame: endFrame)
+		return 20 * log10(max(inputRms, 1e-12) / max(outputRms, 1e-12))
+	}
+
+	func testGateCutsRoomNoiseWhenNobodyIsSpeaking() {
+		let input = makeNoisySignal(seconds: 2.0, speech: [])
+		let output = process(input)
+
+		let early = rmsReductionDb(input, output, start: 0.1, end: 0.3)
+		let steady = rmsReductionDb(input, output, start: 0.5, end: 1.8)
+		XCTAssertGreaterThan(early, 20, "leading noise only dropped \\(early) dB")
+		XCTAssertGreaterThan(steady, 30, "steady noise only dropped \\(steady) dB")
+	}
+
+	func testGateOpensForSpeechAndClosesBeforeAndAfterIt() {
+		let input = makeNoisySignal(seconds: 6.8, speech: [(1.0, 5.0)])
+		let output = process(input)
+
+		let leading = rmsReductionDb(input, output, start: 0.3, end: 0.9)
+		XCTAssertGreaterThan(leading, 30, "leading noise only dropped \\(leading) dB")
+
+		let speechStart = rms(output, startFrame: sampleRate + 480, endFrame: sampleRate + 7_200)
+			/ rms(input, startFrame: sampleRate + 480, endFrame: sampleRate + 7_200)
+		XCTAssertGreaterThan(speechStart, 0.5, "speech onset was attenuated to \\(speechStart)")
+
+		// Four seconds without a gap: the noise model must not treat sustained speech as noise.
+		let sustained = rms(output, startFrame: sampleRate * 4 + sampleRate / 5, endFrame: sampleRate * 4 + sampleRate * 9 / 10)
+			/ rms(input, startFrame: sampleRate * 4 + sampleRate / 5, endFrame: sampleRate * 4 + sampleRate * 9 / 10)
+		XCTAssertGreaterThan(sustained, 0.5, "sustained speech was ducked to \\(sustained)")
+
+		let trailing = rmsReductionDb(input, output, start: 5.9, end: 6.5)
+		XCTAssertGreaterThan(trailing, 30, "trailing noise only dropped \\(trailing) dB")
+	}
+
+	func testGateStaysOpenAcrossAShortGapBetweenWords() {
+		let input = makeNoisySignal(seconds: 2.6, speech: [(0.5, 1.0), (1.18, 1.7)])
+		let output = process(input)
+
+		let gapReduction = rmsReductionDb(input, output, start: 1.04, end: 1.14)
+		let trailingReduction = rmsReductionDb(input, output, start: 2.2, end: 2.5)
+		XCTAssertLessThan(gapReduction, trailingReduction - 8, "short word gap was gated like silence: gap \\(gapReduction) dB vs trailing \\(trailingReduction) dB")
+	}
+
 	/// Magnitude of one frequency over a window, via a single-bin DFT.
 	private func toneMagnitude(
 		_ interleaved: [Float],

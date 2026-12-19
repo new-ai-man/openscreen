@@ -3,11 +3,8 @@ import {
 	CANCEL_END_HZ,
 	CANCEL_START_HZ,
 	CountdownSoundPlayer,
-	GO_DELAY_MS,
 	GO_HIGH_HZ,
 	GO_LOW_HZ,
-	LAST_TICK_HIGH_HZ,
-	LAST_TICK_LOW_HZ,
 	TICK_HZ,
 } from "./countdownSound";
 
@@ -99,90 +96,60 @@ afterEach(() => {
 });
 
 describe("CountdownSoundPlayer", () => {
-	it("plays a soft regular tick for 3 and 2", () => {
+	it("plays the same soft tick for 3, 2 and 1", () => {
 		const { player, contexts } = setup();
-		player.playTick(3);
-		expect(contexts).toHaveLength(1);
-		expect(contexts[0].oscillators).toHaveLength(1);
-		const osc = contexts[0].oscillators[0];
-		expect(osc.type).toBe("triangle");
-		expect(osc.frequency.value).toBe(TICK_HZ);
-		expect(osc.startedAt).toBe(10);
-		expect(osc.stoppedAt).toBeGreaterThan(10);
-		const gain = contexts[0].gains[0].gain;
-		expect(gain.ramps[0].value).toBeGreaterThan(0);
-		expect(gain.ramps.at(-1)?.value).toBeCloseTo(0.0001);
+		for (const value of [3, 2, 1]) {
+			player.playTick(value);
+			const osc = contexts[0].oscillators.at(-1);
+			expect(osc?.type).toBe("triangle");
+			expect(osc?.frequency.value).toBe(TICK_HZ);
+			expect(osc?.startedAt).toBe(10);
+			expect(osc?.stoppedAt).toBeGreaterThan(10);
+			const gain = contexts[0].gains.at(-1)?.gain;
+			expect(gain?.ramps[0]?.value).toBeGreaterThan(0);
+			expect(gain?.ramps.at(-1)?.value).toBeCloseTo(0.0001);
+		}
+		// Each tick replaced the voices of the previous digit.
+		expect(contexts[0].oscillators).toHaveLength(3);
+		expect(contexts[0].oscillators[0].stopCalls).toBeGreaterThanOrEqual(2);
 	});
 
-	it("plays a two-note rising accent on the final second", () => {
+	it("plays a distinct rising start chime", () => {
 		const { player, contexts } = setup();
-		player.playTick(1);
-		const [low, high] = contexts[0].oscillators;
-		expect(contexts[0].oscillators).toHaveLength(2);
-		expect(low.frequency.value).toBe(LAST_TICK_LOW_HZ);
-		expect(high.frequency.value).toBe(LAST_TICK_HIGH_HZ);
-		expect(low.startedAt).toBe(10);
-		expect(high.startedAt).toBeCloseTo(10.075);
+		player.playGoNotes();
+		const oscs = contexts[0].oscillators;
+		expect(oscs.filter((osc) => osc.frequency.value === TICK_HZ)).toHaveLength(0);
+		expect(oscs).toHaveLength(4);
+		expect(oscs.map((osc) => osc.frequency.value)).toEqual([
+			GO_LOW_HZ,
+			GO_LOW_HZ * 2,
+			GO_HIGH_HZ,
+			GO_HIGH_HZ * 2,
+		]);
+		expect(oscs[2].startedAt).toBeCloseTo(10.11);
 	});
 
 	it("stays silent when switched off or turned down to zero", () => {
 		const { player, contexts } = setup();
 		player.setSettings({ enabled: false });
 		player.playTick(3);
-		player.scheduleGo();
-		vi.advanceTimersByTime(GO_DELAY_MS);
+		player.playGoNotes();
 		expect(contexts).toHaveLength(0);
 
 		const second = setup();
 		second.player.setSettings({ volume: 0 });
 		second.player.playTick(1);
-		second.player.scheduleGo();
-		vi.advanceTimersByTime(GO_DELAY_MS);
+		second.player.playGoNotes();
 		expect(second.contexts).toHaveLength(0);
 	});
 
-	it("schedules the rising go chime and reports when it played", () => {
+	it("plays a falling cancel glide and drops earlier cues", () => {
 		const { player, contexts } = setup();
-		const onPlayed = vi.fn();
-		player.scheduleGo(GO_DELAY_MS, onPlayed);
-		vi.advanceTimersByTime(GO_DELAY_MS - 1);
-		expect(onPlayed).not.toHaveBeenCalled();
-		expect(contexts).toHaveLength(0);
-
-		vi.advanceTimersByTime(1);
-		expect(onPlayed).toHaveBeenCalledOnce();
-		const oscs = contexts[0].oscillators;
-		expect(oscs).toHaveLength(4);
-		expect(oscs.map((o) => o.frequency.value)).toEqual([
-			GO_LOW_HZ,
-			GO_LOW_HZ * 2,
-			GO_HIGH_HZ,
-			GO_HIGH_HZ * 2,
-		]);
-		expect(oscs[2].startedAt).toBeCloseTo(10.09);
-	});
-
-	it("cancels a pending go chime without playing it", () => {
-		const { player, contexts } = setup();
-		const onPlayed = vi.fn();
-		player.scheduleGo(GO_DELAY_MS, onPlayed);
-		expect(player.cancelScheduledGo()).toBe(true);
-		expect(player.cancelScheduledGo()).toBe(false);
-		vi.advanceTimersByTime(GO_DELAY_MS * 2);
-		expect(onPlayed).not.toHaveBeenCalled();
-		expect(contexts).toHaveLength(0);
-	});
-
-	it("plays a falling cancel glide and drops pending cues", () => {
-		const { player, contexts } = setup();
-		const onPlayed = vi.fn();
 		player.playTick(1);
-		player.scheduleGo(GO_DELAY_MS, onPlayed);
 		player.playCancel();
-		vi.advanceTimersByTime(GO_DELAY_MS * 2);
 
-		expect(onPlayed).not.toHaveBeenCalled();
 		const oscs = contexts[0].oscillators;
+		expect(oscs).toHaveLength(2);
 		const cancel = oscs.at(-1);
 		expect(cancel?.frequency.value).toBe(CANCEL_END_HZ);
 		const glideTime = cancel?.frequency.ramps.at(-1)?.time ?? 0;
@@ -213,14 +180,11 @@ describe("CountdownSoundPlayer", () => {
 		expect(factory).toHaveBeenCalledOnce();
 	});
 
-	it("turning sound off cancels a scheduled chime and stops voices", () => {
+	it("turning sound off stops sounding voices", () => {
 		const { player, contexts } = setup();
-		const onPlayed = vi.fn();
 		player.playTick(3);
-		player.scheduleGo(GO_DELAY_MS, onPlayed);
+		player.playGoNotes();
 		player.setSettings({ enabled: false });
-		vi.advanceTimersByTime(GO_DELAY_MS * 2);
-		expect(onPlayed).not.toHaveBeenCalled();
 		expect(contexts[0].oscillators[0].stopCalls).toBeGreaterThanOrEqual(2);
 	});
 });

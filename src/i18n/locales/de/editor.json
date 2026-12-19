@@ -327,7 +327,7 @@
 			}
 		},
 		"countdownSound": "Countdown-Ton",
-		"countdownSoundTip": "Ein: jede Sekunde ein sanftes Ticken, in der letzten Sekunde ein hellerer Akzent und beim Start ein aufsteigender Glockenton. Aus: stumm.",
+		"countdownSoundTip": "Ein: jede Sekunde derselbe sanfte Tick (3, 2, 1) und beim Start der Aufnahme ein eigener aufsteigender Glockenton. Aus: stumm.",
 		"countdownSoundVolume": "Lautstärke",
 		"countdownSoundVolumeTip": "Regelt die Lautstärke der Countdown-Töne."
 	},
