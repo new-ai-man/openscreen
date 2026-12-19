@@ -1,0 +1,1051 @@
+//! Portable portrait ("beauty") renderer for the webcam look used by RM-005.
+//!
+//! The macOS compositor renders beauty in `shaders.metal` (`ps_main`, mode 0) with
+//! Apple Vision boxes and a B-spline slimming grid. Windows D3D11 and Linux wgpu do not
+//! have a GPU beauty pass yet. This module is the shared CPU reference/fallback with the
+//! same steps and constants, so a backend without a native shader can decode a webcam
+//! frame to RGBA, call [`apply_beauty_rgba`], and upload the result:
+//!
+//! 1. optional face-local B-spline slimming warp (8x7 control grid, 56 pairs, displacement
+//!    clamped to [`BEAUTY_SLIM_MAX`] in face units) with a fallback ellipse when no face
+//!    geometry is available;
+//! 2. skin masks from chroma probability + luma gate, gated by the face ellipse and
+//!    eye/lip protection boxes when a face is tracked;
+//! 3. bilateral skin smoothing that retains part of the original texture;
+//! 4. Lab tone: brighten with shadow preservation and highlight roll-off, plus warm/rosy
+//!    tint;
+//! 5. eye/lip clarity (small luma-detail boost, never whole-face sharpening).
+//!
+//! It is intentionally beauty-only: background effects and the virtual avatar renderer
+//! stay out of this slice. Coordinates are top-left normalized frame uv for the full
+//! frame (`src = [0, 0, 1, 1]`), the same convention as the Vision boxes in `LayerCB`.
+//! The renderer is available on every target that compiles this crate, but
+//! [`beauty_backend`] still returns `None` off macOS until a platform pipeline actually
+//! wires it into its output path — capability advertisement must not get ahead of the
+//! rendered frames.
+//!
+//! The CPU path is not a GPU performance claim: callers should run it at the camera
+//! preview resolution or as an explicit fallback, and a native GPU pass remains the
+//! target for full-resolution real-time Windows/Linux rendering.
+//!
+//! [`beauty_backend`]: crate::camera_beauty::beauty_backend
+
+use std::fmt;
+
+/// Number of columns in the slimming control grid (matches the shader's `slim_meta.x`).
+pub const BEAUTY_SLIM_COLS: usize = 8;
+/// Number of rows in the slimming control grid (matches the shader's `slim_meta.y`).
+pub const BEAUTY_SLIM_ROWS: usize = 7;
+/// Maximum slimming displacement in face units (matches the shader's `slim_meta.w`).
+pub const BEAUTY_SLIM_MAX: f32 = 0.22;
+/// Fallback face box (raw uv top-left) used when no face is tracked.
+pub const FALLBACK_FACE_BOX: [f32; 4] = [0.34, 0.25, 0.66, 0.65];
+/// Fallback face ellipse center used by the shader when `face` is empty.
+pub const FALLBACK_FACE_CENTER: [f32; 2] = [0.5, 0.45];
+/// Fallback face ellipse half-size used by the shader when `face` is empty.
+pub const FALLBACK_FACE_HALF: [f32; 2] = [0.16, 0.20];
+/// Maximum number of tracked contour points carried with the face geometry.
+pub const MAX_FACE_CONTOUR: usize = 24;
+
+const FALLBACK_ANCHORS: [[f32; 2]; 4] = [[-0.72, 0.15], [-0.62, 0.65], [0.72, 0.15], [0.62, 0.65]];
+
+/// Five normalized beauty amounts in the same order as `SceneWebcamBeauty`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct BeautyAmounts {
+    /// Skin smoothing strength, 0..1.
+    pub smooth: f32,
+    /// Brightening strength, 0..1.
+    pub brighten: f32,
+    /// Warm/rosy tone strength, 0..1.
+    pub tone: f32,
+    /// Face contour slimming strength, 0..1.
+    pub slim: f32,
+    /// Eye/lip clarity strength, 0..1.
+    pub clarity: f32,
+}
+
+impl BeautyAmounts {
+    /// Builds amounts from the `[smooth, brighten, tone, slim, clarity]` array used by
+    /// live parameters and scene snapshots.
+    pub fn from_array(values: [f32; 5]) -> Self {
+        Self {
+            smooth: values[0],
+            brighten: values[1],
+            tone: values[2],
+            slim: values[3],
+            clarity: values[4],
+        }
+    }
+
+    /// Returns the live-parameter order `[smooth, brighten, tone, slim, clarity]`.
+    pub fn to_array(self) -> [f32; 5] {
+        [
+            self.smooth,
+            self.brighten,
+            self.tone,
+            self.slim,
+            self.clarity,
+        ]
+    }
+
+    /// True when at least one amount exceeds the shader's 0.001 activation threshold.
+    pub fn is_active(self) -> bool {
+        self.clamped().is_active_after_clamp()
+    }
+
+    fn clamped(self) -> Self {
+        let sat = |v: f32| {
+            if v.is_nan() {
+                0.0
+            } else {
+                v.clamp(0.0, 1.0)
+            }
+        };
+        Self {
+            smooth: sat(self.smooth),
+            brighten: sat(self.brighten),
+            tone: sat(self.tone),
+            slim: sat(self.slim),
+            clarity: sat(self.clarity),
+        }
+    }
+
+    fn is_active_after_clamp(self) -> bool {
+        self.smooth
+            .max(self.brighten)
+            .max(self.tone)
+            .max(self.slim)
+            .max(self.clarity)
+            > 0.001
+    }
+}
+
+/// Face/eye/mouth boxes and optional contour in raw uv (origin top-left, full frame).
+///
+/// An empty box (`[0.0; 4]`) or a degenerate one leaves `has_face()` false and the
+/// renderer falls back to the shader's default face ellipse and slimming anchors.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BeautyFaceGeometry {
+    /// `[x0, y0, x1, y1]` face box.
+    pub face: [f32; 4],
+    /// `[x0, y0, x1, y1]` left eye box (protects smoothing, boosts clarity).
+    pub eye_left: [f32; 4],
+    /// `[x0, y0, x1, y1]` right eye box.
+    pub eye_right: [f32; 4],
+    /// `[x0, y0, x1, y1]` mouth box.
+    pub mouth: [f32; 4],
+    /// Tracked face contour points, raw uv; only the first `contour_count` are read.
+    pub contour: [[f32; 2]; MAX_FACE_CONTOUR],
+    /// Number of valid entries in `contour`.
+    pub contour_count: usize,
+}
+
+impl Default for BeautyFaceGeometry {
+    fn default() -> Self {
+        Self {
+            face: [0.0; 4],
+            eye_left: [0.0; 4],
+            eye_right: [0.0; 4],
+            mouth: [0.0; 4],
+            contour: [[0.0; 2]; MAX_FACE_CONTOUR],
+            contour_count: 0,
+        }
+    }
+}
+
+impl BeautyFaceGeometry {
+    /// True when the face box is usable, matching the shader's `has_face` test.
+    pub fn has_face(&self) -> bool {
+        self.face[2] > self.face[0] + 0.02 && self.face[3] > self.face[1] + 0.02
+    }
+}
+
+/// Why an RGBA frame could not be processed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BeautyFrameError {
+    /// Width or height is zero.
+    EmptyFrame,
+    /// `width * height * 4` overflows `usize`.
+    DimensionOverflow,
+    /// The pixel buffer is shorter than `width * height * 4`.
+    BufferTooSmall { needed: usize, actual: usize },
+}
+
+impl fmt::Display for BeautyFrameError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EmptyFrame => write!(f, "beauty frame has zero width or height"),
+            Self::DimensionOverflow => write!(f, "beauty frame dimensions overflow"),
+            Self::BufferTooSmall { needed, actual } => {
+                write!(
+                    f,
+                    "beauty frame buffer too small: need {needed} bytes, have {actual}"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for BeautyFrameError {}
+
+/// Which renderer actually draws webcam beauty into compositor output on this target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BeautyBackend {
+    /// Native GPU pass inside the compositor (macOS Metal today).
+    NativeGpu,
+    /// Portable CPU pass ([`apply_beauty_rgba`]) invoked by a platform pipeline.
+    SoftwareFallback,
+}
+
+/// Renderer producing webcam beauty in compositor output on this target.
+///
+/// - macOS: native Metal pass.
+/// - Windows / Linux: `None` until the D3D11 / wgpu pipelines call the software fallback;
+///   [`apply_beauty_rgba`] itself is compiled and available on every target.
+///
+/// `camera_effects::support().beauty` must agree with `beauty_backend().is_some()`.
+pub const fn beauty_backend() -> Option<BeautyBackend> {
+    #[cfg(target_os = "macos")]
+    {
+        Some(BeautyBackend::NativeGpu)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
+/// True when the portable CPU beauty renderer is compiled for this target.
+pub const fn software_beauty_available() -> bool {
+    true
+}
+
+/// Applies the beauty pass to a tightly packed RGBA8 frame, in place.
+///
+/// Returns `Ok(true)` when pixels were rewritten, `Ok(false)` when all amounts are
+/// below the shader's 0.001 threshold. Alpha is preserved. The buffer length must be at
+/// least `width * height * 4` bytes.
+pub fn apply_beauty_rgba(
+    width: u32,
+    height: u32,
+    rgba: &mut [u8],
+    amounts: BeautyAmounts,
+    geometry: &BeautyFaceGeometry,
+) -> Result<bool, BeautyFrameError> {
+    if width == 0 || height == 0 {
+        return Err(BeautyFrameError::EmptyFrame);
+    }
+    let pixels = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or(BeautyFrameError::DimensionOverflow)?;
+    let needed = pixels
+        .checked_mul(4)
+        .ok_or(BeautyFrameError::DimensionOverflow)?;
+    if rgba.len() < needed {
+        return Err(BeautyFrameError::BufferTooSmall {
+            needed,
+            actual: rgba.len(),
+        });
+    }
+    let amounts = amounts.clamped();
+    if !amounts.is_active_after_clamp() {
+        return Ok(false);
+    }
+
+    let w = width as usize;
+    let h = height as usize;
+    let mut frame: Vec<[f32; 3]> = Vec::with_capacity(pixels);
+    for chunk in rgba[..needed].chunks_exact(4) {
+        frame.push([
+            chunk[0] as f32 / 255.0,
+            chunk[1] as f32 / 255.0,
+            chunk[2] as f32 / 255.0,
+        ]);
+    }
+
+    let width_f = width as f32;
+    let height_f = height as f32;
+    let qpx = [width_f, height_f];
+    let has_face = geometry.has_face();
+    let (face_c, face_h) = if has_face {
+        let center = [
+            (geometry.face[0] + geometry.face[2]) * 0.5,
+            (geometry.face[1] + geometry.face[3]) * 0.5,
+        ];
+        let half = [
+            ((geometry.face[2] - geometry.face[0]) * 0.5)
+                .abs()
+                .max(0.03),
+            ((geometry.face[3] - geometry.face[1]) * 0.5)
+                .abs()
+                .max(0.03),
+        ];
+        (center, half)
+    } else {
+        (FALLBACK_FACE_CENTER, FALLBACK_FACE_HALF)
+    };
+    let slim_pairs = slim_pairs_for(geometry);
+    let slim_active = amounts.slim > 0.001;
+
+    let mut out = frame.clone();
+    for y in 0..h {
+        for x in 0..w {
+            let local = [x as f32 + 0.5, y as f32 + 0.5];
+            let local01 = [local[0] / width_f, local[1] / height_f];
+
+            let mut bp = local;
+            if slim_active {
+                if let Some(disp) =
+                    slim_displacement(&slim_pairs, local01, face_c, face_h, amounts.slim)
+                {
+                    let warped = [
+                        local01[0] + disp[0] * face_h[0],
+                        local01[1] + disp[1] * face_h[1],
+                    ];
+                    bp = [warped[0] * qpx[0], warped[1] * qpx[1]];
+                }
+            }
+
+            let c0 = sample_frame(&frame, w, h, bp, qpx);
+            let cc = sat_vec3(c0);
+            let yl = luma(cc);
+            let cb = -0.168736 * cc[0] - 0.331264 * cc[1] + 0.5 * cc[2] + 0.5;
+            let cr = 0.5 * cc[0] - 0.418688 * cc[1] - 0.081312 * cc[2] + 0.5;
+            let skin_d = [(cb - 0.43) / 0.085, (cr - 0.60) / 0.085];
+            let skin = (-0.5 * (skin_d[0] * skin_d[0] + skin_d[1] * skin_d[1])).exp();
+            let fallback_d = [(cb - 0.46) / 0.12, (cr - 0.59) / 0.12];
+            let fallback =
+                (-0.5 * (fallback_d[0] * fallback_d[0] + fallback_d[1] * fallback_d[1])).exp();
+            let light = smoothstep(0.08, 0.22, yl)
+                * (1.0 - smoothstep(0.94, 1.0, yl))
+                * smoothstep(0.02, 0.07, cr - cb);
+            let skin = skin * light;
+            let fallback = fallback * light;
+
+            let (face_mask, protect) = if has_face {
+                let radius = [(face_h[0] * 1.15).max(0.03), (face_h[1] * 1.45).max(0.03)];
+                let dx = (local01[0] - face_c[0]) / radius[0];
+                let dy = (local01[1] - face_c[1]) / radius[1];
+                let ellipse = (dx * dx + dy * dy).sqrt();
+                let face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+                let protect = rect_mask(geometry.eye_left, local01, 1.85)
+                    .max(rect_mask(geometry.eye_right, local01, 1.85))
+                    .max(rect_mask(geometry.mouth, local01, 1.5));
+                (face_mask, protect)
+            } else {
+                (1.0, 0.0)
+            };
+            let base_skin = fallback + (skin - fallback) * 0.72;
+            let smooth_mask = base_skin * face_mask * (1.0 - 0.82 * protect);
+            let tone_mask = base_skin * face_mask;
+
+            let mut out_rgb = c0;
+            if amounts.smooth > 0.001 && smooth_mask > 0.001 {
+                let face_w_px = (face_h[0] * 2.0 * qpx[0]).max(24.0);
+                let rad = (face_w_px * 0.025).round().clamp(1.0, 4.0) as i32;
+                let r2 = (rad * rad) as f32 + 0.5;
+                let sigma_c = 0.075f32;
+                let mut sum = c0;
+                let mut wsum = 1.0f32;
+                for dy in -rad..=rad {
+                    for dx in -rad..=rad {
+                        if dx == 0 && dy == 0 {
+                            continue;
+                        }
+                        let s =
+                            sample_frame(&frame, w, h, [bp[0] + dx as f32, bp[1] + dy as f32], qpx);
+                        let d = [s[0] - c0[0], s[1] - c0[1], s[2] - c0[2]];
+                        let dist2 = (dx * dx + dy * dy) as f32;
+                        let wgt = (-0.5
+                            * (dist2 / r2
+                                + (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) / (sigma_c * sigma_c)))
+                            .exp();
+                        sum = [
+                            sum[0] + s[0] * wgt,
+                            sum[1] + s[1] * wgt,
+                            sum[2] + s[2] * wgt,
+                        ];
+                        wsum += wgt;
+                    }
+                }
+                let retain = 0.30 - 0.10 * amounts.smooth;
+                let mean = [sum[0] / wsum, sum[1] / wsum, sum[2] / wsum];
+                let mix = smooth_mask * amounts.smooth * (1.0 - retain);
+                out_rgb = lerp3(c0, mean, mix);
+            }
+
+            if amounts.brighten > 0.001 || amounts.tone > 0.001 {
+                let lab = rs_lab(out_rgb);
+                let eb = amounts.brighten.sqrt();
+                let et = amounts.tone;
+                let shadow = smoothstep(12.0, 40.0, lab[0]);
+                let peak = lab[0].max(out_rgb[0].max(out_rgb[1]).max(out_rgb[2]) * 100.0 * 0.86);
+                let roll = 1.0 - smoothstep(72.0, 98.0, peak);
+                let lift = eb * 22.0 * shadow * roll;
+                let chroma_scale = 1.0 - 0.08 * (lift / 22.0).clamp(0.0, 1.0);
+                let toned = [
+                    lab[0] + lift,
+                    lab[1] * chroma_scale + et * 6.0 * shadow * roll,
+                    lab[2] * chroma_scale + et * 8.5 * shadow * roll,
+                ];
+                let toned = lab_to_rgb(toned);
+                out_rgb = lerp3(out_rgb, toned, tone_mask);
+            }
+
+            if amounts.clarity > 0.001 {
+                let ec = amounts.clarity.sqrt();
+                let feat = rect_mask(geometry.eye_left, local01, 1.5)
+                    .max(rect_mask(geometry.eye_right, local01, 1.5))
+                    .max(rect_mask(geometry.mouth, local01, 1.3))
+                    .max(skin * 0.55);
+                if feat > 0.001 {
+                    let n = average3([
+                        sample_frame(&frame, w, h, [bp[0] - 1.0, bp[1]], qpx),
+                        sample_frame(&frame, w, h, [bp[0] + 1.0, bp[1]], qpx),
+                        sample_frame(&frame, w, h, [bp[0], bp[1] - 1.0], qpx),
+                        sample_frame(&frame, w, h, [bp[0], bp[1] + 1.0], qpx),
+                    ]);
+                    let detail = luma([out_rgb[0] - n[0], out_rgb[1] - n[1], out_rgb[2] - n[2]]);
+                    let soft = detail / (1.0 + detail.abs() * 4.0);
+                    let boost = soft * (0.12 + ec) * 1.35 * feat;
+                    out_rgb = [out_rgb[0] + boost, out_rgb[1] + boost, out_rgb[2] + boost];
+                }
+            }
+
+            out[y * w + x] = sat_vec3(out_rgb);
+        }
+    }
+
+    for (chunk, px) in rgba[..needed].chunks_exact_mut(4).zip(out.iter()) {
+        chunk[0] = (px[0].clamp(0.0, 1.0) * 255.0).round() as u8;
+        chunk[1] = (px[1].clamp(0.0, 1.0) * 255.0).round() as u8;
+        chunk[2] = (px[2].clamp(0.0, 1.0) * 255.0).round() as u8;
+    }
+    Ok(true)
+}
+
+fn slim_pairs_for(geometry: &BeautyFaceGeometry) -> [[f32; 4]; 28] {
+    if !geometry.has_face() {
+        return fallback_slim_pairs();
+    }
+    let count = geometry.contour_count.min(MAX_FACE_CONTOUR);
+    build_slim_pairs(geometry.face, &geometry.contour[..count])
+}
+
+fn slim_displacement(
+    slim_pairs: &[[f32; 4]; 28],
+    local01: [f32; 2],
+    face_c: [f32; 2],
+    face_h: [f32; 2],
+    strength: f32,
+) -> Option<[f32; 2]> {
+    let f = [
+        (local01[0] - face_c[0]) / face_h[0].max(1e-4),
+        (local01[1] - face_c[1]) / face_h[1].max(1e-4),
+    ];
+    let dom = [(f[0] + 1.25) / 2.5, (f[1] + 1.25) / 2.5];
+    if dom[0] <= 0.0 || dom[0] >= 1.0 || dom[1] <= 0.0 || dom[1] >= 1.0 {
+        return None;
+    }
+    let cols = BEAUTY_SLIM_COLS as i32;
+    let rows = BEAUTY_SLIM_ROWS as i32;
+    let sx = dom[0] * (cols - 3) as f32;
+    let sy = dom[1] * (rows - 3) as f32;
+    let i0 = (sx.floor() as i32).clamp(0, cols - 4);
+    let j0 = (sy.floor() as i32).clamp(0, rows - 4);
+    let bx = basis4(sx - i0 as f32);
+    let by = basis4(sy - j0 as f32);
+    let mut disp = [0.0f32; 2];
+    for dj in 0..4 {
+        for di in 0..4 {
+            let idx = ((j0 + dj) * cols + (i0 + di)) as usize;
+            let pair = slim_pairs[idx >> 1];
+            let delta = if idx & 1 == 0 {
+                [pair[0], pair[1]]
+            } else {
+                [pair[2], pair[3]]
+            };
+            let weight = bx[di as usize] * by[dj as usize];
+            disp[0] += delta[0] * weight;
+            disp[1] += delta[1] * weight;
+        }
+    }
+    disp[0] *= strength;
+    disp[1] *= strength;
+    let mag = (disp[0] * disp[0] + disp[1] * disp[1]).sqrt();
+    if mag > BEAUTY_SLIM_MAX && mag > 1e-6 {
+        let scale = BEAUTY_SLIM_MAX / mag;
+        disp[0] *= scale;
+        disp[1] *= scale;
+    }
+    Some(disp)
+}
+
+fn fallback_slim_pairs() -> [[f32; 4]; 28] {
+    let mut anchors = [[0.0f32; 2]; 4];
+    for (anchor, p) in anchors.iter_mut().zip(FALLBACK_ANCHORS.iter()) {
+        anchor[0] = FALLBACK_FACE_CENTER[0] + p[0] * FALLBACK_FACE_HALF[0];
+        anchor[1] = FALLBACK_FACE_CENTER[1] + p[1] * FALLBACK_FACE_HALF[1];
+    }
+    build_slim_pairs(FALLBACK_FACE_BOX, &anchors)
+}
+
+/// Builds the 8x7 slimming control grid packed as 56 `[dx, dy]` displacements in 28
+/// `f32x4` pairs (even index in `.xy`, odd index in `.zw`), matching the layout of
+/// `LayerCB::slim_pairs` and the macOS `build_slim_pairs`.
+fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]]) -> [[f32; 4]; 28] {
+    let cols = BEAUTY_SLIM_COLS;
+    let rows = BEAUTY_SLIM_ROWS;
+    let mut out = [[0.0f32; 4]; 28];
+    let (x0, y0, x1, y1) = (face[0], face[1], face[2], face[3]);
+    if !(x1 > x0 + 0.01 && y1 > y0 + 0.01) {
+        return out;
+    }
+    let cx = (x0 + x1) * 0.5;
+    let cy = (y0 + y1) * 0.5;
+    let hx = (x1 - x0) * 0.5;
+    let hy = (y1 - y0) * 0.5;
+    let mut pts: Vec<[f32; 2]> = Vec::with_capacity(contour.len() + 4);
+    for point in contour.iter().take(MAX_FACE_CONTOUR) {
+        let fx = (point[0] - cx) / hx;
+        let fy = (point[1] - cy) / hy;
+        if fx.is_finite() && fy.is_finite() && fy > -0.6 && fy < 1.4 {
+            pts.push([fx, fy]);
+        }
+    }
+    if pts.is_empty() {
+        pts = FALLBACK_ANCHORS.to_vec();
+    }
+    let mut disp = vec![[0.0f32; 2]; cols * rows];
+    for j in 0..rows {
+        for i in 0..cols {
+            let gx = -1.25 + 2.5 * (i as f32 / (cols - 1) as f32);
+            let gy = -1.25 + 2.5 * (j as f32 / (rows - 1) as f32);
+            let mut w = 0.0f32;
+            for p in &pts {
+                let dx = (gx - p[0]) / 0.55;
+                let dy = (gy - p[1]) / 0.65;
+                let e = (-0.5 * (dx * dx + dy * dy)).exp();
+                if e > w {
+                    w = e;
+                }
+            }
+            let side = smoothstep01((gx.abs() - 0.18) / 0.42);
+            let vert = smoothstep01((gy + 0.35) / 0.50) * (1.0 - smoothstep01((gy - 0.70) / 0.45));
+            let mag = 0.16 * w * side * vert;
+            let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
+            disp[j * cols + i] = [dir * mag, 0.0];
+        }
+    }
+    for _ in 0..2 {
+        let prev = disp.clone();
+        for j in 0..rows {
+            for i in 0..cols {
+                let mut sx = 0.0f32;
+                let mut sy = 0.0f32;
+                let mut n = 0.0f32;
+                for dj in -1i32..=1 {
+                    for di in -1i32..=1 {
+                        let ii = i as i32 + di;
+                        let jj = j as i32 + dj;
+                        if ii >= 0 && ii < cols as i32 && jj >= 0 && jj < rows as i32 {
+                            let d = prev[jj as usize * cols + ii as usize];
+                            sx += d[0];
+                            sy += d[1];
+                            n += 1.0;
+                        }
+                    }
+                }
+                disp[j * cols + i] = [sx / n, sy / n];
+            }
+        }
+    }
+    for (idx, d) in disp.iter().enumerate() {
+        let vec_i = idx / 2;
+        if idx % 2 == 0 {
+            out[vec_i][0] = d[0];
+            out[vec_i][1] = d[1];
+        } else {
+            out[vec_i][2] = d[0];
+            out[vec_i][3] = d[1];
+        }
+    }
+    out
+}
+
+fn sample_frame(
+    frame: &[[f32; 3]],
+    w: usize,
+    h: usize,
+    local_px: [f32; 2],
+    qpx: [f32; 2],
+) -> [f32; 3] {
+    let u = (local_px[0] / qpx[0]).clamp(0.0, 1.0);
+    let v = (local_px[1] / qpx[1]).clamp(0.0, 1.0);
+    let fx = (u * w as f32 - 0.5).clamp(0.0, (w - 1) as f32);
+    let fy = (v * h as f32 - 0.5).clamp(0.0, (h - 1) as f32);
+    let x0 = fx.floor() as usize;
+    let y0 = fy.floor() as usize;
+    let x1 = (x0 + 1).min(w - 1);
+    let y1 = (y0 + 1).min(h - 1);
+    let tx = fx - x0 as f32;
+    let ty = fy - y0 as f32;
+    let c00 = frame[y0 * w + x0];
+    let c10 = frame[y0 * w + x1];
+    let c01 = frame[y1 * w + x0];
+    let c11 = frame[y1 * w + x1];
+    let mut out = [0.0f32; 3];
+    for i in 0..3 {
+        let top = c00[i] + (c10[i] - c00[i]) * tx;
+        let bottom = c01[i] + (c11[i] - c01[i]) * tx;
+        out[i] = top + (bottom - top) * ty;
+    }
+    out
+}
+
+fn smoothstep01(t: f32) -> f32 {
+    let c = t.clamp(0.0, 1.0);
+    c * c * (3.0 - 2.0 * c)
+}
+
+fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+    if edge1 <= edge0 {
+        return if x < edge0 { 0.0 } else { 1.0 };
+    }
+    smoothstep01((x - edge0) / (edge1 - edge0))
+}
+
+fn saturate(v: f32) -> f32 {
+    v.clamp(0.0, 1.0)
+}
+
+fn sat_vec3(v: [f32; 3]) -> [f32; 3] {
+    [saturate(v[0]), saturate(v[1]), saturate(v[2])]
+}
+
+fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ]
+}
+
+fn average3(values: [[f32; 3]; 4]) -> [f32; 3] {
+    let mut out = [0.0f32; 3];
+    for value in values {
+        out[0] += value[0];
+        out[1] += value[1];
+        out[2] += value[2];
+    }
+    [out[0] * 0.25, out[1] * 0.25, out[2] * 0.25]
+}
+
+fn luma(c: [f32; 3]) -> f32 {
+    c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114
+}
+
+fn basis4(t: f32) -> [f32; 4] {
+    let c = t.clamp(0.0, 1.0);
+    let om = 1.0 - c;
+    let c2 = c * c;
+    let c3 = c2 * c;
+    [
+        om * om * om / 6.0,
+        (3.0 * c3 - 6.0 * c2 + 4.0) / 6.0,
+        (-3.0 * c3 + 3.0 * c2 + 3.0 * c + 1.0) / 6.0,
+        c3 / 6.0,
+    ]
+}
+
+fn rect_mask(rect: [f32; 4], local01: [f32; 2], expand: f32) -> f32 {
+    if rect[2] <= rect[0] + 1e-4 || rect[3] <= rect[1] + 1e-4 {
+        return 0.0;
+    }
+    let c = [(rect[0] + rect[2]) * 0.5, (rect[1] + rect[3]) * 0.5];
+    let h = [
+        ((rect[2] - rect[0]) * 0.5).abs() * expand,
+        ((rect[3] - rect[1]) * 0.5).abs() * expand,
+    ];
+    let dx = (local01[0] - c[0]).abs() / h[0].max(1e-4);
+    let dy = (local01[1] - c[1]).abs() / h[1].max(1e-4);
+    1.0 - smoothstep(0.72, 1.15, dx.max(dy))
+}
+
+fn srgb_to_linear(v: f32) -> f32 {
+    if v > 0.04045 {
+        ((v + 0.055) / 1.055).powf(2.4)
+    } else {
+        v / 12.92
+    }
+}
+
+fn linear_to_srgb(v: f32) -> f32 {
+    let c = v.max(0.0);
+    if c > 0.0031308 {
+        1.055 * c.powf(1.0 / 2.4) - 0.055
+    } else {
+        12.92 * c
+    }
+}
+
+fn rs_lab(rgb: [f32; 3]) -> [f32; 3] {
+    let c = [
+        srgb_to_linear(rgb[0]),
+        srgb_to_linear(rgb[1]),
+        srgb_to_linear(rgb[2]),
+    ];
+    let xyz = [
+        (c[0] * 0.4124564 + c[1] * 0.3575761 + c[2] * 0.1804375) / 0.95047,
+        c[0] * 0.2126729 + c[1] * 0.7151522 + c[2] * 0.0721750,
+        (c[0] * 0.0193339 + c[1] * 0.1191920 + c[2] * 0.9503041) / 1.08883,
+    ];
+    let f = xyz.map(|v| {
+        if v > 0.008856 {
+            v.max(0.0).cbrt()
+        } else {
+            7.787037 * v + 16.0 / 116.0
+        }
+    });
+    [
+        116.0 * f[1] - 16.0,
+        500.0 * (f[0] - f[1]),
+        200.0 * (f[1] - f[2]),
+    ]
+}
+
+fn lab_to_rgb(lab: [f32; 3]) -> [f32; 3] {
+    let y = (lab[0] + 16.0) / 116.0;
+    let f = [y + lab[1] / 500.0, y, y - lab[2] / 200.0];
+    let scales = [0.95047, 1.0, 1.08883];
+    let xyz = [
+        (if f[0] > 6.0 / 29.0 {
+            f[0] * f[0] * f[0]
+        } else {
+            (f[0] - 16.0 / 116.0) / 7.787037
+        }) * scales[0],
+        (if f[1] > 6.0 / 29.0 {
+            f[1] * f[1] * f[1]
+        } else {
+            (f[1] - 16.0 / 116.0) / 7.787037
+        }) * scales[1],
+        (if f[2] > 6.0 / 29.0 {
+            f[2] * f[2] * f[2]
+        } else {
+            (f[2] - 16.0 / 116.0) / 7.787037
+        }) * scales[2],
+    ];
+    let rgb = [
+        (xyz[0] * 3.2404542 + xyz[1] * -1.5371385 + xyz[2] * -0.4985314),
+        (xyz[0] * -0.9692660 + xyz[1] * 1.8760108 + xyz[2] * 0.0415560),
+        (xyz[0] * 0.0556434 + xyz[1] * -0.2040259 + xyz[2] * 1.0572252),
+    ];
+    sat_vec3([
+        linear_to_srgb(rgb[0]),
+        linear_to_srgb(rgb[1]),
+        linear_to_srgb(rgb[2]),
+    ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn solid_frame(w: u32, h: u32, rgb: [u8; 3]) -> Vec<u8> {
+        let mut out = Vec::with_capacity((w * h * 4) as usize);
+        for _ in 0..w * h {
+            out.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+        }
+        out
+    }
+
+    fn pixel(frame: &[u8], w: usize, x: usize, y: usize) -> [u8; 3] {
+        let i = (y * w + x) * 4;
+        [frame[i], frame[i + 1], frame[i + 2]]
+    }
+
+    fn luma8(rgb: [u8; 3]) -> f32 {
+        rgb[0] as f32 * 0.299 + rgb[1] as f32 * 0.587 + rgb[2] as f32 * 0.114
+    }
+
+    #[test]
+    fn identity_amounts_are_byte_for_byte_noop() {
+        let mut frame = solid_frame(8, 8, [205, 150, 120]);
+        let original = frame.clone();
+        let changed = apply_beauty_rgba(
+            8,
+            8,
+            &mut frame,
+            BeautyAmounts::default(),
+            &BeautyFaceGeometry::default(),
+        )
+        .unwrap();
+        assert!(!changed);
+        assert_eq!(frame, original);
+        assert!(!BeautyAmounts {
+            smooth: 0.001,
+            ..Default::default()
+        }
+        .is_active());
+        assert!(BeautyAmounts {
+            clarity: 0.002,
+            ..Default::default()
+        }
+        .is_active());
+        assert_eq!(
+            BeautyAmounts::from_array([0.1, 0.2, 0.3, 0.4, 0.5]).to_array(),
+            [0.1, 0.2, 0.3, 0.4, 0.5]
+        );
+    }
+
+    #[test]
+    fn rejects_empty_and_short_frames() {
+        let mut empty = [];
+        assert_eq!(
+            apply_beauty_rgba(
+                0,
+                4,
+                &mut empty,
+                BeautyAmounts {
+                    smooth: 1.0,
+                    ..Default::default()
+                },
+                &BeautyFaceGeometry::default()
+            ),
+            Err(BeautyFrameError::EmptyFrame)
+        );
+        let mut short = vec![0u8; 15];
+        assert_eq!(
+            apply_beauty_rgba(
+                2,
+                2,
+                &mut short,
+                BeautyAmounts {
+                    tone: 1.0,
+                    ..Default::default()
+                },
+                &BeautyFaceGeometry::default()
+            ),
+            Err(BeautyFrameError::BufferTooSmall {
+                needed: 16,
+                actual: 15
+            })
+        );
+    }
+
+    #[test]
+    fn fallback_slim_grid_is_bounded_symmetric_and_vertical_masked() {
+        let pairs = fallback_slim_pairs();
+        let mut any = false;
+        for j in 0..BEAUTY_SLIM_ROWS {
+            for i in 0..BEAUTY_SLIM_COLS {
+                let idx = j * BEAUTY_SLIM_COLS + i;
+                let pair = pairs[idx >> 1];
+                let d = if idx % 2 == 0 {
+                    [pair[0], pair[1]]
+                } else {
+                    [pair[2], pair[3]]
+                };
+                assert!(d[0].is_finite() && d[1].is_finite());
+                assert!(d[0].abs() <= 0.16 + 1e-5);
+                assert_eq!(d[1], 0.0);
+                let gx = -1.25 + 2.5 * (i as f32 / (BEAUTY_SLIM_COLS - 1) as f32);
+                if gx > 0.01 {
+                    assert!(d[0] >= 0.0, "right side pulls right: {d:?}");
+                }
+                if gx < -0.01 {
+                    assert!(d[0] <= 0.0, "left side pulls left: {d:?}");
+                }
+                if j == 0 {
+                    assert_eq!(d[0], 0.0);
+                }
+                any |= d[0].abs() > 1e-4;
+            }
+        }
+        assert!(any, "fallback grid must produce a non-zero field");
+    }
+
+    #[test]
+    fn build_slim_pairs_rejects_missing_face_and_clamps_contour() {
+        assert_eq!(build_slim_pairs([0.0; 4], &[]), [[0.0; 4]; 28]);
+        let contour = [[0.3, 0.4], [f32::NAN, 0.5], [0.7, 0.5], [0.5, 5.0]];
+        let pairs = build_slim_pairs([0.25, 0.2, 0.75, 0.8], &contour);
+        assert!(pairs.iter().flatten().all(|v| v.is_finite()));
+        assert!(pairs.iter().any(|p| p[0].abs() > 1e-4 || p[2].abs() > 1e-4));
+    }
+
+    #[test]
+    fn brightening_lifts_skin_and_leaves_non_skin_alone() {
+        let skin = [205u8, 150, 120];
+        let mut frame = solid_frame(32, 32, skin);
+        // Paint a clearly non-skin blue region in the corner (outside fallback ellipse
+        // would still be inside the face mask, but chroma rejects it).
+        for y in 0..4 {
+            for x in 0..4 {
+                let i = (y * 32 + x) * 4;
+                frame[i..i + 3].copy_from_slice(&[40, 80, 200]);
+            }
+        }
+        let before = frame.clone();
+        let changed = apply_beauty_rgba(
+            32,
+            32,
+            &mut frame,
+            BeautyAmounts {
+                brighten: 1.0,
+                ..Default::default()
+            },
+            &BeautyFaceGeometry::default(),
+        )
+        .unwrap();
+        assert!(changed);
+        assert!(pixel(&frame, 32, 0, 0) == pixel(&before, 32, 0, 0));
+        let after_skin = pixel(&frame, 32, 16, 16);
+        assert!(
+            luma8(after_skin) > luma8(skin),
+            "skin should brighten: {skin:?} -> {after_skin:?}"
+        );
+    }
+
+    #[test]
+    fn tracked_face_protects_outside_ellipse_and_eyes() {
+        let face = [0.25, 0.15, 0.75, 0.85];
+        let geometry = BeautyFaceGeometry {
+            face,
+            eye_left: [0.35, 0.35, 0.45, 0.43],
+            eye_right: [0.55, 0.35, 0.65, 0.43],
+            mouth: [0.42, 0.60, 0.58, 0.68],
+            ..Default::default()
+        };
+        let skin = [205u8, 150, 120];
+        let mut frame = solid_frame(64, 64, skin);
+        let original = frame.clone();
+        let amounts = BeautyAmounts {
+            brighten: 1.0,
+            tone: 1.0,
+            ..Default::default()
+        };
+        apply_beauty_rgba(64, 64, &mut frame, amounts, &geometry).unwrap();
+        // Corner is far outside the face ellipse -> untouched.
+        assert_eq!(pixel(&frame, 64, 1, 1), pixel(&original, 64, 1, 1));
+        // Cheek inside the ellipse brightens.
+        assert!(luma8(pixel(&frame, 64, 32, 34)) > luma8(skin));
+        // Eye box is protected from smoothing. Use a noisy skin patch so bilateral
+        // smoothing has something to remove, and compare eye vs cheek deltas.
+        let mut noisy = solid_frame(64, 64, skin);
+        for y in 20..44 {
+            for x in 18..46 {
+                let n = if (x + y) % 2 == 0 { 8i16 } else { -8i16 };
+                let i = (y as usize * 64 + x as usize) * 4;
+                for c in 0..3 {
+                    noisy[i + c] = (skin[c] as i16 + n).clamp(0, 255) as u8;
+                }
+            }
+        }
+        let base = noisy.clone();
+        apply_beauty_rgba(
+            64,
+            64,
+            &mut noisy,
+            BeautyAmounts {
+                smooth: 1.0,
+                ..Default::default()
+            },
+            &geometry,
+        )
+        .unwrap();
+        let delta = |x: usize, y: usize| -> i32 {
+            let a = pixel(&noisy, 64, x, y);
+            let b = pixel(&base, 64, x, y);
+            (a[0] as i32 - b[0] as i32).abs()
+                + (a[1] as i32 - b[1] as i32).abs()
+                + (a[2] as i32 - b[2] as i32).abs()
+        };
+        let eye_center = delta(25, 25);
+        let cheek = delta(32, 30);
+        assert!(cheek > 0, "cheek should be smoothed");
+        assert!(
+            eye_center < cheek,
+            "eye protection should weaken smoothing: eye {eye_center} vs cheek {cheek}"
+        );
+    }
+
+    #[test]
+    fn slimming_warps_only_inside_the_face_domain() {
+        let mut frame = solid_frame(96, 96, [205, 150, 120]);
+        // Dark vertical stripes through the face sides so the warp has edges to move.
+        for y in 18..82 {
+            for x in [34usize, 36, 58, 60] {
+                let i = (y * 96 + x) * 4;
+                frame[i..i + 3].copy_from_slice(&[70, 50, 40]);
+            }
+        }
+        let original = frame.clone();
+        apply_beauty_rgba(
+            96,
+            96,
+            &mut frame,
+            BeautyAmounts {
+                slim: 1.0,
+                ..Default::default()
+            },
+            &BeautyFaceGeometry::default(),
+        )
+        .unwrap();
+        assert_eq!(pixel(&frame, 96, 2, 2), pixel(&original, 96, 2, 2));
+        assert_eq!(pixel(&frame, 96, 94, 94), pixel(&original, 96, 94, 94));
+        let changed = (0..96 * 96).any(|i| frame[i * 4..i * 4 + 3] != original[i * 4..i * 4 + 3]);
+        assert!(changed, "slimming must move pixels inside the face domain");
+    }
+
+    #[test]
+    fn clarity_boosts_eye_detail_more_than_plain_skin() {
+        let geometry = BeautyFaceGeometry {
+            face: [0.25, 0.15, 0.75, 0.85],
+            eye_left: [0.35, 0.35, 0.45, 0.43],
+            eye_right: [0.55, 0.35, 0.65, 0.43],
+            mouth: [0.0; 4],
+            ..Default::default()
+        };
+        let skin = [205u8, 150, 120];
+        let mut base = solid_frame(64, 64, skin);
+        // Add a fine dark/light feature inside the left eye box.
+        for x in 24..30 {
+            let i = (25 * 64 + x) * 4;
+            base[i..i + 3].copy_from_slice(&[60, 45, 40]);
+        }
+        let mut enhanced = base.clone();
+        apply_beauty_rgba(
+            64,
+            64,
+            &mut enhanced,
+            BeautyAmounts {
+                clarity: 1.0,
+                ..Default::default()
+            },
+            &geometry,
+        )
+        .unwrap();
+        let b = pixel(&base, 64, 27, 24);
+        let e = pixel(&enhanced, 64, 27, 24);
+        assert!(
+            luma8(e) > luma8(b),
+            "feature pixel should gain contrast: {b:?} -> {e:?}"
+        );
+        // Plain skin away from features/eyes only gets the weaker skin*0.55 boost.
+        let b2 = pixel(&base, 64, 32, 34);
+        let e2 = pixel(&enhanced, 64, 32, 34);
+        assert!((luma8(e2) - luma8(b2)).abs() <= 3.0);
+    }
+
+    #[test]
+    fn capability_contract_matches_output_backend() {
+        assert!(software_beauty_available());
+        let support = crate::camera_effects::support();
+        assert_eq!(support.beauty, beauty_backend().is_some());
+        #[cfg(target_os = "macos")]
+        assert_eq!(beauty_backend(), Some(BeautyBackend::NativeGpu));
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(beauty_backend(), None);
+    }
+}

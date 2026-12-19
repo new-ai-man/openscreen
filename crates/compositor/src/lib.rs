@@ -32,6 +32,7 @@ pub mod audio_jobs;
 pub mod autorelease;
 pub mod avatar_glb;
 pub mod camera;
+pub mod camera_beauty;
 pub mod camera_effects;
 pub mod config;
 pub mod cursor;
