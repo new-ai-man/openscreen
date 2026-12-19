@@ -409,9 +409,13 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
                     w = e;
                 }
             }
-            let side = smoothstep01((gx.abs() - 0.18) / 0.42);
-            let vert = smoothstep01((gy + 0.35) / 0.50) * (1.0 - smoothstep01((gy - 0.70) / 0.45));
-            let mag = 0.26 * w * side * vert;
+            // Confine slimming to the outer cheeks and jaw line: the nose, eyes and mouth
+            // must not drift sideways with the contour.
+            let side = smoothstep01((gx.abs() - 0.40) / 0.45);
+            let vert = smoothstep01(gy / 0.40) * (1.0 - smoothstep01((gy - 0.90) / 0.35));
+            let taper =
+                smoothstep01((1.25 - gx.abs()) / 0.35) * smoothstep01((1.25 - gy.abs()) / 0.35);
+            let mag = 0.26 * w * side * vert * taper;
             let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
             disp[j * COLS + i] = [dir * mag, 0.0];
         }
@@ -643,19 +647,26 @@ impl AvatarTracker {
             }
             self.missed = self.missed.saturating_add(1);
             self.last_face_center = None;
-            let fade = if self.pose.presence > 0.01 {
-                self.pose.presence * 0.75
-            } else {
-                0.0
-            };
-            if fade <= 0.0 {
+            if self.pose.presence <= 0.01 {
                 // Sustained loss: drop the mask/pose instead of keeping a stale patch at
                 // the last detected position; keep the fallback slimming grid ready.
                 self.pose = fallback_face_pose();
                 self.motion = [0.0, 0.0];
                 return self.pose;
             }
-            self.pose.presence = fade;
+            // Hold full presence across transient misses; only a sustained loss dims the mask.
+            let held = if self.missed <= 6 {
+                self.pose.presence
+            } else {
+                self.pose.presence * 0.75
+            };
+            if held <= 0.01 {
+                self.pose = fallback_face_pose();
+                self.motion = [0.0, 0.0];
+                return self.pose;
+            }
+            self.pose.presence = held;
+            let fade = held;
             if self.missed <= 6 && (self.motion[0].abs() > 1e-6 || self.motion[1].abs() > 1e-6) {
                 // Short Vision dropout while the head is moving: coast with the measured
                 // motion instead of freezing the beauty mask behind the face.
@@ -702,7 +713,19 @@ impl AvatarTracker {
         } else {
             fallback_face_grid()
         };
-        let slim_pairs = build_slim_pairs(grid_face, &grid_contour, grid_count);
+        let mut slim_pairs = build_slim_pairs(grid_face, &grid_contour, grid_count);
+        // Low-pass the slimming control grid across frames: contour points still carry
+        // sub-pixel Vision noise that would otherwise warp the cheeks a different way on
+        // every detection.
+        if self.pose.presence > 0.01 {
+            const GRID_SMOOTHING: f32 = 0.35;
+            for pair in 0..slim_pairs.len() {
+                for c in 0..4 {
+                    let prev = self.pose.slim_pairs[pair][c];
+                    slim_pairs[pair][c] = prev + (slim_pairs[pair][c] - prev) * GRID_SMOOTHING;
+                }
+            }
+        }
         self.pose = AvatarPose {
             yaw: mix(self.pose.yaw, raw.yaw),
             pitch: mix(self.pose.pitch, raw.pitch),

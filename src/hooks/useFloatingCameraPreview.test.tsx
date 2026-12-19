@@ -59,11 +59,13 @@ describe("floating camera publisher", () => {
 		expect(send).toHaveBeenCalledWith("data:image/jpeg;base64,frame", 1280 / 720);
 		expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1200, 675);
 		expect(toDataURL).toHaveBeenCalledWith("image/jpeg", 0.92);
+		// One preview frame per camera frame (~30 fps), instead of the old 20 fps timer
+		// that beat against the 30 fps stream and made the floating preview judder.
 		await act(() => vi.advanceTimersByTimeAsync(300));
-		expect(send).toHaveBeenCalledTimes(7);
+		expect(send).toHaveBeenCalledTimes(10);
 		unmount();
 		await vi.advanceTimersByTimeAsync(500);
-		expect(send).toHaveBeenCalledTimes(7);
+		expect(send).toHaveBeenCalledTimes(10);
 		expect(stop).not.toHaveBeenCalled();
 		expect(configure).toHaveBeenLastCalledWith(false, false);
 		expect(unsubscribe).toHaveBeenCalledOnce();

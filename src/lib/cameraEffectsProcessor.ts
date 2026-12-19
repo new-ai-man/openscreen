@@ -124,13 +124,21 @@ export function cameraLookPrefsFromRecordingPrefs(
 
 /** Vision jitter at the 256-wide analysis grid is ~1–1.5 px = 0.004–0.006 uv. */
 const FACE_GEOMETRY_DEADBAND = 0.0065;
-/** Dead-band while the face is moving: just enough to hide sub-pixel vision jitter. */
-const FACE_GEOMETRY_MOVING_DEADBAND = 0.002;
+/** Vertical pixels cover 1.78x the uv span of horizontal pixels on a 16:9 grid. */
+const FACE_VERTICAL_JITTER_RATIO = 1.5;
+/** Contour points feed the slimming grid and need extra damping over raw box geometry. */
+const FACE_CONTOUR_DAMPING = 1.75;
+/** Dead-band while the face is moving: hides Vision jitter without freezing real motion. */
+const FACE_GEOMETRY_MOVING_DEADBAND = 0.0045;
 const FACE_EXPRESSION_GAIN = 0.5;
 /** Below this speed (uv/s) the tracked face is treated as still and jitter is held. */
 const FACE_VELOCITY_MIN_SPEED = 0.12;
-const FACE_PREDICTION_MAX_MS = 90;
-const FACE_PREDICTION_MAX_OFFSET = 0.12;
+const FACE_PREDICTION_MAX_MS = 50;
+const FACE_PREDICTION_MAX_OFFSET = 0.06;
+/** A transient Vision miss must never dim the beauty mask; only sustained loss fades. */
+const FACE_MISS_HOLD = 5;
+/** Temporal smoothing of the slimming grid, so contour noise never warps the face. */
+const SLIM_GRID_SMOOTHING = 0.35;
 
 export interface FaceVelocity {
 	x: number;
@@ -175,9 +183,11 @@ export function updateFaceVelocity(
 	const dt = Math.max(dtMs, 16) / 1000;
 	const rawX = Math.max(-3, Math.min(3, (next[0] - prev[0]) / dt));
 	const rawY = Math.max(-3, Math.min(3, (next[1] - prev[1]) / dt));
-	const x = current.x * 0.65 + rawX * 0.35;
-	const y = current.y * 0.65 + rawY * 0.35;
-	if (Math.hypot(x, y) < FACE_VELOCITY_MIN_SPEED) return { x: 0, y: 0 };
+	const x = current.x * 0.82 + rawX * 0.18;
+	const y = current.y * 0.82 + rawY * 0.18;
+	// Keep accumulating slow coherent motion; extrapolation itself is gated by
+	// FACE_VELOCITY_MIN_SPEED, so sub-threshold jitter is still never predicted.
+	if (Math.hypot(x, y) < 0.03) return { x: 0, y: 0 };
 	return { x, y };
 }
 
@@ -233,12 +243,14 @@ export function smoothFaceTracking(
 	const nextCount = Math.max(0, Math.min(24, Math.round(next[16] ?? 0)));
 	const prevCount = Math.max(0, Math.min(24, Math.round(previous[16] ?? 0)));
 	for (let i = 0; i < 16; i += 1) {
-		out[i] = stableGeometry(previous[i], next[i], deadband);
+		const axis = i % 2 === 1 ? FACE_VERTICAL_JITTER_RATIO : 1;
+		out[i] = stableGeometry(previous[i], next[i], deadband * axis);
 	}
 	out[16] = nextCount;
 	if (nextCount === prevCount && nextCount > 0) {
 		for (let i = 0; i < nextCount * 2; i += 1) {
-			out[17 + i] = stableGeometry(previous[17 + i], next[17 + i], deadband);
+			const axis = (i % 2 === 1 ? FACE_VERTICAL_JITTER_RATIO : 1) * FACE_CONTOUR_DAMPING;
+			out[17 + i] = stableGeometry(previous[17 + i], next[17 + i], deadband * axis);
 		}
 	} else {
 		for (let i = 0; i < nextCount * 2; i += 1) {
@@ -396,7 +408,12 @@ void main() {
 						disp += delta * (bx[di] * by[dj]);
 					}
 				}
-				disp *= uLook.w * clamp(uFacePresence, 0.0, 1.0);
+				// Taper the warp to zero at the domain border; without this the sampling
+				// offset jumped from full strength to zero at the edge of the face box and
+				// drew a moving seam across the background as the tracked face drifted.
+				float edge = smoothstep(0.0, 0.16, dom.x) * (1.0 - smoothstep(0.84, 1.0, dom.x))
+					* smoothstep(0.0, 0.16, dom.y) * (1.0 - smoothstep(0.84, 1.0, dom.y));
+				disp *= uLook.w * clamp(uFacePresence, 0.0, 1.0) * edge;
 				float mag = length(disp);
 				if (mag > uMaxDisp && mag > 1e-6) disp *= uMaxDisp / mag;
 				sampleUv = uv + disp * faceHalf;
@@ -419,29 +436,38 @@ void main() {
 		// Keep the tone/smoothing gain continuous whether or not Vision has a face box yet:
 		// without a face the whole skin mask gets the same weight a tracked face gets inside
 		// its ellipse, so face detection appearing/disappearing does not step brightness.
+		// Masks follow the warped source coordinate so the face ellipse and feature guard stay
+		// glued to the displayed face at every slimming strength instead of sliding off it.
+		vec2 maskUv = sampleUv;
 		float faceMask = 1.0;
 		if (hasFace) {
-			vec2 radius = max(faceHalf * vec2(1.15, 1.45), vec2(0.03));
-			float ellipse = length((uv - faceCenter) / radius);
-			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+			vec2 radius = max(faceHalf * vec2(1.18, 1.50), vec2(0.03));
+			float ellipse = length((maskUv - faceCenter) / radius);
+			faceMask = 1.0 - smoothstep(0.62, 1.0, ellipse);
 		}
 		float baseSkin = mix(fallback, skin, 0.72);
 		// Inside the tracked face ellipse, light still gates the beauty mask: dark hair, eyes
-		// and black clothes in the ellipse are never blurred, brightened or sharpened, and no
-		// chroma classification or eye/lip boxes can reveal a boundary. presence blends the
-		// tracked mask in/out smoothly so the entrance never pops.
+		// and black clothes in the ellipse are never blurred, brightened or sharpened. presence
+		// blends the tracked mask in/out smoothly so the entrance never pops.
 		float regionMask = mix(baseSkin, faceMask * light, clamp(uFacePresence, 0.0, 1.0));
-		float smoothMask = regionMask;
+		// Softly protect the eyes and lips from the smoothing pass only: a wide feathered guard
+		// keeps lashes, pupils and lip edges crisp without leaving a visible selection box.
+		float featureGuard = max(
+			max(rectMask(uEyeL, maskUv, 1.35), rectMask(uEyeR, maskUv, 1.35)),
+			rectMask(uMouth, maskUv, 1.25));
+		float smoothMask = regionMask * (1.0 - 0.60 * featureGuard);
 		float toneMask = regionMask;
 
 		outRgb = c0;
 		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius.
-		//    Range weight follows luma only, so yellow/red blotches with similar brightness blend
-		//    into surrounding skin while dark eyes, lips and eyebrows keep their edges.
+		//    The radius is a fixed fraction of face width (no output-resolution cap) so the
+		//    recording preview and the editor's PiP render the same amount of smoothing.
+		//    Range weight follows luma only, so yellow/red blotches blend into nearby skin
+		//    while dark eyes, lips and eyebrows keep their edges.
+		vec2 kernelHalf = mix(vec2(0.16, 0.20), faceHalf, clamp(uFacePresence, 0.0, 1.0));
+		float faceWpx = max(kernelHalf.x * 2.0 * q.x, 24.0);
 		if (uLook.x > 0.001 && smoothMask > 0.001) {
-			vec2 kernelHalf = mix(vec2(0.16, 0.20), faceHalf, clamp(uFacePresence, 0.0, 1.0));
-			float faceWpx = max(kernelHalf.x * 2.0 * q.x, 24.0);
-			float rad = clamp(faceWpx * 0.05, 2.5, 10.0);
+			float rad = max(faceWpx * 0.05, 1.5);
 			float stepPx = rad * 0.25;
 			float r2 = rad * rad * 0.30 + 0.5;
 			vec3 sum = c0;
@@ -453,33 +479,36 @@ void main() {
 					vec2 off = vec2(float(dx), float(dy)) * stepPx / q;
 					vec3 s = videoAt(sampleUv + off);
 					float dl = luma(s) - l0;
-					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dl * dl / 0.0064));
+					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dl * dl / 0.011));
 					sum += s * w;
 					wsum += w;
 				}
 			}
-			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * 0.96);
+			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * 0.92);
 		}
 		// 3. Lab tone (brighten + warm/rosy, shadow + highlight protection).
 		if (uLook.y > 0.001 || uLook.z > 0.001) {
 			vec3 lab = rgbToLab(outRgb);
-			float eb = pow(clamp(uLook.y, 0.0, 1.0), 1.35);
+			float eb = pow(clamp(uLook.y, 0.0, 1.0), 1.5);
 			float et = clamp(uLook.z, 0.0, 1.0);
 			float shadow = smoothstep(12.0, 40.0, lab.x);
 			float peak = max(lab.x, max(outRgb.r, max(outRgb.g, outRgb.b)) * 100.0 * 0.86);
 			float roll = 1.0 - smoothstep(72.0, 98.0, peak);
-			float lift = eb * 13.0 * shadow * roll;
-			float chromaScale = 1.0 - 0.08 * clamp(lift / 13.0, 0.0, 1.0);
+			float lift = eb * 10.0 * shadow * roll;
+			float chromaScale = 1.0 - 0.08 * clamp(lift / 10.0, 0.0, 1.0);
 			lab.x += lift;
 			lab.y = lab.y * chromaScale + et * 6.0 * shadow * roll;
 			lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
 			outRgb = mix(outRgb, labToRgb(lab), toneMask);
 		}
 		// 3. Clarity: uniform multi-scale luma detail over the whole soft face/skin mask, so
-		//    the slider changes strength only and never leaves eye/lip box outlines.
-		if (uClarity > 0.001 && smoothMask > 0.001) {
+		//    the slider changes strength only and never leaves eye/lip box outlines. The
+		//    sample pitch follows face width, so a PiP and a full-frame preview sharpen the
+		//    same scale instead of one sharpening pores and the other large edges.
+		if (uClarity > 0.001 && regionMask > 0.001) {
 			float ec = clamp(uClarity, 0.0, 1.0);
-			vec2 px = 1.0 / q;
+			float detailPx = max(faceWpx * 0.004, 0.5);
+			vec2 px = vec2(detailPx) / q;
 			vec3 n = 0.25 * (
 				videoAt(sampleUv + vec2(-px.x, 0.0)) +
 				videoAt(sampleUv + vec2(px.x, 0.0)) +
@@ -502,8 +531,8 @@ void main() {
 			float band = soft - soft2;
 			float capped = sign(band) * min(abs(band), abs(soft));
 			float fine = capped * soft > 0.0 ? capped : 0.0;
-			float gain = ec * (0.5 + 0.8 * ec);
-			outRgb += vec3((soft * 0.2 + fine * 1.4) * gain * smoothMask);
+			float gain = ec * (0.45 + 0.55 * ec);
+			outRgb += vec3((soft * 0.2 + fine * 1.4) * gain * regionMask);
 		}
 		outRgb = clamp(outRgb, 0.0, 1.0);
 	}
@@ -671,9 +700,13 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 				const e = Math.exp(-0.5 * (dx * dx + dy * dy));
 				if (e > w) w = e;
 			}
-			const side = smooth((Math.abs(gx) - 0.18) / 0.42);
-			const vert = smooth((gy + 0.35) / 0.5) * (1 - smooth((gy - 0.7) / 0.45));
-			const mag = 0.26 * w * side * vert;
+			// Confine slimming to the outer cheeks and jaw line: the nose, eyes and mouth
+			// must not drift sideways with the contour, or a strong slider reads as a warped
+			// face instead of a slimmer one.
+			const side = smooth((Math.abs(gx) - 0.4) / 0.45);
+			const vert = smooth(gy / 0.4) * (1 - smooth((gy - 0.9) / 0.35));
+			const taper = smooth((1.25 - Math.abs(gx)) / 0.35) * smooth((1.25 - Math.abs(gy)) / 0.35);
+			const mag = 0.26 * w * side * vert * taper;
 			const base = (j * COLS + i) * 2;
 			disp[base] = (gx >= 0 ? 1 : -1) * mag;
 			disp[base + 1] = 0;
@@ -835,6 +868,9 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	let faceVelocity: FaceVelocity = { x: 0, y: 0 };
 	let faceRawPrevious: Float32Array | null = null;
 	let facePresence = 0;
+	let faceMisses = 0;
+	let slimPairsSmoothed = new Float32Array(28 * 4);
+	let slimPairsReady = false;
 	let maskData: Uint8Array | null = null;
 	let uploadedMask: Uint8Array | null = null;
 	let maskReady = false;
@@ -849,6 +885,10 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	let segmentAnalysisBusy = false;
 	let analysisTimer: ReturnType<typeof setInterval> | null = null;
 	let rafId = 0;
+	let videoFrameId = 0;
+	let frameLoopStarted = false;
+	let lastDrawAt = 0;
+	let drawWatchdog: ReturnType<typeof setInterval> | null = null;
 
 	const paintWallpaper = () => {
 		if (!alive) return;
@@ -925,8 +965,10 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		if (!look.beauty && !look.avatarEnabled) {
 			faceData = null;
 			facePresence = 0;
+			faceMisses = 0;
 			faceVelocity = { x: 0, y: 0 };
 			faceRawPrevious = null;
+			slimPairsReady = false;
 		}
 		if (look.bgMode === 2 && (wallpaperChanged || !wallpaperPainted)) {
 			wallpaperImage = null;
@@ -978,6 +1020,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 						if (!alive) return;
 						const now = performance.now();
 						if (face && face.length >= 17) {
+							faceMisses = 0;
 							const observedGap = now - faceObservedAt;
 							const previousRaw = observedGap > 250 ? null : faceRawPrevious;
 							const dtMs = faceRawPrevious ? observedGap : 0;
@@ -989,8 +1032,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 							);
 							faceRawPrevious = new Float32Array(face.subarray(0, 4));
 							// Extrapolate the previous filtered track to this observation before
-							// filtering, then follow with a tighter dead-band while moving so a
-							// steadily moving head stays locked instead of trailing the dead-band.
+							// filtering, then follow with a tighter (but still jitter-safe) dead-band
+							// while moving so a steadily moving head stays locked.
 							const previousPredicted = predictFaceTrack(faceData, faceVelocity, observedGap);
 							const moving = Math.hypot(faceVelocity.x, faceVelocity.y) >= FACE_VELOCITY_MIN_SPEED;
 							faceData = smoothFaceTracking(
@@ -1003,8 +1046,17 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 						} else {
 							faceRawPrevious = null;
 							faceVelocity = { x: 0, y: 0 };
-							facePresence = advanceFacePresence(facePresence, false);
-							if (facePresence <= 0) faceData = null;
+							faceMisses += 1;
+							// Hold the last pose and full presence across a few transient Vision misses;
+							// dimming on a single miss made the smoothing/brightening pulse every time
+							// the detector blinked, which read as a flickering face.
+							if (faceMisses > FACE_MISS_HOLD) {
+								facePresence = advanceFacePresence(facePresence, false);
+							}
+							if (facePresence <= 0) {
+								faceData = null;
+								slimPairsReady = false;
+							}
 						}
 					})
 					.catch(() => undefined)
@@ -1024,8 +1076,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 
 	const draw = () => {
 		if (!alive) return;
-		rafId = requestAnimationFrame(draw);
 		if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) return;
+		lastDrawAt = performance.now();
 		const targetW = Math.min(1920, video.videoWidth);
 		const targetH = Math.max(1, Math.round((targetW * video.videoHeight) / video.videoWidth));
 		if (outCanvas.width !== targetW || outCanvas.height !== targetH) {
@@ -1083,9 +1135,20 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.uniform1f(uniforms.beauty, look.beauty ? 1 : 0);
 		gl.uniform1f(uniforms.facePresence, facePresence);
 		gl.uniform1f(uniforms.maxDisp, 0.32);
-		// Rebuild the slim grid from the predicted face so slimming follows motion too.
-		gl.uniform4fv(uniforms.slimPairs, computeSlimGrid(face).pairs);
+		// Rebuild the slim grid from the predicted face, then low-pass the grid itself: contour
+		// points still carry sub-pixel Vision noise that would otherwise warp the cheeks a
+		// different way on every detection.
 		const hasFace = !!face && face.length >= 17 && face[2] > face[0] + 0.02;
+		const nextGrid = computeSlimGrid(face).pairs;
+		if (!slimPairsReady || !hasFace) {
+			slimPairsSmoothed.set(nextGrid);
+			slimPairsReady = true;
+		} else {
+			for (let i = 0; i < nextGrid.length; i += 1) {
+				slimPairsSmoothed[i] += (nextGrid[i] - slimPairsSmoothed[i]) * SLIM_GRID_SMOOTHING;
+			}
+		}
+		gl.uniform4fv(uniforms.slimPairs, slimPairsSmoothed);
 		gl.uniform4f(uniforms.face, face?.[0] ?? 0, face?.[1] ?? 0, face?.[2] ?? 0, face?.[3] ?? 0);
 		gl.uniform4f(uniforms.eyeL, face?.[4] ?? 0, face?.[5] ?? 0, face?.[6] ?? 0, face?.[7] ?? 0);
 		gl.uniform4f(uniforms.eyeR, face?.[8] ?? 0, face?.[9] ?? 0, face?.[10] ?? 0, face?.[11] ?? 0);
@@ -1103,6 +1166,31 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.uniform1f(uniforms.hasWallpaper, wallpaperPainted ? 1 : 0);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		outCtx.drawImage(canvas, 0, 0, targetW, targetH);
+	};
+
+	type FrameCallbackVideo = {
+		requestVideoFrameCallback?: (callback: (now: number, metadata: unknown) => void) => number;
+		cancelVideoFrameCallback?: (handle: number) => void;
+	};
+	const frameVideo = video as unknown as FrameCallbackVideo;
+	// Draw once per camera frame instead of at display refresh: the processed canvas is a
+	// 30 fps capture stream, and redrawing a 30 fps source at 60 Hz made captureStream pick
+	// frames on a drifting clock, which showed up as micro-judder in every live preview.
+	const scheduleNextFrame = () => {
+		if (!alive) return;
+		if (frameVideo.requestVideoFrameCallback) {
+			videoFrameId = frameVideo.requestVideoFrameCallback(() => {
+				if (!alive) return;
+				draw();
+				scheduleNextFrame();
+			});
+			return;
+		}
+		rafId = requestAnimationFrame(() => {
+			if (!alive) return;
+			draw();
+			scheduleNextFrame();
+		});
 	};
 
 	let resolveReady: (() => void) | null = null;
@@ -1147,7 +1235,19 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		}
 		metadataReady = true;
 		maybeReady();
-		if (!rafId) rafId = requestAnimationFrame(draw);
+		if (!frameLoopStarted) {
+			frameLoopStarted = true;
+			scheduleNextFrame();
+			// Safety net for the frame-callback path: if the runtime never delivers a frame
+			// callback (or stops delivering one while the stream is alive), keep painting so
+			// the recorded camera track and every preview never freeze on an old frame.
+			if (frameVideo.requestVideoFrameCallback) {
+				drawWatchdog = setInterval(() => {
+					if (!alive) return;
+					if (performance.now() - lastDrawAt > 60) draw();
+				}, 33);
+			}
+		}
 		// Detect at 30 Hz independently of segmentation so a slow mask pass can never
 		// throttle face tracking; between detections draw() extrapolates the face.
 		if (!analysisTimer) analysisTimer = setInterval(analyze, 33);
@@ -1166,6 +1266,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 			if (!alive) return;
 			alive = false;
 			if (rafId) cancelAnimationFrame(rafId);
+			if (videoFrameId) frameVideo.cancelVideoFrameCallback?.(videoFrameId);
+			if (drawWatchdog) clearInterval(drawWatchdog);
 			if (analysisTimer) clearInterval(analysisTimer);
 			video.removeEventListener("loadedmetadata", startPlayback);
 			prefsUnsubscribe?.();

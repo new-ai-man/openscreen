@@ -207,7 +207,8 @@ export function useFloatingCameraPreview(
 		let wallpaperRequested = false;
 		let avatarModel: AvatarGlbModel | null = null;
 		let cancelled = false;
-		let timer: ReturnType<typeof setTimeout>;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let videoFrameId = 0;
 		let maskSmoothing: Float32Array | null = null;
 		if (avatar.enabled && !isProceduralAvatarPack(avatar.packId)) {
 			void getAvatarModel(avatar.packId).then((loaded) => {
@@ -254,7 +255,12 @@ export function useFloatingCameraPreview(
 			}
 		};
 		const processed = isProcessedCameraStream(stream);
+		let drawing = false;
+		let lastDrawAt = 0;
 		const draw = async () => {
+			if (drawing) return;
+			drawing = true;
+			lastDrawAt = performance.now();
 			try {
 				if (context && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
 					canvas.height = Math.max(
@@ -340,13 +346,42 @@ export function useFloatingCameraPreview(
 			} catch (error) {
 				console.warn("Could not update camera preview:", error);
 			} finally {
-				if (!cancelled) timer = setTimeout(() => void draw(), 50);
+				drawing = false;
+				if (!cancelled) scheduleFrame();
 			}
 		};
+		type FrameCallbackVideo = {
+			requestVideoFrameCallback?: (callback: (now: number, metadata: unknown) => void) => number;
+			cancelVideoFrameCallback?: (handle: number) => void;
+		};
+		const frameVideo = video as unknown as FrameCallbackVideo;
+		// Deliver one preview frame per new camera frame. The old fixed 50 ms timer sampled a
+		// 30 fps stream at 20 fps, beating against it and making the floating preview judder
+		// even though the camera frames themselves were steady.
+		const scheduleFrame = () => {
+			if (cancelled) return;
+			if (frameVideo.requestVideoFrameCallback) {
+				videoFrameId = frameVideo.requestVideoFrameCallback(() => {
+					void draw();
+				});
+				return;
+			}
+			timer = setTimeout(() => void draw(), 33);
+		};
 		void draw();
+		// Safety net for the frame-callback path when the runtime never delivers a frame
+		// callback: keep the preview live rather than freezing on its first frame.
+		const watchdog = frameVideo.requestVideoFrameCallback
+			? setInterval(() => {
+					if (cancelled) return;
+					if (performance.now() - lastDrawAt > 60) void draw();
+				}, 33)
+			: undefined;
 		return () => {
 			cancelled = true;
-			clearTimeout(timer);
+			if (watchdog) clearInterval(watchdog);
+			if (timer) clearTimeout(timer);
+			if (videoFrameId) frameVideo.cancelVideoFrameCallback?.(videoFrameId);
 			video.pause();
 			video.srcObject = null;
 		};

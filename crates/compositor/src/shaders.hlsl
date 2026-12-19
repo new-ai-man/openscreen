@@ -4408,12 +4408,14 @@ float4 ps_main(VSOut i) : SV_Target
             }
             float2 local01 = i.local / qpx;
             float presence = has_face ? saturate(slim_meta.z) : 0.0;
+            // Un miroir échange src.x : l'axe local va à l'opposé de l'espace visage brut.
+            float x_sign = ds.x < 0.0 ? -1.0 : 1.0;
 
             // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, déplacement borné.
             float2 bp = i.local;
             if (bs_slim > 0.001 && slim_meta.z > 0.001)
             {
-                float2 f = (local01 - face_c) / max(face_h, float2(1e-4, 1e-4));
+                float2 f = (local01 - face_c) / max(face_h, float2(1e-4, 1e-4)) * float2(x_sign, 1.0);
                 float2 dom = (f + 1.25) / 2.5;
                 if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0)
                 {
@@ -4436,14 +4438,18 @@ float4 ps_main(VSOut i) : SV_Target
                             disp += delta * (bx[di] * by[dj]);
                         }
                     }
-                    disp = disp * (bs_slim * saturate(slim_meta.z));
+                    // Taper the warp to zero at the domain border; an un-windowed field dropped
+                    // from full strength to zero along the face box edge and drew a visible seam.
+                    float edge = smoothstep(0.0, 0.16, dom.x) * (1.0 - smoothstep(0.84, 1.0, dom.x))
+                               * smoothstep(0.0, 0.16, dom.y) * (1.0 - smoothstep(0.84, 1.0, dom.y));
+                    disp = disp * (bs_slim * saturate(slim_meta.z) * edge);
                     float mag = length(disp);
                     float max_d = slim_meta.w;
                     if (mag > max_d && mag > 1e-6)
                     {
                         disp = disp * (max_d / mag);
                     }
-                    bp = (local01 + disp * face_h) * qpx;
+                    bp = (local01 + float2(disp.x * x_sign, disp.y) * face_h) * qpx;
                 }
             }
             // Le mât suit le warp de lissage pour que le fond remplisse le contour libéré.
@@ -4467,28 +4473,35 @@ float4 ps_main(VSOut i) : SV_Target
                 * smoothstep(0.02, 0.07, cr - cb);
             float skin = skin_g * light;
             float fallback_skin = fallback_g * light;
+            // Masks follow the warped source coordinate (bp) so the face ellipse and feature
+            // guard stay glued to the displayed face at every slimming strength.
+            float2 mask_local = bp / qpx;
             float face_mask = 1.0;
             if (has_face)
             {
-                float2 radius = max(face_h * float2(1.15, 1.45), float2(0.03, 0.03));
-                float ellipse = length((local01 - face_c) / radius);
-                face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
+                float2 radius = max(face_h * float2(1.18, 1.50), float2(0.03, 0.03));
+                float ellipse = length((mask_local - face_c) / radius);
+                face_mask = 1.0 - smoothstep(0.62, 1.0, ellipse);
             }
             float base_skin = lerp(fallback_skin, skin, 0.72);
             // Passage doux du masque sans visage au masque ellipse filtré par la lumière.
             float region_mask = lerp(base_skin, face_mask * light, presence);
-            float smooth_mask = region_mask;
+            // Protège doucement les yeux et les lèvres du seul lissage, sans boîte visible.
+            float feature_guard = max(
+                max(beauty_rect_mask(eye_l, mask_local, 1.35), beauty_rect_mask(eye_r, mask_local, 1.35)),
+                beauty_rect_mask(mouth, mask_local, 1.25));
+            float smooth_mask = region_mask * (1.0 - 0.60 * feature_guard);
             float tone_mask = region_mask;
 
             float3 out_rgb = c0;
-            // 3. Lissage bilatéral : grille 9x9 étalée sur un rayon lié au visage. Le poids de
-            //    portée suit seulement la lumière : les taches jaunes/rouges de même clarté se
-            //    fondent dans la peau, tandis que yeux, lèvres et sourcils sombres gardent leurs bords.
+            // 3. Lissage bilatéral : grille 9x9 étalée sur un rayon lié au visage. Le rayon suit
+            //    une fraction fixe de la largeur du visage (sans plafond lié à la résolution),
+            //    pour que l'aperçu et le PiP de l'éditeur rendent la même douceur.
+            float2 kernel_h = lerp(float2(0.16, 0.20), face_h, presence);
+            float face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
             if (bs_smooth > 0.001 && smooth_mask > 0.001)
             {
-                float2 kernel_h = lerp(float2(0.16, 0.20), face_h, presence);
-                float face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
-                float rad = clamp(face_w_px * 0.05, 2.5, 10.0);
+                float rad = max(face_w_px * 0.05, 1.5);
                 float step_px = rad * 0.25;
                 float r2 = rad * rad * 0.30 + 0.5;
                 float3 sum = c0;
@@ -4503,25 +4516,25 @@ float4 ps_main(VSOut i) : SV_Target
                         float3 s = beauty_sample_yuv(bp + off);
                         float dl = beauty_luma(s) - l0;
                         float dist2 = (float) (dx * dx + dy * dy) * step_px * step_px;
-                        float w = exp(-0.5 * (dist2 / r2 + dl * dl / 0.0064));
+                        float w = exp(-0.5 * (dist2 / r2 + dl * dl / 0.011));
                         sum += s * w;
                         wsum += w;
                     }
                 }
-                out_rgb = lerp(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * 0.96);
+                out_rgb = lerp(c0, sum / max(wsum, 1e-4), smooth_mask * bs_smooth * 0.92);
             }
             // 4. Teinte Lab : éclaircit + rehausse la peau avec ombres préservées et hautes
             //    lumières adoucies (pas de blanc lavé, pas d'ombres écrasées).
             if (bs_bright > 0.001 || bs_tone > 0.001)
             {
                 float3 lab = bs_lab(out_rgb);
-                float eb = pow(saturate(bs_bright), 1.35);
+                float eb = pow(saturate(bs_bright), 1.5);
                 float et = saturate(bs_tone);
                 float shadow = smoothstep(12.0, 40.0, lab.x);
                 float peak = max(lab.x, max(out_rgb.r, max(out_rgb.g, out_rgb.b)) * 100.0 * 0.86);
                 float roll = 1.0 - smoothstep(72.0, 98.0, peak);
-                float lift = eb * 13.0 * shadow * roll;
-                float chroma_scale = 1.0 - 0.08 * saturate(lift / 13.0);
+                float lift = eb * 10.0 * shadow * roll;
+                float chroma_scale = 1.0 - 0.08 * saturate(lift / 10.0);
                 lab.x = lab.x + lift;
                 lab.y = lab.y * chroma_scale + et * 6.0 * shadow * roll;
                 lab.z = lab.z * chroma_scale + et * 8.5 * shadow * roll;
@@ -4529,20 +4542,22 @@ float4 ps_main(VSOut i) : SV_Target
             }
             // 5. Clarté : détail multi-échelle uniforme sur tout le masque doux visage/peau, pour
             //    que le curseur ne change que la force sans laisser de contour de boîte yeux/lèvres.
-            if (bs_clarity > 0.001 && smooth_mask > 0.001)
+            if (bs_clarity > 0.001 && region_mask > 0.001)
             {
                 float ec = saturate(bs_clarity);
+                // Sample pitch follows face width so PiP and full-frame sharpen the same scale.
+                float detail_px = max(face_w_px * 0.004, 0.5);
                 float3 n = 0.25 * (
-                    beauty_sample_yuv(bp + float2(-1.0, 0.0)) +
-                    beauty_sample_yuv(bp + float2(1.0, 0.0)) +
-                    beauty_sample_yuv(bp + float2(0.0, -1.0)) +
-                    beauty_sample_yuv(bp + float2(0.0, 1.0))
+                    beauty_sample_yuv(bp + float2(-detail_px, 0.0)) +
+                    beauty_sample_yuv(bp + float2(detail_px, 0.0)) +
+                    beauty_sample_yuv(bp + float2(0.0, -detail_px)) +
+                    beauty_sample_yuv(bp + float2(0.0, detail_px))
                 );
                 float3 n2 = 0.25 * (
-                    beauty_sample_yuv(bp + float2(-2.0, 0.0)) +
-                    beauty_sample_yuv(bp + float2(2.0, 0.0)) +
-                    beauty_sample_yuv(bp + float2(0.0, -2.0)) +
-                    beauty_sample_yuv(bp + float2(0.0, 2.0))
+                    beauty_sample_yuv(bp + float2(-2.0 * detail_px, 0.0)) +
+                    beauty_sample_yuv(bp + float2(2.0 * detail_px, 0.0)) +
+                    beauty_sample_yuv(bp + float2(0.0, -2.0 * detail_px)) +
+                    beauty_sample_yuv(bp + float2(0.0, 2.0 * detail_px))
                 );
                 // Detail comes from the unsmoothed input so smoothing never removes what
                 // clarity can restore; the band-pass keeps 1 px micro-detail and cancels
@@ -4554,8 +4569,8 @@ float4 ps_main(VSOut i) : SV_Target
                 float band = soft - soft2;
                 float capped = sign(band) * min(abs(band), abs(soft));
                 float fine = (capped * soft > 0.0) ? capped : 0.0;
-                float gain = ec * (0.5 + 0.8 * ec);
-                out_rgb = out_rgb + float3((soft * 0.2 + fine * 1.4) * gain * smooth_mask);
+                float gain = ec * (0.45 + 0.55 * ec);
+                out_rgb = out_rgb + float3((soft * 0.2 + fine * 1.4) * gain * region_mask);
             }
             rgb = saturate(out_rgb);
         }

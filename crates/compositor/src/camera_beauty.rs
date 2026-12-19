@@ -366,29 +366,35 @@ pub fn apply_beauty_rgba(
             let skin = skin * light;
             let fallback = fallback * light;
 
+            // Masks follow the warped source coordinate so ellipse and guard track the face.
+            let mask01 = [bp[0] / qpx[0], bp[1] / qpx[1]];
             let face_mask = if has_face {
-                let radius = [(face_h[0] * 1.15).max(0.03), (face_h[1] * 1.45).max(0.03)];
-                let dx = (local01[0] - face_c[0]) / radius[0];
-                let dy = (local01[1] - face_c[1]) / radius[1];
+                let radius = [(face_h[0] * 1.18).max(0.03), (face_h[1] * 1.50).max(0.03)];
+                let dx = (mask01[0] - face_c[0]) / radius[0];
+                let dy = (mask01[1] - face_c[1]) / radius[1];
                 let ellipse = (dx * dx + dy * dy).sqrt();
-                1.0 - smoothstep(0.60, 1.0, ellipse)
+                1.0 - smoothstep(0.62, 1.0, ellipse)
             } else {
                 1.0
             };
             let base_skin = fallback + (skin - fallback) * 0.72;
             let region_mask = if has_face { face_mask * light } else { base_skin };
-            let smooth_mask = region_mask;
+            // Soft feathered guard protecting eyes/lips from smoothing only.
+            let feature_guard = if has_face {
+                rect_mask(&geometry.eye_left, mask01, 1.35)
+                    .max(rect_mask(&geometry.eye_right, mask01, 1.35))
+                    .max(rect_mask(&geometry.mouth, mask01, 1.25))
+            } else {
+                0.0
+            };
+            let smooth_mask = region_mask * (1.0 - 0.60 * feature_guard);
             let tone_mask = region_mask;
 
             let mut out_rgb = c0;
+            let kernel_h0 = if has_face { face_h[0] } else { FALLBACK_FACE_HALF[0] };
+            let face_w_px = (kernel_h0 * 2.0 * qpx[0]).max(24.0);
             if amounts.smooth > 0.001 && smooth_mask > 0.001 {
-                let kernel_h0 = if has_face {
-                    face_h[0]
-                } else {
-                    FALLBACK_FACE_HALF[0]
-                };
-                let face_w_px = (kernel_h0 * 2.0 * qpx[0]).max(24.0);
-                let rad = (face_w_px * 0.05).clamp(2.5, 10.0);
+                let rad = (face_w_px * 0.05).max(1.5);
                 let step_px = rad * 0.25;
                 let r2 = rad * rad * 0.30 + 0.5;
                 let l0 = luma(c0);
@@ -411,7 +417,7 @@ pub fn apply_beauty_rgba(
                         );
                         let dl = luma(s) - l0;
                         let dist2 = (dx * dx + dy * dy) as f32 * step_px * step_px;
-                        let wgt = (-0.5 * (dist2 / r2 + dl * dl / 0.0064)).exp();
+                        let wgt = (-0.5 * (dist2 / r2 + dl * dl / 0.011)).exp();
                         sum = [
                             sum[0] + s[0] * wgt,
                             sum[1] + s[1] * wgt,
@@ -421,18 +427,18 @@ pub fn apply_beauty_rgba(
                     }
                 }
                 let mean = [sum[0] / wsum, sum[1] / wsum, sum[2] / wsum];
-                out_rgb = lerp3(c0, mean, smooth_mask * amounts.smooth * 0.96);
+                out_rgb = lerp3(c0, mean, smooth_mask * amounts.smooth * 0.92);
             }
 
             if amounts.brighten > 0.001 || amounts.tone > 0.001 {
                 let lab = rs_lab(out_rgb);
-                let eb = amounts.brighten.clamp(0.0, 1.0).powf(1.35);
+                let eb = amounts.brighten.clamp(0.0, 1.0).powf(1.5);
                 let et = amounts.tone;
                 let shadow = smoothstep(12.0, 40.0, lab[0]);
                 let peak = lab[0].max(out_rgb[0].max(out_rgb[1]).max(out_rgb[2]) * 100.0 * 0.86);
                 let roll = 1.0 - smoothstep(72.0, 98.0, peak);
-                let lift = eb * 13.0 * shadow * roll;
-                let chroma_scale = 1.0 - 0.08 * (lift / 13.0).clamp(0.0, 1.0);
+                let lift = eb * 10.0 * shadow * roll;
+                let chroma_scale = 1.0 - 0.08 * (lift / 10.0).clamp(0.0, 1.0);
                 let toned = [
                     lab[0] + lift,
                     lab[1] * chroma_scale + et * 6.0 * shadow * roll,
@@ -442,19 +448,20 @@ pub fn apply_beauty_rgba(
                 out_rgb = lerp3(out_rgb, toned, tone_mask);
             }
 
-            if amounts.clarity > 0.001 && smooth_mask > 0.001 {
+            if amounts.clarity > 0.001 && region_mask > 0.001 {
                 let ec = amounts.clarity.clamp(0.0, 1.0);
+                let detail_px = (face_w_px * 0.004).max(0.5);
                 let n = average3([
-                    sample_frame(&frame, w, h, [bp[0] - 1.0, bp[1]], qpx),
-                    sample_frame(&frame, w, h, [bp[0] + 1.0, bp[1]], qpx),
-                    sample_frame(&frame, w, h, [bp[0], bp[1] - 1.0], qpx),
-                    sample_frame(&frame, w, h, [bp[0], bp[1] + 1.0], qpx),
+                    sample_frame(&frame, w, h, [bp[0] - detail_px, bp[1]], qpx),
+                    sample_frame(&frame, w, h, [bp[0] + detail_px, bp[1]], qpx),
+                    sample_frame(&frame, w, h, [bp[0], bp[1] - detail_px], qpx),
+                    sample_frame(&frame, w, h, [bp[0], bp[1] + detail_px], qpx),
                 ]);
                 let n2 = average3([
-                    sample_frame(&frame, w, h, [bp[0] - 2.0, bp[1]], qpx),
-                    sample_frame(&frame, w, h, [bp[0] + 2.0, bp[1]], qpx),
-                    sample_frame(&frame, w, h, [bp[0], bp[1] - 2.0], qpx),
-                    sample_frame(&frame, w, h, [bp[0], bp[1] + 2.0], qpx),
+                    sample_frame(&frame, w, h, [bp[0] - 2.0 * detail_px, bp[1]], qpx),
+                    sample_frame(&frame, w, h, [bp[0] + 2.0 * detail_px, bp[1]], qpx),
+                    sample_frame(&frame, w, h, [bp[0], bp[1] - 2.0 * detail_px], qpx),
+                    sample_frame(&frame, w, h, [bp[0], bp[1] + 2.0 * detail_px], qpx),
                 ]);
                 let detail = luma([c0[0] - n[0], c0[1] - n[1], c0[2] - n[2]]);
                 let soft = detail / (1.0 + detail.abs() * 6.0);
@@ -463,8 +470,8 @@ pub fn apply_beauty_rgba(
                 let band = soft - soft2;
                 let capped = band.signum() * band.abs().min(soft.abs());
                 let fine = if capped * soft > 0.0 { capped } else { 0.0 };
-                let gain = ec * (0.5 + 0.8 * ec);
-                let boost = (soft * 0.2 + fine * 1.4) * gain * smooth_mask;
+                let gain = ec * (0.45 + 0.55 * ec);
+                let boost = (soft * 0.2 + fine * 1.4) * gain * region_mask;
                 out_rgb = [out_rgb[0] + boost, out_rgb[1] + boost, out_rgb[2] + boost];
             }
 
@@ -526,8 +533,12 @@ fn slim_displacement(
             disp[1] += delta[1] * weight;
         }
     }
-    disp[0] *= strength;
-    disp[1] *= strength;
+    let edge = smoothstep01(dom[0] / 0.16)
+        * smoothstep01((1.0 - dom[0]) / 0.16)
+        * smoothstep01(dom[1] / 0.16)
+        * smoothstep01((1.0 - dom[1]) / 0.16);
+    disp[0] *= strength * edge;
+    disp[1] *= strength * edge;
     let mag = (disp[0] * disp[0] + disp[1] * disp[1]).sqrt();
     if mag > BEAUTY_SLIM_MAX && mag > 1e-6 {
         let scale = BEAUTY_SLIM_MAX / mag;
@@ -586,9 +597,13 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]]) -> [[f32; 4]; 28] {
                     w = e;
                 }
             }
-            let side = smoothstep01((gx.abs() - 0.18) / 0.42);
-            let vert = smoothstep01((gy + 0.35) / 0.50) * (1.0 - smoothstep01((gy - 0.70) / 0.45));
-            let mag = 0.26 * w * side * vert;
+            // Confine slimming to the outer cheeks and jaw line: the nose, eyes and mouth
+            // must not drift sideways with the contour.
+            let side = smoothstep01((gx.abs() - 0.40) / 0.45);
+            let vert = smoothstep01(gy / 0.40) * (1.0 - smoothstep01((gy - 0.90) / 0.35));
+            let taper =
+                smoothstep01((1.25 - gx.abs()) / 0.35) * smoothstep01((1.25 - gy.abs()) / 0.35);
+            let mag = 0.26 * w * side * vert * taper;
             let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
             disp[j * cols + i] = [dir * mag, 0.0];
         }
@@ -657,6 +672,20 @@ fn sample_frame(
         out[i] = top + (bottom - top) * ty;
     }
     out
+}
+
+/// Feathered uv rect mask guarding facial features from smoothing (CPU twin of the shaders).
+fn rect_mask(rect: &[f32; 4], local01: [f32; 2], expand: f32) -> f32 {
+    if rect[2] <= rect[0] + 1e-4 || rect[3] <= rect[1] + 1e-4 {
+        return 0.0;
+    }
+    let c = [(rect[0] + rect[2]) * 0.5, (rect[1] + rect[3]) * 0.5];
+    let h = [
+        ((rect[2] - rect[0]) * 0.5 * expand).max(1e-4),
+        ((rect[3] - rect[1]) * 0.5 * expand).max(1e-4),
+    ];
+    let d = ((local01[0] - c[0]) / h[0]).abs().max(((local01[1] - c[1]) / h[1]).abs());
+    1.0 - smoothstep(0.72, 1.15, d)
 }
 
 fn smoothstep01(t: f32) -> f32 {

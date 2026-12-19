@@ -92,9 +92,12 @@ describe("smoothFaceTracking", () => {
 		expect(CAMERA_FRAGMENT_SHADER).toContain(
 			"float regionMask = mix(baseSkin, faceMask * light, clamp(uFacePresence, 0.0, 1.0));",
 		);
-		expect(CAMERA_FRAGMENT_SHADER).toContain("float smoothMask = regionMask;");
+		// Eyes and lips are guarded only in the smoothing mask with a feathered soft guard so
+		// feature edges stay crisp without revealing selection boxes.
+		expect(CAMERA_FRAGMENT_SHADER).toContain(
+			"float smoothMask = regionMask * (1.0 - 0.60 * featureGuard);",
+		);
 		expect(CAMERA_FRAGMENT_SHADER).toContain("float toneMask = regionMask;");
-		expect(CAMERA_FRAGMENT_SHADER).not.toContain("float protect");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("featFeature");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("baseSkin * 0.75");
 	});
@@ -114,6 +117,11 @@ describe("smoothFaceTracking", () => {
 		let rest = fading;
 		for (let i = 0; i < 30; i += 1) rest = advanceFacePresence(rest, false);
 		expect(rest).toBe(0);
+	});
+
+	it("tapers the slimming field to zero at the face domain edge", () => {
+		// A hard cutoff at the domain border used to draw a moving seam across the background.
+		expect(CAMERA_FRAGMENT_SHADER).toContain("dom.x) * (1.0 - smoothstep(0.84, 1.0, dom.x))");
 	});
 
 	it("follows steady head motion with a bounded dead-band lag instead of falling behind", () => {
