@@ -7,9 +7,10 @@
 // the ordinary `addTrim` tool one cut at a time, so every cut is shaped by the
 // same breath/merge rules as a manual trim and shows up as a normal timeline trim.
 
+import { transcriptForAsset } from "../document/cuts";
 import { projectRawTimelineSecToPlayback, readSpeedRegions } from "../document/timeline";
 import { joinSegmentText } from "../document/transcript";
-import type { AxcutClip, AxcutDocument, AxcutTranscript } from "../schema";
+import type { AxcutClip, AxcutDocument } from "../schema";
 import { trimAppliesToClip } from "../timeline/trim-mapping";
 import { fillerSet, isFillerWord, normalizeWordToken } from "./lexicon";
 
@@ -118,13 +119,6 @@ interface SourceWord {
 
 function roundMs(sec: number): number {
 	return Math.round(sec * 1000) / 1000;
-}
-
-function transcriptForAsset(document: AxcutDocument, assetId: string): AxcutTranscript | null {
-	return (
-		document.transcripts.find((t) => t.assetId === assetId) ??
-		(document.transcript?.assetId === assetId ? document.transcript : null)
-	);
 }
 
 /**

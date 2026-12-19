@@ -200,7 +200,10 @@ export function NotesWindow() {
 				}
 				sttPrewarmStateRef.current = "warming";
 				setSttWarming(true);
-				await api.prepare();
+				// The follow-mode stream is transcribed by the fast-pass pool; start
+				// it through the shared warm-up path instead of loading the quality
+				// helper as well.
+				await api.warm?.();
 				if (cancelled) {
 					return;
 				}

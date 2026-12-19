@@ -1,6 +1,6 @@
-// Port of `src/lib/annotationTextAnimation.ts` — pure, no Pixi/React deps,
-// copied verbatim (only the annotation param type changed to structurally
-// match `AxcutAnnotationRegion` instead of the legacy `AnnotationRegion`).
+// Single source of truth for annotation text animations. Pure, with no
+// Pixi/React dependencies, shared by the legacy project normalizer and the
+// current editor UI.
 
 import { clamp01 } from "@/utils/math";
 
@@ -32,6 +32,19 @@ export const TEXT_ANIMATION_VALUES: AnnotationTextAnimation[] = [
 	"slide-left",
 	"typewriter",
 	"pulse",
+];
+
+export const TEXT_ANIMATION_OPTIONS: Array<{
+	value: AnnotationTextAnimation;
+	translationKey: string;
+}> = [
+	{ value: "none", translationKey: "textAnimation.none" },
+	{ value: "fade", translationKey: "textAnimation.fade" },
+	{ value: "rise", translationKey: "textAnimation.rise" },
+	{ value: "pop", translationKey: "textAnimation.pop" },
+	{ value: "slide-left", translationKey: "textAnimation.slideLeft" },
+	{ value: "typewriter", translationKey: "textAnimation.typewriter" },
+	{ value: "pulse", translationKey: "textAnimation.pulse" },
 ];
 
 function easeOutCubic(value: number) {

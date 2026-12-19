@@ -91,8 +91,8 @@ afterEach(() => {
 
 describe("useScreenRecorder native macOS start warnings", () => {
 	it("prewarms local STT at handoff without waiting for it before opening the editor", async () => {
-		const prepare = vi.fn(() => new Promise<never>(() => undefined));
-		Object.assign(api, { stt: { prepare } });
+		const warm = vi.fn(() => new Promise<never>(() => undefined));
+		Object.assign(api, { stt: { warm } });
 		api.setCurrentRecordingSession = vi.fn(async () => undefined);
 		api.switchToEditor = vi.fn(async () => undefined);
 		api.stopNativeMacRecording.mockResolvedValue({
@@ -115,7 +115,7 @@ describe("useScreenRecorder native macOS start warnings", () => {
 		await settle();
 
 		expect(api.setCurrentRecordingSession).toHaveBeenCalledOnce();
-		expect(prepare).toHaveBeenCalledOnce();
+		expect(warm).toHaveBeenCalledOnce();
 		expect(api.switchToEditor).toHaveBeenCalledOnce();
 	});
 

@@ -72,10 +72,13 @@ const WEBCAM_FILE_SUFFIX = "-webcam";
  */
 function prewarmLocalSttForRecording(): void {
 	if (!loadUserPreferences().autoTranscribe) return;
-	const api = (window as Window & { electronAPI?: { stt?: { prepare?: () => Promise<unknown> } } })
+	const api = (window as Window & { electronAPI?: { stt?: { warm?: () => Promise<unknown> } } })
 		.electronAPI?.stt;
-	if (typeof api?.prepare !== "function") return;
-	void api.prepare().catch((error) => {
+	if (typeof api?.warm !== "function") return;
+	// `warm()` is the single warm-up path: it starts the fast-pass pool first and
+	// downloads the quality model in the background. `prepare()` starts the
+	// separate quality helper and must only run when the user asks to prepare.
+	void api.warm().catch((error) => {
 		console.warn("[stt] prewarm failed:", error);
 	});
 }

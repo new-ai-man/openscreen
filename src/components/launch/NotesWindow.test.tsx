@@ -733,6 +733,7 @@ describe("NotesWindow settings panel", () => {
 
 	it("prewarms the local speech model when the teleprompter opens", async () => {
 		const prepare = vi.fn().mockResolvedValue({});
+		const warm = vi.fn().mockResolvedValue(undefined);
 		const getRuntimeStatus = vi.fn().mockResolvedValue({
 			engine: {
 				available: true,
@@ -752,10 +753,11 @@ describe("NotesWindow settings panel", () => {
 		});
 		Object.defineProperty(window, "electronAPI", {
 			configurable: true,
-			value: { stt: { getRuntimeStatus, prepare } },
+			value: { stt: { getRuntimeStatus, prepare, warm } },
 		});
 		render(<NotesWindow />);
-		await waitFor(() => expect(prepare).toHaveBeenCalled());
+		await waitFor(() => expect(warm).toHaveBeenCalled());
+		expect(prepare).not.toHaveBeenCalled();
 		expect(getRuntimeStatus).toHaveBeenCalled();
 	});
 

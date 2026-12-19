@@ -3042,6 +3042,53 @@ mod tests {
     }
 
     #[test]
+    fn cross_language_audio_contract() {
+        // The JS side (`src/lib/ai-edition/audio-contract.test.ts`) reads this same
+        // fixture. Preview and render must agree on fade lengths and gain bounds.
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../contracts/audio-contract.json"))
+                .expect("audio contract fixture parses");
+        let rate = fixture["sampleRate"].as_f64().expect("sampleRate");
+        assert_eq!(rate as i32, AUDIO_OUTPUT_SAMPLE_RATE);
+        let limit = fixture["gainDbLimit"].as_f64().expect("gainDbLimit") as f32;
+
+        for case in fixture["fadeCases"].as_array().expect("fadeCases") {
+            let name = case["name"].as_str().unwrap_or("?");
+            let len = (case["spanSec"].as_f64().expect("spanSec") * rate).round() as usize;
+            let (fin, fout) = resolve_fade_samples(
+                len,
+                case["fadeInMs"].as_f64().expect("fadeInMs") / 1000.0,
+                case["fadeOutMs"].as_f64().expect("fadeOutMs") / 1000.0,
+            );
+            assert_eq!(
+                fin,
+                case["fadeInSamples"].as_u64().expect("fadeInSamples") as usize,
+                "{name}: fade-in samples"
+            );
+            assert_eq!(
+                fout,
+                case["fadeOutSamples"].as_u64().expect("fadeOutSamples") as usize,
+                "{name}: fade-out samples"
+            );
+        }
+
+        for case in fixture["gainCases"].as_array().expect("gainCases") {
+            let gain_db = case["gainDb"].as_f64().expect("gainDb") as f32;
+            let expected = case["expectedScalar"].as_f64().expect("expectedScalar") as f32;
+            // Below the limiter ceiling even at +12 dB, so the output is the gain alone.
+            let input = 0.1f32;
+            let out = finish_audio(planar(&[input]), SceneAudio { gain_db });
+            let expected_sample = input * expected;
+            assert!(
+                (out[0][0] - expected_sample).abs() < 1e-5,
+                "gain {gain_db}: expected {expected_sample}, got {}",
+                out[0][0]
+            );
+            assert_eq!(limit, 12.0);
+        }
+    }
+
+    #[test]
     fn fades_that_fit_are_left_alone() {
         let rate = AUDIO_OUTPUT_SAMPLE_RATE as f64;
         let (fin, fout) = resolve_fade_samples(rate as usize, 0.1, 0.2);

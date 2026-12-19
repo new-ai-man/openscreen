@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { getTextAnimationState, normalizeTextAnimation } from "./annotationTextAnimation";
+import {
+	getTextAnimationState,
+	normalizeTextAnimation,
+	TEXT_ANIMATION_OPTIONS,
+	TEXT_ANIMATION_VALUES,
+} from "./textAnimation";
 
 describe("annotation text animations", () => {
+	it("keeps the selector values and options in the same order", () => {
+		expect(TEXT_ANIMATION_OPTIONS.map((option) => option.value)).toEqual(TEXT_ANIMATION_VALUES);
+	});
+
 	it("normalizes unknown animation values to none", () => {
 		expect(normalizeTextAnimation("rise")).toBe("rise");
 		expect(normalizeTextAnimation("not-real")).toBe("none");

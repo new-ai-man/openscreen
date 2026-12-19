@@ -14,12 +14,15 @@ the transcript).
 ```mermaid
 flowchart LR
     Z["Asset added<br/>(import or recording)"] -- "sync()" --> Y["transcriptionStore queue<br/>(src/lib/ai-edition/store/transcriptionStore.ts)"]
-    Y -- "one job at a time" --> A["Recorded audio"]
+    Y -- "one asset at a time" --> A["Recorded audio"]
     A -- "file path" --> B["transcribeAsset<br/>(src/lib/ai-edition/document/transcribe.ts)"]
     B -- "IPC: source path + language" --> C["SttManager<br/>(electron/stt/index.ts)<br/>ffmpeg: mono 16 kHz"]
-    C -- "POST /inference (WAV)" --> D["whisper-stt-server<br/>(electron/native/whisper-stt/)"]
+    C -- "POST /inference (WAV), fast pool" --> D["whisper-stt-server pool<br/>(small-q8_0, up to 3 workers)"]
     D -- "VAD cut + whisper_full() + DTW" --> E["SttTranscribeResponse<br/>(segments + wordSegments)"]
     E --> C
+    C -- "stt:partial per chunk" --> B
+    C -- "quality pass on the long-lived helper" --> D2["whisper-stt-server<br/>(configured model, e.g. large-v3-turbo-q5_0)"]
+    D2 --> E
     C -- "IPC return" --> B
     B --> F["AxcutTranscript<br/>on document.transcripts[]"]
     F --> G["deriveCaptionCues<br/>(src/lib/ai-edition/captions/cues.ts)"]
@@ -72,8 +75,16 @@ What the store owns and what it does not:
   the panes' one button: every timeline asset that still lacks a transcript,
   skipping the ones already known to be silent and waiting on (rather than
   duplicating) a run the background pass already has in flight.
-- **One run at a time.** whisper-server is a single process, so the pump is a
-  sequential loop, not a fan-out.
+- **One asset at a time, two passes.** The store's pump is sequential per asset,
+  but one asset is transcribed in two passes: the fast-pass pool (`small-q8_0`,
+  up to `MAX_POOL_WORKERS = 3` helpers) reports progressive chunks through
+  `stt:partial` so earlier text can be applied while the run is still going, and
+  the configured quality model then refines the same transcript on its own
+  long-lived helper (`SttManager.server`). Fast-pass workers never wait for the
+  quality model download, and `stt:warm` is the single background warm-up path.
+  Partial jobs are saved (`electron/stt/jobStore.ts`) so a restart can resume
+  completed chunk ranges instead of starting over. `stt:prepare` remains only
+  for explicit "prepare the quality helper" actions in Settings/Notes.
 - **The auto pass never loops.** `sync` enqueues an asset only when it has no
   transcript, no job entry (queued / running / failed alike) and no persisted
   failure, and a job is deleted only after the save that carries its transcript

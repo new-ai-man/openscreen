@@ -18,6 +18,7 @@ import {
 	parseCssGradient,
 	resolveLinearGradientAngle,
 } from "./exporter/gradientParser";
+import { DEFAULT_WEBCAM_BEAUTY } from "./projectDefaults";
 import { classifyWallpaper, resolveImageWallpaperUrl } from "./wallpaper";
 
 /**
@@ -93,12 +94,12 @@ const DEFAULT_LOOK: CameraLookPrefs = {
 	bgMode: 0,
 	blur: 0.5,
 	wallpaper: null,
-	beauty: true,
-	smooth: 0.35,
-	brighten: 0.25,
-	tone: 0.15,
-	slim: 0.1,
-	clarity: 0.2,
+	beauty: DEFAULT_WEBCAM_BEAUTY.enabled,
+	smooth: DEFAULT_WEBCAM_BEAUTY.smooth,
+	brighten: DEFAULT_WEBCAM_BEAUTY.brighten,
+	tone: DEFAULT_WEBCAM_BEAUTY.tone,
+	slim: DEFAULT_WEBCAM_BEAUTY.slim,
+	clarity: DEFAULT_WEBCAM_BEAUTY.clarity,
 	avatarEnabled: false,
 	avatarPackId: DEFAULT_AVATAR_PACK,
 	avatarSize: 1,

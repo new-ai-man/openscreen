@@ -1,0 +1,73 @@
+{
+	"sampleRate": 48000,
+	"gainDbLimit": 12,
+	"fadeCases": [
+		{
+			"name": "fades that fit are left alone",
+			"fadeInMs": 100,
+			"fadeOutMs": 200,
+			"spanSec": 10,
+			"fadeInSec": 0.1,
+			"fadeOutSec": 0.2,
+			"fadeInSamples": 4800,
+			"fadeOutSamples": 9600
+		},
+		{
+			"name": "fades that do not fit share the span in proportion",
+			"fadeInMs": 6000,
+			"fadeOutMs": 4000,
+			"spanSec": 2,
+			"fadeInSec": 1.2,
+			"fadeOutSec": 0.8,
+			"fadeInSamples": 57600,
+			"fadeOutSamples": 38400
+		},
+		{
+			"name": "asymmetric proportional reduction",
+			"fadeInMs": 5000,
+			"fadeOutMs": 4000,
+			"spanSec": 2,
+			"fadeInSec": 1.1111111111111112,
+			"fadeOutSec": 0.8888888888888888,
+			"fadeInSamples": 53333,
+			"fadeOutSamples": 42667
+		},
+		{
+			"name": "fade-in longer than the track",
+			"fadeInMs": 10000,
+			"fadeOutMs": 0,
+			"spanSec": 10,
+			"fadeInSec": 10,
+			"fadeOutSec": 0,
+			"fadeInSamples": 480000,
+			"fadeOutSamples": 0
+		},
+		{
+			"name": "no fades",
+			"fadeInMs": 0,
+			"fadeOutMs": 0,
+			"spanSec": 2,
+			"fadeInSec": 0,
+			"fadeOutSec": 0,
+			"fadeInSamples": 0,
+			"fadeOutSamples": 0
+		},
+		{
+			"name": "zero-length span",
+			"fadeInMs": 1000,
+			"fadeOutMs": 1000,
+			"spanSec": 0,
+			"fadeInSec": 0,
+			"fadeOutSec": 0,
+			"fadeInSamples": 0,
+			"fadeOutSamples": 0
+		}
+	],
+	"gainCases": [
+		{ "gainDb": -99, "clampedDb": -12, "expectedScalar": 0.251188643150958 },
+		{ "gainDb": -12, "clampedDb": -12, "expectedScalar": 0.251188643150958 },
+		{ "gainDb": 0, "clampedDb": 0, "expectedScalar": 1 },
+		{ "gainDb": 12, "clampedDb": 12, "expectedScalar": 3.9810717055349722 },
+		{ "gainDb": 99, "clampedDb": 12, "expectedScalar": 3.9810717055349722 }
+	]
+}

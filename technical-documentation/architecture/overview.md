@@ -133,8 +133,9 @@ Read this diagram as two loops:
    skip placement) or talks to the Chat panel, which drives the LLM, which edits the
    document through the fixed tool schema — never raw JSON patches. Both paths
    converge on the same `AxcutDocument`.
-2. **Machine loop.** Media assets get transcribed locally (Whisper via the renderer
-   worker) and merged into `document.transcripts[]`. Preview and Timeline are pure
+2. **Machine loop.** Media assets get transcribed locally (Whisper in the
+   main-process STT helper: fast-pass worker pool first, then the quality pass)
+   and merged into `document.transcripts[]`. Preview and Timeline are pure
    projections of the document at a given time/zoom — there is no independent
    "preview state" to desync from the DSL.
 
