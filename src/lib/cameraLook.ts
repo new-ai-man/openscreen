@@ -298,9 +298,9 @@ export function editorCameraLookPatchFromRecordingPatch(
 /**
  * The `legacyEditor` slice a freshly imported take starts from.
  *
- * When the take was recorded raw (macOS non-destructive path), `storedLook` is the
- * look captured at take start: seed every camera field enabled and editable, and mark
- * the file as raw so the native compositor replays that look on preview/export.
+ * Legacy raw takes (recorded before every platform baked the processed preview stream)
+ * carry `storedLook` from take start: seed every camera field enabled and editable, and
+ * mark the file as raw so the native compositor replays that look on preview/export.
  *
  * Otherwise the live processor already baked beauty/background/avatar into the webcam
  * file, so the editor must NOT apply the same look a second time. Shape/mirror still

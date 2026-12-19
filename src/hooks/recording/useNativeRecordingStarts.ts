@@ -2,7 +2,6 @@ import { type Dispatch, type MutableRefObject, type SetStateAction } from "react
 import { toast } from "sonner";
 import type { useScopedT } from "@/contexts/I18nContext";
 import { nativeMicrophoneGain } from "@/lib/audioMix";
-import type { CameraLook } from "@/lib/cameraLook";
 import {
 	type NativeMacPresenterOverlayState,
 	type NativeMacRecordingRequest,
@@ -51,7 +50,6 @@ type NativeRecordingStartRefs = {
 	nativeMacRecording: MutableRefObject<NativeMacRecordingHandle | null>;
 	nativeLinuxRecording: MutableRefObject<NativeLinuxRecordingHandle | null>;
 	startingNativeMacRecordingId: MutableRefObject<number | null>;
-	cameraLookSnapshot: MutableRefObject<CameraLook | null>;
 	recordingId: MutableRefObject<number>;
 	accumulatedDurationMs: MutableRefObject<number>;
 	segmentStartedAt: MutableRefObject<number | null>;
@@ -76,7 +74,7 @@ type UseNativeRecordingStartsParams = {
 	setPaused: Dispatch<SetStateAction<boolean>>;
 	setElapsedSeconds: Dispatch<SetStateAction<number>>;
 	readWebcamDeviceIdentity: () => WebcamDeviceIdentity;
-	pickWebcamTake: () => Promise<{ stream: MediaStream; look: CameraLook | null } | null>;
+	pickWebcamTake: () => Promise<MediaStream | null>;
 	isCountdownRunActive: (runId?: number) => boolean;
 };
 
@@ -110,7 +108,6 @@ export function useNativeRecordingStarts({
 		nativeMacRecording,
 		nativeLinuxRecording,
 		startingNativeMacRecordingId,
-		cameraLookSnapshot,
 		recordingId,
 		accumulatedDurationMs,
 		segmentStartedAt,
@@ -354,19 +351,17 @@ export function useNativeRecordingStarts({
 				}
 				const take = await pickWebcamTake();
 				if (!isCountdownRunActive(countdownRunToken)) {
-					cameraLookSnapshot.current = null;
 					return true;
 				}
 				if (take) {
 					nativeWebcamRecorderStartedAtMs = performance.now();
-					cameraLookSnapshot.current = take.look;
 					// Stream to disk. Buffered in memory, a long take had to be flattened
 					// into one ArrayBuffer at finalize -- past ~2GB that throws, and the
 					// camera was dropped without a word (#253). The main process reuses the
 					// recordingId we send here, so this name is the one finalize rebuilds.
 					nativeWebcamRecorder = createRecorderHandle(
-						take.stream,
-						webcamRecorderOptions(take.stream),
+						take,
+						webcamRecorderOptions(take),
 						webcamRecordingFileName(activeRecordingId),
 					);
 				} else {
@@ -549,8 +544,7 @@ export function useNativeRecordingStarts({
 				if (!isCountdownRunActive(countdownRunToken)) {
 					return true;
 				}
-				// Linux compositor lacks beauty/avatar, so keep recording the baked stream.
-				cameraLookSnapshot.current = null;
+				// Record the processed preview stream, same as macOS and Windows.
 				if (webcamStream.current) {
 					nativeWebcamRecorderStartedAtMs = performance.now();
 					// See the identical comment in the macOS path: stream to disk so a long
