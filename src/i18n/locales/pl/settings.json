@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Pokaż tło",
 		"deleteTranslation": "Usuń to tłumaczenie",
 		"legacyAnnotations": "Ten projekt nadal zawiera adnotacje napisów ze starej funkcji napisów ({{count}}). Są wyświetlane nad warstwą napisów.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimalny",
 			"light": "Lekki"
 		},
-		"customize": "Dostosuj"
+		"customize": "Dostosuj",
+		"search": "Szukaj napisów",
+		"noMatches": "Brak pasujących napisów."
 	},
 	"panes": {
 		"help": "Pomoc"

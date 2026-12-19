@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "編輯單詞",
+		"hideWords": "收起單詞",
+		"cleanupSummary": "{{count}} 條清理建議",
 		"showBackground": "顯示背景",
 		"deleteTranslation": "刪除這個翻譯",
 		"legacyAnnotations": "此專案仍含有舊字幕功能留下的字幕註解（{{count}} 個）。它們會繪製在字幕圖層之上。",
@@ -248,7 +251,9 @@
 			"minimal": "簡約",
 			"light": "淺色"
 		},
-		"customize": "自訂"
+		"customize": "自訂",
+		"search": "搜尋字幕",
+		"noMatches": "沒有符合的字幕。"
 	},
 	"panes": {
 		"help": "說明"

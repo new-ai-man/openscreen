@@ -799,6 +799,10 @@ export interface RecordingPrefs {
 	autoStartRecording: boolean;
 	/** Seconds to count down after starting a recording before capture begins. 0 starts immediately. */
 	countdownSeconds: number;
+	/** Whether the start countdown plays soft synthesized cue tones. Defaults on. */
+	countdownSoundEnabled: boolean;
+	/** Loudness of the countdown cues, 0 silent to 1 loudest. */
+	countdownSoundVolume: number;
 }
 const defaultRecordingPrefs: RecordingPrefs = {
 	micEnabled: false,
@@ -832,6 +836,8 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	autoZoomEnabled: true,
 	autoStartRecording: false,
 	countdownSeconds: 3,
+	countdownSoundEnabled: true,
+	countdownSoundVolume: 0.65,
 };
 
 // Cached source from the user's pick. Used by setDisplayMediaRequestHandler in main.ts for cursor-free capture.

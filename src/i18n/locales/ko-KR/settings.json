@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "배경 표시",
 		"deleteTranslation": "이 번역 삭제",
 		"legacyAnnotations": "이 프로젝트에는 이전 자막 기능의 주석이 남아 있습니다({{count}}개). 자막 레이어 위에 그려집니다.",
@@ -248,7 +251,9 @@
 			"minimal": "미니멀",
 			"light": "밝게"
 		},
-		"customize": "사용자 지정"
+		"customize": "사용자 지정",
+		"search": "자막 검색",
+		"noMatches": "검색과 일치하는 자막이 없습니다."
 	},
 	"panes": {
 		"help": "도움말"

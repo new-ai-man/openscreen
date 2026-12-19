@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "背景を表示",
 		"deleteTranslation": "この翻訳を削除",
 		"legacyAnnotations": "このプロジェクトには旧字幕機能の注釈が残っています（{{count}}）。字幕レイヤーの上に描画されます。",
@@ -248,7 +251,9 @@
 			"minimal": "ミニマル",
 			"light": "ライト"
 		},
-		"customize": "カスタマイズ"
+		"customize": "カスタマイズ",
+		"search": "字幕を検索",
+		"noMatches": "一致する字幕はありません。"
 	},
 	"panes": {
 		"help": "ヘルプ"

@@ -328,6 +328,37 @@ describe("RecStage controls", () => {
 		expect(slider.value).toBe("5");
 	});
 
+	it("defaults countdown sound on and turns it off from the row switch", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({ micEnabled: false });
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const toggle = await screen.findByTestId("rec-countdown-sound-button");
+		const volume = (await screen.findByTestId("rec-countdown-sound-volume")) as HTMLInputElement;
+		expect(toggle).toHaveAttribute("aria-checked", "true");
+		expect(volume.value).toBe("65");
+
+		fireEvent.click(toggle);
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ countdownSoundEnabled: false });
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+		expect(screen.queryByTestId("rec-countdown-sound-volume")).toBeNull();
+	});
+
+	it("writes the countdown sound volume as a 0-1 fraction", async () => {
+		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			micEnabled: false,
+			countdownSoundEnabled: true,
+			countdownSoundVolume: 0.65,
+		});
+		renderRecStage();
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+
+		const volume = (await screen.findByTestId("rec-countdown-sound-volume")) as HTMLInputElement;
+		fireEvent.change(volume, { target: { value: "35" } });
+		expect(setRecordingPrefs).toHaveBeenCalledWith({ countdownSoundVolume: 0.35 });
+		expect(volume.value).toBe("35");
+	});
+
 	it("explains a setting from its info icon", async () => {
 		stubRecordingPrefs({ micEnabled: false });
 		renderRecStage();
@@ -363,6 +394,7 @@ describe("RecStage controls", () => {
 			"cameraBackgroundBlur",
 			"autoStartRecording",
 			"countdown",
+			"countdownSound",
 			"editableCursor",
 			"autoZoom",
 			"autoTranscribe",
@@ -800,6 +832,8 @@ describe("RecStage controls", () => {
 			autoZoomEnabled: true,
 			autoStartRecording: false,
 			countdownSeconds: 3,
+			countdownSoundEnabled: true,
+			countdownSoundVolume: 0.65,
 		};
 		stubRecordingPrefs();
 		let answerReread: ((prefs: RecordingPrefs) => void) | undefined;
@@ -1014,6 +1048,8 @@ describe("RecStage controls", () => {
 			autoZoomEnabled: true,
 			autoStartRecording: false,
 			countdownSeconds: 3,
+			countdownSoundEnabled: true,
+			countdownSoundVolume: 0.65,
 		};
 		act(() => {
 			recordingPrefsListeners.forEach((listener) => listener(resetPrefs));

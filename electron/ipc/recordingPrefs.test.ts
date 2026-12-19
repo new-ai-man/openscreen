@@ -20,6 +20,7 @@ const defaults: RecordingPrefs = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camQuality: "2160p",
+	camMirrored: true,
 	camBeautyEnabled: true,
 	camShape: "square",
 	camRoundness: 0.7,
@@ -43,6 +44,8 @@ const defaults: RecordingPrefs = {
 	autoZoomEnabled: true,
 	autoStartRecording: false,
 	countdownSeconds: 3,
+	countdownSoundEnabled: true,
+	countdownSoundVolume: 0.65,
 };
 let dir: string;
 beforeEach(() => {

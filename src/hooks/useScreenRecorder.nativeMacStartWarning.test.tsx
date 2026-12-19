@@ -90,6 +90,35 @@ afterEach(() => {
 });
 
 describe("useScreenRecorder native macOS start warnings", () => {
+	it("prewarms local STT at handoff without waiting for it before opening the editor", async () => {
+		const prepare = vi.fn(() => new Promise<never>(() => undefined));
+		Object.assign(api, { stt: { prepare } });
+		api.setCurrentRecordingSession = vi.fn(async () => undefined);
+		api.switchToEditor = vi.fn(async () => undefined);
+		api.stopNativeMacRecording.mockResolvedValue({
+			success: true,
+			path: "/tmp/take-screen.mp4",
+			session: { recordingId: 7, path: "/tmp/take-screen.mp4" },
+		});
+
+		const view = renderHook(() => useScreenRecorder());
+		await settle();
+		await act(async () => {
+			view.result.current.toggleRecording();
+		});
+		await settle(3_500);
+		expect(view.result.current.recording).toBe(true);
+
+		await act(async () => {
+			view.result.current.toggleRecording();
+		});
+		await settle();
+
+		expect(api.setCurrentRecordingSession).toHaveBeenCalledOnce();
+		expect(prepare).toHaveBeenCalledOnce();
+		expect(api.switchToEditor).toHaveBeenCalledOnce();
+	});
+
 	it("warns but keeps recording when the selected microphone defaults", async () => {
 		const view = renderHook(() => useScreenRecorder());
 		await settle();

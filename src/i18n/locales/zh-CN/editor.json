@@ -319,8 +319,17 @@
 				"what": "选择虚拟头像使用的形象，支持导入自己的 GLB 模型。",
 				"when": "想在内置卡通形象、内置 GLB 或自己导入的模型之间切换时。",
 				"effect": "选中的形象会替换默认头像，并在录制预览和工程中生效。"
+			},
+			"countdownSound": {
+				"what": "控制开始倒计时期间播放的提示音。",
+				"when": "想不用盯着控制栏也知道何时开始录制时保持开启；需要静音倒计时就关闭。",
+				"effect": "开启：每秒柔和短音，最后 1 秒升调并强调，开始时播放上扬双音。关闭：倒计时不发声。"
 			}
-		}
+		},
+		"countdownSound": "倒计时提示音",
+		"countdownSoundTip": "开启：每秒播放柔和短音，最后 1 秒升调强调，开始录制时播放上扬双音；关闭：倒计时静音。",
+		"countdownSoundVolume": "音量",
+		"countdownSoundVolumeTip": "调节倒计时提示音的大小。"
 	},
 	"mediaStage": {
 		"openProjectFirst": "请先打开一个项目",

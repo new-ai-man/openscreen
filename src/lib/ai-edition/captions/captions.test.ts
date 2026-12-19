@@ -125,8 +125,8 @@ function drawnEdges(settings: typeof ON, aspect: number, blockHeightPct: number)
 }
 
 describe("caption settings", () => {
-	it("defaults to hidden so an existing project doesn't sprout captions on upgrade", () => {
-		expect(getCaptionSettings(doc()).enabled).toBe(false);
+	it("defaults to on so a new or upgraded project shows captions as soon as a transcript exists", () => {
+		expect(getCaptionSettings(doc()).enabled).toBe(true);
 	});
 
 	it("round-trips a patch through the legacyEditor envelope", () => {
@@ -312,14 +312,11 @@ describe("caption safe column", () => {
 		}
 	});
 
-	it("defaults a vertical export well clear of the platform chrome", () => {
-		// The landscape values are eyeballed against the editor's default padding; the
-		// portrait one answers a different question — TikTok/Reels/Shorts draw their own
-		// chrome over the bottom eighth of a 9:16 export, so the same 1.5% would put the
-		// caption behind a UI.
-		expect(defaultCaptionInsetY(LANDSCAPE)).toBe(1.5);
+	it("defaults every export to a 5% bottom inset", () => {
+		expect(defaultCaptionInsetY(LANDSCAPE)).toBe(5);
 		expect(defaultCaptionInsetX(LANDSCAPE)).toBe(10);
-		expect(defaultCaptionInsetY(PORTRAIT)).toBeGreaterThan(10);
+		expect(defaultCaptionInsetY(PORTRAIT)).toBe(5);
+		expect(defaultCaptionInsetX(PORTRAIT)).toBe(5);
 	});
 });
 
@@ -378,32 +375,48 @@ describe("migrating a pre-anchor document", () => {
 		expect(s.insetY).toBe(9);
 	});
 
-	it("gives a document with no caption settings the aspect-appropriate default", () => {
-		expect(getCaptionSettings(doc(), LANDSCAPE).insetY).toBe(1.5);
-		expect(getCaptionSettings(doc(), LANDSCAPE).insetX).toBe(10);
-		expect(getCaptionSettings(doc(), PORTRAIT).insetY).toBe(12.5);
+	it("gives a document with no caption settings the on-by-default 5% inset", () => {
+		for (const aspect of [LANDSCAPE, PORTRAIT]) {
+			const settings = getCaptionSettings(doc(), aspect);
+			expect(settings.enabled).toBe(true);
+			expect(settings.insetY).toBe(5);
+			expect(settings.insetX).toBe(defaultCaptionInsetX(aspect));
+		}
 	});
 
-	it("freezes the PORTRAIT defaults on the first write to a vertical project", () => {
+	it("freezes the defaults on the first write to a vertical project", () => {
 		// The first patch is what materialises the defaults into the document, so it
-		// has to know the aspect too. Patching without it stored the landscape inset
-		// into a 9:16 project and the stored value then won for good — putting the
-		// caption under the platform's own chrome, the exact failure the
-		// aspect-derived default exists to prevent.
-		const first = patchCaptionSettings(doc(), { enabled: true }, PORTRAIT);
+		// has to know the aspect too: the horizontal inset still follows the output
+		// shape on first write, while the vertical default is 5% for every aspect.
+		const first = patchCaptionSettings(doc(), { fontSize: 60 }, PORTRAIT);
 		const stored = (first.legacyEditor as { captions: CaptionSettings }).captions;
-		expect(stored.insetY).toBe(12.5);
+		expect(stored.enabled).toBe(true);
+		expect(stored.insetY).toBe(5);
 		expect(stored.insetX).toBe(defaultCaptionInsetX(PORTRAIT));
 
 		// And it stays: a later patch reads what is stored rather than re-deriving.
-		const later = patchCaptionSettings(first, { fontSize: 60 }, PORTRAIT);
-		expect(getCaptionSettings(later, PORTRAIT).insetY).toBe(12.5);
+		const later = patchCaptionSettings(first, { fontSize: 64 }, PORTRAIT);
+		expect(getCaptionSettings(later, PORTRAIT).insetY).toBe(5);
+	});
+
+	it("still honours an explicit stored hide", () => {
+		const hidden = doc({
+			legacyEditor: { captions: { enabled: false } },
+		} as Partial<AxcutDocument>);
+		expect(getCaptionSettings(hidden, LANDSCAPE).enabled).toBe(false);
 	});
 });
 
 describe("deriveCaptionCues", () => {
 	it("returns nothing while the layer is hidden", () => {
-		expect(deriveCaptionCues(doc(), DEFAULT_CAPTION_SETTINGS, {})).toEqual([]);
+		expect(deriveCaptionCues(doc(), { ...DEFAULT_CAPTION_SETTINGS, enabled: false }, {})).toEqual(
+			[],
+		);
+	});
+
+	it("is on by default once a transcript exists", () => {
+		expect(DEFAULT_CAPTION_SETTINGS.enabled).toBe(true);
+		expect(deriveCaptionCues(doc(), DEFAULT_CAPTION_SETTINGS, {}).length).toBeGreaterThan(0);
 	});
 
 	it("derives cues from the transcript with no stored caption data", () => {

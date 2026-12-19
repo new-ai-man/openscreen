@@ -319,8 +319,17 @@
 				"what": "Wählt das Aussehen des virtuellen Avatars, inklusive Import eines eigenen GLB-Modells.",
 				"when": "Beim Wechsel zwischen integriertem Cartoon-Avatar, mitgelieferten GLB-Paketen oder eigenem Modell.",
 				"effect": "Der gewählte Avatar ersetzt den Standard und wird in Aufnahmevorschau und Projekt verwendet."
+			},
+			"countdownSound": {
+				"what": "Steuert die Hinweistöne während des Start-Countdowns.",
+				"when": "An lassen, um den Start ohne Blick auf die Leiste zu hören; ausschalten für stumme Countdowns.",
+				"effect": "Ein: sanfte Töne pro Sekunde, hellerer letzter Ton und aufsteigender Startklang. Aus: kein Countdown-Ton."
 			}
-		}
+		},
+		"countdownSound": "Countdown-Ton",
+		"countdownSoundTip": "Ein: jede Sekunde ein sanftes Ticken, in der letzten Sekunde ein hellerer Akzent und beim Start ein aufsteigender Glockenton. Aus: stumm.",
+		"countdownSoundVolume": "Lautstärke",
+		"countdownSoundVolumeTip": "Regelt die Lautstärke der Countdown-Töne."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Öffne zuerst ein Projekt",

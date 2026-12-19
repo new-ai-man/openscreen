@@ -70,6 +70,7 @@ function renderPane(onSeek: (sec: number) => void = vi.fn()) {
 	return render(
 		<I18nProvider>
 			<TranscriptPane
+				initialView="transcript"
 				clips={CLIPS}
 				audioTracks={[]}
 				transcripts={[TRANSCRIPT]}

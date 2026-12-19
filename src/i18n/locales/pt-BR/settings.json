@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Mostrar fundo",
 		"deleteTranslation": "Excluir esta tradução",
 		"legacyAnnotations": "Este projeto ainda contém anotações de legenda do recurso antigo ({{count}}). Elas são desenhadas sobre a camada de legendas.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimalista",
 			"light": "Claro"
 		},
-		"customize": "Personalizar"
+		"customize": "Personalizar",
+		"search": "Buscar legendas",
+		"noMatches": "Nenhuma legenda corresponde à busca."
 	},
 	"panes": {
 		"help": "Ajuda"

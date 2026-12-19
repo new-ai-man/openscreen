@@ -105,7 +105,10 @@ export interface CaptionSettings {
 }
 
 export const DEFAULT_CAPTION_SETTINGS: CaptionSettings = {
-	enabled: false,
+	// Captions are on from the first open — a freshly transcribed recording should show
+	// its subtitles without hunting through the transcript tab. An explicit stored
+	// `false` still wins, so hiding them stays a remembered choice.
+	enabled: true,
 	language: null,
 	captionLane: "recording",
 	fontSize: 48,
@@ -119,7 +122,7 @@ export const DEFAULT_CAPTION_SETTINGS: CaptionSettings = {
 	// Overridden per output aspect on first read (`defaultCaptionInsetY` /
 	// `defaultCaptionInsetX`); these are the landscape values, and the ones a document
 	// keeps once anything has been written.
-	insetY: 1.5,
+	insetY: 5,
 	anchorH: "center",
 	insetX: 10,
 	minWordsPerLine: 2,
@@ -312,18 +315,12 @@ export function captionSafeColumn(aspectValue: number): { x: number; width: numb
 
 /** Default distance from the anchored edge, in % of frame height.
  *
- *  The landscape value is picked against the editor's DEFAULT PADDING rather than from
- *  a broadcast spec: the footage sits inset inside the frame, so a caption a hair off
- *  the frame edge lands where the eye expects it *relative to the picture*. It was
- *  chosen by looking at a 16:9 export.
- *
- *  Vertical keeps a much larger inset, and for an unrelated reason: the bottom eighth
- *  of a 9:16 export is where TikTok, Reels and Shorts draw their own chrome over the
- *  video, so a caption sitting a hair off that edge is a caption behind a UI. Nobody
- *  has eyeballed this one — it is the conservative value, and the slider is right
- *  there if it proves wrong. */
-export function defaultCaptionInsetY(aspectValue: number): number {
-	return aspectValue >= CAPTION_LANDSCAPE_ASPECT ? 1.5 : 12.5;
+ *  A single 5% inset is used for every aspect: it clears the default footage padding
+ *  and the platform chrome on vertical exports alike, so a fresh document starts from
+ *  the same readable position without needing an aspect-specific branch.
+ *  The slider is right there if a particular export wants more or less room. */
+export function defaultCaptionInsetY(_aspectValue: number): number {
+	return 5;
 }
 
 /** Default distance for the horizontal anchor, in % of frame width. Same source as the
@@ -555,9 +552,9 @@ function migrateLegacyPlacement(
 /**
  * Read the caption settings, migrating a pre-anchor document on the way through.
  *
- * `aspectValue` only decides the DEFAULT inset for a document that has never carried
- * caption settings — a 5% inset is right for landscape and lands under the platform
- * chrome on a 9:16 export. Once anything is written, the stored value wins.
+ * `aspectValue` only decides the DEFAULT horizontal inset for a document that has never
+ * carried caption settings — the vertical inset is a uniform 5%. Once anything is
+ * written, the stored value wins.
  */
 export function getCaptionSettings(
 	doc: AxcutDocument | null | undefined,

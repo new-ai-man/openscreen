@@ -245,6 +245,29 @@ describe("app settings store", () => {
 		}
 	});
 
+	it("defaults the countdown sound on with a moderate volume and persists valid changes", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+
+		expect(store.getSnapshot().recording).toMatchObject({
+			countdownSoundEnabled: true,
+			countdownSoundVolume: 0.65,
+		});
+		store.setRecordingPreferences({ countdownSoundEnabled: false, countdownSoundVolume: 0.4 });
+		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
+			countdownSoundEnabled: false,
+			countdownSoundVolume: 0.4,
+		});
+		expect(() => store.setRecordingPreferences({ countdownSoundEnabled: "no" as never })).toThrow(
+			TypeError,
+		);
+		for (const invalid of [-0.1, 1.1, Number.NaN, "0.5"]) {
+			expect(() =>
+				store.setRecordingPreferences({ countdownSoundVolume: invalid as never }),
+			).toThrow(TypeError);
+		}
+	});
+
 	it("stores the camera shape and corner roundness", () => {
 		const dir = temp();
 		const store = new AppSettingsStore(dir);

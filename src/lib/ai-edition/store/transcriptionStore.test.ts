@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
+
+import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toastText } from "@/i18n/toastText";
 import { loadUserPreferences } from "@/lib/userPreferences";
 import type { AxcutDocument, AxcutTranscript } from "../schema";
 import { answerMcpHostRequest } from "./mcpDocumentHost";
 import { useProjectStore } from "./projectStore";
-import { useTranscriptionStore, whenTranscriptionIdle } from "./transcriptionStore";
+import {
+	useAutoTranscription,
+	useTranscriptionStore,
+	whenTranscriptionIdle,
+} from "./transcriptionStore";
 
 const bridgeMocks = vi.hoisted(() => ({
 	save: vi.fn(),
@@ -159,6 +165,19 @@ describe("useTranscriptionStore", () => {
 		expect(useTranscriptionStore.getState().jobs).toEqual({});
 		// The background pass stays quiet on success.
 		expect(toastMocks.success).not.toHaveBeenCalled();
+	});
+
+	it("starts auto-transcription as soon as the editor mounts, with no quiet window", async () => {
+		transcribeMocks.transcribeAsset.mockImplementation(
+			async (_doc: AxcutDocument, assetId: string) => transcriptFor(assetId),
+		);
+		loadDocument(makeDoc(["asset_1"]));
+
+		renderHook(() => useAutoTranscription());
+
+		// A delayed start would leave this at 0 until the timer fired.
+		expect(transcribeMocks.transcribeAsset).toHaveBeenCalledTimes(1);
+		await whenTranscriptionIdle();
 	});
 
 	it("does not re-enqueue an asset whose transcript it just wrote", async () => {

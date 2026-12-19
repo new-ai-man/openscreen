@@ -319,8 +319,17 @@
 				"what": "Chọn kiểu ảnh đại diện ảo, hỗ trợ nhập mô hình GLB của riêng bạn.",
 				"when": "Khi chuyển giữa ảnh đại diện hoạt hình có sẵn, gói GLB đi kèm hoặc mô hình tự nhập.",
 				"effect": "Ảnh đại diện đã chọn thay thế mặc định và được dùng trong bản xem trước và dự án."
+			},
+			"countdownSound": {
+				"what": "Điều khiển âm báo phát trong lúc đếm ngược trước khi ghi.",
+				"when": "Để bật để nghe lúc bắt đầu mà không cần nhìn thanh điều khiển; tắt nếu muốn đếm ngược im lặng.",
+				"effect": "Bật: tiếng nhẹ mỗi giây, nhấn ở giây cuối và chuông đi lên khi bắt đầu. Tắt: không có âm thanh."
 			}
-		}
+		},
+		"countdownSound": "Âm thanh đếm ngược",
+		"countdownSoundTip": "Bật: mỗi giây một tiếng ngắn nhẹ, giây cuối cao hơn và tiếng chuông đi lên khi bắt đầu ghi. Tắt: im lặng.",
+		"countdownSoundVolume": "Âm lượng",
+		"countdownSoundVolumeTip": "Điều chỉnh độ lớn của âm báo đếm ngược."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Hãy mở một dự án trước",

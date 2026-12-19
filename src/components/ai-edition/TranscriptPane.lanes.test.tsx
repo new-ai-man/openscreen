@@ -128,6 +128,7 @@ function mount(audioTracks: AxcutAudioTrack[]) {
 	render(
 		<I18nProvider>
 			<TranscriptPane
+				initialView="transcript"
 				clips={CLIPS}
 				audioTracks={audioTracks}
 				transcripts={TRANSCRIPTS}

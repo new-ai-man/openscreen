@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "إظهار الخلفية",
 		"deleteTranslation": "حذف هذه الترجمة",
 		"legacyAnnotations": "لا يزال هذا المشروع يحتوي على تعليقات ترجمة من الميزة القديمة ({{count}}). تُرسم فوق طبقة الترجمة.",
@@ -248,7 +251,9 @@
 			"minimal": "بسيط",
 			"light": "فاتح"
 		},
-		"customize": "تخصيص"
+		"customize": "تخصيص",
+		"search": "ابحث في الترجمة النصية",
+		"noMatches": "لا توجد ترجمات نصية مطابقة."
 	},
 	"panes": {
 		"help": "مساعدة"

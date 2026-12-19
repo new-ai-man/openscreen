@@ -319,8 +319,17 @@
 				"what": "Wybiera wygląd wirtualnego awatara i pozwala zaimportować własny model GLB.",
 				"when": "Przy przełączaniu między wbudowanym awatarem kreskówkowym, dołączonymi pakietami GLB lub własnym modelem.",
 				"effect": "Wybrany awatar zastępuje domyślny i jest używany w podglądzie nagrania oraz w projekcie."
+			},
+			"countdownSound": {
+				"what": "Steruje dźwiękami odtwarzanymi podczas odliczania przed nagrywaniem.",
+				"when": "Zostaw włączone, aby słyszeć start bez patrzenia na pasek; wyłącz, jeśli odliczanie ma być ciche.",
+				"effect": "Wł.: miękkie sygnały co sekundę, akcent w ostatniej sekundzie i wznoszący dzwonek na starcie. Wył.: brak dźwięku."
 			}
-		}
+		},
+		"countdownSound": "Dźwięk odliczania",
+		"countdownSoundTip": "Wł.: miękki sygnał co sekundę, wyraźniejszy akcent w ostatniej sekundzie i wznoszący dzwonek na starcie. Wył.: cisza.",
+		"countdownSoundVolume": "Głośność",
+		"countdownSoundVolumeTip": "Reguluje głośność sygnałów odliczania."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Najpierw otwórz projekt",

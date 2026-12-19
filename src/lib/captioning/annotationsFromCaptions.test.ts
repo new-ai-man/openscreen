@@ -24,6 +24,16 @@ describe("groupPhraseCaptionSegmentsIntoLines", () => {
 		expect(lines[0]!.endSec).toBeLessThanOrEqual(0.62);
 	});
 
+	it("wraps a Chinese single phrase by character weight without spaces", () => {
+		const text = "一二三四五六七八九十".repeat(2);
+		const lines = groupPhraseCaptionSegmentsIntoLines([{ startSec: 0, endSec: 2, text }], 2, 7);
+		expect(lines.map((line) => line.text)).toEqual([
+			"一二三四五六七八九十一二三四",
+			"五六七八九十",
+		]);
+		expect(lines).toHaveLength(2);
+	});
+
 	it("slices a single merged phrase into timed caption lines by word bounds", () => {
 		const lines = groupPhraseCaptionSegmentsIntoLines(
 			[{ startSec: 0, endSec: 1, text: "alpha beta gamma delta" }],
@@ -61,6 +71,28 @@ describe("groupTimedCaptionWordsIntoLines", () => {
 		expect(lines).toHaveLength(2);
 		expect(lines[0]).toMatchObject({ startSec: 0, endSec: 0.28, text: "first caption" });
 		expect(lines[1]).toMatchObject({ startSec: 0.7, endSec: 0.98, text: "second caption" });
+	});
+
+	it("expands legacy whole-sentence Chinese words into timed characters", () => {
+		const lines = groupTimedCaptionWordsIntoLines(
+			[{ startSec: 0, endSec: 1, text: "好我们测试一下" }],
+			2,
+			7,
+		);
+		// Seven characters fit one line at the default bounds (up to 14 slots).
+		expect(lines).toHaveLength(1);
+		expect(lines[0]).toMatchObject({ startSec: 0, endSec: 1, text: "好我们测试一下" });
+	});
+
+	it("wraps long Chinese text into lines of about 14 characters, without spaces", () => {
+		const text = "一二三四五六七八九十".repeat(2);
+		const lines = groupTimedCaptionWordsIntoLines([{ startSec: 0, endSec: 2, text }], 2, 7);
+		expect(lines.map((line) => line.text)).toEqual([
+			"一二三四五六七八九十一二三四",
+			"五六七八九十",
+		]);
+		expect(lines[0]!.endSec).toBeLessThanOrEqual(lines[1]!.startSec + 1e-9);
+		expect(lines[lines.length - 1]!.endSec).toBeCloseTo(2, 5);
 	});
 
 	it("preserves repeated words instead of collapsing them into one token", () => {

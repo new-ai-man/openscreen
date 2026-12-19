@@ -319,8 +319,17 @@
 				"what": "Chooses which avatar to show, including importing your own GLB model.",
 				"when": "When switching between the built-in toon avatar, bundled GLB packs or your own model.",
 				"effect": "The selected avatar replaces the default one and is used in the recording preview and the project."
+			},
+			"countdownSound": {
+				"what": "Controls the cue tones played while the start countdown runs.",
+				"when": "Keep on to hear when recording starts without watching the bar; turn off for silent countdowns.",
+				"effect": "On: soft ticks each second, a brighter last second and a rising chime at the start. Off: no countdown sound."
 			}
-		}
+		},
+		"countdownSound": "Countdown sound",
+		"countdownSoundTip": "On: soft ticks each second, a brighter accent on the last second, and a chime when recording starts.",
+		"countdownSoundVolume": "Volume",
+		"countdownSoundVolumeTip": "Adjusts how loud the countdown cues are."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Open a project first",

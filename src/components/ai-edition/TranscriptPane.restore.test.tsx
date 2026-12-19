@@ -86,6 +86,7 @@ function Pane({
 }) {
 	return (
 		<TranscriptPane
+			initialView="transcript"
 			clips={[CLIP]}
 			audioTracks={[]}
 			transcripts={[TRANSCRIPT]}

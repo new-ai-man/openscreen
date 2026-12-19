@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Achtergrond tonen",
 		"deleteTranslation": "Deze vertaling verwijderen",
 		"legacyAnnotations": "Dit project bevat nog ondertitelannotaties van de oude ondertitelfunctie ({{count}}). Ze worden boven op de ondertitellaag weergegeven.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimaal",
 			"light": "Licht"
 		},
-		"customize": "Aanpassen"
+		"customize": "Aanpassen",
+		"search": "Ondertitels zoeken",
+		"noMatches": "Geen ondertitels gevonden."
 	},
 	"panes": {
 		"help": "Help"

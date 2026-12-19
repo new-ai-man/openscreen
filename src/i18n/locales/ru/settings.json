@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Показывать фон",
 		"deleteTranslation": "Удалить этот перевод",
 		"legacyAnnotations": "В проекте ещё остались аннотации субтитров от старой функции ({{count}}). Они рисуются поверх слоя субтитров.",
@@ -248,7 +251,9 @@
 			"minimal": "Минимальный",
 			"light": "Светлый"
 		},
-		"customize": "Настроить"
+		"customize": "Настроить",
+		"search": "Поиск субтитров",
+		"noMatches": "Нет субтитров, соответствующих запросу."
 	},
 	"panes": {
 		"help": "Справка"

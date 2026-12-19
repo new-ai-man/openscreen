@@ -14,7 +14,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/contexts/I18nContext";
-import type { AxcutAsset, AxcutClip, AxcutTranscript } from "@/lib/ai-edition/schema";
+import type {
+	AxcutAsset,
+	AxcutClip,
+	AxcutDocument,
+	AxcutTranscript,
+} from "@/lib/ai-edition/schema";
+import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { TranscriptPane } from "./RightPanes";
 
 vi.mock("@/native", () => ({ nativeBridgeClient: { aiEdition: {} } }));
@@ -54,7 +60,27 @@ const TRANSCRIPT: AxcutTranscript = {
 	segments: [],
 } as unknown as AxcutTranscript;
 
+const DOC = {
+	schemaVersion: 9,
+	project: { id: "proj_1", title: "Test", createdAt: "", updatedAt: "", primaryAssetId: "asset_1" },
+	assets: [ASSET],
+	clips: CLIPS,
+	audioTracks: [],
+	trimRanges: [],
+	annotations: [],
+	timeline: {
+		clips: CLIPS,
+		gaps: [],
+		trimRanges: [],
+		muteRanges: [],
+		speedRanges: [],
+		captionRanges: [],
+	},
+	transcripts: [TRANSCRIPT],
+} as unknown as AxcutDocument;
+
 function mount(transcripts: AxcutTranscript[]) {
+	useProjectStore.setState({ document: DOC });
 	return render(
 		<I18nProvider>
 			<TranscriptPane
@@ -73,6 +99,7 @@ function mount(transcripts: AxcutTranscript[]) {
 				onSetWordText={vi.fn()}
 				onInsertWord={vi.fn()}
 				onRemoveWords={vi.fn()}
+				onWriteDocument={vi.fn().mockResolvedValue(true)}
 			/>
 		</I18nProvider>,
 	);
@@ -91,26 +118,19 @@ describe("caption settings on the transcript tab", () => {
 		expect(screen.getByRole("button", { name: "Transcribe now" })).toBeInTheDocument();
 	});
 
-	it("is reachable once there is a transcript to caption", () => {
+	it("opens on the timeline caption list once there is a transcript", () => {
 		mount([TRANSCRIPT]);
-		expect(screen.getByRole("button", { name: "Captions" })).toBeInTheDocument();
-	});
-
-	it("opens the real caption settings in place of the transcript", async () => {
-		const user = userEvent.setup();
-		mount([TRANSCRIPT]);
-		await user.click(screen.getByRole("button", { name: "Captions" }));
-		// A control that only the actual CaptionsPane renders — proof the pane was
-		// mounted whole rather than reimplemented.
+		// The caption list is the default face of the inspector, not a subpage.
 		expect(screen.getByText("Show captions")).toBeInTheDocument();
-		// It takes the transcript's slot in the inspector, not a spot beside it.
 		expect(screen.queryByRole("heading", { name: "Transcript" })).not.toBeInTheDocument();
+		// Word-level editing lives inside the caption rows now, not in a sibling editor tab.
+		expect(screen.queryByRole("tab", { name: "Transcript" })).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Edit words" })).toBeInTheDocument();
 	});
 
-	it("goes back to the transcript when closed", async () => {
+	it("closes the caption list back to the transcript editor", async () => {
 		const user = userEvent.setup();
 		mount([TRANSCRIPT]);
-		await user.click(screen.getByRole("button", { name: "Captions" }));
 		await user.click(screen.getByRole("button", { name: "Close" }));
 		expect(screen.queryByText("Show captions")).not.toBeInTheDocument();
 		expect(screen.getByRole("heading", { name: "Transcript" })).toBeInTheDocument();

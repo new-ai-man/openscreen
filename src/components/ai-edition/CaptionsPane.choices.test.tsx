@@ -26,6 +26,7 @@ function show(legacyEditor: Record<string, unknown> = {}) {
 			<CaptionsPane />
 		</I18nProvider>,
 	);
+	fireEvent.click(screen.getByRole("tab", { name: "Style" }));
 }
 
 const stored = () => getCaptionSettings(useProjectStore.getState().document as AxcutDocument);

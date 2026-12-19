@@ -319,8 +319,17 @@
 				"what": "Escolhe a aparência do avatar virtual, com importação do seu próprio modelo GLB.",
 				"when": "Ao alternar entre o avatar cartoon integrado, os pacotes GLB incluídos ou o seu modelo.",
 				"effect": "O avatar escolhido substitui o padrão e é usado na prévia da gravação e no projeto."
+			},
+			"countdownSound": {
+				"what": "Controla os tons reproduzidos durante a contagem regressiva de início.",
+				"when": "Mantenha ativado para ouvir o início sem olhar a barra; desative para uma contagem silenciosa.",
+				"effect": "Ativado: toques suaves por segundo, último segundo mais agudo e sino ascendente ao iniciar. Desativado: sem som."
 			}
-		}
+		},
+		"countdownSound": "Som da contagem regressiva",
+		"countdownSoundTip": "Ativado: um toque suave por segundo, um acento mais agudo no último segundo e um sino ascendente ao iniciar. Desativado: silencioso.",
+		"countdownSoundVolume": "Volume",
+		"countdownSoundVolumeTip": "Ajusta o volume dos avisos da contagem regressiva."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Abra um projeto primeiro",

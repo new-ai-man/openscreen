@@ -111,6 +111,8 @@ const WRITER_NAMES = {
 // ---------------------------------------------------------------------------
 
 const DECLARED: WritePath[] = [
+	// Word edits and suggestion cuts made from the timeline captions list.
+	w("src/components/ai-edition/CaptionsPane.tsx", "applyWrite", "save", "gesture"),
 	// Dropping the legacy auto-caption annotations is a button in the captions pane.
 	w(
 		"src/components/ai-edition/CaptionsPane.tsx",

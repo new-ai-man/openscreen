@@ -319,8 +319,17 @@
 				"what": "Choisit l'apparence de l'avatar virtuel, avec import de votre propre modèle GLB.",
 				"when": "Pour passer de l'avatar cartoon intégré aux packs GLB fournis ou à votre propre modèle.",
 				"effect": "L'avatar sélectionné remplace celui par défaut et s'applique à l'aperçu de l'enregistrement et au projet."
+			},
+			"countdownSound": {
+				"what": "Contrôle les sons joués pendant le compte à rebours de démarrage.",
+				"when": "Laissez activé pour entendre le départ sans regarder la barre ; désactivez pour un compte à rebours silencieux.",
+				"effect": "Activé : bips doux chaque seconde, dernière seconde plus aiguë et carillon montant au départ. Désactivé : aucun son."
 			}
-		}
+		},
+		"countdownSound": "Son de compte à rebours",
+		"countdownSoundTip": "Activé : un bip doux par seconde, un accent plus aigu sur la dernière seconde et un carillon montant au démarrage. Désactivé : silencieux.",
+		"countdownSoundVolume": "Volume",
+		"countdownSoundVolumeTip": "Règle le volume des repères sonores du compte à rebours."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Ouvrez d'abord un projet",

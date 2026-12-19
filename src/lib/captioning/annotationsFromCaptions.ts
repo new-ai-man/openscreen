@@ -1,3 +1,4 @@
+import { captionTokenWeight, containsCjk, joinCaptionTokens, tokenizeCaptionText } from "./tokens";
 import type { CaptionSegment } from "./transcribe";
 
 /** Nudge caption starts earlier (seconds); Whisper onsets run slightly late. Do not offset ends too, that pulls lines off-screen early. */
@@ -207,42 +208,98 @@ export interface CaptionSegmentLayoutOptions {
 	timestampGranularity?: "word" | "phrase";
 }
 
-function computeCaptionLineIndexRanges(
-	wordCount: number,
-	minWords: number,
-	maxWords: number,
+/**
+ * Break tokens into lines by layout slots rather than raw token count: a Latin word
+ * is 2 slots and one CJK character is 1, so "2–7 words" means ~4–14 Chinese
+ * characters per line while English layout is unchanged. Mirrors the old
+ * word-count algorithm (including shifting a small tail into the previous line).
+ */
+function computeWeightedTokenRanges(
+	weights: number[],
+	minSlots: number,
+	maxSlots: number,
 ): Array<{ from: number; to: number }> {
-	const minW = Math.max(1, Math.min(Math.floor(minWords), Math.floor(maxWords)));
-	const maxW = Math.max(minW, Math.floor(maxWords));
-	const sliceRanges: Array<{ from: number; to: number }> = [];
+	const n = weights.length;
+	if (n === 0) return [];
+	const prefix = new Array<number>(n + 1).fill(0);
+	for (let i = 0; i < n; i++) prefix[i + 1] = prefix[i]! + weights[i]!;
+	const total = prefix[n]!;
+	const ranges: Array<{ from: number; to: number }> = [];
 	let i = 0;
-	while (i < wordCount) {
-		const remaining = wordCount - i;
-		if (remaining <= maxW) {
-			if (sliceRanges.length > 0 && remaining < minW) {
-				sliceRanges[sliceRanges.length - 1]!.to = wordCount;
+	while (i < n) {
+		const remaining = total - prefix[i]!;
+		if (remaining <= maxSlots) {
+			if (ranges.length > 0 && remaining < minSlots) {
+				ranges[ranges.length - 1]!.to = n;
 			} else {
-				sliceRanges.push({ from: i, to: wordCount });
+				ranges.push({ from: i, to: n });
 			}
 			break;
 		}
-
-		let take = maxW;
-		const after = remaining - take;
-		if (after > 0 && after < minW) {
-			take = remaining - minW;
-			if (take < minW) {
-				sliceRanges.push({ from: i, to: wordCount });
-				break;
-			}
-			if (take > maxW) {
-				take = maxW;
-			}
+		let j = i;
+		let taken = 0;
+		while (j < n && taken + weights[j]! <= maxSlots) {
+			taken += weights[j]!;
+			j++;
 		}
-		sliceRanges.push({ from: i, to: i + take });
-		i += take;
+		if (j === i) j = i + 1;
+		let after = total - prefix[j]!;
+		if (after > 0 && after < minSlots) {
+			while (j > i + 1 && total - prefix[j]! < minSlots) j--;
+			after = total - prefix[j]!;
+		}
+		if (after > 0 && after < minSlots) {
+			ranges.push({ from: i, to: n });
+			break;
+		}
+		ranges.push({ from: i, to: j });
+		i = j;
 	}
-	return sliceRanges;
+	return ranges;
+}
+
+function clampWordBounds(minWords: number, maxWords: number): { minW: number; maxW: number } {
+	const minW = Math.max(1, Math.min(Math.floor(minWords), Math.floor(maxWords)));
+	return { minW, maxW: Math.max(minW, Math.floor(maxWords)) };
+}
+
+function tokenTimingWeight(token: string): number {
+	let count = 0;
+	for (const ch of token) {
+		if (/[\p{L}\p{N}]/u.test(ch)) count++;
+	}
+	return Math.max(1, count);
+}
+
+/** Spread tokens across a segment span, timed by spoken-character weight. */
+function distributeTokensOverSpan(
+	startSec: number,
+	endSec: number,
+	tokens: string[],
+): CaptionSegment[] {
+	const weights = tokens.map(tokenTimingWeight);
+	const total = weights.reduce((a, b) => a + b, 0);
+	const span = Math.max(0, endSec - startSec);
+	let cumulative = 0;
+	return tokens.map((text, i) => {
+		const from = cumulative;
+		cumulative += weights[i]!;
+		const s = startSec + (span * from) / total;
+		const e = i === tokens.length - 1 ? endSec : startSec + (span * cumulative) / total;
+		return { startSec: s, endSec: Math.max(s, e), text };
+	});
+}
+
+/**
+ * Expands a legacy word token that holds a whole CJK phrase into one timed token per
+ * character. A token that already is one word/character is returned untouched.
+ */
+export function expandCaptionSegmentForCjk(segment: CaptionSegment): CaptionSegment[] {
+	const trimmed = segment.text.trim();
+	if (!trimmed || !containsCjk(trimmed)) return [segment];
+	const tokens = tokenizeCaptionText(trimmed);
+	if (tokens.length <= 1) return [segment];
+	return distributeTokensOverSpan(segment.startSec, segment.endSec, tokens);
 }
 
 /**
@@ -256,18 +313,24 @@ export function groupTimedCaptionWordsIntoLines(
 ): CaptionSegment[] {
 	const words = [...segments]
 		.filter((s) => s.text.trim())
+		.flatMap(expandCaptionSegmentForCjk)
 		.sort((a, b) => a.startSec - b.startSec || a.endSec - b.endSec);
 	if (words.length === 0) return [];
 
-	const minW = Math.max(1, Math.min(Math.floor(minWords), Math.floor(maxWords)));
-	const maxW = Math.max(minW, Math.floor(maxWords));
+	const { minW, maxW } = clampWordBounds(minWords, maxWords);
+	const minSlots = minW * 2;
+	const maxSlots = maxW * 2;
 	const out: CaptionSegment[] = [];
 
 	let runStart = 0;
 	const flushRun = (runEndExclusive: number) => {
 		const run = words.slice(runStart, runEndExclusive);
 		if (run.length === 0) return;
-		const ranges = computeCaptionLineIndexRanges(run.length, minW, maxW);
+		const ranges = computeWeightedTokenRanges(
+			run.map((w) => captionTokenWeight(w.text.trim())),
+			minSlots,
+			maxSlots,
+		);
 		for (const { from, to } of ranges) {
 			const slice = run.slice(from, to);
 			const s = slice[0]!.startSec;
@@ -276,7 +339,7 @@ export function groupTimedCaptionWordsIntoLines(
 			out.push({
 				startSec: s,
 				endSec: e,
-				text: slice.map((w) => w.text.trim()).join(" "),
+				text: joinCaptionTokens(slice.map((w) => w.text.trim())),
 			});
 		}
 	};
@@ -312,19 +375,19 @@ export function splitMergedCaptionsByWordBounds(
 	minWords: number,
 	maxWords: number,
 ): CaptionSegment[] {
-	const minW = Math.max(1, Math.min(Math.floor(minWords), Math.floor(maxWords)));
-	const maxW = Math.max(minW, Math.floor(maxWords));
+	const { minW, maxW } = clampWordBounds(minWords, maxWords);
 	const out: CaptionSegment[] = [];
 
 	for (const seg of merged) {
-		const words = seg.text.trim().split(/\s+/).filter(Boolean);
+		const words = tokenizeCaptionText(seg.text);
 		if (words.length === 0) continue;
 
-		if (words.length <= maxW) {
+		const totalSlots = words.reduce((sum, word) => sum + captionTokenWeight(word), 0);
+		if (totalSlots <= maxW * 2) {
 			out.push({
 				startSec: seg.startSec,
 				endSec: seg.endSec,
-				text: words.join(" "),
+				text: joinCaptionTokens(words),
 			});
 			continue;
 		}
@@ -336,16 +399,15 @@ export function splitMergedCaptionsByWordBounds(
 }
 
 function wrapCaptionTextByWordBounds(text: string, minWords: number, maxWords: number): string {
-	const words = text.trim().split(/\s+/).filter(Boolean);
+	const words = tokenizeCaptionText(text);
 	if (words.length === 0) return "";
-	const minW = Math.max(1, Math.min(Math.floor(minWords), Math.floor(maxWords)));
-	const maxW = Math.max(minW, Math.floor(maxWords));
-	const ranges = computeCaptionLineIndexRanges(words.length, minW, maxW);
-	return ranges.map(({ from, to }) => words.slice(from, to).join(" ")).join("\n");
+	const { minW, maxW } = clampWordBounds(minWords, maxWords);
+	const ranges = computeWeightedTokenRanges(words.map(captionTokenWeight), minW * 2, maxW * 2);
+	return ranges.map(({ from, to }) => joinCaptionTokens(words.slice(from, to))).join("\n");
 }
 
 function expandPhraseSegmentToPseudoWords(segment: CaptionSegment): CaptionSegment[] {
-	const words = segment.text.trim().split(/\s+/).filter(Boolean);
+	const words = tokenizeCaptionText(segment.text);
 	if (words.length === 0) return [];
 	if (words.length === 1) {
 		return [
@@ -357,7 +419,7 @@ function expandPhraseSegmentToPseudoWords(segment: CaptionSegment): CaptionSegme
 		];
 	}
 
-	return splitOneSegmentByWordBounds(segment.startSec, segment.endSec, words, 1, 1);
+	return distributeTokensOverSpan(segment.startSec, segment.endSec, words);
 }
 
 export function groupPhraseCaptionSegmentsIntoLines(
@@ -384,7 +446,7 @@ export function groupPhraseCaptionSegmentsIntoLines(
 				out.push({
 					startSec: only.startSec,
 					endSec: only.endSec,
-					text: lineTexts.join(" "),
+					text: joinCaptionTokens(lineTexts),
 				});
 				continue;
 			}
@@ -425,10 +487,11 @@ function splitOneSegmentByWordBounds(
 	minWords: number,
 	maxWords: number,
 ): CaptionSegment[] {
-	const sliceRanges = computeCaptionLineIndexRanges(words.length, minWords, maxWords);
+	const { minW, maxW } = clampWordBounds(minWords, maxWords);
+	const sliceRanges = computeWeightedTokenRanges(words.map(captionTokenWeight), minW * 2, maxW * 2);
 
 	const dur = Math.max(endSec - startSec, 0.05);
-	const weights = words.map((w) => Math.max(1, w.length));
+	const weights = words.map(tokenTimingWeight);
 	const totalW = weights.reduce((a, b) => a + b, 0);
 
 	const weightSum = (from: number, to: number) => {
@@ -454,7 +517,7 @@ function splitOneSegmentByWordBounds(
 		result.push({
 			startSec: s,
 			endSec: e,
-			text: words.slice(from, to).join(" "),
+			text: joinCaptionTokens(words.slice(from, to)),
 		});
 	}
 	if (result.length > 0) {

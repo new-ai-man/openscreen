@@ -56,6 +56,7 @@ function renderPane(words?: AxcutWord[], busyAssetIds: string[] = []) {
 	const view = render(
 		<I18nProvider>
 			<TranscriptPane
+				initialView="transcript"
 				clips={[CLIP]}
 				audioTracks={[]}
 				transcripts={[transcript(words)]}

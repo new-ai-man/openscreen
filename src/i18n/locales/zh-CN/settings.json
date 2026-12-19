@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "编辑单词",
+		"hideWords": "收起单词",
+		"cleanupSummary": "{{count}} 条清理建议",
 		"showBackground": "显示背景",
 		"deleteTranslation": "删除此翻译",
 		"legacyAnnotations": "此项目仍包含旧字幕功能生成的字幕批注（{{count}} 条）。它们会绘制在字幕图层之上。",
@@ -248,7 +251,9 @@
 			"minimal": "简约",
 			"light": "浅色"
 		},
-		"customize": "自定义"
+		"customize": "自定义",
+		"search": "搜索字幕",
+		"noMatches": "没有匹配的字幕。"
 	},
 	"panes": {
 		"help": "帮助"

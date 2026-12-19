@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Zobrazit pozadí",
 		"deleteTranslation": "Smazat tento překlad",
 		"legacyAnnotations": "Tento projekt stále obsahuje anotace titulků ze staré funkce titulků ({{count}}). Renderují se na vrstvě titulků.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimální",
 			"light": "Světlý"
 		},
-		"customize": "Upravit"
+		"customize": "Upravit",
+		"search": "Hledat titulky",
+		"noMatches": "Žádné titulky neodpovídají hledání."
 	},
 	"panes": {
 		"help": "Nápověda"

@@ -319,8 +319,17 @@
 				"what": "Elige el aspecto del avatar virtual, con opción de importar tu propio modelo GLB.",
 				"when": "Al alternar entre el avatar de dibujos integrado, los paquetes GLB o tu propio modelo.",
 				"effect": "El avatar elegido sustituye al predeterminado y se usa en la vista previa y en el proyecto."
+			},
+			"countdownSound": {
+				"what": "Controla los tonos que suenan durante la cuenta atrás de inicio.",
+				"when": "Déjalo activado para oír el inicio sin mirar la barra; desactívalo para una cuenta atrás silenciosa.",
+				"effect": "Activado: tonos suaves por segundo, último segundo más agudo y tañido ascendente al iniciar. Desactivado: sin sonido."
 			}
-		}
+		},
+		"countdownSound": "Sonido de cuenta atrás",
+		"countdownSoundTip": "Activado: un tono suave por segundo, un acento más agudo en el último segundo y un tañido ascendente al empezar. Desactivado: silencio.",
+		"countdownSoundVolume": "Volumen",
+		"countdownSoundVolumeTip": "Ajusta el volumen de los avisos de cuenta atrás."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Abre un proyecto primero",

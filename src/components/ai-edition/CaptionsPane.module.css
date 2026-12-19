@@ -1,0 +1,351 @@
+/* Captions list (the pane's primary view) and the small controls around it. */
+
+.tabs {
+	display: flex;
+	gap: 2px;
+	margin: 0 var(--sp-4) 12px;
+	padding: 2px;
+	border-radius: 9px;
+	background: var(--surface-2);
+	border: 1px solid var(--border);
+}
+
+.tab {
+	flex: 1;
+	height: 28px;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--muted);
+	font: 500 12px/1 var(--font-body);
+	cursor: pointer;
+}
+
+.tab:hover {
+	color: var(--fg);
+}
+
+.tabActive {
+	background: color-mix(in oklab, var(--fg) 10%, transparent);
+	color: var(--fg);
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 var(--sp-4) 8px;
+}
+
+.searchBox {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+}
+
+.searchIcon {
+	position: absolute;
+	left: 10px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--muted);
+	pointer-events: none;
+}
+
+.searchInput {
+	width: 100%;
+	height: 32px;
+	padding: 0 10px 0 30px;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	color: var(--fg);
+	font: 400 12.5px/1 var(--font-body);
+	outline: none;
+}
+
+.searchInput:focus {
+	border-color: var(--brand);
+}
+
+.searchInput::placeholder {
+	color: var(--muted);
+}
+
+.summary {
+	margin: 0 var(--sp-4) 10px;
+	font: 400 11.5px/1.5 var(--font-body);
+	color: var(--muted);
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0 8px 8px;
+	padding: 0;
+	list-style: none;
+}
+
+.list li {
+	margin: 0;
+	padding: 0;
+}
+
+.cueItem {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding-bottom: 4px;
+}
+
+.cueItem + .cueItem {
+	border-top: 1px solid color-mix(in oklab, var(--fg) 6%, transparent);
+	padding-top: 4px;
+}
+
+.rowWrap {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.row {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr);
+	gap: 10px;
+	align-items: baseline;
+	width: 100%;
+	padding: 8px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--fg);
+	text-align: left;
+	cursor: pointer;
+	font: 400 13px/1.55 var(--font-body);
+	transition: background 120ms ease;
+}
+
+.row:hover {
+	background: color-mix(in oklab, var(--fg) 6%, transparent);
+}
+
+.row.rowActive {
+	background: color-mix(in oklab, var(--brand) 14%, transparent);
+}
+
+.row:focus-visible {
+	outline: 2px solid var(--brand);
+	outline-offset: -2px;
+}
+
+.time {
+	font: 500 11px/1.7 var(--font-body);
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.row.rowActive .time {
+	color: var(--brand);
+}
+
+.text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.emptyList {
+	margin: 8px var(--sp-4);
+	font: 400 12px/1.5 var(--font-body);
+	color: var(--muted);
+}
+
+.cleanupHint {
+	margin: -4px var(--sp-4) 8px;
+	font: 500 11.5px/1.5 var(--font-body);
+	color: color-mix(in oklab, var(--brand) 72%, var(--fg));
+}
+
+.wordToggle {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+	opacity: 0.62;
+	transition:
+		opacity 120ms ease,
+		background 120ms ease;
+}
+
+.wordToggle:hover,
+.wordToggle:focus-visible,
+.wordToggleActive {
+	opacity: 1;
+	background: color-mix(in oklab, var(--fg) 8%, transparent);
+	color: var(--fg);
+}
+
+.wordToggle:focus-visible {
+	outline: 2px solid var(--brand);
+	outline-offset: -2px;
+}
+
+.wordBay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 2px 8px 4px 66px;
+}
+
+.wordChip {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	border-radius: 6px;
+	background: color-mix(in oklab, var(--fg) 5%, transparent);
+}
+
+.wordButton {
+	border: 0;
+	background: transparent;
+	color: inherit;
+	padding: 3px 6px;
+	font: 400 12.5px/1.4 var(--font-body);
+	cursor: pointer;
+	border-radius: 6px;
+}
+
+.wordButton:hover,
+.wordButton:focus-visible {
+	background: color-mix(in oklab, var(--fg) 10%, transparent);
+	outline: none;
+}
+
+.wordTrimmed .wordButton {
+	color: var(--muted);
+	text-decoration: line-through;
+	text-decoration-thickness: 1px;
+}
+
+.wordIcon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	margin-right: 2px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.wordIcon:hover,
+.wordIcon:focus-visible {
+	background: color-mix(in oklab, var(--fg) 10%, transparent);
+	color: var(--fg);
+	outline: none;
+}
+
+.wordCut {
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+
+.wordChip:hover .wordCut,
+.wordChip:focus-within .wordCut {
+	opacity: 0.9;
+}
+
+@media (hover: none) {
+	.wordCut {
+		opacity: 0.55;
+	}
+}
+
+.wordInput {
+	width: 92px;
+	min-width: 48px;
+	max-width: 180px;
+	border: 1px solid var(--brand);
+	border-radius: 5px;
+	background: var(--surface-2);
+	color: var(--fg);
+	padding: 2px 6px;
+	font: 400 12.5px/1.4 var(--font-body);
+	outline: none;
+}
+
+.suggestions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 0 8px 2px 66px;
+}
+
+.suggestion {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	max-width: 100%;
+	padding: 3px 8px;
+	border: 1px dashed color-mix(in oklab, var(--brand) 45%, var(--border));
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--brand) 7%, transparent);
+	color: var(--fg);
+	font: 400 11.5px/1.5 var(--font-body);
+	cursor: pointer;
+	text-align: left;
+}
+
+.suggestion:hover,
+.suggestion:focus-visible {
+	background: color-mix(in oklab, var(--brand) 15%, transparent);
+	outline: none;
+}
+
+.suggestion:disabled {
+	opacity: 0.55;
+	cursor: progress;
+}
+
+.suggestionKind {
+	font-weight: 600;
+	color: color-mix(in oklab, var(--brand) 72%, var(--fg));
+	white-space: nowrap;
+}
+
+.suggestionText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 180px;
+	opacity: 0.88;
+}
+
+.suggestionAction {
+	margin-left: 2px;
+	padding-left: 5px;
+	border-left: 1px solid color-mix(in oklab, var(--fg) 14%, transparent);
+	color: var(--muted);
+	font-size: 11px;
+	white-space: nowrap;
+}

@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Mostrar fondo",
 		"deleteTranslation": "Eliminar esta traducción",
 		"legacyAnnotations": "Este proyecto todavía contiene anotaciones de subtítulos de la función antigua ({{count}}). Se dibujan encima de la capa de subtítulos.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimalista",
 			"light": "Claro"
 		},
-		"customize": "Personalizar"
+		"customize": "Personalizar",
+		"search": "Buscar subtítulos",
+		"noMatches": "Ningún subtítulo coincide con la búsqueda."
 	},
 	"panes": {
 		"help": "Ayuda"

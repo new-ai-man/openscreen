@@ -73,6 +73,10 @@ export interface RecordingPreferences {
 	autoStartRecording: boolean;
 	/** Seconds to count down after starting a recording before capture begins. 0 starts immediately. */
 	countdownSeconds: number;
+	/** Whether the start countdown plays soft synthesized cue tones. Defaults on. */
+	countdownSoundEnabled: boolean;
+	/** Loudness of the countdown cues, 0 silent to 1 loudest. */
+	countdownSoundVolume: number;
 }
 
 export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
@@ -107,6 +111,8 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	autoZoomEnabled: true,
 	autoStartRecording: false,
 	countdownSeconds: 3,
+	countdownSoundEnabled: true,
+	countdownSoundVolume: 0.65,
 };
 
 export interface RecordingSourceDescriptor {
@@ -178,6 +184,10 @@ const countdownSeconds = (value: unknown): number =>
 	typeof value === "number" && Number.isFinite(value)
 		? Math.min(10, Math.max(0, Math.round(value)))
 		: DEFAULT_RECORDING_PREFERENCES.countdownSeconds;
+const countdownSoundVolume = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.min(1, Math.max(0, value))
+		: DEFAULT_RECORDING_PREFERENCES.countdownSoundVolume;
 
 function parseRecording(raw: RawSettings): RecordingPreferences {
 	return {
@@ -253,6 +263,11 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 			DEFAULT_RECORDING_PREFERENCES.autoStartRecording,
 		),
 		countdownSeconds: countdownSeconds(raw.countdownSeconds),
+		countdownSoundEnabled: bool(
+			raw.countdownSoundEnabled,
+			DEFAULT_RECORDING_PREFERENCES.countdownSoundEnabled,
+		),
+		countdownSoundVolume: countdownSoundVolume(raw.countdownSoundVolume),
 	};
 }
 
@@ -308,6 +323,12 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 			(typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 10)
 		) {
 			throw new TypeError("countdownSeconds must be an integer between 0 and 10");
+		}
+		if (
+			key === "countdownSoundVolume" &&
+			(typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+		) {
+			throw new TypeError("countdownSoundVolume must be between 0 and 1");
 		}
 		if (
 			(key.endsWith("DeviceId") || key.endsWith("DeviceName")) &&

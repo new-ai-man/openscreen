@@ -319,8 +319,17 @@
 				"what": "Vybere vzhled virtuálního avataru včetně importu vlastního modelu GLB.",
 				"when": "Při přepínání mezi vestavěným kresleným avatarem, balíčky GLB nebo vlastním modelem.",
 				"effect": "Vybraný avatar nahradí výchozí a použije se v náhledu nahrávky i v projektu."
+			},
+			"countdownSound": {
+				"what": "Řídí tóny přehrávané během odpočtu před spuštěním nahrávání.",
+				"when": "Nechte zapnuto, abyste slyšeli začátek bez pohledu na lištu; vypněte pro tichý odpočet.",
+				"effect": "Zap.: jemné tóny každou sekundu, akcent v poslední sekundě a stoupající zvonění na začátku. Vyp.: žádný zvuk."
 			}
-		}
+		},
+		"countdownSound": "Zvuk odpočtu",
+		"countdownSoundTip": "Zap.: jemný tón každou sekundu, výraznější akcent v poslední sekundě a stoupající zvonění na začátku. Vyp.: ticho.",
+		"countdownSoundVolume": "Hlasitost",
+		"countdownSoundVolumeTip": "Nastavuje hlasitost zvuků odpočtu."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Nejprve otevřete projekt",

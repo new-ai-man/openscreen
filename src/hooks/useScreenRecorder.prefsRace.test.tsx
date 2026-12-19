@@ -32,6 +32,8 @@ function prefs(micEnabled: boolean): RecordingPrefs {
 		autoZoomEnabled: true,
 		autoStartRecording: false,
 		countdownSeconds: 3,
+		countdownSoundEnabled: true,
+		countdownSoundVolume: 0.65,
 	};
 }
 

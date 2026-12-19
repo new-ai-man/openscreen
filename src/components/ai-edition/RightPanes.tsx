@@ -75,6 +75,7 @@ import {
 	type AxcutAsset,
 	type AxcutAudioTrack,
 	type AxcutClip,
+	type AxcutDocument,
 	type AxcutTranscript,
 	type AxcutTrimRange,
 	type AxcutWord,
@@ -876,11 +877,13 @@ export function TranscriptPane({
 	onSetWordText,
 	onInsertWord,
 	onRemoveWords,
+	onWriteDocument,
 	onTranscribe,
 	canTranscribe,
 	isTranscribing,
 	blocked,
 	onOpenStudioTools,
+	initialView = "captions",
 }: {
 	clips: AxcutClip[];
 	/** Every audio track on the timeline. Only the voiceover ones can be read from;
@@ -913,6 +916,9 @@ export function TranscriptPane({
 	/** Delete inserted words. Only ever called with `source: "synth"` ids — a transcribed
 	 *  word is cut with a trim, never deleted. */
 	onRemoveWords: (assetId: string, wordIds: string[]) => void;
+	/** Serialized document write used by the integrated caption list for word edits
+	 *  and cleanup cuts. Optional so standalone panes keep working. */
+	onWriteDocument?: (mutate: (doc: AxcutDocument) => AxcutDocument) => Promise<boolean>;
 	onTranscribe: () => void;
 	canTranscribe: boolean;
 	isTranscribing: boolean;
@@ -924,6 +930,10 @@ export function TranscriptPane({
 	 *  chapters). Optional so standalone panes and older tests keep working without
 	 *  it; the shell wires it in. */
 	onOpenStudioTools?: (tab?: StudioToolsTab) => void;
+	/** Which face the inspector opens on when there is a transcript: the caption
+	 *  list (default in the editor) or the word-level transcript editor. With no
+	 *  transcript yet, the transcription gate always shows first regardless. */
+	initialView?: "captions" | "transcript";
 }) {
 	const ts = useScopedT("settings");
 	const te = useScopedT("editor");
@@ -988,7 +998,9 @@ export function TranscriptPane({
 	// engine, nothing attempted) leaves the button worth pressing.
 	const silentMedia = blocked?.reason === "no-audio";
 	const transcriptionLabel = useTranscriptionLabel();
-	const [captionsOpen, setCaptionsOpen] = useState(false);
+	const [captionsOpen, setCaptionsOpen] = useState<boolean | null>(
+		initialView === "transcript" ? false : null,
+	);
 	const paneBusyLabel = transcriptionBusyLabel(
 		busyView ??
 			(isTranscribing ? { assetId: "", status: "running", phase: "loading-model" } : undefined),
@@ -1002,7 +1014,20 @@ export function TranscriptPane({
 		insertionsEnabled() ? "transcript.editingHintDev" : "transcript.editingHint",
 	);
 
-	if (captionsOpen) return <CaptionsPane onClose={() => setCaptionsOpen(false)} />;
+	// Entering the transcript inspector opens on the caption list once a transcript
+	// exists — the timeline-style manager is the default face of this pane. The
+	// word-level transcript editor stays one tab away, and the pre-transcript empty
+	// state keeps the single transcription gate until there is something to list.
+	const showCaptions = captionsOpen ?? hasAnyTranscript;
+	if (showCaptions) {
+		return (
+			<CaptionsPane
+				onClose={() => setCaptionsOpen(false)}
+				onSeek={onSeek}
+				onWriteDocument={onWriteDocument}
+			/>
+		);
+	}
 
 	if (placements.length === 0 || !hasAnyTranscript) {
 		return (

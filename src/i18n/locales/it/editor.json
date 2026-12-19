@@ -319,8 +319,17 @@
 				"what": "Sceglie l'aspetto dell'avatar virtuale, con importazione di un tuo modello GLB.",
 				"when": "Per passare dall'avatar cartoon integrato ai pacchetti GLB inclusi o a un tuo modello.",
 				"effect": "L'avatar scelto sostituisce quello predefinito e viene usato nell'anteprima della registrazione e nel progetto."
+			},
+			"countdownSound": {
+				"what": "Controlla i toni riprodotti durante il conto alla rovescia iniziale.",
+				"when": "Lascialo attivo per sentire l'avvio senza guardare la barra; disattivalo per un conto alla rovescia silenzioso.",
+				"effect": "Attivo: toni morbidi ogni secondo, ultimo secondo più acuto e rintocco ascendente all'avvio. Disattivo: nessun suono."
 			}
-		}
+		},
+		"countdownSound": "Suono del conto alla rovescia",
+		"countdownSoundTip": "Attivo: un tono morbido ogni secondo, un accento più acuto nell'ultimo secondo e un rintocco ascendente all'avvio. Disattivo: silenzioso.",
+		"countdownSoundVolume": "Volume",
+		"countdownSoundVolumeTip": "Regola il volume dei segnali del conto alla rovescia."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Apri prima un progetto",

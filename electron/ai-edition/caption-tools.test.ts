@@ -80,9 +80,12 @@ function captionTexts(document: AxcutDocument): string[] {
 }
 
 describe("setCaptionSettings", () => {
-	it("turns the captions on, and the export draws the transcript", () => {
+	it("has captions on by default, and an explicit off hides them again", () => {
 		const doc = fixtureDocument();
-		expect(captionTexts(doc)).toEqual([]);
+		expect(captionTexts(doc).join(" ")).toContain("Hello there.");
+		const off = call(doc, "setCaptionSettings", { enabled: false });
+		expect(off.ok).toBe(true);
+		expect(off.document && captionTexts(off.document)).toEqual([]);
 		const on = call(doc, "setCaptionSettings", { enabled: true });
 		expect(on.ok).toBe(true);
 		expect(on.document && captionTexts(on.document).join(" ")).toContain("Hello there.");

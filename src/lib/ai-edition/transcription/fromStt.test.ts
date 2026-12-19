@@ -42,6 +42,17 @@ describe("transcriptFromSegments", () => {
 		]);
 	});
 
+	it("splits a Chinese segment into per-character words instead of one giant token", () => {
+		const transcript = transcriptFromSegments(
+			"asset_1",
+			[{ text: "好我们测试一下", startSec: 1, endSec: 1.7 }],
+			"zh",
+		);
+		expect(transcript.words.map((w) => w.text)).toEqual(["好", "我", "们", "测", "试", "一", "下"]);
+		expect(transcript.words[0]).toMatchObject({ startSec: 1 });
+		expect(transcript.words[6]).toMatchObject({ endSec: 1.7 });
+	});
+
 	it("never ends a word before it starts, and says auto when no language came back", () => {
 		const transcript = transcriptFromSegments("a", [{ text: "x", startSec: 2, endSec: 1 }], null);
 		expect(transcript.language).toBe("auto");

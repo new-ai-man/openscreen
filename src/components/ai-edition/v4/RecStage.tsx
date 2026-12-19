@@ -107,6 +107,8 @@ interface RecordingPrefsState {
 	autoZoomEnabled: boolean;
 	autoStartRecording: boolean;
 	countdownSeconds: number;
+	countdownSoundEnabled: boolean;
+	countdownSoundVolume: number;
 }
 
 type ConfigSection = "source" | "systemAudio" | "microphone" | "camera";
@@ -142,6 +144,8 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	autoZoomEnabled: true,
 	autoStartRecording: false,
 	countdownSeconds: 3,
+	countdownSoundEnabled: true,
+	countdownSoundVolume: 0.65,
 };
 
 /** Solid paints offered for a custom camera background. */
@@ -283,6 +287,10 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 		countdownSeconds: Number.isFinite(next.countdownSeconds)
 			? Math.min(10, Math.max(0, Math.round(next.countdownSeconds)))
 			: DEFAULT_PREFS.countdownSeconds,
+		countdownSoundEnabled: next.countdownSoundEnabled !== false,
+		countdownSoundVolume: Number.isFinite(next.countdownSoundVolume)
+			? Math.min(1, Math.max(0, next.countdownSoundVolume))
+			: DEFAULT_PREFS.countdownSoundVolume,
 	};
 }
 
@@ -1526,6 +1534,57 @@ export function RecStage({
 							</div>
 						</Tooltip>
 					</div>
+					<div className={styles.recRow}>
+						<div id={rowLabelId("countdownSound")} className={styles.recRowLabel}>
+							<Volume2 size={15} />
+							{t("rec.countdownSound")}
+							<RecHelp title={t("rec.countdownSound")} helpKey="countdownSound" />
+						</div>
+						<Tooltip content={t("rec.countdownSoundTip")} side="top">
+							<RecSwitch
+								checked={prefs.countdownSoundEnabled}
+								testId="rec-countdown-sound-button"
+								labelledBy={rowLabelId("countdownSound")}
+								onToggle={() =>
+									updatePrefs({ countdownSoundEnabled: !prefs.countdownSoundEnabled })
+								}
+							/>
+						</Tooltip>
+					</div>
+					{prefs.countdownSoundEnabled ? (
+						<div className={`${styles.recRow} ${styles.recSubRow}`}>
+							<div id={rowLabelId("countdownSoundVolume")} className={styles.recRowLabel}>
+								{t("rec.countdownSoundVolume")}
+							</div>
+							<Tooltip content={t("rec.countdownSoundVolumeTip")} side="top">
+								<div className={styles.recRowControl}>
+									<input
+										type="range"
+										min={0}
+										max={100}
+										step={5}
+										data-testid="rec-countdown-sound-volume"
+										className={styles.recRange}
+										style={
+											{
+												"--range-progress": `${Math.round(prefs.countdownSoundVolume * 100)}%`,
+											} as CSSProperties
+										}
+										aria-labelledby={rowLabelId("countdownSoundVolume")}
+										value={Math.round(prefs.countdownSoundVolume * 100)}
+										onChange={(event) =>
+											updatePrefs({
+												countdownSoundVolume: Number(event.target.value) / 100,
+											})
+										}
+									/>
+									<span className={styles.recRangeValue}>
+										{Math.round(prefs.countdownSoundVolume * 100)}%
+									</span>
+								</div>
+							</Tooltip>
+						</div>
+					) : null}
 					{/* Without its native helper the browser records, and it always draws the system cursor
 					    into the video: there is nothing to switch, so neither this row nor Auto-zoom, which
 					    reads what the editable cursor records, is shown. Same rule as the HUD's button. */}

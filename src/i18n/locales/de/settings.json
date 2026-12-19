@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Hintergrund anzeigen",
 		"deleteTranslation": "Diese Übersetzung löschen",
 		"legacyAnnotations": "Dieses Projekt enthält noch Untertitel-Anmerkungen aus der alten Untertitel-Funktion ({{count}}). Sie werden über der Untertitel-Ebene gerendert.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimal",
 			"light": "Hell"
 		},
-		"customize": "Anpassen"
+		"customize": "Anpassen",
+		"search": "Untertitel durchsuchen",
+		"noMatches": "Keine Untertitel entsprechen der Suche."
 	},
 	"panes": {
 		"help": "Hilfe"

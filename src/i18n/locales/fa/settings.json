@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "نمایش پس‌زمینه",
 		"deleteTranslation": "حذف این ترجمه",
 		"legacyAnnotations": "این پروژه هنوز {{count}} نشانه از قابلیت قدیمی زیرنویس دارد. آن‌ها روی لایهٔ زیرنویس نمایش داده می‌شوند.",
@@ -248,7 +251,9 @@
 			"minimal": "ساده",
 			"light": "سبک"
 		},
-		"customize": "سفارشی‌سازی"
+		"customize": "سفارشی‌سازی",
+		"search": "جستجوی زیرنویس‌ها",
+		"noMatches": "هیچ زیرنویسی با جستجو مطابقت ندارد."
 	},
 	"panes": {
 		"help": "راهنما"

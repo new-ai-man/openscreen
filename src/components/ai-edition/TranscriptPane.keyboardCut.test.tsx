@@ -77,6 +77,7 @@ function renderPane(
 	const view = render(
 		<I18nProvider>
 			<TranscriptPane
+				initialView="transcript"
 				clips={[CLIP]}
 				audioTracks={[]}
 				transcripts={[transcript]}
@@ -212,6 +213,7 @@ describe("keyboard cut with the caret between words", () => {
 			return (
 				<I18nProvider>
 					<TranscriptPane
+						initialView="transcript"
 						clips={[CLIP]}
 						audioTracks={[]}
 						transcripts={[TRANSCRIPT]}

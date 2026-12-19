@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Show background",
 		"deleteTranslation": "Delete this translation",
 		"legacyAnnotations": "This project still contains caption annotations from the old captions feature ({{count}}). They render on top of the caption layer.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimal",
 			"light": "Light"
 		},
-		"customize": "Customize"
+		"customize": "Customize",
+		"search": "Search captions",
+		"noMatches": "No captions match your search."
 	},
 	"panes": {
 		"help": "Help"

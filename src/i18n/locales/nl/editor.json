@@ -319,8 +319,17 @@
 				"what": "Kiest het uiterlijk van de virtuele avatar, met ondersteuning voor een eigen GLB-model.",
 				"when": "Bij wisselen tussen de ingebouwde cartoonavatar, meegeleverde GLB-pakketten of je eigen model.",
 				"effect": "De gekozen avatar vervangt de standaard en wordt gebruikt in het opnamevoorbeeld en het project."
+			},
+			"countdownSound": {
+				"what": "Bepaalt de signalen tijdens het startaftellen.",
+				"when": "Laat aan om de start te horen zonder naar de balk te kijken; zet uit voor een stille countdown.",
+				"effect": "Aan: zachte tikken per seconde, fellere laatste seconde en stijgende beltoon bij start. Uit: geen geluid."
 			}
-		}
+		},
+		"countdownSound": "Countdown-geluid",
+		"countdownSoundTip": "Aan: elke seconde een zachte tik, een fellere accenttoon in de laatste seconde en een stijgende beltoon bij de start. Uit: stil.",
+		"countdownSoundVolume": "Volume",
+		"countdownSoundVolumeTip": "Past het volume van de countdownsignalen aan."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Open eerst een project",

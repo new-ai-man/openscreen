@@ -319,8 +319,17 @@
 				"what": "Sanal avatarın görünümünü seçer; kendi GLB modelinizi içe aktarmayı destekler.",
 				"when": "Yerleşik çizgi avatar, paketlenmiş GLB paketleri veya kendi modeliniz arasında geçiş yaparken.",
 				"effect": "Seçilen avatar varsayılanın yerini alır ve kayıt önizlemesi ile projede kullanılır."
+			},
+			"countdownSound": {
+				"what": "Başlangıç geri sayımı sırasında çalan uyarı seslerini denetler.",
+				"when": "Çubuğa bakmadan başladığını duymak için açık bırakın; sessiz geri sayım için kapatın.",
+				"effect": "Açık: her saniye yumuşak tık, son saniyede vurgu ve başlarken yükselen çan sesi. Kapalı: ses yok."
 			}
-		}
+		},
+		"countdownSound": "Geri sayım sesi",
+		"countdownSoundTip": "Açık: her saniye yumuşak bir tık, son saniyede daha parlak bir vurgu ve kayıt başlarken yükselen bir çan sesi. Kapalı: sessiz.",
+		"countdownSoundVolume": "Ses düzeyi",
+		"countdownSoundVolumeTip": "Geri sayım uyarılarının ses yüksekliğini ayarlar."
 	},
 	"mediaStage": {
 		"openProjectFirst": "Önce bir proje açın",

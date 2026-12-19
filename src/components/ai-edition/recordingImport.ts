@@ -497,7 +497,11 @@ export async function importPendingRecording(
 		if (pending) pending.seeding = false;
 		const latest = useProjectStore.getState().document;
 		if (latest) {
-			await maybeSaveFreshRecordingAutoZooms(latest);
+			// Do not hold the editor open on click-telemetry and auto-zoom saves:
+			// they land in the background once the project is already on screen.
+			void maybeSaveFreshRecordingAutoZooms(latest).catch((error) => {
+				console.warn("[recording] background auto-zoom pass failed:", error);
+			});
 		}
 		if (warning) {
 			onWarning?.(warning);

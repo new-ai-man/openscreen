@@ -94,6 +94,8 @@ function show(captions: Record<string, unknown>) {
 			<CaptionsPane />
 		</I18nProvider>,
 	);
+	// Placement and style live behind the second tab; the list is the default view.
+	fireEvent.click(screen.getByRole("tab", { name: "Style" }));
 	return getCaptionSettings(document);
 }
 

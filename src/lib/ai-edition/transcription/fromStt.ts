@@ -3,6 +3,7 @@
 // process, `electron/mcp/`) build the very same words from the very same answer.
 
 import type { SttTranscribeResponse } from "../../../../electron/stt/transcriptionContract";
+import { tokenizeCaptionText } from "../../captioning/tokens";
 import type { CaptionSegment, CaptionTimestampGranularity } from "../../captioning/transcribe";
 import type { AxcutTranscript, AxcutTranscriptSegment, AxcutWord } from "../schema";
 
@@ -46,7 +47,10 @@ export function transcriptFromSegments(
 	const words: AxcutWord[] = [];
 
 	for (const [index, seg] of segments.entries()) {
-		const tokens = seg.text.trim().split(/\s+/).filter(Boolean);
+		// Whitespace alone turns a whole Chinese sentence into one "word": no
+		// line breaks, no per-character timing. `tokenizeCaptionText` keeps Latin
+		// words whole and gives each CJK character its own timed token.
+		const tokens = tokenizeCaptionText(seg.text);
 		if (tokens.length === 0) continue;
 		const segId = `seg_${index + 1}`;
 		const wordIds: string[] = [];
@@ -61,7 +65,7 @@ export function transcriptFromSegments(
 				id: wordId,
 				segmentId: segId,
 				startSec,
-				endSec: startSec + wordDuration,
+				endSec: w === tokens.length - 1 ? segEndSec : startSec + wordDuration,
 				text: tokens[w],
 			});
 			wordIds.push(wordId);

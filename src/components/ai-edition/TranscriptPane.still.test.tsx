@@ -48,6 +48,7 @@ function renderPane(other: AxcutAsset) {
 	render(
 		<I18nProvider>
 			<TranscriptPane
+				initialView="transcript"
 				clips={[clip("clip_1", "spoken", 0), clip("clip_2", other.id, 4)]}
 				audioTracks={[]}
 				transcripts={[TRANSCRIPT]}

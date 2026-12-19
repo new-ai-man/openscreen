@@ -208,6 +208,9 @@
 		"gif": "GIF"
 	},
 	"captions": {
+		"editWords": "Edit words",
+		"hideWords": "Hide words",
+		"cleanupSummary": "{{count}} clean-up suggestions",
 		"showBackground": "Arka planı göster",
 		"deleteTranslation": "Bu çeviriyi sil",
 		"legacyAnnotations": "Bu proje hâlâ eski altyazı özelliğinden kalan altyazı açıklamaları içeriyor ({{count}}). Altyazı katmanının üstünde çizilirler.",
@@ -248,7 +251,9 @@
 			"minimal": "Minimal",
 			"light": "Açık"
 		},
-		"customize": "Özelleştir"
+		"customize": "Özelleştir",
+		"search": "Altyazılarda ara",
+		"noMatches": "Aramayla eşleşen altyazı yok."
 	},
 	"panes": {
 		"help": "Yardım"
