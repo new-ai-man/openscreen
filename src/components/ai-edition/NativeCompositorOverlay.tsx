@@ -135,6 +135,10 @@ export function NativeCompositorOverlay({
 	const ready = sources !== null;
 	const experimentalVirtualAvatar = useExperimentalVirtualAvatar();
 	const { viewId, error } = useNativeCompositorView(canvasRef, {
+		// Don't spin up a throwaway view before the project document has loaded: the
+		// first view would open the fallback source and then be destroyed and rebuilt
+		// with the real source, decoding the primary video twice on every open.
+		enabled: ready,
 		sources: sources ?? undefined,
 	});
 	const t = useScopedT("editor");

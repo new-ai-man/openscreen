@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toastText } from "@/i18n/toastText";
 import { loadUserPreferences } from "@/lib/userPreferences";
@@ -176,16 +176,25 @@ describe("useTranscriptionStore", () => {
 		expect(toastMocks.success).not.toHaveBeenCalled();
 	});
 
-	it("starts auto-transcription as soon as the editor mounts, with no quiet window", async () => {
+	it("waits for the editor's quiet window before starting auto-transcription", async () => {
+		vi.useFakeTimers();
 		transcribeMocks.transcribeAsset.mockImplementation(
 			async (_doc: AxcutDocument, assetId: string) => transcriptFor(assetId),
 		);
 		loadDocument(makeDoc(["asset_1"]));
 
-		renderHook(() => useAutoTranscription());
+		try {
+			renderHook(() => useAutoTranscription());
 
-		// A delayed start would leave this at 0 until the timer fired.
-		expect(transcribeMocks.transcribeAsset).toHaveBeenCalledTimes(1);
+			expect(transcribeMocks.transcribeAsset).not.toHaveBeenCalled();
+
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(1200);
+			});
+			expect(transcribeMocks.transcribeAsset).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
 		await whenTranscriptionIdle();
 	});
 
@@ -765,6 +774,18 @@ describe("accelerated two-pass transcription", () => {
 		loadDocument(doc);
 		return doc;
 	}
+
+	it("does not warm the local engine when every asset already has a transcript", () => {
+		const doc = makeDoc(["asset_1"]);
+		doc.transcripts = [transcriptFor("asset_1")];
+		useTranscriptionStore.setState({ autoTranscribe: true });
+		useProjectStore.setState({ document: doc, projectId: doc.project.id, status: "ready" });
+
+		useTranscriptionStore.getState().sync(doc);
+
+		expect(accelerated.warm).not.toHaveBeenCalled();
+		expect(useTranscriptionStore.getState().jobs).toEqual({});
+	});
 
 	it("streams the fast pass into the document, then replaces it with the quality pass", async () => {
 		loadForBackground();

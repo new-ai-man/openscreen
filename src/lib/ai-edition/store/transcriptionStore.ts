@@ -26,7 +26,7 @@
 //     audio extraction is memory-hungry), guarded by a module-level promise,
 //     and it drops any job a run left behind rather than spinning on it.
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { toastText as translateToast } from "@/i18n/toastText";
@@ -217,10 +217,7 @@ export const useTranscriptionStore = create<TranscriptionState>((set, get) => ({
 			if (!assetIds.has(assetId)) delete patch()[assetId];
 		}
 
-		if (hasLocalSttEngine() && get().autoTranscribe && document.assets.length > 0) {
-			warmSttInBackground();
-		}
-
+		let queued = false;
 		if (hasLocalSttEngine() && get().autoTranscribe) {
 			for (const asset of document.assets) {
 				if (jobs[asset.id]) continue;
@@ -231,8 +228,14 @@ export const useTranscriptionStore = create<TranscriptionState>((set, get) => ({
 				// media stage stays available for anything this refuses.
 				if (!assetCanCarrySpeech(document, asset.id)) continue;
 				patch()[asset.id] = { status: "queued", language: "auto", manual: false };
+				queued = true;
 			}
 		}
+
+		// Warm the local model only when there is a job to run. Projects that already
+		// have transcripts (or muted/music-only footage) must not spawn whisper workers
+		// or download model weights just because they were opened.
+		if (queued) warmSttInBackground();
 
 		if (next) {
 			set({ jobs: next });
@@ -816,18 +819,46 @@ export function whenTranscriptionIdle(): Promise<void> {
 // ─── React bindings ────────────────────────────────────────────────
 
 /**
+ * Give the editor's preview a quiet window after a project opens before the background
+ * whisper pass starts. On a cold open the helper has to load the ~250 MB model (and compile
+ * its Metal shaders on macOS), which otherwise competes with the first video decode and
+ * makes the project look frozen. Manual transcribe requests (`request`, the pane buttons)
+ * are not gated.
+ */
+const AUTO_TRANSCRIBE_START_DELAY_MS = 1200;
+
+/**
  * Mount once (the editor shell does). Keeps the queue reconciled with whatever
  * document is loaded — a new project, an imported asset, a removed one.
- *
- * No artificial quiet window: the editor opens straight into the job. The local
- * engine is pre-warmed as the recording hands off, so the model is already
- * loading while the project mounts instead of starting from cold afterwards.
  */
 export function useAutoTranscription(): void {
 	const document = useProjectStore((s) => s.document);
 	const sync = useTranscriptionStore((s) => s.sync);
+	// Project whose opening quiet window is still running, and the wall-clock end of it.
+	const lastProjectIdRef = useRef<string | null>(null);
+	const quietUntilRef = useRef(0);
 	useEffect(() => {
-		sync(document);
+		if (!document) {
+			lastProjectIdRef.current = null;
+			quietUntilRef.current = 0;
+			sync(null);
+			return;
+		}
+		const projectId = document.project.id;
+		if (projectId !== lastProjectIdRef.current) {
+			lastProjectIdRef.current = projectId;
+			quietUntilRef.current = Date.now() + AUTO_TRANSCRIBE_START_DELAY_MS;
+		}
+		const waitMs = quietUntilRef.current - Date.now();
+		if (waitMs <= 0) {
+			sync(document);
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			quietUntilRef.current = 0;
+			sync(useProjectStore.getState().document);
+		}, waitMs);
+		return () => window.clearTimeout(timer);
 	}, [document, sync]);
 }
 
