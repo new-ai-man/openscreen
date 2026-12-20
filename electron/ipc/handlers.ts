@@ -372,7 +372,7 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camBeautyBrighten: 0.2,
 	camBeautyTone: 0,
 	camBeautySlim: 0,
-	camBeautyClarity: 0,
+	camBeautyClarity: 0.5,
 	camShape: "square",
 	camRoundness: 0.7,
 	camMirrored: true,

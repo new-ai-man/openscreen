@@ -147,14 +147,14 @@ export interface WebcamBeautySettings {
 	clarity: number;
 }
 
-/** Oil-style natural preset: light smoothing and brightening, extra passes off by default. */
+/** Oil-style natural preset: light smoothing/brightening, eye/lip clarity 50%, slimming off. */
 export const DEFAULT_WEBCAM_BEAUTY: WebcamBeautySettings = {
 	enabled: true,
 	smooth: 0.35,
 	brighten: 0.2,
 	tone: 0,
 	slim: 0,
-	clarity: 0,
+	clarity: 0.5,
 };
 
 /** What the camera draws with no beauty stored or selected. */

@@ -160,7 +160,7 @@ describe("camera beauty scene contract", () => {
 			brighten: 0.2,
 			tone: 0,
 			slim: 0,
-			clarity: 0,
+			clarity: 0.5,
 		});
 		const scene = buildSceneDescription(
 			makeDoc({

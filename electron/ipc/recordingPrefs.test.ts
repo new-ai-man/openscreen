@@ -34,7 +34,7 @@ const defaults: RecordingPrefs = {
 	camBeautyBrighten: 0.2,
 	camBeautyTone: 0,
 	camBeautySlim: 0,
-	camBeautyClarity: 0,
+	camBeautyClarity: 0.5,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,

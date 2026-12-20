@@ -96,7 +96,7 @@ describe("app settings store", () => {
 			camBeautyBrighten: 0.2,
 			camBeautyTone: 0,
 			camBeautySlim: 0,
-			camBeautyClarity: 0,
+			camBeautyClarity: 0.5,
 		});
 		store.setRecordingPreferences({ camBeautySmooth: 0.7, camBeautySlim: 0.4 });
 		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
