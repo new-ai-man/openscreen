@@ -49,8 +49,8 @@ export interface RecordingPreferences {
 	camAvatarPackId: string;
 	/** Avatar scale inside the camera frame, 0.6–1.8. */
 	camAvatarSize: number;
-	/** Global switch for unfinished features (currently the virtual avatar); off by default. */
-	experimentalFeatures: boolean;
+	/** Experimental feature switch for the virtual avatar; off by default. */
+	experimentalVirtualAvatarEnabled: boolean;
 	/** macOS system video effects applied as defaults by OpenScreen. */
 	camCenterStageEnabled: boolean;
 	camPortraitEnabled: boolean;
@@ -104,7 +104,7 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camAvatarEnabled: false,
 	camAvatarPackId: DEFAULT_AVATAR_PACK,
 	camAvatarSize: 1,
-	experimentalFeatures: false,
+	experimentalVirtualAvatarEnabled: false,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,
@@ -242,7 +242,7 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 			DEFAULT_RECORDING_PREFERENCES.camAvatarPackId,
 		),
 		camAvatarSize: avatarSize(raw.camAvatarSize),
-		experimentalFeatures: bool(raw.experimentalFeatures, false),
+		experimentalVirtualAvatarEnabled: bool(raw.experimentalVirtualAvatarEnabled, false),
 		camCenterStageEnabled: bool(
 			raw.camCenterStageEnabled,
 			DEFAULT_RECORDING_PREFERENCES.camCenterStageEnabled,
@@ -317,10 +317,7 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 		if (!allowed.has(key)) throw new TypeError(`unknown recording preference: ${key}`);
 		if (value === undefined) continue;
 		if (
-			(key.endsWith("Enabled") ||
-				key === "hideDesktopIcons" ||
-				key === "autoStartRecording" ||
-				key === "experimentalFeatures") &&
+			(key.endsWith("Enabled") || key === "hideDesktopIcons" || key === "autoStartRecording") &&
 			typeof value !== "boolean"
 		) {
 			throw new TypeError(`${key} must be a boolean`);

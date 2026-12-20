@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Utiliser l’encodage H.264 logiciel si l’encodeur GPU pose problème. Peut augmenter l’utilisation du processeur.",
 		"themeSystem": "Système",
 		"experimentalFeatures": "Fonctionnalités expérimentales",
-		"experimentalFeaturesHint": "Active des fonctions en développement comme l’avatar virtuel. Désactivé par défaut ; les changements s’appliquent immédiatement.",
+		"experimentalFeaturesHint": "Fonction d’avatar virtuel en développement. Une fois activée, elle apparaît dans l’enregistrement et l’édition ; elle peut être instable.",
 		"experimentalFeaturesNotSaved": "Impossible d’enregistrer ce choix ; il reste inchangé."
 	}
 }

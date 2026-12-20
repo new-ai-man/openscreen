@@ -24,7 +24,10 @@ import { RecStage } from "@/components/ai-edition/v4/RecStage";
 import { PermissionsPanel } from "@/components/permissions/PermissionsWindow";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
-import { setExperimentalFeatures, useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
+import {
+	setExperimentalVirtualAvatar,
+	useExperimentalVirtualAvatar,
+} from "@/hooks/useExperimentalVirtualAvatar";
 import { useTheme } from "@/hooks/useTheme";
 import { useUpdateBadge } from "@/hooks/useUpdateBadge";
 import { getAvailableLocales, getLocaleName } from "@/i18n/loader";
@@ -48,6 +51,7 @@ export function SystemSettingsWindow() {
 	const t = useScopedT("common");
 	const tHome = useScopedT("home");
 	const tLaunch = useScopedT("launch");
+	const tSettings = useScopedT("settings");
 	const tShortcuts = useScopedT("shortcuts");
 	const { openConfig: openShortcutsConfig } = useShortcuts();
 	const { locale, setLocale } = useI18n();
@@ -62,14 +66,16 @@ export function SystemSettingsWindow() {
 	const [prefs, setPrefs] = useState(() => loadUserPreferences());
 	const [usagePing, setUsagePing] = useState<{ available: boolean; enabled: boolean } | null>(null);
 	const [usagePingBusy, setUsagePingBusy] = useState(false);
-	const experimentalFromPrefs = useExperimentalFeatures();
-	const [experimentalOverride, setExperimentalOverride] = useState<boolean | null>(null);
-	const experimentalFeatures = experimentalOverride ?? experimentalFromPrefs;
-	const [experimentalBusy, setExperimentalBusy] = useState(false);
+	const experimentalAvatarFromPrefs = useExperimentalVirtualAvatar();
+	const [experimentalAvatarOverride, setExperimentalAvatarOverride] = useState<boolean | null>(
+		null,
+	);
+	const experimentalVirtualAvatar = experimentalAvatarOverride ?? experimentalAvatarFromPrefs;
+	const [experimentalAvatarBusy, setExperimentalAvatarBusy] = useState(false);
 
 	useEffect(() => {
-		setExperimentalOverride(null);
-	}, [experimentalFromPrefs]);
+		setExperimentalAvatarOverride(null);
+	}, [experimentalAvatarFromPrefs]);
 	const locales = getAvailableLocales();
 
 	const updatePrefs = (patch: Parameters<typeof saveUserPreferences>[0]) => {
@@ -116,18 +122,18 @@ export function SystemSettingsWindow() {
 		}
 	}, [t, usagePing, usagePingBusy]);
 
-	const toggleExperimentalFeatures = useCallback(async () => {
-		if (experimentalBusy) return;
-		setExperimentalBusy(true);
-		const next = !experimentalFeatures;
+	const toggleExperimentalVirtualAvatar = useCallback(async () => {
+		if (experimentalAvatarBusy) return;
+		setExperimentalAvatarBusy(true);
+		const next = !experimentalVirtualAvatar;
 		try {
-			const saved = await setExperimentalFeatures(next);
-			if (saved) setExperimentalOverride(next);
+			const saved = await setExperimentalVirtualAvatar(next);
+			if (saved) setExperimentalAvatarOverride(next);
 			else toast.error(t("systemSettings.experimentalFeaturesNotSaved"));
 		} finally {
-			setExperimentalBusy(false);
+			setExperimentalAvatarBusy(false);
 		}
-	}, [experimentalBusy, experimentalFeatures, t]);
+	}, [experimentalAvatarBusy, experimentalVirtualAvatar, t]);
 
 	const close = () => window.close();
 
@@ -451,9 +457,7 @@ export function SystemSettingsWindow() {
 											<FlaskConical size={15} />
 										</span>
 										<span className={styles.rowCopy}>
-											<span className={styles.rowLabel}>
-												{t("systemSettings.experimentalFeatures")}
-											</span>
+											<span className={styles.rowLabel}>{tSettings("layout.webcamAvatar")}</span>
 											<span className={styles.rowHint}>
 												{t("systemSettings.experimentalFeaturesHint")}
 											</span>
@@ -462,12 +466,12 @@ export function SystemSettingsWindow() {
 									<button
 										type="button"
 										role="switch"
-										aria-checked={experimentalFeatures}
-										aria-label={t("systemSettings.experimentalFeatures")}
-										disabled={experimentalBusy}
-										className={`${styles.switch}${experimentalFeatures ? ` ${styles.switchOn}` : ""}`}
-										data-testid="system-experimental-features"
-										onClick={() => void toggleExperimentalFeatures()}
+										aria-checked={experimentalVirtualAvatar}
+										aria-label={tSettings("layout.webcamAvatar")}
+										disabled={experimentalAvatarBusy}
+										className={`${styles.switch}${experimentalVirtualAvatar ? ` ${styles.switchOn}` : ""}`}
+										data-testid="system-experimental-virtual-avatar"
+										onClick={() => void toggleExperimentalVirtualAvatar()}
 									>
 										<span className={styles.switchThumb} aria-hidden="true" />
 									</button>

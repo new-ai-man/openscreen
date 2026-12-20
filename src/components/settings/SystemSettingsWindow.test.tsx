@@ -59,9 +59,9 @@ const showAbout = vi.fn(async () => undefined);
 const getAppInfo = vi.fn(async () => ({ version: "2.5.0", canCheckForUpdates: true }));
 const getUsagePingSettings = vi.fn(async () => ({ available: false, enabled: true }));
 const setUsagePingEnabled = vi.fn(async (enabled: boolean) => ({ success: true, enabled }));
-const getRecordingPrefs = vi.fn(async () => ({ experimentalFeatures: false }));
-const setRecordingPrefs = vi.fn(async (patch: { experimentalFeatures?: boolean }) => ({
-	experimentalFeatures: patch.experimentalFeatures === true,
+const getRecordingPrefs = vi.fn(async () => ({ experimentalVirtualAvatarEnabled: false }));
+const setRecordingPrefs = vi.fn(async (patch: { experimentalVirtualAvatarEnabled?: boolean }) => ({
+	experimentalVirtualAvatarEnabled: patch.experimentalVirtualAvatarEnabled === true,
 }));
 
 beforeEach(() => {
@@ -80,12 +80,14 @@ beforeEach(() => {
 	setUsagePingEnabled.mockImplementation(async (enabled: boolean) => ({ success: true, enabled }));
 	getRecordingPrefs.mockReset();
 	getRecordingPrefs.mockImplementation(
-		() => new Promise<{ experimentalFeatures: boolean }>(() => undefined),
+		() => new Promise<{ experimentalVirtualAvatarEnabled: boolean }>(() => undefined),
 	);
 	setRecordingPrefs.mockReset();
-	setRecordingPrefs.mockImplementation(async (patch: { experimentalFeatures?: boolean }) => ({
-		experimentalFeatures: patch.experimentalFeatures === true,
-	}));
+	setRecordingPrefs.mockImplementation(
+		async (patch: { experimentalVirtualAvatarEnabled?: boolean }) => ({
+			experimentalVirtualAvatarEnabled: patch.experimentalVirtualAvatarEnabled === true,
+		}),
+	);
 	vi.spyOn(window, "close").mockImplementation(() => undefined);
 	Object.defineProperty(window, "electronAPI", {
 		value: {
@@ -156,21 +158,23 @@ describe("SystemSettingsWindow", () => {
 		);
 	});
 
-	it("toggles experimental features on its own tab and persists them through recording prefs", async () => {
-		getRecordingPrefs.mockResolvedValue({ experimentalFeatures: false });
+	it("lists each experimental feature with its own switch on the experimental tab", async () => {
+		getRecordingPrefs.mockResolvedValue({ experimentalVirtualAvatarEnabled: false });
 		render(<SystemSettingsWindow />);
-		expect(screen.queryByTestId("system-experimental-features")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("system-experimental-virtual-avatar")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByTestId("system-settings-nav-experimental"));
 		expect(screen.getByTestId("system-settings-experimental")).toBeInTheDocument();
-		const toggle = screen.getByTestId("system-experimental-features");
+		const toggle = screen.getByRole("switch", { name: "layout.webcamAvatar" });
 		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
 		expect(toggle).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(toggle);
 		await waitFor(() =>
-			expect(setRecordingPrefs).toHaveBeenCalledWith({ experimentalFeatures: true }),
+			expect(setRecordingPrefs).toHaveBeenCalledWith({
+				experimentalVirtualAvatarEnabled: true,
+			}),
 		);
 		await waitFor(() =>
-			expect(screen.getByTestId("system-experimental-features")).toHaveAttribute(
+			expect(screen.getByRole("switch", { name: "layout.webcamAvatar" })).toHaveAttribute(
 				"aria-checked",
 				"true",
 			),

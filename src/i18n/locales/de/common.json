@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Software-H.264-Encoding verwenden, wenn der GPU-Encoder Probleme hat. Kann die CPU-Auslastung erhöhen.",
 		"themeSystem": "System",
 		"experimentalFeatures": "Experimentelle Funktionen",
-		"experimentalFeaturesHint": "Schaltet in Entwicklung befindliche Funktionen wie den virtuellen Avatar frei. Standardmäßig aus; Änderungen wirken sofort.",
+		"experimentalFeaturesHint": "In Entwicklung befindliche virtuelle Avatar-Funktion. Aktiviert erscheint sie in Aufnahme und Bearbeitung; sie kann instabil sein.",
 		"experimentalFeaturesNotSaved": "Diese Einstellung konnte nicht gespeichert werden und bleibt unverändert."
 	}
 }

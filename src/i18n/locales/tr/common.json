@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "GPU kodlayıcıda sorun varsa yazılım H.264 kodlaması kullan. CPU kullanımı artabilir.",
 		"themeSystem": "Sistem",
 		"experimentalFeatures": "Deneysel özellikler",
-		"experimentalFeaturesHint": "Sanal avatar gibi geliştirme aşamasındaki özellikleri etkinleştirir. Varsayılan olarak kapalıdır; değişiklikler hemen uygulanır.",
+		"experimentalFeaturesHint": "Geliştirme aşamasındaki sanal avatar özelliği. Etkinleştirildiğinde kayıt ve düzenlemede görünür; kararsız olabilir.",
 		"experimentalFeaturesNotSaved": "Bu seçim kaydedilemedi, bu yüzden değişmedi."
 	}
 }

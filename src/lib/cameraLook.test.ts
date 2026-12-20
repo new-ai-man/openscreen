@@ -13,7 +13,7 @@ import {
 describe("camera look mapping", () => {
 	it("reads recording preferences into the shared look", () => {
 		const look = cameraLookFromRecordingPrefs({
-			experimentalFeatures: true,
+			experimentalVirtualAvatarEnabled: true,
 			camBeautyEnabled: false,
 			camShape: "circle",
 			camRoundness: 0.4,
@@ -42,12 +42,16 @@ describe("camera look mapping", () => {
 	it("keeps the virtual avatar off until experimental features are enabled", () => {
 		expect(cameraLookFromRecordingPrefs({ camAvatarEnabled: true }).avatarEnabled).toBe(false);
 		expect(
-			cameraLookFromRecordingPrefs({ camAvatarEnabled: true, experimentalFeatures: false })
-				.avatarEnabled,
+			cameraLookFromRecordingPrefs({
+				camAvatarEnabled: true,
+				experimentalVirtualAvatarEnabled: false,
+			}).avatarEnabled,
 		).toBe(false);
 		expect(
-			cameraLookFromRecordingPrefs({ camAvatarEnabled: true, experimentalFeatures: true })
-				.avatarEnabled,
+			cameraLookFromRecordingPrefs({
+				camAvatarEnabled: true,
+				experimentalVirtualAvatarEnabled: true,
+			}).avatarEnabled,
 		).toBe(true);
 	});
 

@@ -338,8 +338,8 @@ export interface RecordingPrefs {
 	camAvatarEnabled?: boolean;
 	camAvatarPackId?: string;
 	camAvatarSize?: number;
-	/** Global switch for unfinished features (currently the virtual avatar); off by default. */
-	experimentalFeatures: boolean;
+	/** Experimental feature switch for the virtual avatar; off by default. */
+	experimentalVirtualAvatarEnabled: boolean;
 	/** macOS system effects applied by OpenScreen; all default on. */
 	camCenterStageEnabled?: boolean;
 	camPortraitEnabled?: boolean;
@@ -384,7 +384,7 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camAvatarEnabled: false,
 	camAvatarPackId: DEFAULT_AVATAR_PACK,
 	camAvatarSize: 1,
-	experimentalFeatures: false,
+	experimentalVirtualAvatarEnabled: false,
 	camCenterStageEnabled: true,
 	camPortraitEnabled: true,
 	micVoiceIsolation: true,

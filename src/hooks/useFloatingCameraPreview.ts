@@ -137,14 +137,14 @@ export function useFloatingCameraPreview(
 						camAvatarEnabled?: boolean;
 						camAvatarPackId?: string;
 						camAvatarSize?: number;
-						experimentalFeatures?: boolean;
+						experimentalVirtualAvatarEnabled?: boolean;
 				  }
 				| null
 				| undefined,
 		) => {
 			if (cancelled || !prefs) return;
 			setAvatar({
-				enabled: prefs.camAvatarEnabled === true && prefs.experimentalFeatures === true,
+				enabled: prefs.camAvatarEnabled === true && prefs.experimentalVirtualAvatarEnabled === true,
 				packId: normalizeAvatarPackId(prefs.camAvatarPackId, DEFAULT_AVATAR_PACK),
 				size: clampAvatarSize(prefs.camAvatarSize),
 			});

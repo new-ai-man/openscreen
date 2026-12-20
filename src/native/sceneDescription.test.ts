@@ -188,7 +188,7 @@ describe("camera beauty scene contract", () => {
 });
 
 describe("virtual avatar scene contract", () => {
-	const experimental = { experimentalFeatures: true };
+	const experimental = { experimentalVirtualAvatarEnabled: true };
 
 	it("omits the avatar when off and carries its size when on", () => {
 		expect(buildSceneDescription(makeDoc()).webcamAvatar).toBeUndefined();
@@ -210,9 +210,9 @@ describe("virtual avatar scene contract", () => {
 		const doc = makeDoc({
 			legacyEditor: { webcamAvatar: { enabled: true, size: 1.4 } } as never,
 		});
-		expect(buildSceneDescription(doc, null, { experimentalFeatures: false }).webcamAvatar).toBe(
-			undefined,
-		);
+		expect(
+			buildSceneDescription(doc, null, { experimentalVirtualAvatarEnabled: false }).webcamAvatar,
+		).toBe(undefined);
 	});
 
 	it("passes a GLB pack path through and upgrades the legacy procedural value", () => {

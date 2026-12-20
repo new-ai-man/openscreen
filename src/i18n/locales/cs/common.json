@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Použít softwarové kódování H.264, pokud má kodér GPU problémy. Může zvýšit vytížení procesoru.",
 		"themeSystem": "Systém",
 		"experimentalFeatures": "Experimentální funkce",
-		"experimentalFeaturesHint": "Zapíná funkce ve vývoji, jako je virtuální avatar. Ve výchozím nastavení vypnuto; změny platí okamžitě.",
+		"experimentalFeaturesHint": "Funkce virtuálního avatara ve vývoji. Po zapnutí se objeví v nahrávání a úpravách; může být nestabilní.",
 		"experimentalFeaturesNotSaved": "Toto nastavení se nepodařilo uložit, proto zůstalo beze změny."
 	}
 }

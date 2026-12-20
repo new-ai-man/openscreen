@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Dùng mã hóa H.264 phần mềm nếu bộ mã hóa GPU gặp sự cố. Có thể tăng mức dùng CPU.",
 		"themeSystem": "Hệ thống",
 		"experimentalFeatures": "Tính năng thử nghiệm",
-		"experimentalFeaturesHint": "Bật các tính năng đang phát triển như ảnh đại diện ảo. Mặc định tắt; thay đổi có hiệu lực ngay.",
+		"experimentalFeaturesHint": "Tính năng ảnh đại diện ảo đang phát triển. Khi bật, tính năng xuất hiện trong ghi và chỉnh sửa; có thể không ổn định.",
 		"experimentalFeaturesNotSaved": "Không thể lưu lựa chọn này nên nó được giữ nguyên."
 	}
 }

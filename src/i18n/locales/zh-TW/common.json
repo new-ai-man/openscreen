@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "當 GPU 編碼器發生問題時改用軟體 H.264 編碼，可能會增加 CPU 使用率。",
 		"themeSystem": "跟隨系統",
 		"experimentalFeatures": "實驗性功能",
-		"experimentalFeaturesHint": "開啟後可啟用虛擬頭像等開發中的功能。預設關閉，開啟後立即生效。",
+		"experimentalFeaturesHint": "開發中的虛擬頭像功能。開啟後可在錄製與編輯器中使用，可能不穩定。",
 		"experimentalFeaturesNotSaved": "無法儲存實驗性功能設定，請重試。"
 	}
 }

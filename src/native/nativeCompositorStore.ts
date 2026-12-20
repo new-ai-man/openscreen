@@ -128,9 +128,10 @@ export function subscribeNativeCompositor(listener: () => void): () => void {
  */
 export function pushAllNativeParams(
 	settings: EditorSettingsSnapshot,
-	options: { experimentalFeatures?: boolean } = {},
+	options: { experimentalVirtualAvatarEnabled?: boolean } = {},
 ): void {
-	const avatarEnabled = options.experimentalFeatures === true && settings.webcamAvatar.enabled;
+	const avatarEnabled =
+		options.experimentalVirtualAvatarEnabled === true && settings.webcamAvatar.enabled;
 	setNativeParam("backgroundBlur", settings.backgroundBlur);
 	setNativeParam("motionBlur", settings.motionBlurAmount);
 	setNativeParam("shadow", settings.shadowIntensity);

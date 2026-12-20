@@ -80,7 +80,7 @@ import styles from "./EditorShellV4.module.css";
 import { RecHelp } from "./RecHelp";
 
 interface RecordingPrefsState {
-	experimentalFeatures: boolean;
+	experimentalVirtualAvatarEnabled: boolean;
 	micEnabled: boolean;
 	micDeviceId: string | null;
 	micDeviceName: string | null;
@@ -118,7 +118,7 @@ interface RecordingPrefsState {
 type ConfigSection = "source" | "systemAudio" | "microphone" | "camera";
 
 const DEFAULT_PREFS: RecordingPrefsState = {
-	experimentalFeatures: false,
+	experimentalVirtualAvatarEnabled: false,
 	micEnabled: false,
 	micDeviceId: null,
 	micDeviceName: null,
@@ -252,7 +252,7 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 	// meter holding the microphone open for a take that will not have it.
 	return {
 		...next,
-		experimentalFeatures: next.experimentalFeatures === true,
+		experimentalVirtualAvatarEnabled: next.experimentalVirtualAvatarEnabled === true,
 		micEnabled: next.micEnabled && canRecordMicrophone(),
 		camBeautySmooth: Number.isFinite(next.camBeautySmooth)
 			? Math.min(1, Math.max(0, next.camBeautySmooth))
@@ -1149,7 +1149,7 @@ export function RecStage({
 									<span className={styles.recRangeValue}>{camRoundnessPercent}%</span>
 								</div>
 							</div>
-							{isMac() && prefs.experimentalFeatures ? (
+							{isMac() && prefs.experimentalVirtualAvatarEnabled ? (
 								<>
 									<div className={`${styles.recRow} ${styles.recSubRow}`}>
 										<div id={rowLabelId("cameraAvatar")} className={styles.recRowLabel}>
@@ -1771,7 +1771,7 @@ export function RecStage({
 								style={{
 									borderRadius: cameraPreviewBorderRadius(prefs.camShape, prefs.camRoundness),
 									...(isMac() &&
-									prefs.experimentalFeatures &&
+									prefs.experimentalVirtualAvatarEnabled &&
 									prefs.camAvatarEnabled &&
 									prefs.camBackgroundMode === "custom"
 										? wallpaperStyle(prefs.camBackgroundWallpaper ?? "")
@@ -1791,7 +1791,7 @@ export function RecStage({
 											filter: beautyPreviewFilter(cameraLookFromRecordingPrefs(prefs)),
 										}}
 									/>
-								) : isMac() && prefs.experimentalFeatures && prefs.camAvatarEnabled ? (
+								) : isMac() && prefs.experimentalVirtualAvatarEnabled && prefs.camAvatarEnabled ? (
 									<AvatarPreview
 										packId={prefs.camAvatarPackId}
 										size={prefs.camAvatarSize}

@@ -127,7 +127,7 @@ describe("pushAllNativeParams", () => {
 				...DEFAULT_EDITOR_SETTINGS,
 				webcamAvatar: { enabled: true, size: 1, packId: "procedural" },
 			} as Parameters<typeof store.pushAllNativeParams>[0],
-			{ experimentalFeatures: true },
+			{ experimentalVirtualAvatarEnabled: true },
 		);
 		const on = new Map(
 			setCompositorParam.mock.calls.map((c) => [c[1] as string, c[2] as CompositorParamValue]),

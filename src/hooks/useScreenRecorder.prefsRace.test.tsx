@@ -19,7 +19,7 @@ const SOURCE = { id: "screen:0:0", name: "Screen 1", display_id: "1", thumbnail:
 
 function prefs(micEnabled: boolean): RecordingPrefs {
 	return {
-		experimentalFeatures: false,
+		experimentalVirtualAvatarEnabled: false,
 		micEnabled,
 		micDeviceId: null,
 		micDeviceName: null,

@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Usar codificação H.264 em software se o codificador da GPU tiver problemas. Pode aumentar o uso da CPU.",
 		"themeSystem": "Sistema",
 		"experimentalFeatures": "Recursos experimentais",
-		"experimentalFeaturesHint": "Ativa recursos em desenvolvimento, como o avatar virtual. Desativado por padrão; as alterações entram em vigor imediatamente.",
+		"experimentalFeaturesHint": "Recurso de avatar virtual em desenvolvimento. Quando ativado, aparece na gravação e edição; pode ficar instável.",
 		"experimentalFeaturesNotSaved": "Não foi possível salvar esta escolha, então ela permanece inalterada."
 	}
 }

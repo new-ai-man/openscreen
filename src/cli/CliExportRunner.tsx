@@ -142,7 +142,7 @@ async function runExport(request: CliExportRequest): Promise<CliDoneResult> {
 	if (!soloTrack) await prepareClickSound(axcutDocument).catch(() => undefined);
 	const recordingPrefs = await window.electronAPI?.getRecordingPrefs?.().catch(() => null);
 	const built = buildSceneDescription(axcutDocument, null, {
-		experimentalFeatures: recordingPrefs?.experimentalFeatures === true,
+		experimentalVirtualAvatarEnabled: recordingPrefs?.experimentalVirtualAvatarEnabled === true,
 	});
 	// A track alone is heard without the take's sound and the clicks.
 	const sceneDesc = soloTrack ? { ...built, clickSound: undefined } : built;

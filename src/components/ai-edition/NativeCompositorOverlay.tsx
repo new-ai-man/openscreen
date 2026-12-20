@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useScopedT } from "@/contexts/I18nContext";
-import { useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
+import { useExperimentalVirtualAvatar } from "@/hooks/useExperimentalVirtualAvatar";
 import { readSpeedRegions } from "@/lib/ai-edition/document/timeline";
 import { noteUiProbeClipSwitch } from "@/lib/ai-edition/perf/uiFrameProbe";
 import { getEditorSettings } from "@/lib/ai-edition/store/editorSettings";
@@ -133,7 +133,7 @@ export function NativeCompositorOverlay({
 	}, [document]);
 
 	const ready = sources !== null;
-	const experimentalFeatures = useExperimentalFeatures();
+	const experimentalVirtualAvatar = useExperimentalVirtualAvatar();
 	const { viewId, error } = useNativeCompositorView(canvasRef, {
 		sources: sources ?? undefined,
 	});
@@ -164,7 +164,7 @@ export function NativeCompositorOverlay({
 		try {
 			const webcamSourceSize = cameraPath ? getWebcamNativeSize(cameraPath) : null;
 			const scene = buildSceneDescription(playbackDocument, webcamSourceSize, {
-				experimentalFeatures,
+				experimentalVirtualAvatarEnabled: experimentalVirtualAvatar,
 			});
 			setNativeScene(JSON.stringify(scene));
 		} catch (error) {
@@ -175,7 +175,7 @@ export function NativeCompositorOverlay({
 		// re-read fresh via getWebcamNativeSize() above on every run (biome flags this as
 		// an "unnecessary" dependency, but removing it would mean a probed webcam size
 		// arriving after mount never gets pushed to native).
-	}, [viewId, playbackDocument, sources, _webcamSizeRevision, experimentalFeatures]);
+	}, [viewId, playbackDocument, sources, _webcamSizeRevision, experimentalVirtualAvatar]);
 
 	// SYNCHRO COMPLETE DES PARAMS, en un seul endroit.
 	//
@@ -196,10 +196,13 @@ export function NativeCompositorOverlay({
 	// `setLive` passe par `setDocument`, donc `document` a deja la NOUVELLE
 	// valeur a chaque tick -- la meme que celle que le handler vient de pousser.
 	useEffect(() => {
-		const push = () => pushAllNativeParams(settings, { experimentalFeatures });
+		const push = () =>
+			pushAllNativeParams(settings, {
+				experimentalVirtualAvatarEnabled: experimentalVirtualAvatar,
+			});
 		push();
 		return subscribeNativeCompositor(push);
-	}, [settings, experimentalFeatures]);
+	}, [settings, experimentalVirtualAvatar]);
 
 	const activeClipId = activeClip?.id ?? null;
 	const activeClipIndex = activePosition?.clipIndex ?? null;

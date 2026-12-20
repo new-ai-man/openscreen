@@ -10,7 +10,7 @@ import { Download, FileVideo, FolderOpen, Loader2, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
-import { useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
+import { useExperimentalVirtualAvatar } from "@/hooks/useExperimentalVirtualAvatar";
 import { prepareClickSound } from "@/lib/ai-edition/clickSound";
 import {
 	collectEffectiveClipDims,
@@ -182,7 +182,7 @@ export function ExportDialog({ open, onClose, document }: ExportDialogProps) {
 	const [starPrompt, setStarPrompt] = useState<{ store: boolean } | null>(null);
 	const activeExport = useRef<ActiveExport | null>(null);
 	const [cancelPending, setCancelPending] = useState(false);
-	const experimentalFeatures = useExperimentalFeatures();
+	const experimentalVirtualAvatar = useExperimentalVirtualAvatar();
 	const pickerGeneration = useRef(0);
 
 	useEffect(
@@ -397,7 +397,9 @@ export function ExportDialog({ open, onClose, document }: ExportDialogProps) {
 			// region emits 80% of `duration * fps`, which is where the "frozen at ~80%" of
 			// OpenScreen#371 came from — the bar climbed to 80% and the export finished
 			// there. `outputFrameCount` mirrors the compositor's own span arithmetic.
-			const sceneDesc = buildSceneDescription(document, null, { experimentalFeatures });
+			const sceneDesc = buildSceneDescription(document, null, {
+				experimentalVirtualAvatarEnabled: experimentalVirtualAvatar,
+			});
 			const totalFrames = outputFrameCount(clips, sceneDesc.speedRegions, outFps);
 			const startedAt = Date.now();
 			const unsubscribeProgress = window.electronAPI?.onNativeExportProgress?.(

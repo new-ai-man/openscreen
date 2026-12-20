@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Używaj programowego kodowania H.264, jeśli koder GPU sprawia problemy. Może zwiększyć użycie procesora.",
 		"themeSystem": "System",
 		"experimentalFeatures": "Funkcje eksperymentalne",
-		"experimentalFeaturesHint": "Włącza funkcje w fazie rozwoju, takie jak awatar wirtualny. Domyślnie wyłączone; zmiany działają od razu.",
+		"experimentalFeaturesHint": "Funkcja wirtualnego awatara w fazie rozwoju. Po włączeniu pojawia się w nagrywaniu i edycji; może być niestabilna.",
 		"experimentalFeaturesNotSaved": "Nie udało się zapisać tego ustawienia, więc pozostało bez zmian."
 	}
 }

@@ -12,7 +12,7 @@ import {
 import { toFileUrl } from "@/components/video-editor/projectPersistence";
 import { type WebcamBackgroundMode } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
-import { useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
+import { useExperimentalVirtualAvatar } from "@/hooks/useExperimentalVirtualAvatar";
 import { layoutRuns, setLayoutPreset } from "@/lib/ai-edition/document/layout";
 import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ai-edition/store/editorSettings";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
@@ -166,7 +166,7 @@ function SectionLabelWithHelp({ label, helpKey }: { label: string; helpKey: stri
 
 export function LayoutPane() {
 	const canSegmentCamera = useCanSegmentCamera();
-	const experimentalFeatures = useExperimentalFeatures();
+	const experimentalVirtualAvatar = useExperimentalVirtualAvatar();
 	const ts = useScopedT("settings");
 	const tt = useScopedT("timeline");
 	const { settings, set, setLive, commit, hasDocument } = useEditorSettings();
@@ -394,7 +394,7 @@ export function LayoutPane() {
 					/>
 				</div>
 			) : null}
-			{experimentalFeatures ? (
+			{experimentalVirtualAvatar ? (
 				<>
 					<div className={styles.sectionLabel}>{ts("layout.webcamAvatar")}</div>
 					<div className={styles.paneRow}>

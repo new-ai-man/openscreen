@@ -13,7 +13,7 @@ import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useScopedT } from "@/contexts/I18nContext";
-import { useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
+import { useExperimentalVirtualAvatar } from "@/hooks/useExperimentalVirtualAvatar";
 import { getEditorSettings, patchEditorSettings } from "@/lib/ai-edition/store/editorSettings";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { useEditorSettings } from "@/lib/ai-edition/store/useEditorSettings";
@@ -129,7 +129,7 @@ function NameForm({
 export function StylePresetsMenu() {
 	const ts = useScopedT("settings");
 	const tc = useScopedT("common");
-	const experimentalFeatures = useExperimentalFeatures();
+	const experimentalVirtualAvatar = useExperimentalVirtualAvatar();
 	const { settings, set, hasDocument } = useEditorSettings();
 
 	const [open, setOpen] = useState(false);
@@ -199,7 +199,7 @@ export function StylePresetsMenu() {
 		const doc = useProjectStore.getState().document;
 		if (doc && isNativeCompositorActive()) {
 			pushAllNativeParams(getEditorSettings(patchEditorSettings(doc, patch)), {
-				experimentalFeatures,
+				experimentalVirtualAvatarEnabled: experimentalVirtualAvatar,
 			});
 		}
 		toast.success(ts("stylePresets.applied", { name }));

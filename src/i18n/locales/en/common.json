@@ -97,7 +97,7 @@
 		"softwareEncoderHint": "Use software H.264 encoding if the GPU encoder has issues. May increase CPU usage.",
 		"themeSystem": "System",
 		"experimentalFeatures": "Experimental features",
-		"experimentalFeaturesHint": "Unlocks in-development features such as the virtual avatar. Off by default; changes take effect immediately.",
+		"experimentalFeaturesHint": "In-development virtual avatar. When enabled, it appears in recording and editing; it may be unstable.",
 		"experimentalFeaturesNotSaved": "Bluer Screen could not save this choice, so it is unchanged."
 	}
 }
