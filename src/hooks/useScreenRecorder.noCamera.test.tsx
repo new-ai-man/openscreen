@@ -25,6 +25,7 @@ const CAMERA = { kind: "videoinput", deviceId: "cam-1", label: "FaceTime HD Came
 
 function prefs(camEnabled: boolean): RecordingPrefs {
 	return {
+		experimentalFeatures: false,
 		micEnabled: false,
 		micDeviceId: null,
 		micDeviceName: null,

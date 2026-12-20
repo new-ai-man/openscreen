@@ -95,6 +95,9 @@
 		"usagePingHint": "Odesílat anonymní počty použití pro vylepšení Bluer Screen. Nejsou shromažďována žádná osobní data.",
 		"softwareEncoder": "Preferovat softwarový kodér",
 		"softwareEncoderHint": "Použít softwarové kódování H.264, pokud má kodér GPU problémy. Může zvýšit vytížení procesoru.",
-		"themeSystem": "Systém"
+		"themeSystem": "Systém",
+		"experimentalFeatures": "Experimentální funkce",
+		"experimentalFeaturesHint": "Zapíná funkce ve vývoji, jako je virtuální avatar. Ve výchozím nastavení vypnuto; změny platí okamžitě.",
+		"experimentalFeaturesNotSaved": "Toto nastavení se nepodařilo uložit, proto zůstalo beze změny."
 	}
 }

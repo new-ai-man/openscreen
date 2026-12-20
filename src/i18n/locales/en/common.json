@@ -95,6 +95,9 @@
 		"usagePingHint": "Send anonymous usage counts to help improve Bluer Screen. No personal data is collected.",
 		"softwareEncoder": "Prefer software encoder",
 		"softwareEncoderHint": "Use software H.264 encoding if the GPU encoder has issues. May increase CPU usage.",
-		"themeSystem": "System"
+		"themeSystem": "System",
+		"experimentalFeatures": "Experimental features",
+		"experimentalFeaturesHint": "Unlocks in-development features such as the virtual avatar. Off by default; changes take effect immediately.",
+		"experimentalFeaturesNotSaved": "Bluer Screen could not save this choice, so it is unchanged."
 	}
 }

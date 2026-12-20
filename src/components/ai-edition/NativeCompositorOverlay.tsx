@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useScopedT } from "@/contexts/I18nContext";
+import { useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
 import { readSpeedRegions } from "@/lib/ai-edition/document/timeline";
 import { noteUiProbeClipSwitch } from "@/lib/ai-edition/perf/uiFrameProbe";
 import { getEditorSettings } from "@/lib/ai-edition/store/editorSettings";
@@ -132,6 +133,7 @@ export function NativeCompositorOverlay({
 	}, [document]);
 
 	const ready = sources !== null;
+	const experimentalFeatures = useExperimentalFeatures();
 	const { viewId, error } = useNativeCompositorView(canvasRef, {
 		sources: sources ?? undefined,
 	});
@@ -161,7 +163,9 @@ export function NativeCompositorOverlay({
 		}
 		try {
 			const webcamSourceSize = cameraPath ? getWebcamNativeSize(cameraPath) : null;
-			const scene = buildSceneDescription(playbackDocument, webcamSourceSize);
+			const scene = buildSceneDescription(playbackDocument, webcamSourceSize, {
+				experimentalFeatures,
+			});
 			setNativeScene(JSON.stringify(scene));
 		} catch (error) {
 			console.warn("[compositor-view] build/push scene failed:", error);
@@ -171,7 +175,7 @@ export function NativeCompositorOverlay({
 		// re-read fresh via getWebcamNativeSize() above on every run (biome flags this as
 		// an "unnecessary" dependency, but removing it would mean a probed webcam size
 		// arriving after mount never gets pushed to native).
-	}, [viewId, playbackDocument, sources, _webcamSizeRevision]);
+	}, [viewId, playbackDocument, sources, _webcamSizeRevision, experimentalFeatures]);
 
 	// SYNCHRO COMPLETE DES PARAMS, en un seul endroit.
 	//
@@ -192,10 +196,10 @@ export function NativeCompositorOverlay({
 	// `setLive` passe par `setDocument`, donc `document` a deja la NOUVELLE
 	// valeur a chaque tick -- la meme que celle que le handler vient de pousser.
 	useEffect(() => {
-		const push = () => pushAllNativeParams(settings);
+		const push = () => pushAllNativeParams(settings, { experimentalFeatures });
 		push();
 		return subscribeNativeCompositor(push);
-	}, [settings]);
+	}, [settings, experimentalFeatures]);
 
 	const activeClipId = activeClip?.id ?? null;
 	const activeClipIndex = activePosition?.clipIndex ?? null;

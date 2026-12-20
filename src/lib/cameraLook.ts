@@ -58,6 +58,8 @@ export type RecordingCameraLookSource = {
 	camBackgroundMode?: "none" | "blur" | "custom";
 	camBackgroundBlur?: number;
 	camBackgroundWallpaper?: string | null;
+	/** Global experimental switch; virtual avatar is only applied while it is on. */
+	experimentalFeatures?: boolean;
 };
 
 export interface EditorCameraLookSource {
@@ -107,7 +109,7 @@ export function cameraLookFromRecordingPrefs(prefs: RecordingCameraLookSource): 
 			slim: beautyAmount(prefs.camBeautySlim, DEFAULT_LOOK_BEAUTY.slim),
 			clarity: beautyAmount(prefs.camBeautyClarity, DEFAULT_LOOK_BEAUTY.clarity),
 		},
-		avatarEnabled: prefs.camAvatarEnabled === true,
+		avatarEnabled: prefs.camAvatarEnabled === true && prefs.experimentalFeatures === true,
 		avatarSize: clampAvatarSize(prefs.camAvatarSize),
 		avatarPackId: normalizeAvatarPackId(prefs.camAvatarPackId, DEFAULT_AVATAR_PACK),
 	};

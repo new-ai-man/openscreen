@@ -13,6 +13,7 @@ vi.mock("electron", () => ({
 }));
 
 const defaults: RecordingPrefs = {
+	experimentalFeatures: false,
 	micEnabled: false,
 	micDeviceId: null,
 	micDeviceName: null,

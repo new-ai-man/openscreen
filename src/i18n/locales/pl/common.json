@@ -95,6 +95,9 @@
 		"usagePingHint": "Wysyłaj anonimowe liczniki użycia, aby ulepszać Bluer Screen. Żadne dane osobowe nie są zbierane.",
 		"softwareEncoder": "Preferuj koder programowy",
 		"softwareEncoderHint": "Używaj programowego kodowania H.264, jeśli koder GPU sprawia problemy. Może zwiększyć użycie procesora.",
-		"themeSystem": "System"
+		"themeSystem": "System",
+		"experimentalFeatures": "Funkcje eksperymentalne",
+		"experimentalFeaturesHint": "Włącza funkcje w fazie rozwoju, takie jak awatar wirtualny. Domyślnie wyłączone; zmiany działają od razu.",
+		"experimentalFeaturesNotSaved": "Nie udało się zapisać tego ustawienia, więc pozostało bez zmian."
 	}
 }

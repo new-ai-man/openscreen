@@ -19,6 +19,7 @@ vi.mock("./useCameraDevices", () => ({
 
 type Prefs = Awaited<ReturnType<Window["electronAPI"]["getRecordingPrefs"]>>;
 const initial: Prefs = {
+	experimentalFeatures: false,
 	micEnabled: false,
 	micDeviceId: null,
 	micDeviceName: null,

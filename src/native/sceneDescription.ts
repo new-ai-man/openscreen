@@ -931,10 +931,17 @@ export function webcamBoxSourceSize(
 
 /** Serialize a document into a {@link SceneDescription}. No per-frame math; the one side effect is
  *  handing the click cues to the preview, which has no document of its own to read them from. */
+export interface BuildSceneDescriptionOptions {
+	/** Global "experimental features" switch; unfinished features (virtual avatar) stay off while false. */
+	experimentalFeatures?: boolean;
+}
+
 export function buildSceneDescription(
 	document: AxcutDocument,
 	webcamSourceSize: { width: number; height: number } | null = null,
+	options: BuildSceneDescriptionOptions = {},
 ): SceneDescription {
+	const experimentalFeatures = options.experimentalFeatures === true;
 	const settings = getEditorSettings(document);
 
 	const assetById = new Map(document.assets.map((a) => [a.id, a]));
@@ -1829,7 +1836,7 @@ export function buildSceneDescription(
 			slim: settings.webcamBeauty.slim,
 			clarity: settings.webcamBeauty.clarity,
 		},
-		...(settings.webcamAvatar.enabled
+		...(experimentalFeatures && settings.webcamAvatar.enabled
 			? {
 					webcamAvatar: {
 						enabled: true,

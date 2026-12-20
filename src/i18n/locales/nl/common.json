@@ -95,6 +95,9 @@
 		"usagePingHint": "Anonieme gebruiksgegevens verzenden om Bluer Screen te verbeteren. Er worden geen persoonlijke gegevens verzameld.",
 		"softwareEncoder": "Software-encoder verkiezen",
 		"softwareEncoderHint": "Gebruik software-H.264-codering als de GPU-encoder problemen heeft. Kan het CPU-gebruik verhogen.",
-		"themeSystem": "Systeem"
+		"themeSystem": "Systeem",
+		"experimentalFeatures": "Experimentele functies",
+		"experimentalFeaturesHint": "Schakelt functies in ontwikkeling in, zoals de virtuele avatar. Standaard uit; wijzigingen gelden direct.",
+		"experimentalFeaturesNotSaved": "Deze keuze kon niet worden opgeslagen en blijft ongewijzigd."
 	}
 }

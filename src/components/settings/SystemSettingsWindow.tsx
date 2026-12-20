@@ -2,6 +2,7 @@ import {
 	Activity,
 	CircleArrowDown,
 	Cpu,
+	FlaskConical,
 	Info,
 	Keyboard,
 	Languages,
@@ -23,6 +24,7 @@ import { RecStage } from "@/components/ai-edition/v4/RecStage";
 import { PermissionsPanel } from "@/components/permissions/PermissionsWindow";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
 import { useShortcuts } from "@/contexts/ShortcutsContext";
+import { setExperimentalFeatures, useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
 import { useTheme } from "@/hooks/useTheme";
 import { useUpdateBadge } from "@/hooks/useUpdateBadge";
 import { getAvailableLocales, getLocaleName } from "@/i18n/loader";
@@ -60,6 +62,14 @@ export function SystemSettingsWindow() {
 	const [prefs, setPrefs] = useState(() => loadUserPreferences());
 	const [usagePing, setUsagePing] = useState<{ available: boolean; enabled: boolean } | null>(null);
 	const [usagePingBusy, setUsagePingBusy] = useState(false);
+	const experimentalFromPrefs = useExperimentalFeatures();
+	const [experimentalOverride, setExperimentalOverride] = useState<boolean | null>(null);
+	const experimentalFeatures = experimentalOverride ?? experimentalFromPrefs;
+	const [experimentalBusy, setExperimentalBusy] = useState(false);
+
+	useEffect(() => {
+		setExperimentalOverride(null);
+	}, [experimentalFromPrefs]);
 	const locales = getAvailableLocales();
 
 	const updatePrefs = (patch: Parameters<typeof saveUserPreferences>[0]) => {
@@ -105,6 +115,19 @@ export function SystemSettingsWindow() {
 			setUsagePingBusy(false);
 		}
 	}, [t, usagePing, usagePingBusy]);
+
+	const toggleExperimentalFeatures = useCallback(async () => {
+		if (experimentalBusy) return;
+		setExperimentalBusy(true);
+		const next = !experimentalFeatures;
+		try {
+			const saved = await setExperimentalFeatures(next);
+			if (saved) setExperimentalOverride(next);
+			else toast.error(t("systemSettings.experimentalFeaturesNotSaved"));
+		} finally {
+			setExperimentalBusy(false);
+		}
+	}, [experimentalBusy, experimentalFeatures, t]);
 
 	const close = () => window.close();
 
@@ -317,6 +340,36 @@ export function SystemSettingsWindow() {
 											onClick={openShortcutsConfig}
 										>
 											{tShortcuts("customize")}
+										</button>
+									</div>
+								</section>
+
+								<section className={styles.group}>
+									<div className={styles.row}>
+										<div className={styles.rowText}>
+											<span className={styles.rowIcon} aria-hidden="true">
+												<FlaskConical size={15} />
+											</span>
+											<span className={styles.rowCopy}>
+												<span className={styles.rowLabel}>
+													{t("systemSettings.experimentalFeatures")}
+												</span>
+												<span className={styles.rowHint}>
+													{t("systemSettings.experimentalFeaturesHint")}
+												</span>
+											</span>
+										</div>
+										<button
+											type="button"
+											role="switch"
+											aria-checked={experimentalFeatures}
+											aria-label={t("systemSettings.experimentalFeatures")}
+											disabled={experimentalBusy}
+											className={`${styles.switch}${experimentalFeatures ? ` ${styles.switchOn}` : ""}`}
+											data-testid="system-experimental-features"
+											onClick={() => void toggleExperimentalFeatures()}
+										>
+											<span className={styles.switchThumb} aria-hidden="true" />
 										</button>
 									</div>
 								</section>

@@ -12,6 +12,7 @@ import {
 import { toFileUrl } from "@/components/video-editor/projectPersistence";
 import { type WebcamBackgroundMode } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
+import { useExperimentalFeatures } from "@/hooks/useExperimentalFeatures";
 import { layoutRuns, setLayoutPreset } from "@/lib/ai-edition/document/layout";
 import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ai-edition/store/editorSettings";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
@@ -165,6 +166,7 @@ function SectionLabelWithHelp({ label, helpKey }: { label: string; helpKey: stri
 
 export function LayoutPane() {
 	const canSegmentCamera = useCanSegmentCamera();
+	const experimentalFeatures = useExperimentalFeatures();
 	const ts = useScopedT("settings");
 	const tt = useScopedT("timeline");
 	const { settings, set, setLive, commit, hasDocument } = useEditorSettings();
@@ -392,48 +394,52 @@ export function LayoutPane() {
 					/>
 				</div>
 			) : null}
-			<div className={styles.sectionLabel}>{ts("layout.webcamAvatar")}</div>
-			<div className={styles.paneRow}>
-				<HelpLabel label={ts("layout.webcamAvatar")} helpKey="cameraAvatar" />
-				<Toggle
-					checked={settings.webcamAvatar.enabled}
-					disabled={layoutControlsDisabled}
-					onChange={(v) => {
-						void set({ webcamAvatar: { enabled: v } });
-						if (isNativeCompositorActive()) setNativeParam("webcamAvatarEnabled", v);
-					}}
-				/>
-			</div>
-			{settings.webcamAvatar.enabled ? (
-				<div className={styles.sliderGrid}>
-					<SliderCell
-						label={ts("layout.webcamAvatarSize")}
-						helpKey="cameraAvatarSize"
-						helpTitle={ts("layout.webcamAvatarSize")}
-						value={Math.round(settings.webcamAvatar.size * 100)}
-						min={Math.round(SETTING_BOUNDS.webcamAvatarSize[0] * 100)}
-						max={Math.round(SETTING_BOUNDS.webcamAvatarSize[1] * 100)}
-						defaultValue={Math.round(DEFAULT_WEBCAM_AVATAR.size * 100)}
-						suffix="%"
-						disabled={layoutControlsDisabled}
-						onChange={(next) => {
-							setLive({ webcamAvatar: { size: next / 100 } });
-							if (isNativeCompositorActive()) setNativeParam("webcamAvatarSize", next / 100);
-						}}
-						onCommit={() => void commit()}
-					/>
-				</div>
-			) : null}
-			{settings.webcamAvatar.enabled ? (
+			{experimentalFeatures ? (
 				<>
-					<div className={styles.paneRow} style={{ paddingBottom: 4 }}>
-						<HelpLabel label={ts("layout.webcamAvatarPack")} helpKey="cameraAvatarPack" />
+					<div className={styles.sectionLabel}>{ts("layout.webcamAvatar")}</div>
+					<div className={styles.paneRow}>
+						<HelpLabel label={ts("layout.webcamAvatar")} helpKey="cameraAvatar" />
+						<Toggle
+							checked={settings.webcamAvatar.enabled}
+							disabled={layoutControlsDisabled}
+							onChange={(v) => {
+								void set({ webcamAvatar: { enabled: v } });
+								if (isNativeCompositorActive()) setNativeParam("webcamAvatarEnabled", v);
+							}}
+						/>
 					</div>
-					<AvatarPackPicker
-						value={settings.webcamAvatar.packId}
-						disabled={layoutControlsDisabled}
-						onChange={(packId) => void set({ webcamAvatar: { packId } })}
-					/>
+					{settings.webcamAvatar.enabled ? (
+						<div className={styles.sliderGrid}>
+							<SliderCell
+								label={ts("layout.webcamAvatarSize")}
+								helpKey="cameraAvatarSize"
+								helpTitle={ts("layout.webcamAvatarSize")}
+								value={Math.round(settings.webcamAvatar.size * 100)}
+								min={Math.round(SETTING_BOUNDS.webcamAvatarSize[0] * 100)}
+								max={Math.round(SETTING_BOUNDS.webcamAvatarSize[1] * 100)}
+								defaultValue={Math.round(DEFAULT_WEBCAM_AVATAR.size * 100)}
+								suffix="%"
+								disabled={layoutControlsDisabled}
+								onChange={(next) => {
+									setLive({ webcamAvatar: { size: next / 100 } });
+									if (isNativeCompositorActive()) setNativeParam("webcamAvatarSize", next / 100);
+								}}
+								onCommit={() => void commit()}
+							/>
+						</div>
+					) : null}
+					{settings.webcamAvatar.enabled ? (
+						<>
+							<div className={styles.paneRow} style={{ paddingBottom: 4 }}>
+								<HelpLabel label={ts("layout.webcamAvatarPack")} helpKey="cameraAvatarPack" />
+							</div>
+							<AvatarPackPicker
+								value={settings.webcamAvatar.packId}
+								disabled={layoutControlsDisabled}
+								onChange={(packId) => void set({ webcamAvatar: { packId } })}
+							/>
+						</>
+					) : null}
 				</>
 			) : null}
 			{isPip ? (

@@ -113,6 +113,28 @@ describe("pushAllNativeParams", () => {
 		expect(pushed.has("backgroundColor")).toBe(false);
 	});
 
+	it("only enables the virtual avatar while experimental features are on", async () => {
+		const off = await pushWith({
+			webcamAvatar: { enabled: true, size: 1, packId: "procedural" },
+		});
+		expect(off.get("webcamAvatarEnabled")).toBe(false);
+
+		const store = await import("./nativeCompositorStore");
+		store.setCurrentNativeViewId(1);
+		setCompositorParam.mockClear();
+		store.pushAllNativeParams(
+			{
+				...DEFAULT_EDITOR_SETTINGS,
+				webcamAvatar: { enabled: true, size: 1, packId: "procedural" },
+			} as Parameters<typeof store.pushAllNativeParams>[0],
+			{ experimentalFeatures: true },
+		);
+		const on = new Map(
+			setCompositorParam.mock.calls.map((c) => [c[1] as string, c[2] as CompositorParamValue]),
+		);
+		expect(on.get("webcamAvatarEnabled")).toBe(true);
+	});
+
 	it("memoises so a view activating later still gets everything", async () => {
 		// The ordering guarantee the fix leans on: params pushed before a view
 		// exists are replayed on activation, so the overlay needs no viewId guard.

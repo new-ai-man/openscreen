@@ -59,6 +59,10 @@ const showAbout = vi.fn(async () => undefined);
 const getAppInfo = vi.fn(async () => ({ version: "2.5.0", canCheckForUpdates: true }));
 const getUsagePingSettings = vi.fn(async () => ({ available: false, enabled: true }));
 const setUsagePingEnabled = vi.fn(async (enabled: boolean) => ({ success: true, enabled }));
+const getRecordingPrefs = vi.fn(async () => ({ experimentalFeatures: false }));
+const setRecordingPrefs = vi.fn(async (patch: { experimentalFeatures?: boolean }) => ({
+	experimentalFeatures: patch.experimentalFeatures === true,
+}));
 
 beforeEach(() => {
 	setLocale.mockClear();
@@ -74,6 +78,14 @@ beforeEach(() => {
 	getUsagePingSettings.mockResolvedValue({ available: false, enabled: true });
 	setUsagePingEnabled.mockReset();
 	setUsagePingEnabled.mockImplementation(async (enabled: boolean) => ({ success: true, enabled }));
+	getRecordingPrefs.mockReset();
+	getRecordingPrefs.mockImplementation(
+		() => new Promise<{ experimentalFeatures: boolean }>(() => undefined),
+	);
+	setRecordingPrefs.mockReset();
+	setRecordingPrefs.mockImplementation(async (patch: { experimentalFeatures?: boolean }) => ({
+		experimentalFeatures: patch.experimentalFeatures === true,
+	}));
 	vi.spyOn(window, "close").mockImplementation(() => undefined);
 	Object.defineProperty(window, "electronAPI", {
 		value: {
@@ -84,6 +96,8 @@ beforeEach(() => {
 			showAbout,
 			getUsagePingSettings,
 			setUsagePingEnabled,
+			getRecordingPrefs,
+			setRecordingPrefs,
 		},
 		configurable: true,
 	});
@@ -139,6 +153,24 @@ describe("SystemSettingsWindow", () => {
 		await waitFor(() => expect(setUsagePingEnabled).toHaveBeenCalledWith(false));
 		await waitFor(() =>
 			expect(screen.getByTestId("system-usage-ping")).toHaveAttribute("aria-checked", "false"),
+		);
+	});
+
+	it("toggles experimental features and persists them through recording prefs", async () => {
+		getRecordingPrefs.mockResolvedValue({ experimentalFeatures: false });
+		render(<SystemSettingsWindow />);
+		const toggle = screen.getByTestId("system-experimental-features");
+		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+		fireEvent.click(toggle);
+		await waitFor(() =>
+			expect(setRecordingPrefs).toHaveBeenCalledWith({ experimentalFeatures: true }),
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId("system-experimental-features")).toHaveAttribute(
+				"aria-checked",
+				"true",
+			),
 		);
 	});
 

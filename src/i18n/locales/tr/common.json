@@ -95,6 +95,9 @@
 		"usagePingHint": "Bluer Screen'i geliştirmemize yardımcı olmak için anonim kullanım sayıları gönderin. Kişisel veri toplanmaz.",
 		"softwareEncoder": "Yazılım kodlayıcıyı tercih et",
 		"softwareEncoderHint": "GPU kodlayıcıda sorun varsa yazılım H.264 kodlaması kullan. CPU kullanımı artabilir.",
-		"themeSystem": "Sistem"
+		"themeSystem": "Sistem",
+		"experimentalFeatures": "Deneysel özellikler",
+		"experimentalFeaturesHint": "Sanal avatar gibi geliştirme aşamasındaki özellikleri etkinleştirir. Varsayılan olarak kapalıdır; değişiklikler hemen uygulanır.",
+		"experimentalFeaturesNotSaved": "Bu seçim kaydedilemedi, bu yüzden değişmedi."
 	}
 }

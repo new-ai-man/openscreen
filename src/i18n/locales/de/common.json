@@ -95,6 +95,9 @@
 		"usagePingHint": "Anonyme Nutzungszahlen senden, um Bluer Screen zu verbessern. Es werden keine persönlichen Daten gesammelt.",
 		"softwareEncoder": "Software-Encoder bevorzugen",
 		"softwareEncoderHint": "Software-H.264-Encoding verwenden, wenn der GPU-Encoder Probleme hat. Kann die CPU-Auslastung erhöhen.",
-		"themeSystem": "System"
+		"themeSystem": "System",
+		"experimentalFeatures": "Experimentelle Funktionen",
+		"experimentalFeaturesHint": "Schaltet in Entwicklung befindliche Funktionen wie den virtuellen Avatar frei. Standardmäßig aus; Änderungen wirken sofort.",
+		"experimentalFeaturesNotSaved": "Diese Einstellung konnte nicht gespeichert werden und bleibt unverändert."
 	}
 }

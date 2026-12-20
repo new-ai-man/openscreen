@@ -95,6 +95,9 @@
 		"usagePingHint": "Envie contagens anônimas de uso para ajudar a melhorar o Bluer Screen. Nenhum dado pessoal é coletado.",
 		"softwareEncoder": "Preferir codificador de software",
 		"softwareEncoderHint": "Usar codificação H.264 em software se o codificador da GPU tiver problemas. Pode aumentar o uso da CPU.",
-		"themeSystem": "Sistema"
+		"themeSystem": "Sistema",
+		"experimentalFeatures": "Recursos experimentais",
+		"experimentalFeaturesHint": "Ativa recursos em desenvolvimento, como o avatar virtual. Desativado por padrão; as alterações entram em vigor imediatamente.",
+		"experimentalFeaturesNotSaved": "Não foi possível salvar esta escolha, então ela permanece inalterada."
 	}
 }

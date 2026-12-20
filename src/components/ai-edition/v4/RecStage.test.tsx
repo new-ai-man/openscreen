@@ -669,6 +669,7 @@ describe("RecStage controls", () => {
 
 	it("configures the recording virtual avatar and exposes its controls", async () => {
 		const { getRecordingPrefs, setRecordingPrefs } = stubRecordingPrefs({
+			experimentalFeatures: true,
 			camEnabled: true,
 			camAvatarEnabled: false,
 		});
@@ -701,6 +702,7 @@ describe("RecStage controls", () => {
 			status: "ready",
 		});
 		const { getRecordingPrefs } = stubRecordingPrefs({
+			experimentalFeatures: true,
 			camEnabled: true,
 			camAvatarEnabled: false,
 		});
@@ -819,6 +821,7 @@ describe("RecStage controls", () => {
 	// snapshot is newer than the re-read that the failure starts, so the push must win.
 	it("keeps a snapshot pushed after a rejected write over the re-read", async () => {
 		const stored: RecordingPrefs = {
+			experimentalFeatures: false,
 			micEnabled: false,
 			micDeviceId: null,
 			micDeviceName: null,
@@ -1035,6 +1038,7 @@ describe("RecStage controls", () => {
 		});
 
 		const resetPrefs: RecordingPrefs = {
+			experimentalFeatures: false,
 			micEnabled: false,
 			micDeviceId: null,
 			micDeviceName: null,

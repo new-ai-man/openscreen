@@ -126,7 +126,11 @@ export function subscribeNativeCompositor(listener: () => void): () => void {
  * clickBounce (x10) and to smoothing/motionBlur (x100). Sending a slider-space
  * value from here would scale the whole preview by 10 or 100 on load.
  */
-export function pushAllNativeParams(settings: EditorSettingsSnapshot): void {
+export function pushAllNativeParams(
+	settings: EditorSettingsSnapshot,
+	options: { experimentalFeatures?: boolean } = {},
+): void {
+	const avatarEnabled = options.experimentalFeatures === true && settings.webcamAvatar.enabled;
 	setNativeParam("backgroundBlur", settings.backgroundBlur);
 	setNativeParam("motionBlur", settings.motionBlurAmount);
 	setNativeParam("shadow", settings.shadowIntensity);
@@ -147,7 +151,7 @@ export function pushAllNativeParams(settings: EditorSettingsSnapshot): void {
 	setNativeParam("webcamBeautyTone", settings.webcamBeauty.tone);
 	setNativeParam("webcamBeautySlim", settings.webcamBeauty.slim);
 	setNativeParam("webcamBeautyClarity", settings.webcamBeauty.clarity);
-	setNativeParam("webcamAvatarEnabled", settings.webcamAvatar.enabled);
+	setNativeParam("webcamAvatarEnabled", avatarEnabled);
 	setNativeParam("webcamAvatarSize", settings.webcamAvatar.size);
 
 	setNativeParam("cursorShow", settings.cursorShow);

@@ -29,6 +29,7 @@ describe("camera effects processor look", () => {
 
 	it("normalises and clamps recording prefs exactly like cameraLook", () => {
 		const prefs = {
+			experimentalFeatures: true,
 			camBackgroundMode: "custom" as const,
 			camBackgroundBlur: 4,
 			camBackgroundWallpaper: "  linear-gradient(180deg, #000, #fff)  ",

@@ -95,6 +95,9 @@
 		"usagePingHint": "发送匿名使用计数，帮助我们改进 Bluer Screen。不会收集个人数据。",
 		"softwareEncoder": "优先使用软件编码器",
 		"softwareEncoderHint": "当 GPU 编码器出现问题时改用软件 H.264 编码，可能会增加 CPU 占用。",
-		"themeSystem": "跟随系统"
+		"themeSystem": "跟随系统",
+		"experimentalFeatures": "实验性功能",
+		"experimentalFeaturesHint": "开启后可启用虚拟头像等正在开发中的功能。默认关闭，开启后立即生效。",
+		"experimentalFeaturesNotSaved": "无法保存实验性功能设置，请重试。"
 	}
 }
