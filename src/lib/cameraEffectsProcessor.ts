@@ -296,7 +296,7 @@ uniform float uClarity;
 uniform float uBeautyEnabled;
 uniform float uFacePresence;
 uniform float uMaxDisp;
-uniform vec4 uSlimPairs[28];
+uniform vec4 uSlimPairs[112];
 uniform vec4 uFace;
 uniform vec4 uEyeL;
 uniform vec4 uEyeR;
@@ -307,8 +307,8 @@ uniform float uBlur;
 uniform float uMaskReady;
 uniform float uHasWallpaper;
 
-const int COLS = 8;
-const int ROWS = 7;
+const int COLS = 14;
+const int ROWS = 16;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -364,6 +364,18 @@ float lipAttenuation(vec4 rect, vec2 uv) {
 	return 1.0 - 0.45 * (1.0 - smoothstep(0.35, 1.10, d));
 }
 
+// Face roll from the two eye boxes, in face-normalized units (same convention as the
+// slimming grid builder). Keeps the mask ellipse and warp aligned with a tilted head.
+float faceRoll(vec4 eyeL, vec4 eyeR, vec2 fc, vec2 fh) {
+	if (eyeL.z <= eyeL.x + 1e-4 || eyeR.z <= eyeR.x + 1e-4 || eyeL.w <= eyeL.y + 1e-4 || eyeR.w <= eyeR.y + 1e-4) return 0.0;
+	vec2 a = ((eyeL.xy + eyeL.zw) * 0.5 - fc) / max(fh, vec2(1e-4));
+	vec2 b = ((eyeR.xy + eyeR.zw) * 0.5 - fc) / max(fh, vec2(1e-4));
+	if (a.x > b.x) { vec2 t = a; a = b; b = t; }
+	vec2 d = b - a;
+	if (dot(d, d) < 1e-5) return 0.0;
+	return clamp(atan(d.y, d.x), -0.8, 0.8);
+}
+
 float basis4(float t, int i) {
 	float c = clamp(t, 0.0, 1.0);
 	float om = 1.0 - c;
@@ -392,11 +404,16 @@ void main() {
 		faceCenter = (uFace.xy + uFace.zw) * 0.5;
 		faceHalf = max((uFace.zw - uFace.xy) * 0.5, vec2(0.03));
 	}
+	float roll = hasFace ? faceRoll(uEyeL, uEyeR, faceCenter, faceHalf) : 0.0;
+	float rollC = cos(roll);
+	float rollS = sin(roll);
 
 	if (uBeautyEnabled > 0.5) {
-		// 1. B-spline slimming grid (same 8x7 control grid as the native compositor).
+		// 1. B-spline slimming grid (14x16 control grid, evaluated in the face-aligned
+		//    roll frame so an inclined head slims along its cheeks, not the screen axes).
 		if (uLook.w > 0.001 && uFacePresence > 0.001) {
-			vec2 f = (uv - faceCenter) / max(faceHalf, vec2(1e-4));
+			vec2 raw = (uv - faceCenter) / max(faceHalf, vec2(1e-4));
+			vec2 f = vec2(rollC * raw.x + rollS * raw.y, -rollS * raw.x + rollC * raw.y);
 			vec2 dom = (f + 1.25) / 2.5;
 			if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0) {
 				vec2 s = dom * vec2(float(COLS - 3), float(ROWS - 3));
@@ -426,7 +443,8 @@ void main() {
 				disp *= uLook.w * clamp(uFacePresence, 0.0, 1.0) * edge;
 				float mag = length(disp);
 				if (mag > uMaxDisp && mag > 1e-6) disp *= uMaxDisp / mag;
-				sampleUv = uv + disp * faceHalf;
+				vec2 dispWorld = vec2(rollC * disp.x - rollS * disp.y, rollS * disp.x + rollC * disp.y);
+				sampleUv = uv + dispWorld * faceHalf;
 			}
 		}
 
@@ -451,12 +469,11 @@ void main() {
 		vec2 maskUv = sampleUv;
 		float faceMask = 1.0;
 		if (hasFace) {
-			// Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask: the soft
-			// ellipse covers the whole face box and fades into hair and neck instead of
-			// clipping the cheeks inside the landmark box.
-			vec2 maskCenter = faceCenter + vec2(0.0, -0.04 * faceHalf.y);
-			vec2 radius = max(faceHalf * vec2(1.60, 2.00), vec2(0.03));
-			float ellipse = length((maskUv - maskCenter) / radius);
+			// Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask, rotated
+			// with the face so the ellipse follows a tilted head instead of clipping a cheek.
+			vec2 raw = (maskUv - faceCenter) / max(faceHalf, vec2(1e-4));
+			vec2 rot = vec2(rollC * raw.x + rollS * raw.y, -rollS * raw.x + rollC * raw.y);
+			float ellipse = length((rot - vec2(0.0, -0.04)) / vec2(1.60, 2.00));
 			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
 		}
 		float baseSkin = mix(fallback, skin, 0.72);
@@ -625,14 +642,47 @@ function compileShader(
 	return shader;
 }
 
-/** Port of the native build_slim_pairs: 8×7 control displacements in face units. */
+/** Face roll from the eye boxes, in face-normalized units (same as the shader helper). */
+export function faceRollFromBoxes(
+	eyeL: ArrayLike<number> | null,
+	eyeR: ArrayLike<number> | null,
+	face: [number, number, number, number],
+): number {
+	if (!eyeL || !eyeR) return 0;
+	if (
+		eyeL[2] <= eyeL[0] + 1e-4 ||
+		eyeL[3] <= eyeL[1] + 1e-4 ||
+		eyeR[2] <= eyeR[0] + 1e-4 ||
+		eyeR[3] <= eyeR[1] + 1e-4
+	) {
+		return 0;
+	}
+	const cx = (face[0] + face[2]) * 0.5;
+	const cy = (face[1] + face[3]) * 0.5;
+	const hx = (face[2] - face[0]) * 0.5 || 1;
+	const hy = (face[3] - face[1]) * 0.5 || 1;
+	let ax = ((eyeL[0] + eyeL[2]) * 0.5 - cx) / hx;
+	let ay = ((eyeL[1] + eyeL[3]) * 0.5 - cy) / hy;
+	let bx = ((eyeR[0] + eyeR[2]) * 0.5 - cx) / hx;
+	let by = ((eyeR[1] + eyeR[3]) * 0.5 - cy) / hy;
+	if (ax > bx) {
+		[ax, ay, bx, by] = [bx, by, ax, ay];
+	}
+	const dx = bx - ax;
+	const dy = by - ay;
+	if (dx * dx + dy * dy < 1e-5) return 0;
+	const roll = Math.atan2(dy, dx);
+	return Math.max(-0.8, Math.min(0.8, roll));
+}
+
+/** Port of the native build_slim_pairs: 14×16 control displacements in face units. */
 export function computeSlimGrid(faceData: Float32Array | null): {
 	pairs: Float32Array;
 	active: number;
 } {
-	const COLS = 8;
-	const ROWS = 7;
-	const pairs = new Float32Array(28 * 4);
+	const COLS = 14;
+	const ROWS = 16;
+	const pairs = new Float32Array((COLS * ROWS * 4) / 2);
 	const smooth = (t: number) => {
 		const c = Math.min(1, Math.max(0, t));
 		return c * c * (3 - 2 * c);
@@ -643,7 +693,13 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 		faceData[2] > faceData[0] + 0.01 &&
 		faceData[3] > faceData[1] + 0.01;
 	let face: [number, number, number, number];
-	let contour: Array<[number, number]> = [];
+	let pts: Array<[number, number]> = [];
+	let gate = 1;
+	let mouthValid = false;
+	let mouthCenter: [number, number] = [0, 0];
+	let mouthHalf: [number, number] = [0, 0];
+	let cheekW = 0;
+	let jawW = 0;
 	if (hasFace && faceData) {
 		face = [faceData[0], faceData[1], faceData[2], faceData[3]];
 		const count = Math.max(0, Math.min(24, Math.round(faceData[16] || 0)));
@@ -651,47 +707,60 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 		const cy = (face[1] + face[3]) * 0.5;
 		const hx = (face[2] - face[0]) * 0.5 || 1;
 		const hy = (face[3] - face[1]) * 0.5 || 1;
+		const eyeL = faceData.length >= 16 ? faceData.subarray(4, 8) : null;
+		const eyeR = faceData.length >= 16 ? faceData.subarray(8, 12) : null;
+		const roll = faceRollFromBoxes(eyeL, eyeR, face);
+		const cr = Math.cos(roll);
+		const sr = Math.sin(roll);
 		for (let i = 0; i < count; i += 1) {
 			const u = faceData[17 + i * 2];
 			const v = faceData[17 + i * 2 + 1];
+			const fx = (u - cx) / hx;
 			const fy = (v - cy) / hy;
 			if (Number.isFinite(u) && Number.isFinite(v) && fy > -0.6 && fy < 1.4) {
-				contour.push([(u - cx) / hx, fy]);
+				// Rotate contour points into the face-aligned roll frame (same as the shader).
+				const rx = cr * fx + sr * fy;
+				const ry = -sr * fx + cr * fy;
+				pts.push([rx, ry]);
+				if (ry > -0.15 && ry < 0.45) cheekW = Math.max(cheekW, Math.abs(rx));
+				if (ry >= 0.45 && ry < 1.15) jawW = Math.max(jawW, Math.abs(rx));
 			}
 		}
+		// Mouth pin (keeps lips anchored while cheeks/jaw move) in the rotated frame.
+		const mouth = faceData.subarray(12, 16);
+		if (mouth.length === 4 && mouth[2] > mouth[0] + 1e-4 && mouth[3] > mouth[1] + 1e-4) {
+			mouthValid = true;
+			const mcx = ((mouth[0] + mouth[2]) * 0.5 - cx) / hx;
+			const mcy = ((mouth[1] + mouth[3]) * 0.5 - cy) / hy;
+			mouthCenter = [cr * mcx + sr * mcy, -sr * mcx + cr * mcy];
+			const mhx = ((mouth[2] - mouth[0]) * 0.5) / hx;
+			const mhy = ((mouth[3] - mouth[1]) * 0.5) / hy;
+			mouthHalf = [
+				(Math.abs(cr) * mhx + Math.abs(sr) * mhy) * 1.25,
+				(Math.abs(sr) * mhx + Math.abs(cr) * mhy) * 1.25,
+			];
+		}
+		// Oil-style gates: less slimming in profile, open mouth or when the jaw is already
+		// narrow relative to the cheeks.
+		const yaw = faceData.length > 66 ? faceData[66] : 0;
+		const mouthOpen = faceData.length > 69 ? faceData[69] : 0;
+		const yawRatio = Math.abs(yaw) / (Math.PI / 2);
+		const yawVis = 1 - 0.85 * smooth((yawRatio - 0.35) / 0.43);
+		const openSoft = 1 - 0.22 * Math.min(1, Math.max(0, mouthOpen));
+		const shapeGain =
+			cheekW > 0.05 && jawW > 0.05 ? 0.36 + 0.64 * smooth((jawW / cheekW - 0.66) / 0.22) : 1;
+		gate = yawVis * openSoft * shapeGain;
 	} else {
 		face = [0.34, 0.25, 0.66, 0.65];
-		const cx = 0.5;
-		const cy = 0.45;
-		const hx = 0.16;
-		const hy = 0.2;
-		for (const [fx, fy] of [
+	}
+	if (pts.length === 0) {
+		pts = [
 			[-0.72, 0.15],
 			[-0.62, 0.65],
 			[0.72, 0.15],
 			[0.62, 0.65],
-		]) {
-			contour.push([cx + fx * hx, cy + fy * hy]);
-		}
+		];
 	}
-	if (contour.length === 0) {
-		for (const [fx, fy] of [
-			[-0.72, 0.15],
-			[-0.62, 0.65],
-			[0.72, 0.15],
-			[0.62, 0.65],
-		]) {
-			contour.push([
-				(face[0] + face[2]) * 0.5 + fx * ((face[2] - face[0]) * 0.5),
-				(face[1] + face[3]) * 0.5 + fy * ((face[3] - face[1]) * 0.5),
-			]);
-		}
-	}
-	const cx = (face[0] + face[2]) * 0.5;
-	const cy = (face[1] + face[3]) * 0.5;
-	const hx = (face[2] - face[0]) * 0.5 || 1;
-	const hy = (face[3] - face[1]) * 0.5 || 1;
-	const pts: Array<[number, number]> = contour.map(([u, v]) => [(u - cx) / hx, (v - cy) / hy]);
 	const disp = new Float32Array(COLS * ROWS * 2);
 	for (let j = 0; j < ROWS; j += 1) {
 		for (let i = 0; i < COLS; i += 1) {
@@ -710,7 +779,18 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 			const side = smooth((Math.abs(gx) - 0.4) / 0.45);
 			const vert = smooth(gy / 0.4) * (1 - smooth((gy - 0.9) / 0.35));
 			const taper = smooth((1.25 - Math.abs(gx)) / 0.35) * smooth((1.25 - Math.abs(gy)) / 0.35);
-			const mag = 0.225 * w * side * vert * taper;
+			const pin = mouthValid
+				? 1 -
+					smooth(
+						(Math.max(
+							Math.abs(gx - mouthCenter[0]) / Math.max(mouthHalf[0], 1e-4),
+							Math.abs(gy - mouthCenter[1]) / Math.max(mouthHalf[1], 1e-4),
+						) -
+							0.65) /
+							0.5,
+					)
+				: 0;
+			const mag = 0.225 * w * side * vert * taper * gate * (1 - 0.92 * pin);
 			const base = (j * COLS + i) * 2;
 			disp[base] = (gx >= 0 ? 1 : -1) * mag;
 			disp[base + 1] = 0;
@@ -738,6 +818,17 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 				const out = (j * COLS + i) * 2;
 				disp[out] = sx / n;
 				disp[out + 1] = sy / n;
+			}
+		}
+	}
+	// Oil-style fixed border rings: the outer 3 control rings stay zero so the B-spline
+	// field has no energy at the domain border.
+	for (let j = 0; j < ROWS; j += 1) {
+		for (let i = 0; i < COLS; i += 1) {
+			if (i < 3 || i >= COLS - 3 || j < 3 || j >= ROWS - 3) {
+				const out = (j * COLS + i) * 2;
+				disp[out] = 0;
+				disp[out + 1] = 0;
 			}
 		}
 	}
@@ -873,7 +964,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	let faceRawPrevious: Float32Array | null = null;
 	let facePresence = 0;
 	let faceMisses = 0;
-	let slimPairsSmoothed = new Float32Array(28 * 4);
+	let slimPairsSmoothed = new Float32Array(112 * 4);
 	let slimPairsReady = false;
 	let maskData: Uint8Array | null = null;
 	let uploadedMask: Uint8Array | null = null;

@@ -342,7 +342,7 @@ extern "C" {
 }
 
 /// Pose lissée transmise au shader de l'avatar. Angles en radians ; blink/mouth 0..1.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 struct AvatarPose {
     yaw: f32,
     pitch: f32,
@@ -358,11 +358,32 @@ struct AvatarPose {
     /// Vision face contour points (raw uv top-left), up to 24.
     contour_count: i32,
     contour: [[f32; 2]; 24],
-    /// B-spline slimming control displacements (8×7 grid, 56 pairs) in face units.
-    slim_pairs: [[f32; 4]; 28],
+    /// B-spline slimming control displacements (14×16 grid, 224 pairs) in face units.
+    slim_pairs: [[f32; 4]; 112],
     /// Smooth 0..1 presence of the tracked face: fades in on detections and out on misses
     /// so the beauty mask, slimming and smoothing radius never switch on in one frame.
     presence: f32,
+}
+
+impl Default for AvatarPose {
+    fn default() -> Self {
+        Self {
+            yaw: 0.0,
+            pitch: 0.0,
+            roll: 0.0,
+            blink: 0.0,
+            mouth: 0.0,
+            smile: 0.0,
+            face: [0.0; 4],
+            left_eye: [0.0; 4],
+            right_eye: [0.0; 4],
+            mouth_box: [0.0; 4],
+            contour_count: 0,
+            contour: [[0.0; 2]; 24],
+            slim_pairs: [[0.0; 4]; 112],
+            presence: 0.0,
+        }
+    }
 }
 
 fn smoothstep01(t: f32) -> f32 {
@@ -372,10 +393,54 @@ fn smoothstep01(t: f32) -> f32 {
 
 /// Oil-style beauty slimming field: control-point displacements laid over the face
 /// contour, sampled in the shader with a uniform cubic B-spline basis.
-fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [[f32; 4]; 28] {
-    const COLS: usize = 8;
-    const ROWS: usize = 7;
-    let mut out = [[0.0f32; 4]; 28];
+fn face_roll_from_boxes(face: [f32; 4], eye_l: [f32; 4], eye_r: [f32; 4]) -> f32 {
+    if face[2] <= face[0] + 1e-4 || face[3] <= face[1] + 1e-4 {
+        return 0.0;
+    }
+    if eye_l[2] <= eye_l[0] + 1e-4
+        || eye_r[2] <= eye_r[0] + 1e-4
+        || eye_l[3] <= eye_l[1] + 1e-4
+        || eye_r[3] <= eye_r[1] + 1e-4
+    {
+        return 0.0;
+    }
+    let fc = [(face[0] + face[2]) * 0.5, (face[1] + face[3]) * 0.5];
+    let fh = [
+        ((face[2] - face[0]) * 0.5).max(1e-4),
+        ((face[3] - face[1]) * 0.5).max(1e-4),
+    ];
+    let mut a = [
+        ((eye_l[0] + eye_l[2]) * 0.5 - fc[0]) / fh[0],
+        ((eye_l[1] + eye_l[3]) * 0.5 - fc[1]) / fh[1],
+    ];
+    let mut b = [
+        ((eye_r[0] + eye_r[2]) * 0.5 - fc[0]) / fh[0],
+        ((eye_r[1] + eye_r[3]) * 0.5 - fc[1]) / fh[1],
+    ];
+    if a[0] > b[0] {
+        std::mem::swap(&mut a, &mut b);
+    }
+    let d = [b[0] - a[0], b[1] - a[1]];
+    if d[0] * d[0] + d[1] * d[1] < 1e-5 {
+        return 0.0;
+    }
+    d[1].atan2(d[0]).clamp(-0.8, 0.8)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_slim_pairs(
+    face: [f32; 4],
+    contour: &[[f32; 2]; 24],
+    count: usize,
+    eye_l: [f32; 4],
+    eye_r: [f32; 4],
+    mouth: [f32; 4],
+    mouth_open: f32,
+    yaw: f32,
+) -> [[f32; 4]; 112] {
+    const COLS: usize = 14;
+    const ROWS: usize = 16;
+    let mut out = [[0.0f32; 4]; 112];
     let (x0, y0, x1, y1) = (face[0], face[1], face[2], face[3]);
     if !(x1 > x0 + 0.01 && y1 > y0 + 0.01) {
         return out;
@@ -384,14 +449,51 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
     let cy = (y0 + y1) * 0.5;
     let hx = (x1 - x0) * 0.5;
     let hy = (y1 - y0) * 0.5;
+    let roll = face_roll_from_boxes(face, eye_l, eye_r);
+    let roll_c = roll.cos();
+    let roll_s = roll.sin();
     let mut pts: Vec<[f32; 2]> = Vec::with_capacity(count + 4);
+    let mut cheek_w = 0.0f32;
+    let mut jaw_w = 0.0f32;
     for i in 0..count.min(24) {
         let fx = (contour[i][0] - cx) / hx;
         let fy = (contour[i][1] - cy) / hy;
         if fx.is_finite() && fy.is_finite() && fy > -0.6 && fy < 1.4 {
-            pts.push([fx, fy]);
+            let rx = roll_c * fx + roll_s * fy;
+            let ry = -roll_s * fx + roll_c * fy;
+            pts.push([rx, ry]);
+            if ry > -0.15 && ry < 0.45 {
+                cheek_w = cheek_w.max(rx.abs());
+            }
+            if ry >= 0.45 && ry < 1.15 {
+                jaw_w = jaw_w.max(rx.abs());
+            }
         }
     }
+    let mut mouth_valid = false;
+    let mut mouth_center = [0.0f32; 2];
+    let mut mouth_half = [0.0f32; 2];
+    if mouth[2] > mouth[0] + 1e-4 && mouth[3] > mouth[1] + 1e-4 {
+        mouth_valid = true;
+        let mcx = ((mouth[0] + mouth[2]) * 0.5 - cx) / hx;
+        let mcy = ((mouth[1] + mouth[3]) * 0.5 - cy) / hy;
+        mouth_center = [roll_c * mcx + roll_s * mcy, -roll_s * mcx + roll_c * mcy];
+        let mhx = ((mouth[2] - mouth[0]) * 0.5) / hx;
+        let mhy = ((mouth[3] - mouth[1]) * 0.5) / hy;
+        mouth_half = [
+            (roll_c.abs() * mhx + roll_s.abs() * mhy) * 1.25,
+            (roll_s.abs() * mhx + roll_c.abs() * mhy) * 1.25,
+        ];
+    }
+    let yaw_ratio = yaw.abs() / std::f32::consts::FRAC_PI_2;
+    let yaw_vis = 1.0 - 0.85 * smoothstep01((yaw_ratio - 0.35) / 0.43);
+    let open_soft = 1.0 - 0.22 * mouth_open.clamp(0.0, 1.0);
+    let shape_gain = if cheek_w > 0.05 && jaw_w > 0.05 {
+        0.36 + 0.64 * smoothstep01((jaw_w / cheek_w - 0.66) / 0.22)
+    } else {
+        1.0
+    };
+    let gate = yaw_vis * open_soft * shape_gain;
     if pts.is_empty() {
         pts = vec![[-0.72, 0.15], [-0.62, 0.65], [0.72, 0.15], [0.62, 0.65]];
     }
@@ -415,7 +517,14 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
             let vert = smoothstep01(gy / 0.40) * (1.0 - smoothstep01((gy - 0.90) / 0.35));
             let taper =
                 smoothstep01((1.25 - gx.abs()) / 0.35) * smoothstep01((1.25 - gy.abs()) / 0.35);
-            let mag = 0.225 * w * side * vert * taper;
+            let pin = if mouth_valid {
+                let mx = (gx - mouth_center[0]).abs() / mouth_half[0].max(1e-4);
+                let my = (gy - mouth_center[1]).abs() / mouth_half[1].max(1e-4);
+                1.0 - smoothstep01((mx.max(my) - 0.65) / 0.5)
+            } else {
+                0.0
+            };
+            let mag = 0.225 * w * side * vert * taper * gate * (1.0 - 0.92 * pin);
             let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
             disp[j * COLS + i] = [dir * mag, 0.0];
         }
@@ -440,6 +549,13 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
                     }
                 }
                 disp[j * COLS + i] = [sx / n, sy / n];
+            }
+        }
+    }
+    for j in 0..ROWS {
+        for i in 0..COLS {
+            if i < 3 || i >= COLS - 3 || j < 3 || j >= ROWS - 3 {
+                disp[j * COLS + i] = [0.0, 0.0];
             }
         }
     }
@@ -503,7 +619,16 @@ fn shift_pose(pose: &mut AvatarPose, dx: f32, dy: f32) {
         p[0] = (p[0] + dx).clamp(0.0, 1.0);
         p[1] = (p[1] + dy).clamp(0.0, 1.0);
     }
-    pose.slim_pairs = build_slim_pairs(pose.face, &pose.contour, n);
+    pose.slim_pairs = build_slim_pairs(
+        pose.face,
+        &pose.contour,
+        n,
+        pose.left_eye,
+        pose.right_eye,
+        pose.mouth_box,
+        pose.mouth,
+        pose.yaw,
+    );
 }
 
 /// Slimming grid matching the shader's no-face fallback ellipse (centre 0.5/0.45).
@@ -523,7 +648,19 @@ fn fallback_face_grid() -> ([f32; 4], [[f32; 2]; 24], usize) {
 
 fn fallback_face_pose() -> AvatarPose {
     let (face, contour, count) = fallback_face_grid();
-    AvatarPose { slim_pairs: build_slim_pairs(face, &contour, count), ..AvatarPose::default() }
+    AvatarPose {
+        slim_pairs: build_slim_pairs(
+            face,
+            &contour,
+            count,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            0.0,
+            0.0,
+        ),
+        ..AvatarPose::default()
+    }
 }
 
 /// Suivi de visage de l'avatar virtuel. Une analyse Vision par frame distincte (le même
@@ -693,6 +830,11 @@ impl AvatarTracker {
             ]
         };
         let face = mix_geometry4(self.pose.face, raw.face);
+        let left_eye = mix_geometry4(self.pose.left_eye, raw.left_eye);
+        let right_eye = mix_geometry4(self.pose.right_eye, raw.right_eye);
+        let mouth_box = mix_geometry4(self.pose.mouth_box, raw.mouth_box);
+        let yaw = mix(self.pose.yaw, raw.yaw);
+        let mouth_open = mix(self.pose.mouth, raw.mouth);
         let n = raw.contour_count.clamp(0, 24) as i32;
         let mut contour = [[0.0f32; 2]; 24];
         let same_count = self.pose.contour_count == n && n > 0;
@@ -708,12 +850,31 @@ impl AvatarTracker {
         }
         // When no face is tracked, still provide a fallback slimming grid matching the
         // shader's fallback face ellipse (centre 0.5/0.45, half-size 0.16/0.20).
-        let (grid_face, grid_contour, grid_count) = if raw.face[2] > raw.face[0] + 0.02 {
-            (face, contour, n.max(0) as usize)
-        } else {
-            fallback_face_grid()
-        };
-        let mut slim_pairs = build_slim_pairs(grid_face, &grid_contour, grid_count);
+        let (grid_face, grid_contour, grid_count, grid_eyes, grid_mouth, grid_open, grid_yaw) =
+            if raw.face[2] > raw.face[0] + 0.02 {
+                (
+                    face,
+                    contour,
+                    n.max(0) as usize,
+                    (left_eye, right_eye),
+                    mouth_box,
+                    mouth_open,
+                    yaw,
+                )
+            } else {
+                let (gf, gc, gn) = fallback_face_grid();
+                (gf, gc, gn, ([0.0; 4], [0.0; 4]), [0.0; 4], 0.0, 0.0)
+            };
+        let mut slim_pairs = build_slim_pairs(
+            grid_face,
+            &grid_contour,
+            grid_count,
+            grid_eyes.0,
+            grid_eyes.1,
+            grid_mouth,
+            grid_open,
+            grid_yaw,
+        );
         // Low-pass the slimming control grid across frames: contour points still carry
         // sub-pixel Vision noise that would otherwise warp the cheeks a different way on
         // every detection.
@@ -727,16 +888,16 @@ impl AvatarTracker {
             }
         }
         self.pose = AvatarPose {
-            yaw: mix(self.pose.yaw, raw.yaw),
+            yaw,
             pitch: mix(self.pose.pitch, raw.pitch),
             roll: mix(self.pose.roll, raw.roll),
             blink: mix(self.pose.blink, raw.blink),
-            mouth: mix(self.pose.mouth, raw.mouth),
+            mouth: mouth_open,
             smile: mix(self.pose.smile, raw.smile),
             face,
-            left_eye: mix_geometry4(self.pose.left_eye, raw.left_eye),
-            right_eye: mix_geometry4(self.pose.right_eye, raw.right_eye),
-            mouth_box: mix_geometry4(self.pose.mouth_box, raw.mouth_box),
+            left_eye,
+            right_eye,
+            mouth_box,
             contour_count: n,
             contour,
             slim_pairs,
@@ -4217,14 +4378,24 @@ impl Compositor {
                     eye_r: if beauty_on { avatar_pose.right_eye } else { [0.0; 4] },
                     mouth: if beauty_on { avatar_pose.mouth_box } else { [0.0; 4] },
                     slim_meta: if beauty_on {
-                        [8.0, 7.0, avatar_pose.presence, crate::camera_beauty::BEAUTY_SLIM_MAX]
+                        [
+                            crate::camera_beauty::BEAUTY_SLIM_COLS as f32,
+                            crate::camera_beauty::BEAUTY_SLIM_ROWS as f32,
+                            avatar_pose.presence,
+                            crate::camera_beauty::BEAUTY_SLIM_MAX,
+                        ]
                     } else {
-                        [8.0, 7.0, 0.0, crate::camera_beauty::BEAUTY_SLIM_MAX]
+                        [
+                            crate::camera_beauty::BEAUTY_SLIM_COLS as f32,
+                            crate::camera_beauty::BEAUTY_SLIM_ROWS as f32,
+                            0.0,
+                            crate::camera_beauty::BEAUTY_SLIM_MAX,
+                        ]
                     },
                     slim_pairs: if beauty_on {
                         avatar_pose.slim_pairs
                     } else {
-                        [[0.0; 4]; 28]
+                        [[0.0; 4]; 112]
                     },
                     ..Default::default()
                 },

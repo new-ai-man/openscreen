@@ -6,18 +6,17 @@
 //! same steps and constants, so a backend without a native shader can decode a webcam
 //! frame to RGBA, call [`apply_beauty_rgba`], and upload the result:
 //!
-//! 1. optional face-local B-spline slimming warp (8x7 control grid, 56 pairs, displacement
-//!    clamped to [`BEAUTY_SLIM_MAX`] in face units) with a fallback ellipse when no face
-//!    geometry is available;
-//! 2. one soft region mask: with a tracked face the soft face ellipse gated by the luma
-//!    `light` term (no eye/lip boxes or chroma classification, and dark hair/eyes/clothes
-//!    inside the ellipse are never treated as skin), else chroma skin; GPU backends blend
-//!    into this tracked mask with the smooth tracking presence;
-//! 3. luminance-guided bilateral smoothing across the face-scaled radius, so same-lightness
-//!    blotches blend into the skin while dark eyes, lips and brows keep their edges;
-//! 4. Lab tone: gentle brighten with shadow preservation and highlight roll-off, plus
-//!    warm/rosy tint;
-//! 5. clarity: uniform multi-scale luma-detail boost over the same soft region mask.
+//! 1. optional face-local, roll-aligned B-spline slimming warp (14x16 control grid, 224
+//!    pairs, fixed border rings, mouth pin, yaw/jaw/mouth gates, displacement clamped to
+//!    [`BEAUTY_SLIM_MAX`] in face units) with a fallback ellipse when no face geometry is
+//!    available;
+//! 2. soft skin masks: chroma + light gated face ellipse rotated with the face, eye/lip
+//!    guard for smoothing and lip attenuation for tone; GPU backends blend into this
+//!    tracked mask with the smooth tracking presence;
+//! 3. RGB-guided bilateral smoothing across a face-scaled radius with detail retention,
+//!    so skin texture survives while blotches blend and dark eyes/lips keep their edges;
+//! 4. Lab tone: linear brighten with shadow preservation/highlight roll-off, warm tint;
+//! 5. clarity: soft-clipped eye/lip-only highlight sharpen (skin stays untouched).
 //!
 //! It is intentionally beauty-only: background effects and the virtual avatar renderer
 //! stay out of this slice. Coordinates are top-left normalized frame uv for the full
@@ -42,9 +41,11 @@ use std::fmt;
 use crate::frame_geometry::LayerCB;
 
 /// Number of columns in the slimming control grid (matches the shader's `slim_meta.x`).
-pub const BEAUTY_SLIM_COLS: usize = 8;
+pub const BEAUTY_SLIM_COLS: usize = 14;
 /// Number of rows in the slimming control grid (matches the shader's `slim_meta.y`).
-pub const BEAUTY_SLIM_ROWS: usize = 7;
+pub const BEAUTY_SLIM_ROWS: usize = 16;
+/// Number of `f32x4` pairs backing the 14×16 slimming control grid.
+pub const BEAUTY_SLIM_PAIR_VECS: usize = BEAUTY_SLIM_COLS * BEAUTY_SLIM_ROWS / 2;
 /// Maximum slimming displacement in face units (matches the shader's `slim_meta.w`).
 /// `slim_meta.z` is the smooth tracked-face presence on native backends; the no-face fallback
 /// layer uses 1.0 for slimming while the shader itself uses presence 0 for the skin mask.
@@ -178,6 +179,10 @@ pub struct BeautyFaceGeometry {
     pub contour: [[f32; 2]; MAX_FACE_CONTOUR],
     /// Number of valid entries in `contour`.
     pub contour_count: usize,
+    /// Smoothed head yaw in radians (0 = frontal). Reduces slimming in profile.
+    pub yaw: f32,
+    /// Smoothed mouth-open ratio 0..1. Softens slimming while the mouth is open.
+    pub mouth_open: f32,
 }
 
 impl Default for BeautyFaceGeometry {
@@ -189,6 +194,8 @@ impl Default for BeautyFaceGeometry {
             mouth: [0.0; 4],
             contour: [[0.0; 2]; MAX_FACE_CONTOUR],
             contour_count: 0,
+            yaw: 0.0,
+            mouth_open: 0.0,
         }
     }
 }
@@ -330,6 +337,13 @@ pub fn apply_beauty_rgba(
     };
     let slim_pairs = slim_pairs_for(geometry);
     let slim_active = amounts.slim > 0.001;
+    let roll = if has_face {
+        face_roll(geometry.face, geometry.eye_left, geometry.eye_right)
+    } else {
+        0.0
+    };
+    let roll_c = roll.cos();
+    let roll_s = roll.sin();
 
     let mut out = frame.clone();
     for y in 0..h {
@@ -339,9 +353,14 @@ pub fn apply_beauty_rgba(
 
             let mut bp = local;
             if slim_active {
-                if let Some(disp) =
-                    slim_displacement(&slim_pairs, local01, face_c, face_h, amounts.slim)
-                {
+                if let Some(disp) = slim_displacement(
+                    &slim_pairs,
+                    local01,
+                    face_c,
+                    face_h,
+                    amounts.slim,
+                    roll,
+                ) {
                     let warped = [
                         local01[0] + disp[0] * face_h[0],
                         local01[1] + disp[1] * face_h[1],
@@ -369,11 +388,14 @@ pub fn apply_beauty_rgba(
             // Masks follow the warped source coordinate so ellipse and guard track the face.
             let mask01 = [bp[0] / qpx[0], bp[1] / qpx[1]];
             let face_mask = if has_face {
-                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask.
-                let center = [face_c[0], face_c[1] - 0.04 * face_h[1]];
-                let radius = [(face_h[0] * 1.60).max(0.03), (face_h[1] * 2.00).max(0.03)];
-                let dx = (mask01[0] - center[0]) / radius[0];
-                let dy = (mask01[1] - center[1]) / radius[1];
+                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask,
+                // rotated with the face so the ellipse follows a tilted head.
+                let raw_x = (mask01[0] - face_c[0]) / face_h[0].max(1e-4);
+                let raw_y = (mask01[1] - face_c[1]) / face_h[1].max(1e-4);
+                let rx = roll_c * raw_x + roll_s * raw_y;
+                let ry = -roll_s * raw_x + roll_c * raw_y;
+                let dx = rx / 1.60;
+                let dy = (ry + 0.04) / 2.00;
                 let ellipse = (dx * dx + dy * dy).sqrt();
                 1.0 - smoothstep(0.60, 1.0, ellipse)
             } else {
@@ -482,24 +504,74 @@ pub fn apply_beauty_rgba(
     Ok(true)
 }
 
-fn slim_pairs_for(geometry: &BeautyFaceGeometry) -> [[f32; 4]; 28] {
+fn slim_pairs_for(geometry: &BeautyFaceGeometry) -> [[f32; 4]; BEAUTY_SLIM_PAIR_VECS] {
     if !geometry.has_face() {
         return fallback_slim_pairs();
     }
     let count = geometry.contour_count.min(MAX_FACE_CONTOUR);
-    build_slim_pairs(geometry.face, &geometry.contour[..count])
+    build_slim_pairs(
+        geometry.face,
+        &geometry.contour[..count],
+        geometry.eye_left,
+        geometry.eye_right,
+        geometry.mouth,
+        geometry.mouth_open,
+        geometry.yaw,
+    )
+}
+
+/// Face roll from the eye boxes in face-normalized units (same as the shaders).
+fn face_roll(face: [f32; 4], eye_l: [f32; 4], eye_r: [f32; 4]) -> f32 {
+    if face[2] <= face[0] + 1e-4 || face[3] <= face[1] + 1e-4 {
+        return 0.0;
+    }
+    if eye_l[2] <= eye_l[0] + 1e-4
+        || eye_r[2] <= eye_r[0] + 1e-4
+        || eye_l[3] <= eye_l[1] + 1e-4
+        || eye_r[3] <= eye_r[1] + 1e-4
+    {
+        return 0.0;
+    }
+    let fc = [(face[0] + face[2]) * 0.5, (face[1] + face[3]) * 0.5];
+    let fh = [
+        ((face[2] - face[0]) * 0.5).max(1e-4),
+        ((face[3] - face[1]) * 0.5).max(1e-4),
+    ];
+    let mut a = [
+        ((eye_l[0] + eye_l[2]) * 0.5 - fc[0]) / fh[0],
+        ((eye_l[1] + eye_l[3]) * 0.5 - fc[1]) / fh[1],
+    ];
+    let mut b = [
+        ((eye_r[0] + eye_r[2]) * 0.5 - fc[0]) / fh[0],
+        ((eye_r[1] + eye_r[3]) * 0.5 - fc[1]) / fh[1],
+    ];
+    if a[0] > b[0] {
+        std::mem::swap(&mut a, &mut b);
+    }
+    let d = [b[0] - a[0], b[1] - a[1]];
+    if d[0] * d[0] + d[1] * d[1] < 1e-5 {
+        return 0.0;
+    }
+    d[1].atan2(d[0]).clamp(-0.8, 0.8)
 }
 
 fn slim_displacement(
-    slim_pairs: &[[f32; 4]; 28],
+    slim_pairs: &[[f32; 4]; BEAUTY_SLIM_PAIR_VECS],
     local01: [f32; 2],
     face_c: [f32; 2],
     face_h: [f32; 2],
     strength: f32,
+    roll: f32,
 ) -> Option<[f32; 2]> {
-    let f = [
+    let raw_f = [
         (local01[0] - face_c[0]) / face_h[0].max(1e-4),
         (local01[1] - face_c[1]) / face_h[1].max(1e-4),
+    ];
+    let roll_c = roll.cos();
+    let roll_s = roll.sin();
+    let f = [
+        roll_c * raw_f[0] + roll_s * raw_f[1],
+        -roll_s * raw_f[0] + roll_c * raw_f[1],
     ];
     let dom = [(f[0] + 1.25) / 2.5, (f[1] + 1.25) / 2.5];
     if dom[0] <= 0.0 || dom[0] >= 1.0 || dom[1] <= 0.0 || dom[1] >= 1.0 {
@@ -540,25 +612,37 @@ fn slim_displacement(
         disp[0] *= scale;
         disp[1] *= scale;
     }
-    Some(disp)
+    Some([
+        roll_c * disp[0] - roll_s * disp[1],
+        roll_s * disp[0] + roll_c * disp[1],
+    ])
 }
 
-fn fallback_slim_pairs() -> [[f32; 4]; 28] {
+fn fallback_slim_pairs() -> [[f32; 4]; BEAUTY_SLIM_PAIR_VECS] {
     let mut anchors = [[0.0f32; 2]; 4];
     for (anchor, p) in anchors.iter_mut().zip(FALLBACK_ANCHORS.iter()) {
         anchor[0] = FALLBACK_FACE_CENTER[0] + p[0] * FALLBACK_FACE_HALF[0];
         anchor[1] = FALLBACK_FACE_CENTER[1] + p[1] * FALLBACK_FACE_HALF[1];
     }
-    build_slim_pairs(FALLBACK_FACE_BOX, &anchors)
+    build_slim_pairs(FALLBACK_FACE_BOX, &anchors, [0.0; 4], [0.0; 4], [0.0; 4], 0.0, 0.0)
 }
 
-/// Builds the 8x7 slimming control grid packed as 56 `[dx, dy]` displacements in 28
+/// Builds the 14x16 slimming control grid packed as 224 `[dx, dy]` displacements in 112
 /// `f32x4` pairs (even index in `.xy`, odd index in `.zw`), matching the layout of
 /// `LayerCB::slim_pairs` and the macOS `build_slim_pairs`.
-fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]]) -> [[f32; 4]; 28] {
+#[allow(clippy::too_many_arguments)]
+fn build_slim_pairs(
+    face: [f32; 4],
+    contour: &[[f32; 2]],
+    eye_l: [f32; 4],
+    eye_r: [f32; 4],
+    mouth: [f32; 4],
+    mouth_open: f32,
+    yaw: f32,
+) -> [[f32; 4]; BEAUTY_SLIM_PAIR_VECS] {
     let cols = BEAUTY_SLIM_COLS;
     let rows = BEAUTY_SLIM_ROWS;
-    let mut out = [[0.0f32; 4]; 28];
+    let mut out = [[0.0f32; 4]; BEAUTY_SLIM_PAIR_VECS];
     let (x0, y0, x1, y1) = (face[0], face[1], face[2], face[3]);
     if !(x1 > x0 + 0.01 && y1 > y0 + 0.01) {
         return out;
@@ -567,14 +651,51 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]]) -> [[f32; 4]; 28] {
     let cy = (y0 + y1) * 0.5;
     let hx = (x1 - x0) * 0.5;
     let hy = (y1 - y0) * 0.5;
+    let roll = face_roll(face, eye_l, eye_r);
+    let roll_c = roll.cos();
+    let roll_s = roll.sin();
     let mut pts: Vec<[f32; 2]> = Vec::with_capacity(contour.len() + 4);
+    let mut cheek_w = 0.0f32;
+    let mut jaw_w = 0.0f32;
     for point in contour.iter().take(MAX_FACE_CONTOUR) {
         let fx = (point[0] - cx) / hx;
         let fy = (point[1] - cy) / hy;
         if fx.is_finite() && fy.is_finite() && fy > -0.6 && fy < 1.4 {
-            pts.push([fx, fy]);
+            let rx = roll_c * fx + roll_s * fy;
+            let ry = -roll_s * fx + roll_c * fy;
+            pts.push([rx, ry]);
+            if ry > -0.15 && ry < 0.45 {
+                cheek_w = cheek_w.max(rx.abs());
+            }
+            if ry >= 0.45 && ry < 1.15 {
+                jaw_w = jaw_w.max(rx.abs());
+            }
         }
     }
+    let mut mouth_valid = false;
+    let mut mouth_center = [0.0f32; 2];
+    let mut mouth_half = [0.0f32; 2];
+    if mouth[2] > mouth[0] + 1e-4 && mouth[3] > mouth[1] + 1e-4 {
+        mouth_valid = true;
+        let mcx = ((mouth[0] + mouth[2]) * 0.5 - cx) / hx;
+        let mcy = ((mouth[1] + mouth[3]) * 0.5 - cy) / hy;
+        mouth_center = [roll_c * mcx + roll_s * mcy, -roll_s * mcx + roll_c * mcy];
+        let mhx = ((mouth[2] - mouth[0]) * 0.5) / hx;
+        let mhy = ((mouth[3] - mouth[1]) * 0.5) / hy;
+        mouth_half = [
+            (roll_c.abs() * mhx + roll_s.abs() * mhy) * 1.25,
+            (roll_s.abs() * mhx + roll_c.abs() * mhy) * 1.25,
+        ];
+    }
+    let yaw_ratio = yaw.abs() / std::f32::consts::FRAC_PI_2;
+    let yaw_vis = 1.0 - 0.85 * smoothstep01((yaw_ratio - 0.35) / 0.43);
+    let open_soft = 1.0 - 0.22 * mouth_open.clamp(0.0, 1.0);
+    let shape_gain = if cheek_w > 0.05 && jaw_w > 0.05 {
+        0.36 + 0.64 * smoothstep01((jaw_w / cheek_w - 0.66) / 0.22)
+    } else {
+        1.0
+    };
+    let gate = yaw_vis * open_soft * shape_gain;
     if pts.is_empty() {
         pts = FALLBACK_ANCHORS.to_vec();
     }
@@ -598,7 +719,14 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]]) -> [[f32; 4]; 28] {
             let vert = smoothstep01(gy / 0.40) * (1.0 - smoothstep01((gy - 0.90) / 0.35));
             let taper =
                 smoothstep01((1.25 - gx.abs()) / 0.35) * smoothstep01((1.25 - gy.abs()) / 0.35);
-            let mag = 0.225 * w * side * vert * taper;
+            let pin = if mouth_valid {
+                let mx = (gx - mouth_center[0]).abs() / mouth_half[0].max(1e-4);
+                let my = (gy - mouth_center[1]).abs() / mouth_half[1].max(1e-4);
+                1.0 - smoothstep01((mx.max(my) - 0.65) / 0.5)
+            } else {
+                0.0
+            };
+            let mag = 0.225 * w * side * vert * taper * gate * (1.0 - 0.92 * pin);
             let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
             disp[j * cols + i] = [dir * mag, 0.0];
         }
@@ -623,6 +751,15 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]]) -> [[f32; 4]; 28] {
                     }
                 }
                 disp[j * cols + i] = [sx / n, sy / n];
+            }
+        }
+    }
+    // Oil-style fixed border rings: outer 3 control rings stay zero so the field has no
+    // energy at the domain border.
+    for j in 0..rows {
+        for i in 0..cols {
+            if i < 3 || i >= cols - 3 || j < 3 || j >= rows - 3 {
+                disp[j * cols + i] = [0.0, 0.0];
             }
         }
     }
@@ -947,9 +1084,20 @@ mod tests {
 
     #[test]
     fn build_slim_pairs_rejects_missing_face_and_clamps_contour() {
-        assert_eq!(build_slim_pairs([0.0; 4], &[]), [[0.0; 4]; 28]);
+        assert_eq!(
+            build_slim_pairs([0.0; 4], &[], [0.0; 4], [0.0; 4], [0.0; 4], 0.0, 0.0),
+            [[0.0; 4]; BEAUTY_SLIM_PAIR_VECS]
+        );
         let contour = [[0.3, 0.4], [f32::NAN, 0.5], [0.7, 0.5], [0.5, 5.0]];
-        let pairs = build_slim_pairs([0.25, 0.2, 0.75, 0.8], &contour);
+        let pairs = build_slim_pairs(
+            [0.25, 0.2, 0.75, 0.8],
+            &contour,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            0.0,
+            0.0,
+        );
         assert!(pairs.iter().flatten().all(|v| v.is_finite()));
         assert!(pairs.iter().any(|p| p[0].abs() > 1e-4 || p[2].abs() > 1e-4));
     }

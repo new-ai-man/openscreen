@@ -30,7 +30,7 @@ cbuffer Layer : register(b0)
     float4 eye_r;     // boîte de l'œil droit
     float4 mouth;     // boîte de la bouche (protection + clarté)
     float4 slim_meta; // [colonnes, lignes, présence, déplacement max]
-    float4 slim_pairs[28]; // grille B-spline 8x7, 2 déplacements par vec4
+    float4 slim_pairs[112]; // grille B-spline 14x16, 2 déplacements par vec4
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
 // de la section « Curseur modélisé » (`cursor_model_cb`). Mode 17 (appareil modelé) : en tête de
@@ -561,6 +561,22 @@ float3 beauty_sample_yuv(float2 local_px)
 float beauty_luma(float3 c)
 {
     return dot(c, float3(0.2126, 0.7152, 0.0722));
+}
+
+// Face roll from the eye boxes in face-normalized units (same convention as the builder).
+float beauty_face_roll(float4 eye_a, float4 eye_b, float4 face_box)
+{
+    if (face_box.z <= face_box.x + 1e-4 || face_box.w <= face_box.y + 1e-4) return 0.0;
+    if (eye_a.z <= eye_a.x + 1e-4 || eye_b.z <= eye_b.x + 1e-4
+        || eye_a.w <= eye_a.y + 1e-4 || eye_b.w <= eye_b.y + 1e-4) return 0.0;
+    float2 fc = (face_box.xy + face_box.zw) * 0.5;
+    float2 fh = max((face_box.zw - face_box.xy) * 0.5, float2(1e-4, 1e-4));
+    float2 a = ((eye_a.xy + eye_a.zw) * 0.5 - fc) / fh;
+    float2 b = ((eye_b.xy + eye_b.zw) * 0.5 - fc) / fh;
+    if (a.x > b.x) { float2 t = a; a = b; b = t; }
+    float2 d = b - a;
+    if (dot(d, d) < 1e-5) return 0.0;
+    return clamp(atan2(d.y, d.x), -0.8, 0.8);
 }
 
 // Soft lip ellipse used only to pull back the warm/bright tone on the mouth.
@@ -4423,12 +4439,16 @@ float4 ps_main(VSOut i) : SV_Target
             float presence = has_face ? saturate(slim_meta.z) : 0.0;
             // Un miroir échange src.x : l'axe local va à l'opposé de l'espace visage brut.
             float x_sign = ds.x < 0.0 ? -1.0 : 1.0;
+            float face_roll = has_face ? beauty_face_roll(eye_l, eye_r, face) : 0.0;
+            float roll_c = cos(face_roll);
+            float roll_s = sin(face_roll);
 
-            // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, déplacement borné.
+            // 1. Lissage de silhouette : grille B-spline cubique uniforme 14x16, déplacement borné.
             float2 bp = i.local;
             if (bs_slim > 0.001 && slim_meta.z > 0.001)
             {
-                float2 f = (local01 - face_c) / max(face_h, float2(1e-4, 1e-4)) * float2(x_sign, 1.0);
+                float2 raw_f = (local01 - face_c) / max(face_h, float2(1e-4, 1e-4)) * float2(x_sign, 1.0);
+                float2 f = float2(roll_c * raw_f.x + roll_s * raw_f.y, -roll_s * raw_f.x + roll_c * raw_f.y);
                 float2 dom = (f + 1.25) / 2.5;
                 if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0)
                 {
@@ -4462,7 +4482,8 @@ float4 ps_main(VSOut i) : SV_Target
                     {
                         disp = disp * (max_d / mag);
                     }
-                    bp = (local01 + float2(disp.x * x_sign, disp.y) * face_h) * qpx;
+                    float2 disp_raw = float2(roll_c * disp.x - roll_s * disp.y, roll_s * disp.x + roll_c * disp.y);
+                    bp = (local01 + float2(disp_raw.x * x_sign, disp_raw.y) * face_h) * qpx;
                 }
             }
             // Le mât suit le warp de lissage pour que le fond remplisse le contour libéré.
@@ -4492,10 +4513,11 @@ float4 ps_main(VSOut i) : SV_Target
             float face_mask = 1.0;
             if (has_face)
             {
-                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask.
-                float2 mask_center = face_c + float2(0.0, -0.04 * face_h.y);
-                float2 radius = max(face_h * float2(1.60, 2.00), float2(0.03, 0.03));
-                float ellipse = length((mask_local - mask_center) / radius);
+                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask,
+                // rotated with the face so the ellipse follows a tilted head.
+                float2 raw_rel = (mask_local - face_c) / max(face_h, float2(1e-4, 1e-4)) * float2(x_sign, 1.0);
+                float2 rel = float2(roll_c * raw_rel.x + roll_s * raw_rel.y, -roll_s * raw_rel.x + roll_c * raw_rel.y);
+                float ellipse = length((rel - float2(0.0, -0.04)) / float2(1.60, 2.00));
                 face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
             }
             float base_skin = lerp(fallback_skin, skin, 0.72);

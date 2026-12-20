@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	advanceFacePresence,
 	CAMERA_FRAGMENT_SHADER,
+	computeSlimGrid,
+	faceRollFromBoxes,
 	predictFaceTrack,
 	smoothFaceTracking,
 	updateFaceVelocity,
@@ -123,6 +125,54 @@ describe("smoothFaceTracking", () => {
 		let rest = fading;
 		for (let i = 0; i < 30; i += 1) rest = advanceFacePresence(rest, false);
 		expect(rest).toBe(0);
+	});
+
+	it("evaluates slimming with a roll-aligned 14x16 grid and gates", () => {
+		expect(CAMERA_FRAGMENT_SHADER).toContain("uniform vec4 uSlimPairs[112];");
+		expect(CAMERA_FRAGMENT_SHADER).toContain("const int COLS = 14;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain("const int ROWS = 16;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain(
+			"float faceRoll(vec4 eyeL, vec4 eyeR, vec2 fc, vec2 fh)",
+		);
+		const flat = baseTrack();
+		flat[66] = 0;
+		flat[69] = 0;
+		const grid = computeSlimGrid(flat);
+		expect(grid.pairs.length).toBe(112 * 4);
+		const peak = (pairs: Float32Array) => {
+			let max = 0;
+			for (let i = 0; i < pairs.length; i += 2) max = Math.max(max, Math.abs(pairs[i]));
+			return max;
+		};
+		const basePeak = peak(grid.pairs);
+		expect(basePeak).toBeGreaterThan(1e-4);
+		// Outer 3 control rings stay fixed at zero like the Oil grid.
+		const border = 0 * 14 + 0;
+		expect(grid.pairs[border * 2]).toBe(0);
+		// Profile view fades slimming down.
+		const profile = baseTrack();
+		profile[66] = 1.4;
+		profile[69] = 0;
+		expect(peak(computeSlimGrid(profile).pairs)).toBeLessThan(basePeak * 0.3);
+		// Open mouth softens slimming slightly.
+		const open = baseTrack();
+		open[66] = 0;
+		open[69] = 1;
+		expect(peak(computeSlimGrid(open).pairs)).toBeLessThan(basePeak * 0.85);
+		// Eye-line tilt produces a bounded face roll, and missing boxes stay neutral.
+		expect(faceRollFromBoxes(null, null, [0.36, 0.28, 0.64, 0.7])).toBe(0);
+		const tilted = new Float32Array(flat);
+		tilted[4] = 0.36;
+		tilted[5] = 0.42;
+		tilted[6] = 0.46;
+		tilted[7] = 0.48;
+		tilted[8] = 0.56;
+		tilted[9] = 0.36;
+		tilted[10] = 0.66;
+		tilted[11] = 0.42;
+		expect(
+			faceRollFromBoxes(tilted.subarray(4, 8), tilted.subarray(8, 12), [0.36, 0.28, 0.64, 0.7]),
+		).toBeLessThan(-0.1);
 	});
 
 	it("tapers the slimming field to zero at the face domain edge", () => {

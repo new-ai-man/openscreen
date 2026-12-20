@@ -79,7 +79,7 @@ struct Layer
     float4 eye_r;     // mode 0 beauté : boîte œil droit (uv brute)
     float4 mouth;     // mode 0 beauté : boîte bouche (uv brute)
     float4 slim_meta; // beauté : [cols, rows, présence, déplacement max]
-    float4 slim_pairs[28]; // grille B-spline (56 paires de déplacements, 2 par float4)
+    float4 slim_pairs[112]; // grille B-spline 14x16 (224 paires, 2 par float4)
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
 // de la section « Curseur modélisé » (`cursor_model_cb`). Mode 17 (appareil modelé) : en tête de
@@ -545,6 +545,23 @@ inline float3 beauty_sample_yuv(constant Layer &layer, float2 local_px,
 inline float beauty_luma(float3 c)
 {
     return dot(c, float3(0.2126, 0.7152, 0.0722));
+}
+
+// Face roll from the eye boxes in face-normalized units (same convention as the grid
+// builder), so masks and slimming follow a tilted head instead of the screen axes.
+inline float beauty_face_roll(float4 eye_l, float4 eye_r, float4 face)
+{
+    if (face.z <= face.x + 1e-4 || face.w <= face.y + 1e-4) return 0.0;
+    if (eye_l.z <= eye_l.x + 1e-4 || eye_r.z <= eye_r.x + 1e-4
+        || eye_l.w <= eye_l.y + 1e-4 || eye_r.w <= eye_r.y + 1e-4) return 0.0;
+    float2 fc = (face.xy + face.zw) * 0.5;
+    float2 fh = max((face.zw - face.xy) * 0.5, float2(1e-4));
+    float2 a = ((eye_l.xy + eye_l.zw) * 0.5 - fc) / fh;
+    float2 b = ((eye_r.xy + eye_r.zw) * 0.5 - fc) / fh;
+    if (a.x > b.x) { float2 t = a; a = b; b = t; }
+    float2 d = b - a;
+    if (dot(d, d) < 1e-5) return 0.0;
+    return clamp(atan2(d.y, d.x), -0.8, 0.8);
 }
 
 // Soft lip ellipse used only to pull back the warm/bright tone on the mouth.
@@ -4495,14 +4512,18 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             // Evaluate the contour grid in raw orientation and flip the local displacement
             // back, so a mirrored editor render matches the live preview's warp exactly.
             float xSign = ds.x < 0.0 ? -1.0 : 1.0;
+            float faceRoll = has_face ? beauty_face_roll(layer.eye_l, layer.eye_r, layer.face) : 0.0;
+            float rollC = cos(faceRoll);
+            float rollS = sin(faceRoll);
 
             // 1. Slimming: Oil-style B-spline control grid over the face contour. Control
-            //    displacements were laid out on the CPU (8×7 grid, 56 pairs) and are evaluated
+            //    displacements were laid out on the CPU (14×16 grid, 224 pairs) and are evaluated
             //    here with a uniform cubic B-spline; max displacement is clamped.
             float2 bp = i.local;
             if (bs_slim > 0.001 && layer.slim_meta.z > 0.001)
             {
-                float2 f = (local01 - face_c) / max(face_h, float2(1e-4)) * float2(xSign, 1.0);
+                float2 rawF = (local01 - face_c) / max(face_h, float2(1e-4)) * float2(xSign, 1.0);
+                float2 f = float2(rollC * rawF.x + rollS * rawF.y, -rollS * rawF.x + rollC * rawF.y);
                 float2 dom = (f + 1.25) / 2.5;
                 if (dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0)
                 {
@@ -4537,7 +4558,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                     {
                         disp *= maxD / mag;
                     }
-                    bp = (local01 + float2(disp.x * xSign, disp.y) * face_h) * qpx;
+                    float2 dispRaw = float2(rollC * disp.x - rollS * disp.y, rollS * disp.x + rollC * disp.y);
+                    bp = (local01 + float2(dispRaw.x * xSign, dispRaw.y) * face_h) * qpx;
                 }
             }
             // Matte follows the slimming warp so the background fills the vacated contour.
@@ -4568,11 +4590,11 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             float faceMask = 1.0;
             if (has_face)
             {
-                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask:
-                // the soft ellipse covers the whole face box and fades into hair and neck.
-                float2 mask_center = face_c + float2(0.0, -0.04 * face_h.y);
-                float2 radius = max(face_h * float2(1.60, 2.00), float2(0.03));
-                float ellipse = length((maskLocal - mask_center) / radius);
+                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask,
+                // rotated with the face so the ellipse follows a tilted head.
+                float2 rawRel = (maskLocal - face_c) / max(face_h, float2(1e-4)) * float2(xSign, 1.0);
+                float2 rel = float2(rollC * rawRel.x + rollS * rawRel.y, -rollS * rawRel.x + rollC * rawRel.y);
+                float ellipse = length((rel - float2(0.0, -0.04)) / float2(1.60, 2.00));
                 faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
             }
             float baseSkin = mix(fallback, skin, 0.72);

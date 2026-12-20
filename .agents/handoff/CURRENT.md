@@ -3,13 +3,13 @@ scope: project:openscreen
 state: 已阻塞
 roadmap: RM-001,RM-002,RM-005,RM-006
 receiver: agent
-owner: opencode · 2026-12-19
+owner: opencode · 2026-12-20
 
 ## 目标
 - 做完：第三批拆分与摄像头收敛已提交；RM-007 字幕面板整合、RM-003 流式 PCM、RM-004 评估已完成；剩余项见 roadmap；验收：双 tsc、相关测试、biome、check.mjs 全过且改动已提交。
 
 ## 现在在哪
-- `/Users/bluer/Documents/_terminal/openscreen`：工作区干净，HEAD `b8b259414`（含检查点 `aa827e67b`）；后续按任务分支。
+- `/Users/bluer/Documents/_terminal/openscreen`：分支 `fix/camera-beauty-preview-parity`，已提交 9eb76c199（Oil 风格美颜调参）；当前继续补齐 Oil 对齐的 14×16 旋转系瘦脸网格、特征 pin 与偏航/张嘴/下颌门控，改动已过双 tsc/Biome/单测并重建 macOS 合成器插件。
 - `/Users/bluer/Documents/_terminal/openscreen/.agents/roadmap/roadmap.json`：完成 RM-003/004/007，RM-005 阻塞，RM-001/002/006 未完成；RM-005 Windows HLSL 未编译/实机验证，avatar 与 face_tracking 仍缺。
 - `/Users/bluer/Documents/_terminal/openscreen/electron/ipc/handlers.ts`、`src/hooks/useScreenRecorder.ts`、`crates/compositor/src/frame_geometry.rs`：已拆出 handlers 子模块、`src/hooks/recording/`、`frame_geometry/`；继续拆需单独评估。
 

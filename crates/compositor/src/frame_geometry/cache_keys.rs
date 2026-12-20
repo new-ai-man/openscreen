@@ -14,7 +14,7 @@
 /// (Le commentaire d'origine annonçait « 64 octets ». Il n'a jamais été juste : dix champs,
 /// trente-deux `f32`. Les trois derniers, le flou de mouvement de l'écran incliné, en font 176.)
 #[repr(C, align(16))]
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct LayerCB {
     pub dst: [f32; 4],
     pub src: [f32; 4],
@@ -42,9 +42,35 @@ pub struct LayerCB {
     pub eye_r: [f32; 4],
     pub mouth: [f32; 4],
     /// B-spline slimming control grid (Oil-style): `slim_meta = [cols, rows, presence, maxDisp]` (GPU fallback without a tracked face passes 1.0),
-    /// `slim_pairs` packs 56 control displacements in face-normalized units, 2 per float4.
+    /// `slim_pairs` packs 224 control displacements (14×16 grid) in face-normalized units, 2 per float4.
     pub slim_meta: [f32; 4],
-    pub slim_pairs: [[f32; 4]; 28],
+    pub slim_pairs: [[f32; 4]; 112],
+}
+
+impl Default for LayerCB {
+    fn default() -> Self {
+        Self {
+            dst: [0.0; 4],
+            src: [0.0; 4],
+            quad_px: [0.0; 2],
+            radius_px: 0.0,
+            mode: 0.0,
+            color: [0.0; 4],
+            fx: [0.0; 4],
+            src_prev: [0.0; 4],
+            dst_prev: [0.0; 4],
+            mb: [0.0; 4],
+            trail_a: [0.0; 4],
+            trail_b: [0.0; 4],
+            trail_mb: [0.0; 4],
+            face: [0.0; 4],
+            eye_l: [0.0; 4],
+            eye_r: [0.0; 4],
+            mouth: [0.0; 4],
+            slim_meta: [0.0; 4],
+            slim_pairs: [[0.0; 4]; 112],
+        }
+    }
 }
 
 impl LayerCB {

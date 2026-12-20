@@ -46,7 +46,7 @@ struct Layer {
     eye_r: vec4<f32>,                 // boite oeil droit
     mouth: vec4<f32>,                 // boite bouche
     slim_meta: vec4<f32>,             // [colonnes, lignes, presence, deplacement max]
-    slim_pairs: array<vec4<f32>, 28>, // grille B-spline 8x7, 2 deplacements par vec4
+    slim_pairs: array<vec4<f32>, 112>, // grille B-spline 14x16, 2 deplacements par vec4
 }
 
 @group(0) @binding(0) var<uniform> layer: Layer;
@@ -141,6 +141,31 @@ fn beauty_sample_yuv(local_px: vec2<f32>) -> vec3<f32> {
 
 fn beauty_luma(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+}
+
+// Face roll from the eye boxes in face-normalized units (same convention as the builder).
+fn beauty_face_roll(eye_a: vec4<f32>, eye_b: vec4<f32>, face_box: vec4<f32>) -> f32 {
+    if (face_box.z <= face_box.x + 1e-4 || face_box.w <= face_box.y + 1e-4) {
+        return 0.0;
+    }
+    if (eye_a.z <= eye_a.x + 1e-4 || eye_b.z <= eye_b.x + 1e-4
+        || eye_a.w <= eye_a.y + 1e-4 || eye_b.w <= eye_b.y + 1e-4) {
+        return 0.0;
+    }
+    let fc = (face_box.xy + face_box.zw) * 0.5;
+    let fh = max((face_box.zw - face_box.xy) * 0.5, vec2<f32>(1e-4));
+    var a = ((eye_a.xy + eye_a.zw) * 0.5 - fc) / fh;
+    var b = ((eye_b.xy + eye_b.zw) * 0.5 - fc) / fh;
+    if (a.x > b.x) {
+        let t = a;
+        a = b;
+        b = t;
+    }
+    let d = b - a;
+    if (dot(d, d) < 1e-5) {
+        return 0.0;
+    }
+    return clamp(atan2(d.y, d.x), -0.8, 0.8);
 }
 
 // Soft lip ellipse used only to pull back the warm/bright tone on the mouth.
@@ -2621,11 +2646,15 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             let presence = select(0.0, clamp(layer.slim_meta.z, 0.0, 1.0), has_face);
             // Un miroir echange src.x : l'axe local va a l'oppose de l'espace visage brut.
             let x_sign = select(1.0, -1.0, ds.x < 0.0);
+            let face_roll = select(0.0, beauty_face_roll(layer.eye_l, layer.eye_r, layer.face), has_face);
+            let roll_c = cos(face_roll);
+            let roll_s = sin(face_roll);
 
-            // 1. Lissage de silhouette : grille B-spline cubique uniforme 8x7, deplacement borne.
+            // 1. Lissage de silhouette : grille B-spline cubique uniforme 14x16, deplacement borne.
             var bp = i.local;
             if bs_slim > 0.001 && layer.slim_meta.z > 0.001 {
-                let f = (local01 - face_c) / max(face_h, vec2<f32>(1e-4)) * vec2<f32>(x_sign, 1.0);
+                let raw_f = (local01 - face_c) / max(face_h, vec2<f32>(1e-4)) * vec2<f32>(x_sign, 1.0);
+                let f = vec2<f32>(roll_c * raw_f.x + roll_s * raw_f.y, -roll_s * raw_f.x + roll_c * raw_f.y);
                 let dom = (f + vec2<f32>(1.25)) / 2.5;
                 if dom.x > 0.0 && dom.x < 1.0 && dom.y > 0.0 && dom.y < 1.0 {
                     let cols = i32(round(layer.slim_meta.x));
@@ -2655,7 +2684,8 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                     if mag > max_d && mag > 1e-6 {
                         disp = disp * (max_d / mag);
                     }
-                    bp = (local01 + vec2<f32>(disp.x * x_sign, disp.y) * face_h) * qpx;
+                    let disp_raw = vec2<f32>(roll_c * disp.x - roll_s * disp.y, roll_s * disp.x + roll_c * disp.y);
+                    bp = (local01 + vec2<f32>(disp_raw.x * x_sign, disp_raw.y) * face_h) * qpx;
                 }
             }
             // Le mat suit le warp de lissage pour que le fond remplisse le contour libere.
@@ -2684,10 +2714,11 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             let mask_local = bp / qpx;
             var face_mask = 1.0;
             if has_face {
-                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask.
-                let mask_center = face_c + vec2<f32>(0.0, -0.04 * face_h.y);
-                let radius = max(face_h * vec2<f32>(1.60, 2.00), vec2<f32>(0.03));
-                let ellipse = length((mask_local - mask_center) / radius);
+                // Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask,
+                // rotated with the face so the ellipse follows a tilted head.
+                let raw_rel = (mask_local - face_c) / max(face_h, vec2<f32>(1e-4)) * vec2<f32>(x_sign, 1.0);
+                let rel = vec2<f32>(roll_c * raw_rel.x + roll_s * raw_rel.y, -roll_s * raw_rel.x + roll_c * raw_rel.y);
+                let ellipse = length((rel - vec2<f32>(0.0, -0.04)) / vec2<f32>(1.60, 2.00));
                 face_mask = 1.0 - smoothstep(0.60, 1.0, ellipse);
             }
             let base_skin = mix(fallback_skin, skin, 0.72);
