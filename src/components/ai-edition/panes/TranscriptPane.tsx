@@ -60,11 +60,13 @@ import {
 	type AssetTranscriptionView,
 	type TranscriptGateReason,
 } from "@/lib/ai-edition/transcription/status";
-import { CleanupTab } from "../CaptionCleanupTab";
 import { CaptionsPane } from "../CaptionsPane";
 import { insertionsEnabled } from "../insertionsEnabled";
 import styles from "../NewEditorShell.module.css";
-import { ChaptersPanel, NarrationPanel, SubtitlesPanel } from "../StudioToolsDialog";
+import { ChaptersPanel } from "../studio/ChaptersPanel";
+import { CleanupPanel } from "../studio/CleanupPanel";
+import { NarrationPanel } from "../studio/NarrationPanel";
+import { SubtitlesPanel } from "../studio/SubtitlesPanel";
 import { useTranscriptionLabel } from "../TranscriptionStatus";
 import { transcriptionBusyLabel } from "../transcriptionBusyLabel";
 import { Pane, Toggle } from "./shared";
@@ -465,7 +467,7 @@ export function TranscriptPane({
 				</>
 			) : document ? (
 				mainTab === "cleanup" ? (
-					<CleanupTab document={document} onWrite={writeDocument} t={te} />
+					<CleanupPanel document={document} onWrite={writeDocument} t={te} />
 				) : mainTab === "chapters" ? (
 					<ChaptersPanel document={document} onWrite={writeDocument} onSeek={onSeek} t={te} />
 				) : (
