@@ -90,14 +90,20 @@ describe("smoothFaceTracking", () => {
 		// eye/lip protection boxes or chroma patches may show as a border at full strength.
 		expect(CAMERA_FRAGMENT_SHADER).toContain("float baseSkin = mix(fallback, skin, 0.72);");
 		expect(CAMERA_FRAGMENT_SHADER).toContain(
-			"float regionMask = mix(baseSkin, faceMask * light, clamp(uFacePresence, 0.0, 1.0));",
+			"float regionMask = mix(baseSkin, skin * faceMask, clamp(uFacePresence, 0.0, 1.0));",
 		);
 		// Eyes and lips are guarded only in the smoothing mask with a feathered soft guard so
 		// feature edges stay crisp without revealing selection boxes.
 		expect(CAMERA_FRAGMENT_SHADER).toContain(
-			"float smoothMask = regionMask * (1.0 - 0.60 * featureGuard);",
+			"float smoothMask = regionMask * (1.0 - featureGuard);",
 		);
-		expect(CAMERA_FRAGMENT_SHADER).toContain("float toneMask = regionMask;");
+		expect(CAMERA_FRAGMENT_SHADER).toContain(
+			"float toneMask = regionMask * lipAttenuation(uMouth, maskUv);",
+		);
+		expect(CAMERA_FRAGMENT_SHADER).toContain("float retain = mix(0.35, 0.05, smoothStrength);");
+		expect(CAMERA_FRAGMENT_SHADER).toContain(
+			"float clarityMask = featureGuard * clamp(uFacePresence, 0.0, 1.0);",
+		);
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("featFeature");
 		expect(CAMERA_FRAGMENT_SHADER).not.toContain("baseSkin * 0.75");
 	});

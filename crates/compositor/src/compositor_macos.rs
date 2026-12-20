@@ -415,7 +415,7 @@ fn build_slim_pairs(face: [f32; 4], contour: &[[f32; 2]; 24], count: usize) -> [
             let vert = smoothstep01(gy / 0.40) * (1.0 - smoothstep01((gy - 0.90) / 0.35));
             let taper =
                 smoothstep01((1.25 - gx.abs()) / 0.35) * smoothstep01((1.25 - gy.abs()) / 0.35);
-            let mag = 0.26 * w * side * vert * taper;
+            let mag = 0.225 * w * side * vert * taper;
             let dir = if gx >= 0.0 { 1.0 } else { -1.0 };
             disp[j * COLS + i] = [dir * mag, 0.0];
         }
@@ -4570,8 +4570,9 @@ mod tests {
         // lost and regained the face.
         let shader = include_str!("shaders.metal");
         assert!(shader.contains("float baseSkin = mix(fallback, skin, 0.72);"));
-        assert!(shader.contains("float regionMask = mix(baseSkin, faceMask * light, presence);"));
-        assert!(shader.contains("float toneMask = regionMask;"));
+        assert!(shader.contains("float regionMask = mix(baseSkin, skin * faceMask, presence);"));
+        assert!(shader.contains("float smoothMask = regionMask * (1.0 - featureGuard);"));
+        assert!(shader.contains("float toneMask = regionMask * beauty_lip_attenuation(layer, layer.mouth, maskLocal);"));
         assert!(shader.contains("float presence = has_face ? clamp(layer.slim_meta.z, 0.0, 1.0) : 0.0;"));
         assert!(!shader.contains("baseSkin * 0.75"));
         assert!(!shader.contains("has_face ? 0.72 : 0.35"));
@@ -5361,8 +5362,13 @@ mod tests {
         let clarity = render(with_beauty(
             r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0,"slim":0,"clarity":0.8}"#,
         ));
-        let (_, _, cv, _) = stats(&clarity);
-        assert!(cv > base_var * 1.05, "netteté : variance {base_var} -> {cv}");
+        // Clarity is an eye/lip-only enhance, like the Oil-style pass; with no tracked face
+        // there are no eye/lip boxes so it must stay inert instead of sharpening plain skin.
+        assert_eq!(
+            diff_count(&baseline, &clarity),
+            0,
+            "clarity must stay inert until eyes/lips are tracked"
+        );
 
         let tone = render(with_beauty(
             r#"{"enabled":true,"smooth":0,"brighten":0,"tone":0.8,"slim":0,"clarity":0}"#,

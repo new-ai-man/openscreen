@@ -157,10 +157,10 @@ describe("camera beauty scene contract", () => {
 		expect(buildSceneDescription(makeDoc()).webcamBeauty).toEqual({
 			enabled: true,
 			smooth: 0.35,
-			brighten: 0.25,
-			tone: 0.15,
-			slim: 0.1,
-			clarity: 0.2,
+			brighten: 0.2,
+			tone: 0,
+			slim: 0,
+			clarity: 0,
 		});
 		const scene = buildSceneDescription(
 			makeDoc({

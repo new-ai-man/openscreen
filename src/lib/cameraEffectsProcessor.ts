@@ -311,7 +311,7 @@ const int COLS = 8;
 const int ROWS = 7;
 
 float luma(vec3 c) {
-	return dot(c, vec3(0.299, 0.587, 0.114));
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
 vec3 toLinear(vec3 c) {
@@ -352,6 +352,16 @@ float rectMask(vec4 rect, vec2 uv, float expand) {
 	vec2 h = abs(rect.zw - rect.xy) * 0.5 * expand;
 	vec2 d = abs(uv - c) / max(h, vec2(1e-4));
 	return 1.0 - smoothstep(0.72, 1.15, max(d.x, d.y));
+}
+
+// Soft lip ellipse used only to pull back the warm/bright tone on the mouth: a full
+// tint turns lips orange and reads as makeup rather than skin.
+float lipAttenuation(vec4 rect, vec2 uv) {
+	if (rect.z <= rect.x + 1e-4 || rect.w <= rect.y + 1e-4) return 1.0;
+	vec2 c = (rect.xy + rect.zw) * 0.5;
+	vec2 r = max((rect.zw - rect.xy) * vec2(0.65, 0.75), vec2(1e-4));
+	float d = length((uv - c) / r);
+	return 1.0 - 0.45 * (1.0 - smoothstep(0.35, 1.10, d));
 }
 
 float basis4(float t, int i) {
@@ -425,11 +435,11 @@ void main() {
 		float yl = luma(cc);
 		float cb = -0.168736 * cc.r - 0.331264 * cc.g + 0.5 * cc.b + 0.5;
 		float cr = 0.5 * cc.r - 0.418688 * cc.g - 0.081312 * cc.b + 0.5;
-		vec2 skinDelta = (vec2(cb, cr) - vec2(0.43, 0.60)) / 0.095;
+		vec2 skinDelta = (vec2(cb, cr) - vec2(0.415, 0.61)) / 0.085;
 		float skin = exp(-0.5 * dot(skinDelta, skinDelta));
-		vec2 fbDelta = (vec2(cb, cr) - vec2(0.46, 0.59)) / 0.14;
+		vec2 fbDelta = (vec2(cb, cr) - vec2(0.46, 0.59)) / 0.12;
 		float fallback = exp(-0.5 * dot(fbDelta, fbDelta));
-		float light = smoothstep(0.08, 0.22, yl) * (1.0 - smoothstep(0.94, 1.0, yl)) * smoothstep(0.02, 0.07, cr - cb);
+		float light = smoothstep(0.12, 0.28, yl) * (1.0 - smoothstep(0.92, 1.0, yl)) * smoothstep(0.04, 0.09, cr - cb);
 		skin *= light;
 		fallback *= light;
 
@@ -441,98 +451,92 @@ void main() {
 		vec2 maskUv = sampleUv;
 		float faceMask = 1.0;
 		if (hasFace) {
-			vec2 radius = max(faceHalf * vec2(1.18, 1.50), vec2(0.03));
-			float ellipse = length((maskUv - faceCenter) / radius);
-			faceMask = 1.0 - smoothstep(0.62, 1.0, ellipse);
+			// Same 0.48 vertical anchor and 1.6x/2.0x expansion as the Oil-style mask: the soft
+			// ellipse covers the whole face box and fades into hair and neck instead of
+			// clipping the cheeks inside the landmark box.
+			vec2 maskCenter = faceCenter + vec2(0.0, -0.04 * faceHalf.y);
+			vec2 radius = max(faceHalf * vec2(1.60, 2.00), vec2(0.03));
+			float ellipse = length((maskUv - maskCenter) / radius);
+			faceMask = 1.0 - smoothstep(0.60, 1.0, ellipse);
 		}
 		float baseSkin = mix(fallback, skin, 0.72);
-		// Inside the tracked face ellipse, light still gates the beauty mask: dark hair, eyes
-		// and black clothes in the ellipse are never blurred, brightened or sharpened. presence
-		// blends the tracked mask in/out smoothly so the entrance never pops.
-		float regionMask = mix(baseSkin, faceMask * light, clamp(uFacePresence, 0.0, 1.0));
-		// Softly protect the eyes and lips from the smoothing pass only: a wide feathered guard
+		// Inside the tracked face ellipse the chroma skin probability still gates the mask:
+		// hair, eyes and dark clothes inside the ellipse are never blurred or brightened.
+		// presence blends the tracked mask in/out smoothly so the entrance never pops.
+		float regionMask = mix(baseSkin, skin * faceMask, clamp(uFacePresence, 0.0, 1.0));
+		// Softly protect the eyes and lips from the smoothing pass: a wide feathered guard
 		// keeps lashes, pupils and lip edges crisp without leaving a visible selection box.
 		float featureGuard = max(
 			max(rectMask(uEyeL, maskUv, 1.35), rectMask(uEyeR, maskUv, 1.35)),
 			rectMask(uMouth, maskUv, 1.25));
-		float smoothMask = regionMask * (1.0 - 0.60 * featureGuard);
-		float toneMask = regionMask;
+		float smoothMask = regionMask * (1.0 - featureGuard);
+		// Tone only pulls back on the lips; the eyes may brighten slightly with the skin.
+		float toneMask = regionMask * lipAttenuation(uMouth, maskUv);
 
 		outRgb = c0;
 		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius.
-		//    The radius is a fixed fraction of face width (no output-resolution cap) so the
-		//    recording preview and the editor's PiP render the same amount of smoothing.
-		//    Range weight follows luma only, so yellow/red blotches blend into nearby skin
-		//    while dark eyes, lips and eyebrows keep their edges.
+		//    The radius is a small fixed fraction of face width so skin texture survives and
+		//    the recording preview and editor PiP match on any render size. Range weight
+		//    follows the full RGB difference, and a slider-dependent share of the original
+		//    detail is retained so high smoothing never turns the face plastic.
 		vec2 kernelHalf = mix(vec2(0.16, 0.20), faceHalf, clamp(uFacePresence, 0.0, 1.0));
 		float faceWpx = max(kernelHalf.x * 2.0 * q.x, 24.0);
-		if (uLook.x > 0.001 && smoothMask > 0.001) {
-			float rad = max(faceWpx * 0.05, 1.5);
+		float smoothStrength = clamp(uLook.x, 0.0, 1.0);
+		if (smoothStrength > 0.001 && smoothMask > 0.001) {
+			float rad = max(faceWpx * 0.022, 1.5);
 			float stepPx = rad * 0.25;
 			float r2 = rad * rad * 0.30 + 0.5;
 			vec3 sum = c0;
 			float wsum = 1.0;
-			float l0 = luma(c0);
 			for (int dy = -4; dy <= 4; dy++) {
 				for (int dx = -4; dx <= 4; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					vec2 off = vec2(float(dx), float(dy)) * stepPx / q;
 					vec3 s = videoAt(sampleUv + off);
-					float dl = luma(s) - l0;
-					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dl * dl / 0.011));
+					vec3 delta = s - c0;
+					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dot(delta, delta) / (0.22 * 0.22)));
 					sum += s * w;
 					wsum += w;
 				}
 			}
-			outRgb = mix(c0, sum / wsum, smoothMask * uLook.x * 0.92);
+			float retain = mix(0.35, 0.05, smoothStrength);
+			outRgb = mix(c0, sum / wsum, smoothMask * smoothStrength * (1.0 - retain));
 		}
-		// 3. Lab tone (brighten + warm/rosy, shadow + highlight protection).
+		// 3. Lab tone: linear brighten with shadow preservation (L 24-54) and highlight
+		//    roll-off (68-96), plus warm/rosy skin tint with lips pulled back.
 		if (uLook.y > 0.001 || uLook.z > 0.001) {
 			vec3 lab = rgbToLab(outRgb);
-			float eb = pow(clamp(uLook.y, 0.0, 1.0), 1.5);
+			float eb = clamp(uLook.y, 0.0, 1.0);
 			float et = clamp(uLook.z, 0.0, 1.0);
-			float shadow = smoothstep(12.0, 40.0, lab.x);
+			float shadow = smoothstep(24.0, 54.0, lab.x);
 			float peak = max(lab.x, max(outRgb.r, max(outRgb.g, outRgb.b)) * 100.0 * 0.86);
-			float roll = 1.0 - smoothstep(72.0, 98.0, peak);
-			float lift = eb * 10.0 * shadow * roll;
-			float chromaScale = 1.0 - 0.08 * clamp(lift / 10.0, 0.0, 1.0);
+			float roll = 1.0 - smoothstep(68.0, 96.0, peak);
+			float lift = eb * 16.0 * shadow * roll;
+			float chromaScale = 1.0 - 0.08 * clamp(lift / 16.0, 0.0, 1.0);
 			lab.x += lift;
-			lab.y = lab.y * chromaScale + et * 6.0 * shadow * roll;
-			lab.z = lab.z * chromaScale + et * 8.5 * shadow * roll;
+			lab.y = lab.y * chromaScale + et * 4.5 * shadow * roll;
+			lab.z = lab.z * chromaScale + et * 11.0 * shadow * roll;
 			outRgb = mix(outRgb, labToRgb(lab), toneMask);
 		}
-		// 3. Clarity: uniform multi-scale luma detail over the whole soft face/skin mask, so
-		//    the slider changes strength only and never leaves eye/lip box outlines. The
-		//    sample pitch follows face width, so a PiP and a full-frame preview sharpen the
-		//    same scale instead of one sharpening pores and the other large edges.
-		if (uClarity > 0.001 && regionMask > 0.001) {
+		// 4. Clarity: a soft-clipped highlight sharpen on the eyes and lips only, sampled at
+		//    a face-scaled pitch so PiP and full-frame sharpening match. Skin stays smooth
+		//    instead of having pores and blemishes amplified across the whole face.
+		if (uClarity > 0.001) {
 			float ec = clamp(uClarity, 0.0, 1.0);
-			float detailPx = max(faceWpx * 0.004, 0.5);
-			vec2 px = vec2(detailPx) / q;
-			vec3 n = 0.25 * (
-				videoAt(sampleUv + vec2(-px.x, 0.0)) +
-				videoAt(sampleUv + vec2(px.x, 0.0)) +
-				videoAt(sampleUv + vec2(0.0, -px.y)) +
-				videoAt(sampleUv + vec2(0.0, px.y))
-			);
-			vec3 n2 = 0.25 * (
-				videoAt(sampleUv + vec2(-2.0 * px.x, 0.0)) +
-				videoAt(sampleUv + vec2(2.0 * px.x, 0.0)) +
-				videoAt(sampleUv + vec2(0.0, -2.0 * px.y)) +
-				videoAt(sampleUv + vec2(0.0, 2.0 * px.y))
-			);
-			// Detail comes from the unsmoothed input so smoothing never removes what clarity
-			// can restore; the (soft - soft2) band-pass keeps 1 px micro-detail while cancelling
-			// broad blotch edges, and luminance-only gain leaves hue/warmth untouched.
-			float detail = luma(c0 - n);
-			float soft = detail / (1.0 + abs(detail) * 6.0);
-			float detail2 = luma(c0 - n2);
-			float soft2 = detail2 / (1.0 + abs(detail2) * 6.0);
-			float band = soft - soft2;
-			float capped = sign(band) * min(abs(band), abs(soft));
-			float fine = capped * soft > 0.0 ? capped : 0.0;
-			float gain = ec * (0.45 + 0.55 * ec);
-			outRgb += vec3((soft * 0.2 + fine * 1.4) * gain * regionMask);
+			float clarityMask = featureGuard * clamp(uFacePresence, 0.0, 1.0);
+			if (clarityMask > 0.001) {
+				float detailPx = max(faceWpx * 0.003, 0.75);
+				vec2 px = vec2(detailPx) / q;
+				vec3 n = 0.25 * (
+					videoAt(sampleUv + vec2(-px.x, 0.0)) +
+					videoAt(sampleUv + vec2(px.x, 0.0)) +
+					videoAt(sampleUv + vec2(0.0, -px.y)) +
+					videoAt(sampleUv + vec2(0.0, px.y))
+				);
+				float detail = luma(c0 - n);
+				float soft = detail / (1.0 + abs(detail) * 4.0);
+				outRgb += vec3(soft * ec * 0.85 * clarityMask);
+			}
 		}
 		outRgb = clamp(outRgb, 0.0, 1.0);
 	}
@@ -706,7 +710,7 @@ export function computeSlimGrid(faceData: Float32Array | null): {
 			const side = smooth((Math.abs(gx) - 0.4) / 0.45);
 			const vert = smooth(gy / 0.4) * (1 - smooth((gy - 0.9) / 0.35));
 			const taper = smooth((1.25 - Math.abs(gx)) / 0.35) * smooth((1.25 - Math.abs(gy)) / 0.35);
-			const mag = 0.26 * w * side * vert * taper;
+			const mag = 0.225 * w * side * vert * taper;
 			const base = (j * COLS + i) * 2;
 			disp[base] = (gx >= 0 ? 1 : -1) * mag;
 			disp[base + 1] = 0;

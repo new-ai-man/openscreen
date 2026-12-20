@@ -93,10 +93,10 @@ describe("app settings store", () => {
 		const store = new AppSettingsStore(dir);
 		expect(store.getSnapshot().recording).toMatchObject({
 			camBeautySmooth: 0.35,
-			camBeautyBrighten: 0.25,
-			camBeautyTone: 0.15,
-			camBeautySlim: 0.1,
-			camBeautyClarity: 0.2,
+			camBeautyBrighten: 0.2,
+			camBeautyTone: 0,
+			camBeautySlim: 0,
+			camBeautyClarity: 0,
 		});
 		store.setRecordingPreferences({ camBeautySmooth: 0.7, camBeautySlim: 0.4 });
 		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
