@@ -156,10 +156,10 @@ describe("camera beauty scene contract", () => {
 	it("serializes the 5 beauty sliders (and defaults) so preview and export share one settings source", () => {
 		expect(buildSceneDescription(makeDoc()).webcamBeauty).toEqual({
 			enabled: true,
-			smooth: 0.35,
-			brighten: 0.2,
-			tone: 0,
-			slim: 0,
+			smooth: 0.6,
+			brighten: 0.5,
+			tone: 0.05,
+			slim: 0.2,
 			clarity: 0.5,
 		});
 		const scene = buildSceneDescription(
