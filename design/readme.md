@@ -168,12 +168,15 @@ changing a rule; the app is the source of truth).
 
 ### Brand mark
 
-- **`assets/logo-icon.png`** — the legacy OpenScreen app icon inherited from upstream, transparent
-  (24×24 in the topbar; the mark is a disc, so it needs a little more box than a filled tile to
-  carry the same optical weight). This is the only current raster brand asset. **The Bluer Screen
-  logo/wordmark is not designed yet**: use the text wordmark "Bluer Screen" in Geist 600, 15px,
-  `-0.015em` tracking next to the inherited icon until new brand assets land. Do not redraw or
-  recolour the inherited mark.
+- **`assets/logo-icon.png`** — the Bluer Screen mark: a capture-frame viewfinder around a play
+  triangle in the mint brand gradient, transparent background (24×24 in the topbar; no plate behind
+  it, so it needs a little more box to hold the same optical weight). Pair it with the text
+  wordmark "Bluer Screen" in Geist 600, 15px, `-0.015em` tracking.
+- Sources of truth: `icons/bluer-screen-mark.svg` (transparent glyph), `icons/bluer-screen-icon.svg`
+  (rounded blue-black app tile with mint glyph), `build/trayTemplate.svg` (monochrome tray glyph).
+  `icons/icons/{png,mac,win}` and `build/appx/` are rendered from the app-tile SVG; `public/openscreen.png`,
+  `src/assets/openscreen-mark.png`, `design/assets/logo-icon.png` and the website icons follow the
+  same marks.
 
 ---
 

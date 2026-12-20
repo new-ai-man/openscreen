@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="120" y1="70" x2="900" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#182a44"/>
+      <stop offset="0.52" stop-color="#0d1624"/>
+      <stop offset="1" stop-color="#070a10"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="486" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#10b981" stop-opacity="0.20"/>
+      <stop offset="0.62" stop-color="#10b981" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mint" x1="238" y1="214" x2="792" y2="830" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#63f3c5"/>
+      <stop offset="0.46" stop-color="#22d39b"/>
+      <stop offset="1" stop-color="#0d9a70"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+
+  <!-- rounded tile: deep blue-black canvas with a restrained mint glow -->
+  <rect x="24" y="24" width="976" height="976" rx="226" fill="url(#tile)"/>
+  <rect x="24" y="24" width="976" height="976" rx="226" fill="url(#glow)"/>
+  <rect x="28" y="28" width="968" height="968" rx="222" fill="none" stroke="url(#rim)" stroke-width="7"/>
+
+  <!-- capture viewfinder corners + play: screen recording and editing in one mark -->
+  <g fill="none" stroke="url(#mint)" stroke-width="74" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 252 434 V 360 Q 252 252 360 252 H 434"/>
+    <path d="M 590 252 H 664 Q 772 252 772 360 V 434"/>
+    <path d="M 772 590 V 664 Q 772 772 664 772 H 590"/>
+    <path d="M 434 772 H 360 Q 252 772 252 664 V 590"/>
+  </g>
+  <path d="M 452 396 L 452 628 L 642 512 Z" fill="url(#mint)" stroke="url(#mint)" stroke-width="56" stroke-linejoin="round"/>
+</svg>

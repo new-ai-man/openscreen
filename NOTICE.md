@@ -47,8 +47,8 @@ blind find/replace):
 
 Not yet migrated (needs new brand assets/accounts before replacing):
 
-- App icons, tray icons, logos, installer artwork, and screenshots (`icons/`, `public/`, `design/`,
-  `docs/assets/`).
+- Installer artwork and screenshots (`docs/assets/`); app icons, tray icons and logos were migrated
+  to Bluer Screen's own capture-frame + play mark (`icons/bluer-screen-icon.svg`).
 - `website/` (Docusaurus) and `site/` (marketing site) content, domains and deployment settings.
 - Release signing identities, Windows Store publisher/identity (AppX publisher is a placeholder
   until a real Partner Center identity exists), auto-update feed ownership verification, and

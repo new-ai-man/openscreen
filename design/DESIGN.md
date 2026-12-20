@@ -164,4 +164,4 @@ The full rule set, with sources in the app, is **EDITOR CONTROLS** in `readme.md
 ## Open questions / follow-ups
 
 - The token tables above predate `tokens/v4.css`; where they disagree, `src/styles/design-tokens.css` (and its re-export `tokens/v4.css`, synced with `node scripts/check-design.mjs --sync-tokens`) wins.
-- Brand mark: `assets/logo-icon.png` is the inherited upstream OpenScreen icon, not a Bluer Screen wordmark. A new Bluer Screen logo/wordmark is still a follow-up; until it lands, pair the inherited mark with the text wordmark "Bluer Screen" (see `readme.md` "Brand mark").
+- Brand mark: `assets/logo-icon.png` is the Bluer Screen mark — a capture-frame viewfinder around a play triangle in the mint gradient, transparent background. Pair it with the text wordmark "Bluer Screen" (see `readme.md` "Brand mark"). The app tile lives in `icons/bluer-screen-icon.svg`.

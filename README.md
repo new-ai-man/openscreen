@@ -10,7 +10,8 @@ a schedule. Original copyright notices and third-party licenses are preserved â€
 [`NOTICE.md`](NOTICE.md), [`LICENSE`](LICENSE) and [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 > **Brand migration status:** the app identity, package metadata and user-facing UI name are now
-> Bluer Screen. Some visual assets (icons/screenshots), the documentation/marketing sites under
+> Bluer Screen. App/tray icons and brand marks now use Bluer Screen's own capture-frame mark; some
+> visual assets (screenshots, installer artwork), the documentation/marketing sites under
 > `website/` and `site/`, release signing/store identities, and technical compatibility names
 > (`.openscreen` project extension, `OPENSCREEN_*` env vars, `openscreen` CLI) are intentionally
 > not renamed yet. See [`NOTICE.md`](NOTICE.md) for the exact boundary.

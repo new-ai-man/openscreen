@@ -84,8 +84,8 @@
 	gap: 9px;
 	flex-shrink: 0;
 }
-/* Transparent aperture mark: no plate behind it, so it needs a touch more box
-   than a filled tile would to hold the same optical weight next to the wordmark. */
+/* Transparent viewfinder + play mark: no plate behind it, so it needs a touch more
+   box than a filled tile would to hold the same optical weight next to the wordmark. */
 .brand img {
 	width: 24px;
 	height: 24px;
