@@ -11,7 +11,7 @@
 // through the footage of the frame on screen (`MaskGimbal`, `FootageQuad`), and cannot leave it
 // (see `lib/ai-edition/annotations/placement.ts`).
 
-import { rectQuad } from "@/lib/ai-edition/annotations/footageQuad";
+import { footagePoint, rectQuad } from "@/lib/ai-edition/annotations/footageQuad";
 import { belongsInFrame, fitTextBox, toFrameSpace } from "@/lib/ai-edition/annotations/placement";
 import type { AxcutAnnotationRegion } from "@/lib/ai-edition/schema";
 import { useFootageQuad } from "@/native/footageQuadStore";
@@ -107,9 +107,67 @@ export function AnnotationLayer({
 		liveFootage ??
 		rectQuad(footageInFrame.x, footageInFrame.y, footageInFrame.width, footageInFrame.height);
 
+	// An unselected blur has no DOM mask — the compositor paints it — so this
+	// transparent polygon is its only hit target. It projects through the same
+	// footage quad the selected gimbal uses, so it follows zoom and perspective.
+	const blurHitPoints = (a: AxcutAnnotationRegion) => {
+		const u0 = a.position.x / 100;
+		const v0 = a.position.y / 100;
+		const u1 = u0 + a.size.width / 100;
+		const v1 = v0 + a.size.height / 100;
+		const outline: readonly (readonly [number, number])[] =
+			a.blurData?.shape === "oval"
+				? Array.from({ length: 48 }, (_, k) => {
+						const t = (k / 48) * 2 * Math.PI;
+						return [
+							u0 + (u1 - u0) * (0.5 + 0.5 * Math.cos(t)),
+							v0 + (v1 - v0) * (0.5 + 0.5 * Math.sin(t)),
+						] as const;
+					})
+				: [
+						[u0, v0],
+						[u1, v0],
+						[u1, v1],
+						[u0, v1],
+					];
+		return outline
+			.map(([u, v]) => {
+				const [x, y] = footagePoint(quad, u, v);
+				return `${x * frameWidth},${y * frameHeight}`;
+			})
+			.join(" ");
+	};
+
 	return (
 		<div className="absolute inset-0" style={{ pointerEvents: "none" }}>
 			{visible.filter((a) => belongsInFrame(a.type)).map(overlay)}
+			{visible
+				.filter((a) => !belongsInFrame(a.type) && a.id !== selectedAnnotationId)
+				.map((a) => (
+					<svg
+						key={`blur-hit-${a.id}`}
+						className="absolute inset-0"
+						width="100%"
+						height="100%"
+						viewBox={`0 0 ${frameWidth} ${frameHeight}`}
+						preserveAspectRatio="none"
+						style={{ zIndex: a.zIndex, pointerEvents: "none", overflow: "visible" }}
+						data-testid={`blur-hit-layer-${a.id}`}
+					>
+						<polygon
+							points={blurHitPoints(a)}
+							fill="transparent"
+							stroke="none"
+							style={{ pointerEvents: "all", cursor: "pointer" }}
+							data-testid={`blur-hit-${a.id}`}
+							onPointerDown={(event) => event.stopPropagation()}
+							onClick={(event) => {
+								event.stopPropagation();
+								handleClick(a.id);
+							}}
+						/>
+					</svg>
+				))}
 			{/* Only the selected blur has a gimbal: the mask itself is painted by the compositor. */}
 			{visible
 				.filter((a) => !belongsInFrame(a.type) && a.id === selectedAnnotationId)

@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Камера на весь экран",
 		"cameraFullscreenItem": "Камера на весь экран {{index}}",
 		"zoomFit": "Вписать шкалу времени",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Сбросить масштаб"
 	},
 	"trails": {
 		"zoomIn": "Приближение: вид приближается до начала масштабирования",
@@ -152,7 +153,13 @@
 		"railVideo": "Видео",
 		"railVisual": "Визуал",
 		"railCamera": "Камера",
-		"railEdit": "Монтаж"
+		"railEdit": "Монтаж",
+		"displayOptions": "Отображение таймлайна",
+		"trackHeight": "Высота дорожки",
+		"waveformHeight": "Размер волновой формы",
+		"waveformLow": "Низкий",
+		"waveformMedium": "Средний",
+		"waveformHigh": "Высокий"
 	},
 	"layouts": {
 		"title": "Макеты",

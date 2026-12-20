@@ -4,6 +4,7 @@ import {
 	Clapperboard,
 	Clock,
 	Crosshair,
+	EllipsisVertical,
 	Eraser,
 	EyeOff,
 	Gauge,
@@ -24,6 +25,7 @@ import {
 	ZoomOut,
 } from "lucide-react";
 import {
+	type CSSProperties,
 	Fragment,
 	type PointerEvent as ReactPointerEvent,
 	type RefObject,
@@ -62,6 +64,18 @@ import { useCaptions } from "@/lib/ai-edition/store/useCaptions";
 import { useChatPromptBus } from "@/lib/ai-edition/store/useChatPromptBus";
 import { useEditorSettings } from "@/lib/ai-edition/store/useEditorSettings";
 import { collectAutoZoomSuggestionsForLatestDocument } from "@/lib/ai-edition/timeline/apply-auto-zooms";
+import {
+	clampTrackScale,
+	readTrackScale,
+	readWaveformLevel,
+	TRACK_SCALE_MAX,
+	TRACK_SCALE_MIN,
+	TRACK_SCALE_STEP_PCT,
+	WAVEFORM_HEIGHT_PCT,
+	type WaveformLevel,
+	writeTrackScale,
+	writeWaveformLevel,
+} from "@/lib/ai-edition/timeline/displayPrefs";
 import { formatSec } from "@/lib/ai-edition/timeline/format";
 import {
 	newRegionDurationSec,
@@ -124,6 +138,35 @@ import {
 	ToolId,
 } from "./timelineParts";
 
+const WAVEFORM_OPTIONS: Array<{ level: WaveformLevel; labelKey: string }> = [
+	{ level: "low", labelKey: "tracks.waveformLow" },
+	{ level: "medium", labelKey: "tracks.waveformMedium" },
+	{ level: "high", labelKey: "tracks.waveformHigh" },
+];
+
+function WaveformLevelIcon({ level }: { level: WaveformLevel }) {
+	const maxHeight = level === "low" ? 6 : level === "medium" ? 10 : 15;
+	const shape = [0.35, 0.7, 0.9, 1, 0.7, 0.95, 0.5, 0.3];
+	return (
+		<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" focusable="false">
+			{shape.map((ratio, index) => {
+				const height = Math.max(2, Math.round(maxHeight * ratio));
+				return (
+					<rect
+						key={index}
+						x={1.5 + index * 2.5}
+						y={(16 - height) / 2}
+						width="1.6"
+						height={height}
+						rx="0.8"
+						fill="currentColor"
+					/>
+				);
+			})}
+		</svg>
+	);
+}
+
 export function V4Timeline({
 	tl,
 	setCurrentTime,
@@ -139,6 +182,9 @@ export function V4Timeline({
 	onAnnotationRowCountChange,
 	onPrivacyRowCountChange,
 	onVisualRowCountChange,
+	onTrackScaleChange,
+	selectedCaptionId,
+	onSelectCaption,
 }: {
 	tl: TimelineApi;
 	setCurrentTime: (sec: number) => void;
@@ -163,6 +209,11 @@ export function V4Timeline({
 	onPrivacyRowCountChange?: (rowCount: number) => void;
 	/** Exact rendered merged visual lane (annotations + spotlight/blur + effects) row count. */
 	onVisualRowCountChange?: (rowCount: number) => void;
+	/** Live track-height multiplier, so the shell's auto-fit expansion scales with it. */
+	onTrackScaleChange?: (scale: number) => void;
+	/** Caption cue selected outside the region selection model (preview or pill click). */
+	selectedCaptionId?: string | null;
+	onSelectCaption?: (id: string | null) => void;
 }) {
 	const t = useScopedT("timeline");
 	const ts = useScopedT("settings");
@@ -217,6 +268,25 @@ export function V4Timeline({
 	const [autoEnhanceOpen, setAutoEnhanceOpen] = useState(false);
 	const [audioMenuOpen, setAudioMenuOpen] = useState(false);
 	const [layoutOpen, setLayoutOpen] = useState(false);
+	const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
+	const [trackScale, setTrackScale] = useState(readTrackScale);
+	const [waveformLevel, setWaveformLevel] = useState<WaveformLevel>(readWaveformLevel);
+	const changeTrackScale = useCallback((percent: number) => {
+		const next = clampTrackScale(percent / 100);
+		setTrackScale(next);
+		writeTrackScale(next);
+	}, []);
+	const changeWaveformLevel = useCallback((level: WaveformLevel) => {
+		setWaveformLevel(level);
+		writeWaveformLevel(level);
+	}, []);
+	useEffect(() => {
+		onTrackScaleChange?.(trackScale);
+	}, [trackScale, onTrackScaleChange]);
+	const regionPadPx = REGION_LANE_PAD_PX * trackScale;
+	const regionStepPx = REGION_ROW_STEP_PX * trackScale;
+	const trackSliderFillPct =
+		((trackScale - TRACK_SCALE_MIN) / (TRACK_SCALE_MAX - TRACK_SCALE_MIN)) * 100;
 	// Subscribe to availability, not the time itself: the full timeline must not
 	// re-render on every playhead tick while it stays inside the same footage.
 	const canChangeLayout = useProjectStore(
@@ -527,6 +597,7 @@ export function V4Timeline({
 			const target = e.target as HTMLElement;
 			if (target.closest("[data-clip-id]") || target.closest(`.${styles.lanePill}`)) return;
 			tl.clearSelection();
+			onSelectCaption?.(null);
 			seekToClientX(e.clientX, true);
 			// Sonde de fluidité (diagnostic) : marque la fenêtre de drag pour que les
 			// intervalles rAF mesurés pendant le scrub soient comptés à part.
@@ -554,7 +625,7 @@ export function V4Timeline({
 			window.addEventListener("pointermove", move);
 			window.addEventListener("pointerup", up);
 		},
-		[seekToClientX, tl, setCurrentTime, showLanes, canSeek, seekEpochRef],
+		[seekToClientX, tl, setCurrentTime, showLanes, canSeek, seekEpochRef, onSelectCaption],
 	);
 
 	const [activePillDrag, setActivePillDrag] = useState<{
@@ -713,7 +784,7 @@ export function V4Timeline({
 				}
 				let drop: AnnotationTrackDrop | undefined;
 				if (pill.kind === "annotation" && dragMode === "move") {
-					const rowDelta = Math.round((ev.clientY - startY) / REGION_ROW_STEP_PX);
+					const rowDelta = Math.round((ev.clientY - startY) / regionStepPx);
 					if (rowDelta !== 0)
 						drop = {
 							row: originalRow + rowDelta,
@@ -747,7 +818,7 @@ export function V4Timeline({
 			window.addEventListener("pointermove", move);
 			window.addEventListener("pointerup", up);
 		},
-		[tl, selectPill, total, clips, pxPerSec, visualPills, savedVisualRows],
+		[tl, selectPill, total, clips, pxPerSec, visualPills, savedVisualRows, regionStepPx],
 	);
 
 	// Live preview geometry for an audio track being dragged (issue #350), the
@@ -1121,12 +1192,17 @@ export function V4Timeline({
 	// The left rail is a map of the tracks, not a fixed stack: a lane can be
 	// absent (no layout changes, no shader effect) or change height (extra
 	// annotation/audio rows). Position each icon against the real lane rect so
-	// the icon always points at its row, and hide the ones with no lane.
+	// the icon always points at its row, and hide the ones with no lane. The
+	// pinned video lane is sticky inside .tlTracks, so it can slide over the
+	// lanes above it while scrolling; the matching backdrop in the rail keeps
+	// their markers behind the video marker instead of stacking them on top.
 	const updateRail = useCallback(() => {
 		const rail = railRef.current;
 		const canvas = canvasRef.current;
 		if (!rail || !canvas) return;
 		const railRect = rail.getBoundingClientRect();
+		const pinnedBackdrop = rail.querySelector<HTMLElement>("[data-rail-pinned-backdrop]");
+		let clipsRect: DOMRect | null = null;
 		for (const button of rail.querySelectorAll<HTMLElement>("[data-rail-kind]")) {
 			const kind = button.dataset.railKind;
 			if (!kind) continue;
@@ -1136,8 +1212,20 @@ export function V4Timeline({
 				button.style.display = "none";
 				continue;
 			}
+			if (kind === "clips") clipsRect = rect;
 			button.style.display = "";
 			button.style.top = `${rect.top - railRect.top + rect.height / 2}px`;
+		}
+		if (pinnedBackdrop) {
+			if (clipsRect) {
+				pinnedBackdrop.style.display = "";
+				// Cover from the pinned video row to the rail's bottom edge: lanes
+				// scrolling behind the video row (and its bottom inset) must not
+				// peek out under the video marker either.
+				pinnedBackdrop.style.top = `${clipsRect.top - railRect.top}px`;
+			} else {
+				pinnedBackdrop.style.display = "none";
+			}
 		}
 	}, []);
 	const scheduleRailUpdate = useCallback(() => {
@@ -1458,7 +1546,7 @@ export function V4Timeline({
 					compact ? ` ${styles.lanePillCompact}` : ""
 				}${seg.interactive && isPillSelected(p) ? ` ${styles.lanePillSel}` : ""}`}
 				style={{
-					top: REGION_LANE_PAD_PX + seg.row * REGION_ROW_STEP_PX,
+					top: regionPadPx + seg.row * regionStepPx,
 					left: `${pctAt(seg.segStart)}%`,
 					// Measured on the expanded ruler at BOTH ends: a region straddling a pause
 					// covers it, so its box has to grow by that pause and not merely slide.
@@ -1792,7 +1880,17 @@ export function V4Timeline({
 	};
 
 	return (
-		<div className={styles.tl} ref={panelRef}>
+		<div
+			className={styles.tl}
+			ref={panelRef}
+			data-testid="v4-timeline"
+			style={
+				{
+					"--tl-track-scale": trackScale,
+					"--tl-wave-height": `${WAVEFORM_HEIGHT_PCT[waveformLevel]}%`,
+				} as CSSProperties
+			}
+		>
 			<div className={styles.tlToolbar}>
 				{showLanes ? (
 					// Its own provider rather than leaning on the app root's: the toolbar
@@ -2088,6 +2186,16 @@ export function V4Timeline({
 							<button
 								type="button"
 								className={styles.tlZoomBtn}
+								onClick={fitTimeline}
+								title={t("labels.zoomReset")}
+								aria-label={t("labels.zoomReset")}
+								data-testid="timeline-reset-zoom"
+							>
+								<Maximize2 size={14} />
+							</button>
+							<button
+								type="button"
+								className={styles.tlZoomBtn}
 								onClick={() => stepZoom("out")}
 								disabled={navSpan >= 0.9999}
 								title={tc("actions.zoomOut")}
@@ -2097,7 +2205,7 @@ export function V4Timeline({
 							</button>
 							<input
 								type="range"
-								className={styles.tlZoomSlider}
+								className={`${styles.tlRange} ${styles.tlZoomSlider}`}
 								min={0}
 								max={100}
 								step={1}
@@ -2105,6 +2213,8 @@ export function V4Timeline({
 								onChange={(e) => zoomToSpan(0.02 ** (Number(e.target.value) / 100))}
 								aria-label={t("labels.zoom")}
 								title={t("labels.zoomTip")}
+								data-testid="timeline-zoom-slider"
+								style={{ "--tl-range-fill": `${zoomSliderValue}%` } as CSSProperties}
 							/>
 							<button
 								type="button"
@@ -2117,16 +2227,66 @@ export function V4Timeline({
 								<ZoomIn size={15} />
 							</button>
 							<span className={styles.tlZoomPct}>{Math.round(100 / navSpan)}%</span>
-							<button
-								type="button"
-								className={styles.tlZoomBtn}
-								onClick={fitTimeline}
-								disabled={navSpan >= 0.999}
-								title={t("labels.zoomFit")}
-								aria-label={t("labels.zoomFit")}
-							>
-								<Maximize2 size={14} />
-							</button>
+							<Popover open={displayMenuOpen} onOpenChange={setDisplayMenuOpen}>
+								<PopoverTrigger asChild>
+									<button
+										type="button"
+										className={`${styles.tlZoomBtn}${displayMenuOpen ? ` ${styles.tlZoomBtnActive}` : ""}`}
+										title={t("tracks.displayOptions")}
+										aria-label={t("tracks.displayOptions")}
+										aria-haspopup="dialog"
+										data-testid="timeline-display-more"
+									>
+										<EllipsisVertical size={16} />
+									</button>
+								</PopoverTrigger>
+								<PopoverContent
+									align="end"
+									sideOffset={8}
+									animated={false}
+									className={styles.tlDisplayMenu}
+								>
+									<div className={styles.tlDisplayRow}>
+										<span className={styles.tlDisplayLabel}>{t("tracks.trackHeight")}</span>
+										<input
+											type="range"
+											className={`${styles.tlRange} ${styles.tlDisplayRange}`}
+											min={TRACK_SCALE_MIN * 100}
+											max={TRACK_SCALE_MAX * 100}
+											step={TRACK_SCALE_STEP_PCT}
+											value={Math.round(trackScale * 100)}
+											onChange={(e) => changeTrackScale(Number(e.target.value))}
+											aria-label={t("tracks.trackHeight")}
+											data-testid="timeline-track-height"
+											style={{ "--tl-range-fill": `${trackSliderFillPct}%` } as CSSProperties}
+										/>
+									</div>
+									<div className={styles.tlDisplayDivider} />
+									<div className={styles.tlDisplayRow}>
+										<span className={styles.tlDisplayLabel}>{t("tracks.waveformHeight")}</span>
+										<div
+											className={styles.tlWaveOptions}
+											role="group"
+											aria-label={t("tracks.waveformHeight")}
+										>
+											{WAVEFORM_OPTIONS.map((option) => (
+												<button
+													key={option.level}
+													type="button"
+													className={styles.tlWaveOption}
+													aria-label={t(option.labelKey)}
+													title={t(option.labelKey)}
+													aria-pressed={waveformLevel === option.level}
+													data-testid={`timeline-waveform-${option.level}`}
+													onClick={() => changeWaveformLevel(option.level)}
+												>
+													<WaveformLevelIcon level={option.level} />
+												</button>
+											))}
+										</div>
+									</div>
+								</PopoverContent>
+							</Popover>
 						</div>
 					</>
 				) : null}
@@ -2161,6 +2321,11 @@ export function V4Timeline({
 				<div className={styles.tlBodyRow}>
 					{showLanes ? (
 						<div ref={railRef} className={styles.tlRail}>
+							<span
+								aria-hidden="true"
+								data-rail-pinned-backdrop
+								className={styles.tlRailPinnedBackdrop}
+							/>
 							{[
 								{
 									kind: "clips",
@@ -2244,7 +2409,7 @@ export function V4Timeline({
 										className={`${styles.tlLane} ${styles.laneCaption}`}
 										data-track-kind="caption"
 										data-track-group="caption"
-										style={{ height: regionLaneHeight(captionRows.rowCount) }}
+										style={{ height: regionLaneHeight(captionRows.rowCount) * trackScale }}
 									>
 										{captionCues.length === 0 ? (
 											<span
@@ -2257,18 +2422,33 @@ export function V4Timeline({
 											captionCues.map((cue) => {
 												const start = cue.startMs / 1000;
 												const end = cue.endMs / 1000;
+												const selected = selectedCaptionId === cue.id;
+												const selectCue = () => onSelectCaption?.(cue.id);
 												return (
 													<div
 														key={cue.id}
-														className={`${styles.lanePill} ${styles.laneCaptionPill}`}
+														role="button"
+														tabIndex={0}
+														aria-pressed={selected}
+														data-caption-id={cue.id}
+														className={`${styles.lanePill} ${styles.laneCaptionPill}${selected ? ` ${styles.lanePillSel}` : ""}`}
 														style={{
 															left: `${pctOf(start)}%`,
 															top:
-																REGION_LANE_PAD_PX +
-																(captionRows.rowOf.get(cue.id) ?? 0) * REGION_ROW_STEP_PX,
+																regionPadPx + (captionRows.rowOf.get(cue.id) ?? 0) * regionStepPx,
 															width: `${pctOf(Math.max(0, end - start))}%`,
 														}}
 														title={cue.text}
+														onClick={(event) => {
+															event.stopPropagation();
+															selectCue();
+														}}
+														onKeyDown={(event) => {
+															if (event.key !== "Enter" && event.key !== " ") return;
+															event.preventDefault();
+															event.nativeEvent.stopPropagation();
+															selectCue();
+														}}
 													>
 														<Captions size={12} />
 														<span className={styles.lanePillLabel}>{cue.text}</span>
@@ -2285,7 +2465,7 @@ export function V4Timeline({
 										className={styles.tlLane}
 										data-track-kind="annotation"
 										data-track-group="visual"
-										style={{ height: regionLaneHeight(visualRows.rowCount) }}
+										style={{ height: regionLaneHeight(visualRows.rowCount) * trackScale }}
 									>
 										{renderPills(
 											effectiveVisualPills,
@@ -2332,9 +2512,10 @@ export function V4Timeline({
 										// pile nobody can aim at.
 										style={{
 											height:
-												audioRows.rowCount * AUDIO_ROW_HEIGHT_PX +
-												(audioRows.rowCount - 1) * AUDIO_ROW_GAP_PX +
-												AUDIO_LANE_PAD_PX * 2,
+												(audioRows.rowCount * AUDIO_ROW_HEIGHT_PX +
+													(audioRows.rowCount - 1) * AUDIO_ROW_GAP_PX +
+													AUDIO_LANE_PAD_PX * 2) *
+												trackScale,
 										}}
 									>
 										{tl.audioTracks.length === 0 ? (
@@ -2375,6 +2556,7 @@ export function V4Timeline({
 														widthPct={pctOf(widthSec)}
 														row={audioRows.rowOf.get(track.id) ?? 0}
 														rowHeight={AUDIO_ROW_HEIGHT_PX + AUDIO_ROW_GAP_PX}
+														trackScale={trackScale}
 														spanSec={widthSec}
 														loopWindowSec={Math.max(0, (duration || 0) - trimStart)}
 														sourceStartSec={trimStart}

@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Cámara a pantalla completa",
 		"cameraFullscreenItem": "Cámara a pantalla completa {{index}}",
 		"zoomFit": "Ajustar línea de tiempo",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Restablecer zoom"
 	},
 	"trails": {
 		"zoomIn": "Acercamiento: la vista se acerca hasta que empieza el zoom",
@@ -152,7 +153,13 @@
 		"railVideo": "Vídeo",
 		"railVisual": "Visual",
 		"railCamera": "Cámara",
-		"railEdit": "Edición"
+		"railEdit": "Edición",
+		"displayOptions": "Visualización de la línea de tiempo",
+		"trackHeight": "Altura de pista",
+		"waveformHeight": "Escala de la forma de onda",
+		"waveformLow": "Baja",
+		"waveformMedium": "Media",
+		"waveformHigh": "Alta"
 	},
 	"layouts": {
 		"title": "Disposiciones",

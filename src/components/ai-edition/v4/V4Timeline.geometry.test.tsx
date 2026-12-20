@@ -52,7 +52,12 @@ import { DEFAULT_SHORTCUTS, formatBinding } from "@/lib/shortcuts";
 import { zoomTransitionMs } from "@/lib/zoomMath/constants";
 import { V4Timeline } from "./V4Timeline";
 
-beforeEach(() => useProjectStore.setState({ currentTimeSec: 0 }));
+beforeEach(() => {
+	useProjectStore.setState({ currentTimeSec: 0 });
+	// The geometry suite reasons in the 100% track-scale coordinates; the
+	// display-controls block below clears this to exercise the compact default.
+	localStorage.setItem("os-editor-track-scale-size", "1");
+});
 
 beforeAll(() => {
 	globalThis.ResizeObserver = class {
@@ -125,6 +130,10 @@ function renderTimeline(
 	overrides: Record<string, unknown> = {},
 	canSeek?: () => boolean,
 	seekEpochRef?: { current: number },
+	captionSelection?: {
+		selectedCaptionId?: string | null;
+		onSelectCaption?: (id: string | null) => void;
+	},
 ) {
 	const tl = {
 		clips,
@@ -179,6 +188,8 @@ function renderTimeline(
 				onEditClip={vi.fn()}
 				onAddVoiceover={vi.fn()}
 				onAnnotationRowCountChange={onAnnotationRowCountChange}
+				selectedCaptionId={captionSelection?.selectedCaptionId}
+				onSelectCaption={captionSelection?.onSelectCaption}
 			/>
 		</ShortcutsProvider>
 	);
@@ -249,6 +260,27 @@ describe("timeline tracks", () => {
 		expect(lane.querySelector<HTMLElement>('[title="b"]')?.style.top).toBe("28px");
 		expect(lane.querySelector<HTMLElement>('[title="c"]')?.style.top).toBe("55px");
 		expect(lane.querySelector<HTMLElement>('[title="d"]')?.style.top).toBe("82px");
+	});
+
+	it("selects a caption pill and clears it when the empty timeline is pressed", () => {
+		captionState.cues = [{ id: "cue-1", startMs: 0, endMs: 5000, text: "hello" }];
+		const onSelectCaption = vi.fn();
+		renderTimeline(undefined, undefined, undefined, undefined, undefined, undefined, undefined, {
+			selectedCaptionId: "cue-1",
+			onSelectCaption,
+		});
+		const pill = document.querySelector<HTMLElement>('[data-caption-id="cue-1"]') as HTMLElement;
+		expect(pill.getAttribute("aria-pressed")).toBe("true");
+		expect(pill.getAttribute("role")).toBe("button");
+		expect(pill.className).toContain("lanePillSel");
+		fireEvent.click(pill);
+		expect(onSelectCaption).toHaveBeenLastCalledWith("cue-1");
+		fireEvent.keyDown(pill, { key: "Enter" });
+		expect(onSelectCaption).toHaveBeenLastCalledWith("cue-1");
+		const lane = document.querySelector<HTMLElement>('[data-track-kind="caption"]') as HTMLElement;
+		fireEvent.pointerDown(lane, { button: 0, clientX: 100 });
+		window.dispatchEvent(new MouseEvent("pointerup", { clientX: 100 }));
+		expect(onSelectCaption).toHaveBeenLastCalledWith(null);
 	});
 
 	it("shows identical nested annotations on separate rows and selects each independently", () => {
@@ -1615,6 +1647,9 @@ describe("V4Timeline merged track rail", () => {
 			"Edit",
 			"Audio",
 		]);
+		expect(document.querySelector("[data-rail-pinned-backdrop]")?.parentElement).toBe(
+			buttons[0].parentElement,
+		);
 		for (const kind of ["clips", "caption", "visual", "camera", "edit", "audio"]) {
 			expect(document.querySelector(`[data-track-group="${kind}"]`)).not.toBeNull();
 		}
@@ -1650,5 +1685,81 @@ describe("V4Timeline merged track rail", () => {
 		const pills = [...(edit?.querySelectorAll<HTMLElement>("[data-region-id]") ?? [])];
 		expect(pills).toHaveLength(2);
 		expect(pills[0].style.top).toBe(pills[1].style.top);
+	});
+});
+
+describe("timeline zoom & display controls", () => {
+	beforeEach(() => {
+		i18n.translate = null;
+		localStorage.removeItem("os-editor-track-scale-size");
+	});
+	afterEach(() => {
+		localStorage.removeItem("os-editor-track-scale-size");
+		localStorage.removeItem("os-editor-waveform-level");
+		cleanup();
+	});
+
+	it("offers a custom zoom progress slider and an always-clickable reset button", () => {
+		renderTimeline();
+		const slider = screen.getByTestId("timeline-zoom-slider") as HTMLInputElement;
+		expect(slider.className).toContain("tlRange");
+		expect(slider.style.getPropertyValue("--tl-range-fill")).toBe("0%");
+
+		const reset = screen.getByRole("button", { name: "labels.zoomReset" });
+		expect(reset).toBeEnabled();
+		zoomIn(40);
+		expect(screen.queryByText("100%")).toBeNull();
+		expect(slider.style.getPropertyValue("--tl-range-fill")).not.toBe("0%");
+
+		fireEvent.click(reset);
+		expect(screen.getByText("100%")).toBeInTheDocument();
+		expect(slider.style.getPropertyValue("--tl-range-fill")).toBe("0%");
+	});
+
+	it("opens the display menu from the button right of the percentage", async () => {
+		renderTimeline();
+		const more = screen.getByRole("button", { name: "tracks.displayOptions" });
+		expect(more).toHaveAttribute("aria-haspopup", "dialog");
+		fireEvent.click(more);
+
+		expect(await screen.findByTestId("timeline-track-height")).toBeInTheDocument();
+		expect(screen.getByTestId("timeline-waveform-high")).toBeInTheDocument();
+		expect(screen.getByTestId("timeline-waveform-low")).toBeInTheDocument();
+		expect(screen.getByTestId("timeline-waveform-medium")).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("scales track heights and waveforms from the display menu and remembers them", async () => {
+		renderTimeline();
+		const root = screen.getByTestId("v4-timeline");
+		expect(root.style.getPropertyValue("--tl-track-scale")).toBe("0.75");
+		expect(root.style.getPropertyValue("--tl-wave-height")).toBe("50%");
+		expect(
+			document.querySelector<HTMLElement>('[data-track-kind="annotation"]')?.style.height,
+		).toBe("18px");
+
+		fireEvent.click(screen.getByRole("button", { name: "tracks.displayOptions" }));
+		const heightSlider = await screen.findByTestId("timeline-track-height");
+		fireEvent.change(heightSlider, { target: { value: "150" } });
+		expect(root.style.getPropertyValue("--tl-track-scale")).toBe("1.5");
+		expect(localStorage.getItem("os-editor-track-scale-size")).toBe("1.5");
+		expect(
+			document.querySelector<HTMLElement>('[data-track-kind="annotation"]')?.style.height,
+		).toBe("36px");
+		expect(
+			document.querySelector<HTMLElement>('[data-track-kind="annotation"] [data-region-id]')?.style
+				.top,
+		).toBe("1.5px");
+
+		fireEvent.click(screen.getByTestId("timeline-waveform-high"));
+		expect(root.style.getPropertyValue("--tl-wave-height")).toBe("92%");
+		expect(screen.getByTestId("timeline-waveform-high")).toHaveAttribute("aria-pressed", "true");
+		expect(screen.getByTestId("timeline-waveform-medium")).toHaveAttribute("aria-pressed", "false");
+		expect(localStorage.getItem("os-editor-waveform-level")).toBe("high");
+
+		cleanup();
+		renderTimeline();
+		const remounted = screen.getByTestId("v4-timeline");
+		expect(remounted.style.getPropertyValue("--tl-track-scale")).toBe("1.5");
+		expect(remounted.style.getPropertyValue("--tl-wave-height")).toBe("92%");
 	});
 });

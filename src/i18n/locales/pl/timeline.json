@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Pełna kamera",
 		"cameraFullscreenItem": "Pełna kamera {{index}}",
 		"zoomFit": "Dopasuj oś czasu",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Resetuj powiększenie"
 	},
 	"trails": {
 		"zoomIn": "Najazd: widok przybliża się aż do początku powiększenia",
@@ -152,7 +153,13 @@
 		"railVideo": "Wideo",
 		"railVisual": "Wizualne",
 		"railCamera": "Kamera",
-		"railEdit": "Montaż"
+		"railEdit": "Montaż",
+		"displayOptions": "Wyświetlanie osi czasu",
+		"trackHeight": "Wysokość ścieżki",
+		"waveformHeight": "Rozmiar przebiegu",
+		"waveformLow": "Niski",
+		"waveformMedium": "Średni",
+		"waveformHigh": "Wysoki"
 	},
 	"layouts": {
 		"title": "Układy",

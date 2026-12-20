@@ -37,7 +37,8 @@
 		"cameraFullscreen": "كاميرا كاملة الشاشة",
 		"cameraFullscreenItem": "كاميرا كاملة الشاشة {{index}}",
 		"zoomFit": "ملاءمة المخطط الزمني",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "إعادة تعيين التكبير"
 	},
 	"trails": {
 		"zoomIn": "التكبير التدريجي: تقترب الصورة حتى بداية التكبير",
@@ -152,7 +153,13 @@
 		"railVideo": "فيديو",
 		"railVisual": "مرئي",
 		"railCamera": "الكاميرا",
-		"railEdit": "تحرير"
+		"railEdit": "تحرير",
+		"displayOptions": "عرض المخطط الزمني",
+		"trackHeight": "ارتفاع المسار",
+		"waveformHeight": "مقياس الموجة",
+		"waveformLow": "منخفض",
+		"waveformMedium": "متوسط",
+		"waveformHigh": "مرتفع"
 	},
 	"layouts": {
 		"title": "التخطيطات",

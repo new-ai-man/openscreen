@@ -229,13 +229,13 @@ export function AnnotationOverlay({
 			// Un texte garde sa forme : sa boîte est celle de ses mots, seule la taille change. Une
 			// flèche aussi : elle ne s'étire pas, elle grandit.
 			lockAspectRatio={isText || arrow !== null}
-			className={cn(
-				"cursor-move",
-				isSelected && "ring-2 ring-[#34B27B] ring-offset-2 ring-offset-transparent",
-			)}
+			className={cn(isSelected && "ring-2 ring-[#34B27B] ring-offset-2 ring-offset-transparent")}
 			style={{
 				zIndex: isSelectedBoost ? zIndex + 1000 : zIndex,
-				pointerEvents: isSelected ? "auto" : "none",
+				// Unselected annotations still need to take the click that selects them: the
+				// native compositor draws the pixels, so this DOM box is their only hit target.
+				pointerEvents: "auto",
+				cursor: isSelected ? "move" : "pointer",
 				border: isSelected ? "2px solid rgba(52, 178, 123, 0.8)" : "none",
 				backgroundColor: isSelected ? "rgba(52, 178, 123, 0.1)" : "transparent",
 				boxShadow: isSelected ? "0 0 0 1px rgba(52, 178, 123, 0.35)" : "none",

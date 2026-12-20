@@ -35,6 +35,7 @@ import {
 	createEmptyDocument,
 } from "@/lib/ai-edition/schema";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
+import { DEFAULT_TRACK_SCALE } from "@/lib/ai-edition/timeline/displayPrefs";
 import {
 	DEFAULT_TIMELINE_HEIGHT_PX,
 	MAX_TIMELINE_HEIGHT_PX,
@@ -257,7 +258,9 @@ describe("NewEditorShell timeline height", () => {
 		});
 
 		const expectedExpandedHeight =
-			DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + AUDIO_ROW_EXPANSION_PX;
+			DEFAULT_TIMELINE_HEIGHT_PX +
+			PRIVACY_LANE_EXPANSION_PX +
+			AUDIO_ROW_EXPANSION_PX * DEFAULT_TRACK_SCALE;
 		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedExpandedHeight}px`);
 
 		// Remove music track (returning to 1 audio row)
@@ -297,13 +300,13 @@ describe("NewEditorShell timeline height", () => {
 			useProjectStore.setState({ document: { ...doc, annotations: doc.annotations.slice(0, 2) } });
 		});
 		expect(root.style.gridTemplateRows).toBe(
-			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + 27}px`,
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + 27 * DEFAULT_TRACK_SCALE}px`,
 		);
 		act(() => {
 			useProjectStore.setState({ document: doc });
 		});
 		expect(root.style.gridTemplateRows).toBe(
-			`58px 1fr ${Math.min(MAX_TIMELINE_HEIGHT_PX, DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + 7 * 27)}px`,
+			`58px 1fr ${Math.min(MAX_TIMELINE_HEIGHT_PX, DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + 7 * 27 * DEFAULT_TRACK_SCALE)}px`,
 		);
 		act(() => {
 			useProjectStore.setState({
@@ -363,7 +366,9 @@ describe("NewEditorShell timeline height", () => {
 		) as HTMLElement;
 		const expectedRendered = Math.min(
 			MAX_TIMELINE_HEIGHT_PX,
-			DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + (rowCount - 1) * 27,
+			DEFAULT_TIMELINE_HEIGHT_PX +
+				PRIVACY_LANE_EXPANSION_PX +
+				(rowCount - 1) * 27 * DEFAULT_TRACK_SCALE,
 		);
 		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedRendered}px`);
 		const renderedTarget = Math.min(

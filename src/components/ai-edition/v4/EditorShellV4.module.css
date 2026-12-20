@@ -2207,12 +2207,88 @@
 	opacity: 0.35;
 	cursor: default;
 }
+.tlZoomBtnActive,
+.tlZoomBtnActive:hover:not(:disabled) {
+	background: var(--accent-soft, var(--surface-3));
+	color: var(--accent, var(--fg));
+}
+/* Custom timeline sliders: a slim filled track with an accent thumb, never the
+   browser's white native range box. Every pseudo-element selector carries the
+   input+type specificity so it outranks the global input[type=range] thumb rule. */
+input.tlRange[type="range"] {
+	-webkit-appearance: none;
+	appearance: none;
+	height: 18px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	--tl-range-fill: 0%;
+	--tl-range-color: var(--accent);
+	--tl-range-track: color-mix(in oklab, var(--fg) 16%, transparent);
+}
+input.tlRange[type="range"]::-webkit-slider-runnable-track {
+	height: 4px;
+	border-radius: 999px;
+	background: linear-gradient(
+		to right,
+		var(--tl-range-color) 0 var(--tl-range-fill),
+		var(--tl-range-track) var(--tl-range-fill) 100%
+	);
+}
+input.tlRange[type="range"]::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	box-sizing: border-box;
+	width: 12px;
+	height: 12px;
+	margin-top: -4px;
+	border-radius: 50%;
+	border: 2px solid var(--surface);
+	background: var(--tl-range-color);
+	box-shadow: 0 0 0 1px color-mix(in oklab, var(--tl-range-color) 55%, transparent), 0 1px 3px
+		rgba(0, 0, 0, 0.28);
+	transition: transform var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease);
+}
+input.tlRange[type="range"]:hover::-webkit-slider-thumb {
+	background: var(--tl-range-color);
+	transform: scale(1.12);
+	box-shadow: 0 0 0 1px color-mix(in oklab, var(--tl-range-color) 70%, transparent), 0 2px 5px
+		rgba(0, 0, 0, 0.32);
+}
+input.tlRange[type="range"]:active::-webkit-slider-thumb {
+	transform: scale(1.2);
+}
+input.tlRange[type="range"]:focus-visible {
+	outline: none;
+}
+input.tlRange[type="range"]:focus-visible::-webkit-slider-thumb {
+	box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--tl-range-color);
+}
+input.tlRange[type="range"]::-moz-range-track {
+	height: 4px;
+	border-radius: 999px;
+	background: var(--tl-range-track);
+}
+input.tlRange[type="range"]::-moz-range-progress {
+	height: 4px;
+	border-radius: 999px;
+	background: var(--tl-range-color);
+}
+input.tlRange[type="range"]::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	border: 2px solid var(--surface);
+	background: var(--tl-range-color);
+	box-shadow: 0 0 0 1px color-mix(in oklab, var(--tl-range-color) 55%, transparent);
+}
 .tlZoomSlider {
 	width: 110px;
 	min-width: 54px;
 	flex-shrink: 1;
-	accent-color: var(--accent);
-	cursor: pointer;
 }
 .tlZoomPct {
 	min-width: 42px;
@@ -2222,6 +2298,71 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--fg-2);
 	white-space: nowrap;
+}
+.tlDisplayMenu {
+	width: 262px;
+	padding: 12px 14px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: var(--surface-hi);
+	color: var(--fg);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.tlDisplayRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-height: 32px;
+}
+.tlDisplayLabel {
+	flex-shrink: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--fg-2);
+	white-space: nowrap;
+}
+.tlDisplayRange {
+	flex: 1;
+	min-width: 0;
+}
+.tlDisplayDivider {
+	height: 1px;
+	margin: 10px 0;
+	background: var(--border-soft);
+}
+.tlWaveOptions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.tlWaveOption {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--fg-2);
+	cursor: pointer;
+	transition: background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease),
+		color var(--motion-fast) var(--ease);
+}
+.tlWaveOption:hover {
+	background: var(--surface-2);
+	color: var(--fg);
+}
+.tlWaveOption[aria-pressed="true"] {
+	border-color: var(--accent);
+	background: var(--accent-soft, var(--surface-3));
+	color: var(--accent, var(--fg));
+}
+.tlWaveOption:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
 }
 .tlHint {
 	display: inline-flex;
@@ -2276,10 +2417,26 @@
 	overflow: hidden;
 	border-right: 1px solid var(--shell-rule-soft);
 }
+/* Opaque cover for the pinned video lane's slice of the rail, from the sticky
+   row's top down to the rail bottom. Scrolling lanes slide under the video row
+   inside .tlTracks; without this cover their rail markers stay visible and pile
+   up on top of the video marker. Painted above the normal markers (z-index 1)
+   and below the video marker (z-index 2). */
+.tlRailPinnedBackdrop {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1;
+	display: block;
+	background: var(--surface);
+}
 .tlRailBtn {
 	position: absolute;
 	top: 0;
 	left: 50%;
+	z-index: 0;
 	/* updateRail sets `top` to the lane/group's vertical center; this centers the
 	   whole marker on it. Keep the marker on one line: a stacked icon+label is
 	   taller than a 24px lane, so its icon and label spill into the neighbouring
@@ -2299,6 +2456,9 @@
 	color: var(--meta);
 	cursor: pointer;
 	transition: background 120ms ease, color 120ms ease;
+}
+.tlRailBtn[data-rail-kind="clips"] {
+	z-index: 2;
 }
 .tlRailBtn svg {
 	display: block;
@@ -2494,7 +2654,7 @@
    height is set inline per row count, and a border would change the content box. */
 .tlLane {
 	position: relative;
-	height: 24px;
+	height: calc(24px * var(--tl-track-scale, 1));
 	margin-bottom: 5px;
 	border-radius: 8px;
 	background: var(--surface);
@@ -2502,14 +2662,14 @@
 }
 /* Camera group: the zoom row and the PiP/layout strip share one lane card. */
 .tlLaneCamera {
-	height: 57px;
+	height: calc(57px * var(--tl-track-scale, 1));
 	display: flex;
 	flex-direction: column;
 }
 .cameraZoomRow {
 	position: relative;
 	flex: none;
-	height: 27px;
+	height: calc(27px * var(--tl-track-scale, 1));
 }
 .laneEmpty {
 	position: absolute;
@@ -2530,8 +2690,8 @@
 }
 .lanePill {
 	position: absolute;
-	top: 1px;
-	height: 22px;
+	top: calc(1px * var(--tl-track-scale, 1));
+	height: calc(22px * var(--tl-track-scale, 1));
 	/* The ONLY floor on a pill's width, and it is in px so it is the same hairline
 	   at every zoom: the box's width is the effect's duration, full stop. A `%`
 	   minimum is a duration in disguise (the old 1.5% drew everything shorter than
@@ -2600,8 +2760,8 @@
 	--_c: var(--annotation);
 }
 .laneCaptionPill {
-	cursor: default;
-	pointer-events: none;
+	cursor: pointer;
+	pointer-events: auto;
 }
 .laneSpeed {
 	--_c: var(--speed);
@@ -2623,8 +2783,8 @@
    it, not as another region. The part a trim cuts is hatched in the trim lane's red. */
 .zoomTrail {
 	position: absolute;
-	top: 5px;
-	height: 14px;
+	top: calc(5px * var(--tl-track-scale, 1));
+	height: calc(14px * var(--tl-track-scale, 1));
 	min-width: 1px;
 	overflow: hidden;
 	z-index: 1;
@@ -2761,7 +2921,7 @@
 /* Height is set inline from the row count — the lane grows only as far as the
    tracks actually overlap. This is the single-row floor. */
 .tlLaneAudio {
-	height: 32px;
+	height: calc(32px * var(--tl-track-scale, 1));
 }
 .tlClips {
 	position: relative;
@@ -2773,7 +2933,7 @@
 	   its true start time — measured at +2px and +6px for clips 2 and 3 of a
 	   three-clip timeline, which is 5 s and 15 s of a 30-minute recording when
 	   zoomed out, and a fraction of a second when zoomed in. See .tlClip. */
-	height: 66px;
+	height: calc(66px * var(--tl-track-scale, 1));
 	width: 100%;
 	padding: 0;
 	border: 0;
@@ -2900,7 +3060,7 @@
 	right: 0;
 	bottom: 0;
 	width: 100%;
-	height: 58%;
+	height: var(--tl-wave-height, 58%);
 	pointer-events: none;
 }
 .tlWaveArea {

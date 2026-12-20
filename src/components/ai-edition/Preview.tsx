@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CameraFullscreenRegion, ZoomFocus } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
+import type { CaptionCue, CaptionSettings } from "@/lib/ai-edition/captions";
 import type {
 	AxcutAnnotationRegion,
 	AxcutAudioTrack,
@@ -50,6 +51,10 @@ interface PreviewProps {
 	onAnnotationChange?: (id: string, patch: Partial<AxcutAnnotationRegion>) => void;
 	onAnnotationBlurDataChange?: (id: string, blurData: BlurData) => void;
 	onAnnotationCommit?: () => void;
+	captionCues?: CaptionCue[];
+	captionSettings?: CaptionSettings;
+	selectedCaptionId?: string | null;
+	onSelectCaption?: (id: string) => void;
 	seekTarget: { timeSec: number; requestId: number; preservePlayback?: boolean } | null;
 	onTimeChange: (sec: number) => void;
 	onSeek: (sec: number) => void;
@@ -87,6 +92,10 @@ export function Preview({
 	onAnnotationChange,
 	onAnnotationBlurDataChange,
 	onAnnotationCommit,
+	captionCues,
+	captionSettings,
+	selectedCaptionId,
+	onSelectCaption,
 	seekTarget,
 	onTimeChange,
 	onSeek,
@@ -232,6 +241,10 @@ export function Preview({
 						onAnnotationChange={onAnnotationChange}
 						onAnnotationBlurDataChange={onAnnotationBlurDataChange}
 						onAnnotationCommit={onAnnotationCommit}
+						captionCues={captionCues}
+						captionSettings={captionSettings}
+						selectedCaptionId={selectedCaptionId}
+						onSelectCaption={onSelectCaption}
 						seekTarget={seekTarget}
 						onTimeChange={onTimeChange}
 						onSeek={onSeek}

@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Celá kamera",
 		"cameraFullscreenItem": "Celá kamera {{index}}",
 		"zoomFit": "Přizpůsobit časovou osu",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Obnovit přiblížení"
 	},
 	"trails": {
 		"zoomIn": "Najetí: pohled se přibližuje až do začátku přiblížení",
@@ -152,7 +153,13 @@
 		"railVideo": "Video",
 		"railVisual": "Vizuál",
 		"railCamera": "Kamera",
-		"railEdit": "Střih"
+		"railEdit": "Střih",
+		"displayOptions": "Zobrazení časové osy",
+		"trackHeight": "Výška stopy",
+		"waveformHeight": "Velikost waveformu",
+		"waveformLow": "Nízká",
+		"waveformMedium": "Střední",
+		"waveformHigh": "Vysoká"
 	},
 	"layouts": {
 		"title": "Rozvržení",

@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Full Camera",
 		"cameraFullscreenItem": "Full Camera {{index}}",
 		"zoomFit": "Fit timeline",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Reset zoom"
 	},
 	"trails": {
 		"zoomIn": "Zoom-in: the view moves in until the zoom starts",
@@ -152,7 +153,13 @@
 		"railVideo": "Video",
 		"railVisual": "Visual",
 		"railCamera": "Camera",
-		"railEdit": "Edit"
+		"railEdit": "Edit",
+		"displayOptions": "Timeline display",
+		"trackHeight": "Track height",
+		"waveformHeight": "Waveform scale",
+		"waveformLow": "Low",
+		"waveformMedium": "Medium",
+		"waveformHigh": "High"
 	},
 	"layouts": {
 		"title": "Layouts",

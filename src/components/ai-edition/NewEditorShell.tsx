@@ -41,11 +41,13 @@ import {
 } from "@/lib/ai-edition/store/transcriptionStore";
 import { useUndoRedoShortcuts } from "@/lib/ai-edition/store/undo";
 import { future as redoStack, past as undoStack } from "@/lib/ai-edition/store/undoStack";
+import { useCaptions } from "@/lib/ai-edition/store/useCaptions";
 import { useChatPromptBus } from "@/lib/ai-edition/store/useChatPromptBus";
 import { useSequentialTimelineOps } from "@/lib/ai-edition/store/useSequentialTimelineOps";
 import { useTimeline } from "@/lib/ai-edition/store/useTimeline";
 import { isGeneratedAssetId } from "@/lib/ai-edition/timeline/clip-parts";
 import { mergeCloseCuts } from "@/lib/ai-edition/timeline/cut-breath";
+import { readTrackScale } from "@/lib/ai-edition/timeline/displayPrefs";
 import { newRegionDurationSec } from "@/lib/ai-edition/timeline/newRegionDuration";
 import { REGION_ROW_STEP_PX } from "@/lib/ai-edition/timeline/regionTracks";
 import {
@@ -438,11 +440,14 @@ export function NewEditorShell() {
 		() => computeAudioRowCount(document?.audioTracks ?? []),
 		[document?.audioTracks],
 	);
-	const extraAudioHeightPx = Math.max(0, audioRowCount - 1) * AUDIO_ROW_EXPANSION_PX;
+	// Track-height multiplier owned by the timeline's display popover; published back
+	// so the auto-fit row expansion below scales with the rendered rows.
+	const [trackScale, setTrackScale] = useState(readTrackScale);
+	const extraAudioHeightPx = Math.max(0, audioRowCount - 1) * AUDIO_ROW_EXPANSION_PX * trackScale;
 	// The rendered merged visual lane (annotations + spotlight/blur + effects) reports
 	// its live row count, including a drag preview.
 	const [visualRowCount, setVisualRowCount] = useState(1);
-	const extraVisualHeightPx = Math.max(0, visualRowCount - 1) * REGION_ROW_STEP_PX;
+	const extraVisualHeightPx = Math.max(0, visualRowCount - 1) * REGION_ROW_STEP_PX * trackScale;
 	// The visual lane is always present: 24px lane + 5px margin, plus extra stacked rows.
 	// Keeping this baseline reserved preserves the saved/default timeline height.
 	const extraVisualBaseHeightPx = 29;
@@ -502,6 +507,28 @@ export function NewEditorShell() {
 		[document, transcriptions],
 	);
 	const tl = useTimeline();
+	const captions = useCaptions();
+	const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
+	useEffect(() => {
+		if (selectedCaptionId && !captions.cues.some((cue) => cue.id === selectedCaptionId)) {
+			setSelectedCaptionId(null);
+		}
+	}, [captions.cues, selectedCaptionId]);
+	useEffect(() => {
+		if (selectedCaptionId && (tl.selection || tl.clipSelection || tl.selectedAudioTrackId)) {
+			setSelectedCaptionId(null);
+		}
+	}, [selectedCaptionId, tl.selection, tl.clipSelection, tl.selectedAudioTrackId]);
+	const handleSelectCaption = useCallback(
+		(id: string | null) => {
+			setSelectedCaptionId(id);
+			if (!id) return;
+			tl.clearSelection();
+			setFacet("transcript");
+			setInspectorOpen(true);
+		},
+		[tl],
+	);
 	// An undo only puts the restored document back in the store and marks it dirty,
 	// so without this the reverted state never reached disk: close the window and the
 	// edit the user just undid came back. `history: false` is load-bearing — a
@@ -2224,10 +2251,14 @@ export function NewEditorShell() {
 					dockGrip={inspectorDockGrip}
 					tl={tl}
 					onFacetChange={(f) => {
+						setSelectedCaptionId(null);
 						setFacet(f);
 						setInspectorOpen(true);
 					}}
-					onToggleOpen={() => setInspectorOpen((v) => !v)}
+					onToggleOpen={() => {
+						setSelectedCaptionId(null);
+						setInspectorOpen((v) => !v);
+					}}
 					onResizeStart={startInspectorResize}
 					clips={tl.clips}
 					onEditClip={setEditClipTarget}
@@ -2246,6 +2277,7 @@ export function NewEditorShell() {
 					<PreviewHeader
 						dockGrip={previewDockGrip}
 						onOpenComposition={() => {
+							setSelectedCaptionId(null);
 							setFacet("effects");
 							setInspectorOpen(true);
 						}}
@@ -2289,6 +2321,10 @@ export function NewEditorShell() {
 								tl.updateAnnotationLive(id, { blurData })
 							}
 							onAnnotationCommit={() => void tl.commitAnnotationChange()}
+							captionCues={captions.cues}
+							captionSettings={captions.settings}
+							selectedCaptionId={selectedCaptionId}
+							onSelectCaption={handleSelectCaption}
 							seekTarget={seekTarget}
 							onTimeChange={handleTimeChange}
 							onSeek={handleSeek}
@@ -2350,6 +2386,7 @@ export function NewEditorShell() {
 				/>
 				<V4Timeline
 					onVisualRowCountChange={setVisualRowCount}
+					onTrackScaleChange={setTrackScale}
 					tl={tl}
 					setCurrentTime={handleSeek}
 					canSeek={canSeek}
@@ -2360,6 +2397,8 @@ export function NewEditorShell() {
 					onTogglePlay={togglePlay}
 					onAddVoiceover={openVoiceoverFlow}
 					onEditClip={setEditClipTarget}
+					selectedCaptionId={selectedCaptionId}
+					onSelectCaption={handleSelectCaption}
 				/>
 			</div>
 

@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Tam Ekran Kamera",
 		"cameraFullscreenItem": "Tam Ekran Kamera {{index}}",
 		"zoomFit": "Zaman çizelgesine sığdır",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Yakınlaştırmayı sıfırla"
 	},
 	"trails": {
 		"zoomIn": "Yakınlaşma: görüntü, yakınlaştırma başlayana kadar yaklaşır",
@@ -152,7 +153,13 @@
 		"railVideo": "Video",
 		"railVisual": "Görsel",
 		"railCamera": "Kamera",
-		"railEdit": "Düzenleme"
+		"railEdit": "Düzenleme",
+		"displayOptions": "Zaman çizelgesi görünümü",
+		"trackHeight": "Parça yüksekliği",
+		"waveformHeight": "Dalga formu ölçeği",
+		"waveformLow": "Düşük",
+		"waveformMedium": "Orta",
+		"waveformHigh": "Yüksek"
 	},
 	"layouts": {
 		"title": "Yerleşimler",

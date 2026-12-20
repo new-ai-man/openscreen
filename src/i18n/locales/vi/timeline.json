@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Camera Toàn màn hình",
 		"cameraFullscreenItem": "Camera Toàn màn hình {{index}}",
 		"zoomFit": "Vừa khung thời gian",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Đặt lại thu phóng"
 	},
 	"trails": {
 		"zoomIn": "Phóng to: khung hình phóng to dần cho đến khi bắt đầu thu phóng",
@@ -152,7 +153,13 @@
 		"railVideo": "Video",
 		"railVisual": "Hình ảnh",
 		"railCamera": "Camera",
-		"railEdit": "Dựng"
+		"railEdit": "Dựng",
+		"displayOptions": "Hiển thị dòng thời gian",
+		"trackHeight": "Chiều cao rãnh",
+		"waveformHeight": "Tỷ lệ dạng sóng",
+		"waveformLow": "Thấp",
+		"waveformMedium": "Trung bình",
+		"waveformHigh": "Cao"
 	},
 	"layouts": {
 		"title": "Bố cục",

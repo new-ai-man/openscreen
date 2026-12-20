@@ -37,7 +37,8 @@
 		"cameraFullscreen": "全螢幕攝影機",
 		"cameraFullscreenItem": "全螢幕攝影機 {{index}}",
 		"zoomFit": "符合時間軸",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "重設縮放"
 	},
 	"trails": {
 		"zoomIn": "放大過程：畫面在縮放開始前逐漸放大",
@@ -152,7 +153,13 @@
 		"railVideo": "影片",
 		"railVisual": "畫面",
 		"railCamera": "鏡頭",
-		"railEdit": "剪輯"
+		"railEdit": "剪輯",
+		"displayOptions": "時間軸顯示",
+		"trackHeight": "軌道高度",
+		"waveformHeight": "波形比例",
+		"waveformLow": "低",
+		"waveformMedium": "中",
+		"waveformHigh": "高"
 	},
 	"layouts": {
 		"title": "版面配置",

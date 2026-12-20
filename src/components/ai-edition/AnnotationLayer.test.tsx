@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AxcutAnnotationRegion } from "@/lib/ai-edition/schema";
 import { publishFootageQuad } from "@/native/footageQuadStore";
@@ -49,6 +49,7 @@ function region(overrides: Partial<AxcutAnnotationRegion>): AxcutAnnotationRegio
 const FOOTAGE = { x: 100, y: 50, width: 800, height: 400 };
 
 function layer(annotations: AxcutAnnotationRegion[], selectedAnnotationId: string | null = null) {
+	const onSelectAnnotation = vi.fn();
 	const view = render(
 		<AnnotationLayer
 			annotations={annotations}
@@ -57,14 +58,14 @@ function layer(annotations: AxcutAnnotationRegion[], selectedAnnotationId: strin
 			frameWidth={1000}
 			frameHeight={500}
 			footage={FOOTAGE}
-			onSelectAnnotation={vi.fn()}
+			onSelectAnnotation={onSelectAnnotation}
 			onChange={vi.fn()}
 			onCommit={vi.fn()}
 		/>,
 	);
 	const frame = view.container.firstElementChild as HTMLElement;
 	const boxes = [...view.container.querySelectorAll<HTMLElement>(".react-draggable")];
-	return { frame, boxes, view };
+	return { frame, boxes, view, onSelectAnnotation };
 }
 
 /** The corners of the selected blur's gimbal, frame px. */
@@ -118,6 +119,42 @@ describe("AnnotationLayer", () => {
 		act(() => publishFootageQuad([0.1, 0.1, 0.9, 0.2, 0.9, 0.8, 0.1, 0.9], true));
 		const [tl, tr] = maskCorners(view.container);
 		expect(tr[1]).toBeGreaterThan(tl[1]);
+	});
+
+	it("lets an unselected annotation take the click that selects it, even over the padding", () => {
+		const { boxes, onSelectAnnotation } = layer([region({ space: "frame" })]);
+		expect(boxes[0].style.pointerEvents).toBe("auto");
+		expect(boxes[0].style.cursor).toBe("pointer");
+		fireEvent.click(boxes[0]);
+		expect(onSelectAnnotation).toHaveBeenCalledWith("a");
+	});
+
+	it("gives an unselected blur a clickable polygon on the footage", () => {
+		const { view, onSelectAnnotation } = layer([
+			region({ id: "blur-1", type: "blur", content: "" }),
+		]);
+		expect(view.container.querySelector("[data-testid=mask-gimbal]")).toBeNull();
+		const hit = view.container.querySelector<SVGPolygonElement>("[data-testid=blur-hit-blur-1]");
+		// Same footprint the selected gimbal shows: 10..40 % × 20..60 % of the
+		// 800×400 footage at (100, 50).
+		const points = (hit?.getAttribute("points") ?? "")
+			.split(" ")
+			.map((pair) => pair.split(",").map((n) => Math.round(Number(n))));
+		expect(points).toEqual([
+			[180, 130],
+			[420, 130],
+			[420, 290],
+			[180, 290],
+		]);
+		expect(hit?.style.pointerEvents).toBe("all");
+		fireEvent.click(hit as SVGPolygonElement);
+		expect(onSelectAnnotation).toHaveBeenCalledWith("blur-1");
+	});
+
+	it("hands a selected blur's hit target over to its gimbal", () => {
+		const { view } = layer([region({ id: "blur-1", type: "blur", content: "" })], "blur-1");
+		expect(view.container.querySelector("[data-testid=blur-hit-blur-1]")).toBeNull();
+		expect(view.container.querySelector("[data-testid=mask-gimbal]")).not.toBeNull();
 	});
 
 	it("frames an arrow, not the empty box around it", () => {

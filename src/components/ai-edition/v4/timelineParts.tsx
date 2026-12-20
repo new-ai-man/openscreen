@@ -405,6 +405,7 @@ export const AudioLanePill = memo(function AudioLanePill({
 	loopWindowSec,
 	row,
 	rowHeight,
+	trackScale = 1,
 	selected,
 	onStartDrag,
 	onSelect,
@@ -431,6 +432,8 @@ export const AudioLanePill = memo(function AudioLanePill({
 	 *  overlapping tracks are stacked rather than drawn on top of each other. */
 	row: number;
 	rowHeight: number;
+	/** Track-height multiplier from the timeline display popover. */
+	trackScale?: number;
 	selected: boolean;
 	onStartDrag: (e: ReactPointerEvent, track: AxcutAudioTrack, mode: "move" | "l" | "r") => void;
 	onSelect: (id: string) => void;
@@ -455,6 +458,8 @@ export const AudioLanePill = memo(function AudioLanePill({
 	} | null;
 }) {
 	const duration = assetDurationSec ?? track.durationSec;
+	const rowTop = (AUDIO_LANE_PAD_PX + row * rowHeight) * trackScale;
+	const pillHeight = AUDIO_ROW_HEIGHT_PX * trackScale;
 	return (
 		<>
 			{/* The rest of the tape, dimmed and unclickable, behind the pill — so the pill
@@ -468,8 +473,8 @@ export const AudioLanePill = memo(function AudioLanePill({
 					style={{
 						left: `${ghost.leftPct}%`,
 						width: `${ghost.widthPct}%`,
-						top: AUDIO_LANE_PAD_PX + row * rowHeight,
-						height: AUDIO_ROW_HEIGHT_PX,
+						top: rowTop,
+						height: pillHeight,
 					}}
 				>
 					<ClipWaveform
@@ -491,8 +496,8 @@ export const AudioLanePill = memo(function AudioLanePill({
 					left: `${leftPct}%`,
 					width: `${widthPct}%`,
 					minWidth: 3,
-					top: AUDIO_LANE_PAD_PX + row * rowHeight,
-					height: AUDIO_ROW_HEIGHT_PX,
+					top: rowTop,
+					height: pillHeight,
 				}}
 				// Body drag moves the track; it also selects and stops the .tlTracks scrub.
 				onPointerDown={(e) => onStartDrag(e, track, "move")}

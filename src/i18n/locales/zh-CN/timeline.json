@@ -37,7 +37,8 @@
 		"cameraFullscreen": "全屏摄像头",
 		"cameraFullscreenItem": "全屏摄像头 {{index}}",
 		"zoomFit": "适应时间轴",
-		"privacyItem": "聚光灯和打码"
+		"privacyItem": "聚光灯和打码",
+		"zoomReset": "重置缩放"
 	},
 	"trails": {
 		"zoomIn": "放大过程：画面在缩放开始前逐渐放大",
@@ -152,7 +153,13 @@
 		"railVideo": "视频",
 		"railVisual": "画面",
 		"railCamera": "镜头",
-		"railEdit": "剪辑"
+		"railEdit": "剪辑",
+		"displayOptions": "时间轴显示",
+		"trackHeight": "轨道高度",
+		"waveformHeight": "波形占比",
+		"waveformLow": "低",
+		"waveformMedium": "中",
+		"waveformHigh": "高"
 	},
 	"layouts": {
 		"title": "布局",

@@ -37,7 +37,8 @@
 		"cameraFullscreen": "دوربین تمام‌صفحه",
 		"cameraFullscreenItem": "دوربین تمام‌صفحه {{index}}",
 		"zoomFit": "جا دادن تایم‌لاین",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "بازنشانی بزرگنمایی"
 	},
 	"trails": {
 		"zoomIn": "نما به‌تدریج نزدیک می‌شود تا بزرگ‌نمایی شروع شود",
@@ -152,7 +153,13 @@
 		"railVideo": "ویدیو",
 		"railVisual": "تصویر",
 		"railCamera": "دوربین",
-		"railEdit": "ویرایش"
+		"railEdit": "ویرایش",
+		"displayOptions": "نمایش خط زمانی",
+		"trackHeight": "ارتفاع آهنگ",
+		"waveformHeight": "مقیاس شکل موج",
+		"waveformLow": "کم",
+		"waveformMedium": "متوسط",
+		"waveformHigh": "زیاد"
 	},
 	"layouts": {
 		"title": "چیدمان‌ها",

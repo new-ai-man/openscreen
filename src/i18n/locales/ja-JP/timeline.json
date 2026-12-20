@@ -37,7 +37,8 @@
 		"cameraFullscreen": "フルスクリーンカメラ",
 		"cameraFullscreenItem": "フルスクリーンカメラ {{index}}",
 		"zoomFit": "タイムラインを合わせる",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "ズームをリセット"
 	},
 	"trails": {
 		"zoomIn": "ズームイン：ズームの開始まで画面が拡大していきます",
@@ -152,7 +153,13 @@
 		"railVideo": "ビデオ",
 		"railVisual": "画面",
 		"railCamera": "カメラ",
-		"railEdit": "編集"
+		"railEdit": "編集",
+		"displayOptions": "タイムライン表示",
+		"trackHeight": "トラックの高さ",
+		"waveformHeight": "波形の比率",
+		"waveformLow": "低",
+		"waveformMedium": "中",
+		"waveformHigh": "高"
 	},
 	"layouts": {
 		"title": "レイアウト",

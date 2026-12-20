@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Full Camera",
 		"cameraFullscreenItem": "Full Camera {{index}}",
 		"zoomFit": "Tijdlijn passend maken",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Zoom resetten"
 	},
 	"trails": {
 		"zoomIn": "Inzoomen: het beeld beweegt naar binnen tot de zoom begint",
@@ -152,7 +153,13 @@
 		"railVideo": "Video",
 		"railVisual": "Beeld",
 		"railCamera": "Camera",
-		"railEdit": "Bewerken"
+		"railEdit": "Bewerken",
+		"displayOptions": "Tijdlijnweergave",
+		"trackHeight": "Trackhoogte",
+		"waveformHeight": "Golfvormgrootte",
+		"waveformLow": "Laag",
+		"waveformMedium": "Middel",
+		"waveformHigh": "Hoog"
 	},
 	"layouts": {
 		"title": "Indelingen",

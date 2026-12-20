@@ -33,6 +33,7 @@ import {
 	type ZoomFocus,
 } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
+import type { CaptionCue, CaptionSettings } from "@/lib/ai-edition/captions";
 import { clipRotation } from "@/lib/ai-edition/clipRotation";
 import { materializeLayouts, sampleLayoutRegionsAt } from "@/lib/ai-edition/document/layout";
 import {
@@ -71,6 +72,7 @@ import {
 	subscribeWebcamNativeSize,
 } from "@/native/webcamSizeCache";
 import { AnnotationLayer } from "./AnnotationLayer";
+import { CaptionHitLayer } from "./CaptionHitLayer";
 import { NativeCompositorOverlay } from "./NativeCompositorOverlay";
 import styles from "./NewEditorShell.module.css";
 import { type VideoSource, VirtualPreview } from "./VirtualPreview";
@@ -103,6 +105,11 @@ interface PreviewCanvasProps {
 	onAnnotationChange?: (id: string, patch: Partial<AxcutAnnotationRegion>) => void;
 	onAnnotationBlurDataChange?: (id: string, blurData: BlurData) => void;
 	onAnnotationCommit?: () => void;
+	/** Live caption cues/settings for the preview's click-to-select overlay. */
+	captionCues?: CaptionCue[];
+	captionSettings?: CaptionSettings;
+	selectedCaptionId?: string | null;
+	onSelectCaption?: (id: string) => void;
 	seekTarget: { timeSec: number; requestId: number; preservePlayback?: boolean } | null;
 	onTimeChange: (sec: number) => void;
 	onSeek: (sec: number) => void;
@@ -505,6 +512,17 @@ export function PreviewCanvas(props: PreviewCanvasProps) {
 						/>
 					) : null}
 				</div>
+			) : null}
+			{props.captionCues && props.captionSettings && props.onSelectCaption ? (
+				<CaptionHitLayer
+					cues={props.captionCues}
+					settings={props.captionSettings}
+					aspectValue={frameSize.width / frameSize.height}
+					currentTimeSec={props.currentTimeSec}
+					frameHeight={frameSize.height}
+					selectedCueId={props.selectedCaptionId ?? null}
+					onSelectCue={props.onSelectCaption}
+				/>
 			) : null}
 			{layout?.webcamRect && showWebcamSlot ? (
 				<div

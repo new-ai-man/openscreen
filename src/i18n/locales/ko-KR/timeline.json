@@ -37,7 +37,8 @@
 		"cameraFullscreen": "전체 화면 카메라",
 		"cameraFullscreenItem": "전체 화면 카메라 {{index}}",
 		"zoomFit": "타임라인 맞추기",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "확대/축소 초기화"
 	},
 	"trails": {
 		"zoomIn": "줌 인: 줌이 시작될 때까지 화면이 확대됩니다",
@@ -152,7 +153,13 @@
 		"railVideo": "비디오",
 		"railVisual": "화면",
 		"railCamera": "카메라",
-		"railEdit": "편집"
+		"railEdit": "편집",
+		"displayOptions": "타임라인 표시",
+		"trackHeight": "트랙 높이",
+		"waveformHeight": "파형 비율",
+		"waveformLow": "낮음",
+		"waveformMedium": "보통",
+		"waveformHigh": "높음"
 	},
 	"layouts": {
 		"title": "레이아웃",

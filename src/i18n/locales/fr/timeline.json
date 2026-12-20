@@ -37,7 +37,8 @@
 		"cameraFullscreen": "Caméra plein écran",
 		"cameraFullscreenItem": "Caméra plein écran {{index}}",
 		"zoomFit": "Ajuster la chronologie",
-		"privacyItem": "Spotlight & Blur"
+		"privacyItem": "Spotlight & Blur",
+		"zoomReset": "Réinitialiser le zoom"
 	},
 	"trails": {
 		"zoomIn": "Zoom avant : l'image se resserre jusqu'au début du zoom",
@@ -152,7 +153,13 @@
 		"railVideo": "Vidéo",
 		"railVisual": "Visuel",
 		"railCamera": "Caméra",
-		"railEdit": "Montage"
+		"railEdit": "Montage",
+		"displayOptions": "Affichage de la timeline",
+		"trackHeight": "Hauteur des pistes",
+		"waveformHeight": "Taille de la forme d’onde",
+		"waveformLow": "Bas",
+		"waveformMedium": "Moyen",
+		"waveformHigh": "Élevé"
 	},
 	"layouts": {
 		"title": "Dispositions",
