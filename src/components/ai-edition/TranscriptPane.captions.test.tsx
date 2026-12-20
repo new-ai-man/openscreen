@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
-// Issue #560: captions used to be their own inspector tab, next to the transcript
-// they are a view OF. Two tabs meant two entry points to the same background pass,
-// and the caption one was the only one many people ever found.
-//
-// So the tab is gone and its pane hangs off the transcript tab instead. What that
-// costs is reachability, and that is exactly what these assertions pin: the control
-// is present in BOTH of the transcript pane's states — including the empty one,
-// where a user with no transcript would otherwise have no way back to caption
-// settings at all — and it really does open the pane, not a rebuilt stub of it.
+// One unified studio inspector: caption views (List, Words, Style) plus clean-up,
+// chapters and narration as top-level tabs. Import lives in the header. These
+// assertions pin the default face, the transcription gate and the tab wiring.
 
 import "@testing-library/jest-dom";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -109,30 +103,58 @@ afterEach(() => {
 	cleanup();
 });
 
-describe("caption settings on the transcript tab", () => {
-	it("is reachable before any transcript exists", () => {
+describe("unified captions inspector", () => {
+	it("shows the transcription gate before any transcript exists", () => {
 		mount([]);
-		expect(screen.getByRole("button", { name: "Captions" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Captions" })).toBeInTheDocument();
 		// The single transcription gate stays where it was: on this pane, not
-		// hidden one popover deep.
+		// hidden one popover deep. Top-level studio tabs remain reachable.
 		expect(screen.getByRole("button", { name: "Transcribe now" })).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Captions" })).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Narration" })).toBeInTheDocument();
+		expect(screen.getAllByRole("button", { name: "Import subtitles" }).length).toBeGreaterThan(0);
 	});
 
-	it("opens on the timeline caption list once there is a transcript", () => {
+	it("opens on the caption list with studio tabs above caption subtabs", () => {
 		mount([TRANSCRIPT]);
 		// The caption list is the default face of the inspector, not a subpage.
 		expect(screen.getByText("Show captions")).toBeInTheDocument();
+		expect(screen.getByRole("searchbox")).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Captions" })).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByRole("tab", { name: "Clean up" })).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Chapters" })).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Narration" })).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByRole("tab", { name: "Words" })).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Style" })).toBeInTheDocument();
+		// The shell owns the only header/close; the embedded caption view adds neither.
 		expect(screen.queryByRole("heading", { name: "Transcript" })).not.toBeInTheDocument();
-		// Word-level editing lives inside the caption rows now, not in a sibling editor tab.
-		expect(screen.queryByRole("tab", { name: "Transcript" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Edit words" })).toBeInTheDocument();
 	});
 
-	it("closes the caption list back to the transcript editor", async () => {
+	it("switches between caption subtabs and studio tabs without leaving the pane", async () => {
 		const user = userEvent.setup();
 		mount([TRANSCRIPT]);
-		await user.click(screen.getByRole("button", { name: "Close" }));
-		expect(screen.queryByText("Show captions")).not.toBeInTheDocument();
-		expect(screen.getByRole("heading", { name: "Transcript" })).toBeInTheDocument();
+		await user.click(screen.getByRole("tab", { name: "Words" }));
+		expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+		expect(screen.getByText(/Double-click a word to correct it/)).toBeInTheDocument();
+		await user.click(screen.getByRole("tab", { name: "Style" }));
+		expect(screen.getByRole("group", { name: "Style" })).toBeInTheDocument();
+		await user.click(screen.getByRole("tab", { name: "Clean up" }));
+		expect(screen.getByText("Find and replace")).toBeInTheDocument();
+		expect(screen.getByText("Proofread checks")).toBeInTheDocument();
+		expect(screen.getByText("Editing style")).toBeInTheDocument();
+		await user.click(screen.getByRole("tab", { name: "Captions" }));
+		await user.click(screen.getByRole("tab", { name: "List" }));
+		expect(screen.getByRole("searchbox")).toBeInTheDocument();
+	});
+
+	it("opens subtitle import in the pane from the header", async () => {
+		const user = userEvent.setup();
+		mount([TRANSCRIPT]);
+		await user.click(screen.getByRole("button", { name: "Import subtitles" }));
+		expect(screen.getByText(/Import an \.srt or \.vtt file/)).toBeInTheDocument();
+		expect(screen.getByLabelText("Choose subtitle file")).toBeInTheDocument();
 	});
 });

@@ -43,6 +43,45 @@
 	gap: 12px;
 }
 
+.editPlanSection {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.sectionDivider {
+	height: 1px;
+	margin: 2px 0;
+	background: var(--border);
+}
+
+.styleChips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.styleChip {
+	height: 28px;
+	padding: 0 10px;
+	border: 1px solid var(--border);
+	border-radius: var(--r-pill);
+	background: var(--surface-2);
+	color: var(--muted);
+	font: 500 12px var(--font-body);
+	cursor: pointer;
+}
+
+.styleChip:hover {
+	color: var(--fg);
+}
+
+.styleChipActive {
+	background: color-mix(in oklab, var(--accent) 18%, var(--surface));
+	border-color: var(--accent);
+	color: var(--fg);
+}
+
 .intro {
 	margin: 0;
 	font: 400 13px/1.5 var(--font-body);

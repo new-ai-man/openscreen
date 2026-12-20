@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "Yapay zekâ düzenleyici",
 		"resizeChatPanel": "Sohbet panelini yeniden boyutlandır",
+		"resizeInspector": "Denetçi panelini yeniden boyutlandır",
 		"previewStage": "Önizleme alanı",
 		"resizeTimeline": "Zaman çizelgesini yeniden boyutlandır"
 	},

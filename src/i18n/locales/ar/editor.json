@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "محرّر الذكاء الاصطناعي",
 		"resizeChatPanel": "تغيير حجم لوحة المحادثة",
+		"resizeInspector": "تغيير حجم لوحة الفحص",
 		"previewStage": "منطقة المعاينة",
 		"resizeTimeline": "تغيير حجم المخطط الزمني"
 	},

@@ -99,10 +99,9 @@ import { LayoutPicker } from "./LayoutPicker";
 
 type TimelineApi = ReturnType<typeof useTimeline>;
 
-// No "captions" facet: caption settings are a popover on the transcript tab now.
-// They were never a separate concern from the transcript — they RENDER it — and two
-// tabs meant two entry points to transcription, one of which ("transcribe video",
-// on the caption tab) was the only one many users ever found. See issue #560.
+// One "captions" inspector holds captions and transcript together: the caption list,
+// word-level editing and style live as views inside it, so there is a single entry
+// point and a single close. See issue #560 and the caption/transcript unification.
 export type Facet = "effects" | "layout" | "audio" | "cursor" | "transcript";
 
 const FACETS: Array<{ id: Facet; labelKey: string; icon: typeof SlidersHorizontal }> = [
@@ -112,7 +111,7 @@ const FACETS: Array<{ id: Facet; labelKey: string; icon: typeof SlidersHorizonta
 	{ id: "layout", labelKey: "layout.title", icon: Camera },
 	{ id: "audio", labelKey: "audio.title", icon: AudioLines },
 	{ id: "cursor", labelKey: "cursor.title", icon: MousePointer2 },
-	{ id: "transcript", labelKey: "facets.transcript", icon: FileText },
+	{ id: "transcript", labelKey: "facets.captions", icon: FileText },
 ];
 
 // The rail is a column against the right edge, so its tooltips open to the left: above or below
@@ -127,6 +126,9 @@ interface FloatingInspectorProps {
 	open: boolean;
 	onFacetChange: (facet: Facet) => void;
 	onToggleOpen: () => void;
+	/** Starts a horizontal drag on the inspector's right edge; the shell owns the width so the
+	 *  preview's left inset follows the same value. */
+	onResizeStart?: (e: React.PointerEvent) => void;
 	/** Clips on the timeline, for the "Edit clip" picker — crop + trim now live
 	 * per-clip (see clipSchema.cropRegion) instead of behind a document-wide
 	 * facet, so this button opens EditClipModal directly instead of routing
@@ -146,6 +148,7 @@ export function FloatingInspector({
 	open,
 	onFacetChange,
 	onToggleOpen,
+	onResizeStart,
 	clips,
 	onEditClip,
 	transcriptProps,
@@ -177,7 +180,7 @@ export function FloatingInspector({
 	return (
 		<div className={styles.inspectorWrap}>
 			{effectiveOpen ? (
-				<div className={styles.inspector}>
+				<div className={styles.inspector} data-inspector-panel="">
 					{selection ? (
 						<SelectionPane tl={tl} onClose={() => tl.clearSelection()} />
 					) : audioTrackSelected ? (
@@ -186,6 +189,15 @@ export function FloatingInspector({
 						<FacetBody facet={facet} onCollapse={onToggleOpen} transcriptProps={transcriptProps} />
 					)}
 				</div>
+			) : null}
+			{effectiveOpen && onResizeStart ? (
+				<div
+					className={styles.inspectorResizeHandle}
+					role="separator"
+					aria-orientation="vertical"
+					aria-label={te("shell.resizeInspector")}
+					onPointerDown={onResizeStart}
+				/>
 			) : null}
 			<div className={styles.facetRail}>
 				{facets.map(({ id, labelKey, icon: Icon }) => (

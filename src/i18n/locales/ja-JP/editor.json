@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "AI エディター",
 		"resizeChatPanel": "チャットパネルのサイズを変更",
+		"resizeInspector": "インスペクターパネルのサイズを変更",
 		"previewStage": "プレビュー領域",
 		"resizeTimeline": "タイムラインのサイズを変更"
 	},

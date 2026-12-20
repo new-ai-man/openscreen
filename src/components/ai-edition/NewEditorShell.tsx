@@ -79,7 +79,6 @@ import {
 	isSeedingNativeRecording,
 	maybeSaveFreshRecordingAutoZooms,
 } from "./recordingImport";
-import { StudioToolsDialog, type StudioToolsTab } from "./StudioToolsDialog";
 import { AddAudioLayerDialog } from "./v4/AddAudioLayerDialog";
 import v4 from "./v4/EditorShellV4.module.css";
 import { type EditorMode, EditorTopBar } from "./v4/EditorTopBar";
@@ -140,6 +139,18 @@ function NativePlaybackSync({
 export const DEFAULT_TIMELINE_HEIGHT_PX = 392;
 export const MIN_TIMELINE_HEIGHT_PX = 160;
 export const MAX_TIMELINE_HEIGHT_PX = 560;
+
+export const DEFAULT_CHAT_WIDTH_PX = 336;
+export const MIN_CHAT_WIDTH_PX = 280;
+export const MAX_CHAT_WIDTH_PX = 560;
+export const MIN_INSPECTOR_WIDTH_PX = 300;
+export const MAX_INSPECTOR_WIDTH_PX = 560;
+const CHAT_WIDTH_STORAGE_KEY = "os-editor-chat-width";
+const INSPECTOR_WIDTH_STORAGE_KEY = "os-editor-inspector-width";
+/** Stage width kept clear for the video preview (plus its 16px right inset) while the inspector
+ *  is resized — the panel is an overlay, so without a cap it would squeeze the preview to nothing. */
+const MIN_PREVIEW_STAGE_ROOM_PX = 320;
+const INSPECTOR_STAGE_INSET_PX = 68;
 const TIMELINE_HEIGHT_V3_MIGRATED_KEY = "os-editor-timeline-height-v3";
 /** The Effects lane's height (`.tlLane`: 24px and a 5px margin), added while the project has an
  *  effect: the lane only shows then (`V4Timeline`). */
@@ -252,9 +263,18 @@ export function NewEditorShell() {
 			setChatOpen(true);
 		}
 	}, [pendingChatPrompt, chatOpen]);
-	const [chatWidthPx, setChatWidthPx] = useState(
-		() => Number(localStorage.getItem("os-editor-chat-width")) || 336,
-	);
+	const stageRef = useRef<HTMLElement>(null);
+	const [chatWidthPx, setChatWidthPx] = useState(() => {
+		const raw = Number(localStorage.getItem(CHAT_WIDTH_STORAGE_KEY));
+		if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_CHAT_WIDTH_PX;
+		return Math.min(MAX_CHAT_WIDTH_PX, Math.max(MIN_CHAT_WIDTH_PX, raw));
+	});
+	// Null keeps the CSS default (clamp(300px, 22cqw, 380px)) until the user drags the divider.
+	const [inspectorWidthPx, setInspectorWidthPx] = useState<number | null>(() => {
+		const raw = Number(localStorage.getItem(INSPECTOR_WIDTH_STORAGE_KEY));
+		if (!Number.isFinite(raw) || raw <= 0) return null;
+		return Math.min(MAX_INSPECTOR_WIDTH_PX, Math.max(MIN_INSPECTOR_WIDTH_PX, raw));
+	});
 	const [timelineBaseHeightPx, setTimelineBaseHeightPx] = useState(() => {
 		const raw = localStorage.getItem("os-editor-timeline-height");
 		const val = raw ? Number(raw) : 0;
@@ -303,12 +323,6 @@ export function NewEditorShell() {
 	// mounted per trigger site.
 	const [editClipTarget, setEditClipTarget] = useState<AxcutClip | null>(null);
 	const [exportOpen, setExportOpen] = useState(false);
-	const [studioToolsOpen, setStudioToolsOpen] = useState(false);
-	const [studioToolsTab, setStudioToolsTab] = useState<StudioToolsTab>("editPlan");
-	const openStudioTools = useCallback((tab: StudioToolsTab = "editPlan") => {
-		setStudioToolsTab(tab);
-		setStudioToolsOpen(true);
-	}, []);
 	const [unsavedPrompt, setUnsavedPrompt] = useState<{
 		action: "close" | "new" | "open" | "record";
 		resolve: (choice: UnsavedChoice) => void;
@@ -1699,18 +1713,58 @@ export function NewEditorShell() {
 			const startWidth = chatWidthPx;
 			let latest = startWidth;
 			const move = (ev: PointerEvent) => {
-				latest = Math.min(560, Math.max(280, startWidth + (startX - ev.clientX)));
+				latest = Math.min(
+					MAX_CHAT_WIDTH_PX,
+					Math.max(MIN_CHAT_WIDTH_PX, startWidth + (startX - ev.clientX)),
+				);
 				setChatWidthPx(latest);
 			};
 			const up = () => {
 				window.removeEventListener("pointermove", move);
 				window.removeEventListener("pointerup", up);
-				localStorage.setItem("os-editor-chat-width", String(latest));
+				localStorage.setItem(CHAT_WIDTH_STORAGE_KEY, String(latest));
 			};
 			window.addEventListener("pointermove", move);
 			window.addEventListener("pointerup", up);
 		},
 		[chatWidthPx],
+	);
+
+	const startInspectorResize = useCallback(
+		(e: React.PointerEvent) => {
+			e.preventDefault();
+			const startX = e.clientX;
+			const panel = stageRef.current?.querySelector<HTMLElement>("[data-inspector-panel]");
+			const measured = panel?.getBoundingClientRect().width ?? 0;
+			const startWidth = inspectorWidthPx ?? (measured > 0 ? measured : MIN_INSPECTOR_WIDTH_PX);
+			const stageWidth = stageRef.current?.getBoundingClientRect().width ?? 0;
+			const maxWidth =
+				stageWidth > 0
+					? Math.max(
+							MIN_INSPECTOR_WIDTH_PX,
+							Math.min(
+								MAX_INSPECTOR_WIDTH_PX,
+								stageWidth - INSPECTOR_STAGE_INSET_PX - 16 - MIN_PREVIEW_STAGE_ROOM_PX,
+							),
+						)
+					: MAX_INSPECTOR_WIDTH_PX;
+			let latest = startWidth;
+			const move = (ev: PointerEvent) => {
+				latest = Math.min(
+					maxWidth,
+					Math.max(MIN_INSPECTOR_WIDTH_PX, startWidth + (ev.clientX - startX)),
+				);
+				setInspectorWidthPx(latest);
+			};
+			const up = () => {
+				window.removeEventListener("pointermove", move);
+				window.removeEventListener("pointerup", up);
+				localStorage.setItem(INSPECTOR_WIDTH_STORAGE_KEY, String(latest));
+			};
+			window.addEventListener("pointermove", move);
+			window.addEventListener("pointerup", up);
+		},
+		[inspectorWidthPx],
 	);
 
 	const startTimelineResize = useCallback(
@@ -1768,7 +1822,6 @@ export function NewEditorShell() {
 			transcriptGate.state === "blocked" && transcriptGate.reason
 				? { reason: transcriptGate.reason, message: transcriptGate.message }
 				: undefined,
-		onOpenStudioTools: openStudioTools,
 	};
 
 	return (
@@ -1815,7 +1868,16 @@ export function NewEditorShell() {
 			/>
 
 			<div className={v4.body} style={{ gridTemplateColumns: bodyColumns }}>
-				<section className={v4.stage} aria-label={te("shell.previewStage")}>
+				<section
+					ref={stageRef}
+					className={v4.stage}
+					style={
+						inspectorWidthPx != null
+							? ({ "--inspector-w": `${inspectorWidthPx}px` } as React.CSSProperties)
+							: undefined
+					}
+					aria-label={te("shell.previewStage")}
+				>
 					{mode === "edit" ? (
 						<>
 							<div
@@ -1889,6 +1951,7 @@ export function NewEditorShell() {
 									setInspectorOpen(true);
 								}}
 								onToggleOpen={() => setInspectorOpen((v) => !v)}
+								onResizeStart={startInspectorResize}
 								clips={tl.clips}
 								onEditClip={setEditClipTarget}
 								transcriptProps={transcriptProps}
@@ -2023,14 +2086,6 @@ export function NewEditorShell() {
 				onChoose={handleConfirmUnsaved}
 			/>
 			<ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} document={document} />
-			<StudioToolsDialog
-				open={studioToolsOpen}
-				initialTab={studioToolsTab}
-				onClose={() => setStudioToolsOpen(false)}
-				document={document}
-				onWrite={handleStudioWrite}
-				onSeek={handleSeek}
-			/>
 			<AddAudioLayerDialog
 				open={voiceoverFlow !== null}
 				maxDurationSec={voiceoverFlow?.maxDurationSec ?? 0}

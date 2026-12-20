@@ -1,5 +1,14 @@
 /* Captions list (the pane's primary view) and the small controls around it. */
 
+/* Inside the shared inspector Pane, whose body already carries the horizontal
+   padding these views assume live on their own. */
+.embedded {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	margin: 0 calc(-1 * var(--sp-4));
+}
+
 .tabs {
 	display: flex;
 	gap: 2px;

@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "AI 编辑器",
 		"resizeChatPanel": "调整聊天面板大小",
+		"resizeInspector": "调整检查器面板大小",
 		"previewStage": "预览区域",
 		"resizeTimeline": "调整时间轴大小"
 	},

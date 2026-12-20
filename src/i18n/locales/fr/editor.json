@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "Éditeur IA",
 		"resizeChatPanel": "Redimensionner le panneau de discussion",
+		"resizeInspector": "Redimensionner le panneau de l'inspecteur",
 		"previewStage": "Zone d'aperçu",
 		"resizeTimeline": "Redimensionner la timeline"
 	},

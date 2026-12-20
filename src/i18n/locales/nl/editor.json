@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "AI-editor",
 		"resizeChatPanel": "Formaat van chatpaneel wijzigen",
+		"resizeInspector": "Grootte van inspecteurpaneel aanpassen",
 		"previewStage": "Voorbeeldvenster",
 		"resizeTimeline": "Formaat van timeline wijzigen"
 	},

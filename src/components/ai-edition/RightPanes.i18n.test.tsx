@@ -84,7 +84,7 @@ describe("right-rail panes are localized", () => {
 		expect(screen.getByText("Blur background")).toBeInTheDocument();
 	});
 
-	it("renders the transcript pane title as 'Transcription' in French", () => {
+	it("renders the captions inspector title as 'Sous-titres' in French", () => {
 		const noop = () => {
 			/* noop */
 		};
@@ -108,10 +108,10 @@ describe("right-rail panes are localized", () => {
 				isTranscribing={false}
 			/>,
 		);
-		expect(screen.getByRole("heading", { name: "Transcription" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Sous-titres" })).toBeInTheDocument();
 	});
 
-	it("renders the transcript pane title as 'Transcript' in English", () => {
+	it("renders the captions inspector title as 'Captions' in English", () => {
 		const noop = () => {
 			/* noop */
 		};
@@ -135,6 +135,6 @@ describe("right-rail panes are localized", () => {
 				isTranscribing={false}
 			/>,
 		);
-		expect(screen.getByRole("heading", { name: "Transcript" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Captions" })).toBeInTheDocument();
 	});
 });

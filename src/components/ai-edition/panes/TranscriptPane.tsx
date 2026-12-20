@@ -3,12 +3,12 @@
 import {
 	Captions as CaptionsIcon,
 	FileText,
+	FileUp,
 	Loader2,
 	Mic,
 	Trash2,
 	Undo2,
 	Video,
-	Wand2,
 } from "lucide-react";
 import {
 	Fragment,
@@ -60,13 +60,14 @@ import {
 	type AssetTranscriptionView,
 	type TranscriptGateReason,
 } from "@/lib/ai-edition/transcription/status";
+import { CleanupTab } from "../CaptionCleanupTab";
 import { CaptionsPane } from "../CaptionsPane";
 import { insertionsEnabled } from "../insertionsEnabled";
 import styles from "../NewEditorShell.module.css";
-import type { StudioToolsTab } from "../StudioToolsDialog";
+import { ChaptersPanel, NarrationPanel, SubtitlesPanel } from "../StudioToolsDialog";
 import { useTranscriptionLabel } from "../TranscriptionStatus";
 import { transcriptionBusyLabel } from "../transcriptionBusyLabel";
-import { Pane } from "./shared";
+import { Pane, Toggle } from "./shared";
 
 function TranscriptLaneSwitch({
 	lane,
@@ -106,48 +107,6 @@ function TranscriptLaneSwitch({
 	);
 }
 
-/**
- * Caption settings, reached from the transcript tab (issue #560). Opening them swaps
- * the transcript pane for `CaptionsPane` in the same inspector card, so the settings
- * take the transcript's place and size instead of floating beside it.
- */
-function CaptionSettingsButton({ onOpen }: { onOpen: () => void }) {
-	const ts = useScopedT("settings");
-	return (
-		<button type="button" className={styles.paneHeadBtn} onClick={onOpen}>
-			<CaptionsIcon size={14} />
-			{ts("facets.captions")}
-		</button>
-	);
-}
-
-/** Desktop entry into the Studio tools dialog (edit plan, caption cleanup,
- *  subtitle import, chapters). Shown only when the shell wires the handler in. */
-function StudioToolsButton({ onOpen }: { onOpen: () => void }) {
-	const te = useScopedT("editor");
-	return (
-		<button type="button" className={styles.paneHeadBtn} onClick={onOpen}>
-			<Wand2 size={14} />
-			{te("studioTools.open")}
-		</button>
-	);
-}
-
-function PaneActions({
-	onOpenCaptions,
-	onOpenStudioTools,
-}: {
-	onOpenCaptions: () => void;
-	onOpenStudioTools?: (tab?: StudioToolsTab) => void;
-}) {
-	return (
-		<>
-			{onOpenStudioTools ? <StudioToolsButton onOpen={() => onOpenStudioTools()} /> : null}
-			<CaptionSettingsButton onOpen={onOpenCaptions} />
-		</>
-	);
-}
-
 export function TranscriptPane({
 	clips,
 	audioTracks,
@@ -168,7 +127,6 @@ export function TranscriptPane({
 	canTranscribe,
 	isTranscribing,
 	blocked,
-	onOpenStudioTools,
 	initialView = "captions",
 }: {
 	clips: AxcutClip[];
@@ -212,10 +170,6 @@ export function TranscriptPane({
 	 *  (`resolveTranscriptGate`). Silent media disable the button; anything else
 	 *  leaves it clickable. */
 	blocked?: { reason: TranscriptGateReason; message?: string };
-	/** Open the Studio tools dialog (edit plan, caption cleanup, subtitle import,
-	 *  chapters). Optional so standalone panes and older tests keep working without
-	 *  it; the shell wires it in. */
-	onOpenStudioTools?: (tab?: StudioToolsTab) => void;
 	/** Which face the inspector opens on when there is a transcript: the caption
 	 *  list (default in the editor) or the word-level transcript editor. With no
 	 *  transcript yet, the transcription gate always shows first regardless. */
@@ -230,6 +184,7 @@ export function TranscriptPane({
 	// on `cueWordId`, so a frame that doesn't cross a word boundary re-renders nothing
 	// but this component's own (cheap) lookup.
 	const currentTimeSec = useProjectStore((s) => s.currentTimeSec);
+	const saveDocument = useProjectStore((s) => s.saveDocument);
 
 	// Stored in the document, through the caption settings (issue #560). It was local
 	// state until the captions had to follow it — and the captions are burnt into the
@@ -276,6 +231,15 @@ export function TranscriptPane({
 
 	const laneSwitch =
 		voiceover.length > 0 ? <TranscriptLaneSwitch lane={activeLane} onChange={setLane} /> : null;
+	const writeDocument = useCallback(
+		async (mutate: (doc: AxcutDocument) => AxcutDocument) => {
+			if (onWriteDocument) return await onWriteDocument(mutate);
+			const doc = useProjectStore.getState().document ?? document;
+			if (!doc) return false;
+			return await saveDocument(mutate(doc), { history: true });
+		},
+		[onWriteDocument, document, saveDocument],
+	);
 	// Asked of the LANE, not the document: a project with a recording transcript and a
 	// freshly imported voiceover has transcripts, and the voiceover lane still has
 	// nothing to show — the empty state is what says so.
@@ -284,8 +248,11 @@ export function TranscriptPane({
 	// engine, nothing attempted) leaves the button worth pressing.
 	const silentMedia = blocked?.reason === "no-audio";
 	const transcriptionLabel = useTranscriptionLabel();
-	const [captionsOpen, setCaptionsOpen] = useState<boolean | null>(
-		initialView === "transcript" ? false : null,
+	const [mainTab, setMainTab] = useState<"captions" | "cleanup" | "chapters" | "narration">(
+		"captions",
+	);
+	const [captionTab, setCaptionTab] = useState<"list" | "words" | "style" | "import">(
+		initialView === "transcript" ? "words" : "list",
 	);
 	const paneBusyLabel = transcriptionBusyLabel(
 		busyView ??
@@ -300,132 +267,213 @@ export function TranscriptPane({
 		insertionsEnabled() ? "transcript.editingHintDev" : "transcript.editingHint",
 	);
 
-	// Entering the transcript inspector opens on the caption list once a transcript
-	// exists — the timeline-style manager is the default face of this pane. The
-	// word-level transcript editor stays one tab away, and the pre-transcript empty
-	// state keeps the single transcription gate until there is something to list.
-	const showCaptions = captionsOpen ?? hasAnyTranscript;
-	if (showCaptions) {
-		return (
-			<CaptionsPane
-				onClose={() => setCaptionsOpen(false)}
-				onSeek={onSeek}
-				onWriteDocument={onWriteDocument}
-			/>
-		);
-	}
+	// One inspector for captions and transcript: a single card, a single close
+	// (owned by FloatingInspector), and every caption concern behind four views:
+	// list, word-level transcript editing, style and cleanup. The pre-transcript
+	// empty state keeps the single transcription gate until there is something to
+	// configure.
+	const transcriptReady = placements.length > 0 && hasAnyTranscript;
 
-	if (placements.length === 0 || !hasAnyTranscript) {
-		return (
-			<Pane
-				title={ts("transcript.title")}
-				icon={<FileText size={16} />}
-				helpText={helpText}
-				actions={
-					<PaneActions
-						onOpenCaptions={() => setCaptionsOpen(true)}
-						onOpenStudioTools={onOpenStudioTools}
-					/>
-				}
+	const openImport = () => {
+		setMainTab("captions");
+		setCaptionTab("import");
+	};
+
+	const mainTabs: Array<{ id: typeof mainTab; label: string }> = [
+		{ id: "captions", label: ts("facets.captions") },
+		{ id: "cleanup", label: ts("transcript.cleanupView") },
+		{ id: "chapters", label: te("studioTools.tabs.chapters") },
+		{ id: "narration", label: te("studioTools.tabs.narration") },
+	];
+
+	const captionTabs: Array<{ id: typeof captionTab; label: string }> = [
+		{ id: "list", label: ts("transcript.listView") },
+		{ id: "words", label: ts("transcript.wordsView") },
+		{ id: "style", label: ts("captions.style") },
+	];
+
+	const renderCaptionsGate = () => (
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				alignItems: "center",
+				justifyContent: "center",
+				padding: 32,
+				gap: 12,
+				color: "var(--muted)",
+				textAlign: "center",
+			}}
+		>
+			{/* --muted, not --dim: dark --dim is the panel's own colour, so the icon vanished. */}
+			<FileText size={28} style={{ color: "var(--muted)" }} />
+			<p style={{ font: "500 13px var(--font-body)", color: "var(--fg-2)" }}>
+				{placements.length === 0
+					? ts("transcript.noClips")
+					: isTranscribing
+						? (paneBusyLabel ?? ts("transcript.transcribing"))
+						: silentMedia
+							? ts("transcript.noAudio")
+							: ts("transcript.noTranscript")}
+			</p>
+			<p style={{ font: "400 12px var(--font-body)", color: "var(--muted)", maxWidth: 260 }}>
+				{blocked?.reason === "failed" && blocked.message
+					? blocked.message
+					: ts("transcript.whisperHint")}
+			</p>
+			<button
+				type="button"
+				className={`${styles.btn} ${styles.btnPrimary}`}
+				onClick={onTranscribe}
+				// Nothing to retry on a media with no audio track: the run would
+				// fail on the same missing track every time.
+				disabled={!canTranscribe || isTranscribing || silentMedia}
 			>
-				{laneSwitch}
-				<div
-					style={{
-						display: "flex",
-						flexDirection: "column",
-						alignItems: "center",
-						justifyContent: "center",
-						padding: 32,
-						gap: 12,
-						color: "var(--muted)",
-						textAlign: "center",
-					}}
+				{paneBusyLabel ?? ts("transcript.transcribeNow")}
+			</button>
+			{document ? (
+				<button
+					type="button"
+					className={`${styles.btn} ${styles.btnSecondary}`}
+					onClick={openImport}
 				>
-					{/* --muted, not --dim: dark --dim is the panel's own colour, so the icon vanished. */}
-					<FileText size={28} style={{ color: "var(--muted)" }} />
-					<p style={{ font: "500 13px var(--font-body)", color: "var(--fg-2)" }}>
-						{placements.length === 0
-							? ts("transcript.noClips")
-							: isTranscribing
-								? (paneBusyLabel ?? ts("transcript.transcribing"))
-								: silentMedia
-									? ts("transcript.noAudio")
-									: ts("transcript.noTranscript")}
-					</p>
-					<p style={{ font: "400 12px var(--font-body)", color: "var(--muted)", maxWidth: 260 }}>
-						{blocked?.reason === "failed" && blocked.message
-							? blocked.message
-							: ts("transcript.whisperHint")}
-					</p>
-					<button
-						type="button"
-						className={`${styles.btn} ${styles.btnPrimary}`}
-						onClick={onTranscribe}
-						// Nothing to retry on a media with no audio track: the run would
-						// fail on the same missing track every time.
-						disabled={!canTranscribe || isTranscribing || silentMedia}
-					>
-						{paneBusyLabel ?? ts("transcript.transcribeNow")}
-					</button>
-					{onOpenStudioTools ? (
-						<button
-							type="button"
-							className={`${styles.btn} ${styles.btnSecondary}`}
-							onClick={() => onOpenStudioTools("subtitles")}
-						>
-							{te("studioTools.importSubtitlesShort")}
-						</button>
-					) : null}
-				</div>
-			</Pane>
-		);
-	}
+					{te("studioTools.importSubtitlesShort")}
+				</button>
+			) : null}
+		</div>
+	);
 
 	return (
 		<Pane
-			title={ts("transcript.title")}
-			icon={<FileText size={16} />}
+			title={ts("facets.captions")}
+			icon={<CaptionsIcon size={16} />}
 			helpText={helpText}
 			actions={
-				<PaneActions
-					onOpenCaptions={() => setCaptionsOpen(true)}
-					onOpenStudioTools={onOpenStudioTools}
-				/>
+				document ? (
+					<Tooltip content={te("studioTools.importSubtitlesShort")}>
+						<button
+							type="button"
+							className={styles.paneHeadBtn}
+							aria-label={te("studioTools.importSubtitlesShort")}
+							onClick={openImport}
+						>
+							<FileUp size={14} />
+						</button>
+					</Tooltip>
+				) : undefined
 			}
 		>
 			{laneSwitch}
-			{/* The gestures are invisible until tried: nothing on a plain word stream says
-			 * that double-click corrects and Backspace cuts. One muted line names them; the
-			 * ? popover above carries the long version (amber inserts, hover-bin restore). */}
-			<p
-				style={{
-					margin: 0,
-					padding: "2px 4px 6px",
-					font: "400 12px/1.5 var(--font-body)",
-					color: "var(--muted)",
-				}}
-			>
-				{editingHint}
-			</p>
-			{sections.map((section, idx) => (
-				<TranscriptClipBlock
-					key={section.clip.id}
-					index={idx}
-					section={section}
-					busy={busyAssetIds.includes(section.clip.assetId)}
-					busyLabel={
-						transcriptionBusyLabel(transcriptions?.[section.clip.assetId], transcriptionLabel) ??
-						undefined
-					}
-					cueWordId={cueWordId}
-					onSeek={onSeek}
-					onTrimTimelineSpan={onTrimTimelineSpan}
-					onRemoveTrimRanges={onRemoveTrimRanges}
-					onSetWordText={onSetWordText}
-					onInsertWord={onInsertWord}
-					onRemoveWords={onRemoveWords}
+			<div className={styles.captionShowRow}>
+				<span className={styles.captionShowLabel}>{ts("captions.show")}</span>
+				<Toggle
+					checked={captionSettings.enabled}
+					ariaLabel={ts("captions.show")}
+					disabled={!document || !hasAnyTranscript}
+					onChange={(next) => void setCaptionSettings({ enabled: next })}
 				/>
-			))}
+			</div>
+			<div className={styles.captionTabs} role="tablist" aria-label={ts("facets.captions")}>
+				{mainTabs.map((tab) => (
+					<button
+						key={tab.id}
+						type="button"
+						role="tab"
+						aria-selected={mainTab === tab.id}
+						className={`${styles.captionTab} ${mainTab === tab.id ? styles.captionTabActive : ""}`}
+						onClick={() => setMainTab(tab.id)}
+					>
+						{tab.label}
+					</button>
+				))}
+			</div>
+			{mainTab === "captions" ? (
+				<>
+					<div
+						className={`${styles.captionTabs} ${styles.captionSubtabs}`}
+						role="tablist"
+						aria-label={ts("facets.captions")}
+					>
+						{captionTabs.map((tab) => (
+							<button
+								key={tab.id}
+								type="button"
+								role="tab"
+								aria-selected={captionTab === tab.id}
+								className={`${styles.captionTab} ${captionTab === tab.id ? styles.captionTabActive : ""}`}
+								onClick={() => setCaptionTab(tab.id)}
+							>
+								{tab.label}
+							</button>
+						))}
+					</div>
+					{captionTab === "import" ? (
+						document ? (
+							<SubtitlesPanel
+								document={document}
+								onWrite={writeDocument}
+								t={te}
+								onImported={() => setCaptionTab("list")}
+							/>
+						) : (
+							<p className={styles.laneSwitchNote}>{te("studioTools.noDocument")}</p>
+						)
+					) : !transcriptReady ? (
+						renderCaptionsGate()
+					) : captionTab === "list" ? (
+						<CaptionsPane embedded view="list" onSeek={onSeek} onWriteDocument={onWriteDocument} />
+					) : captionTab === "style" ? (
+						<CaptionsPane embedded view="style" onSeek={onSeek} onWriteDocument={onWriteDocument} />
+					) : (
+						<>
+							{/* The gestures are invisible until tried: nothing on a plain word stream says
+							 * that double-click corrects and Backspace cuts. One muted line names them; the
+							 * ? popover above carries the long version (amber inserts, hover-bin restore). */}
+							<p
+								style={{
+									margin: 0,
+									padding: "2px 0 6px",
+									font: "400 12px/1.5 var(--font-body)",
+									color: "var(--muted)",
+								}}
+							>
+								{editingHint}
+							</p>
+							{sections.map((section, idx) => (
+								<TranscriptClipBlock
+									key={section.clip.id}
+									index={idx}
+									section={section}
+									busy={busyAssetIds.includes(section.clip.assetId)}
+									busyLabel={
+										transcriptionBusyLabel(
+											transcriptions?.[section.clip.assetId],
+											transcriptionLabel,
+										) ?? undefined
+									}
+									cueWordId={cueWordId}
+									onSeek={onSeek}
+									onTrimTimelineSpan={onTrimTimelineSpan}
+									onRemoveTrimRanges={onRemoveTrimRanges}
+									onSetWordText={onSetWordText}
+									onInsertWord={onInsertWord}
+									onRemoveWords={onRemoveWords}
+								/>
+							))}
+						</>
+					)}
+				</>
+			) : document ? (
+				mainTab === "cleanup" ? (
+					<CleanupTab document={document} onWrite={writeDocument} t={te} />
+				) : mainTab === "chapters" ? (
+					<ChaptersPanel document={document} onWrite={writeDocument} onSeek={onSeek} t={te} />
+				) : (
+					<NarrationPanel document={document} t={te} />
+				)
+			) : (
+				<p className={styles.laneSwitchNote}>{te("studioTools.noDocument")}</p>
+			)}
 		</Pane>
 	);
 }

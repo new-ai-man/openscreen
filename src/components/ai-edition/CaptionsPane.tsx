@@ -139,12 +139,20 @@ export function CaptionsPane({
 	onClose,
 	onSeek,
 	onWriteDocument,
+	embedded = false,
+	view,
 }: {
 	onClose?: () => void;
 	onSeek?: (timeSec: number) => void;
 	/** Serialized document write owned by the editor shell; standalone mounts fall
 	 *  back to the store's `saveDocument`. */
 	onWriteDocument?: (mutate: (doc: AxcutDocument) => AxcutDocument) => Promise<boolean>;
+	/** Rendered inside the shared transcript inspector: the shell owns the header,
+	 *  the close button and the view tabs. */
+	embedded?: boolean;
+	/** Which of the two caption views to show when embedded; standalone ignores it
+	 *  and keeps its own internal tab state. */
+	view?: "list" | "style";
 } = {}) {
 	const t = useScopedT("settings");
 	const te = useScopedT("editor");
@@ -565,84 +573,100 @@ export function CaptionsPane({
 		);
 	};
 
+	const activeTab = embedded ? (view ?? "list") : tab;
 	return (
 		<div
-			className={`${styles.pane} ${styles.isActive}`}
+			className={embedded ? paneStyles.embedded : `${styles.pane} ${styles.isActive}`}
 			style={{ minHeight: 0, display: "flex", flexDirection: "column" }}
 		>
-			<header
-				className={styles.paneHead}
-				style={{
-					position: "relative",
-					flexShrink: 0,
-				}}
-			>
-				<span style={{ display: "inline-flex", alignItems: "center", color: "var(--muted)" }}>
-					<CaptionsIcon size={14} />
-				</span>
-				<h2>{t("facets.captions")}</h2>
-				{/* Its own provider, like `Toggle`: the pane renders without the app's root one in the
+			{!embedded ? (
+				<header
+					className={styles.paneHead}
+					style={{
+						position: "relative",
+						flexShrink: 0,
+					}}
+				>
+					<span style={{ display: "inline-flex", alignItems: "center", color: "var(--muted)" }}>
+						<CaptionsIcon size={14} />
+					</span>
+					<h2>{t("facets.captions")}</h2>
+					{/* Its own provider, like `Toggle`: the pane renders without the app's root one in the
 				    tests. */}
-				{onClose ? (
-					<TooltipProvider>
-						<Tooltip content={tc("actions.close")}>
-							<button
-								type="button"
-								className={styles.iconBtn}
-								style={{ marginLeft: "auto" }}
-								aria-label={tc("actions.close")}
-								onClick={onClose}
-							>
-								<X size={14} />
-							</button>
-						</Tooltip>
-					</TooltipProvider>
-				) : null}
-			</header>
+					{onClose ? (
+						<TooltipProvider>
+							<Tooltip content={tc("actions.close")}>
+								<button
+									type="button"
+									className={styles.iconBtn}
+									style={{ marginLeft: "auto" }}
+									aria-label={tc("actions.close")}
+									onClick={onClose}
+								>
+									<X size={14} />
+								</button>
+							</Tooltip>
+						</TooltipProvider>
+					) : null}
+				</header>
+			) : null}
 			<div
 				className={styles.paneBody}
-				style={{
-					padding: "8px 0 16px",
-					minHeight: 0,
-					flex: "1 1 auto",
-					overflowY: "auto",
-					overflowX: "hidden",
-					scrollbarWidth: "thin",
-					scrollbarColor: "var(--border) transparent",
-				}}
+				style={
+					embedded
+						? {
+								padding: "0 0 16px",
+								minHeight: 0,
+								flex: "0 0 auto",
+								overflow: "visible",
+							}
+						: {
+								padding: "8px 0 16px",
+								minHeight: 0,
+								flex: "1 1 auto",
+								overflowY: "auto",
+								overflowX: "hidden",
+								scrollbarWidth: "thin",
+								scrollbarColor: "var(--border) transparent",
+							}
+				}
 			>
-				<div className={styles.paneRow}>
-					<span className={styles.label}>{t("captions.show")}</span>
-					<Toggle
-						checked={settings.enabled}
-						ariaLabel={t("captions.show")}
-						disabled={disabled || !hasTranscript}
-						onChange={(next) => void set({ enabled: next })}
-					/>
-				</div>
+				{!embedded ? (
+					<div className={styles.paneRow}>
+						<span className={styles.label}>{t("captions.show")}</span>
+						<Toggle
+							checked={settings.enabled}
+							ariaLabel={t("captions.show")}
+							disabled={disabled || !hasTranscript}
+							onChange={(next) => void set({ enabled: next })}
+						/>
+					</div>
+				) : null}
 
-				<div className={paneStyles.tabs} role="tablist" aria-label={t("facets.captions")}>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={tab === "list"}
-						className={`${paneStyles.tab} ${tab === "list" ? paneStyles.tabActive : ""}`}
-						onClick={() => setTab("list")}
-					>
-						{t("facets.captions")}
-					</button>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={tab === "style"}
-						className={`${paneStyles.tab} ${tab === "style" ? paneStyles.tabActive : ""}`}
-						onClick={() => setTab("style")}
-					>
-						{t("captions.style")}
-					</button>
-				</div>
+				{!embedded ? (
+					<div className={paneStyles.tabs} role="tablist" aria-label={t("facets.captions")}>
+						<button
+							type="button"
+							role="tab"
+							aria-selected={tab === "list"}
+							className={`${paneStyles.tab} ${tab === "list" ? paneStyles.tabActive : ""}`}
+							onClick={() => setTab("list")}
+						>
+							{t("facets.captions")}
+						</button>
+						<button
+							type="button"
+							role="tab"
+							aria-selected={tab === "style"}
+							className={`${paneStyles.tab} ${tab === "style" ? paneStyles.tabActive : ""}`}
+							onClick={() => setTab("style")}
+						>
+							{t("captions.style")}
+						</button>
+					</div>
+				) : null}
 
-				{tab === "list" ? (
+				{activeTab === "list" ? (
 					<div role="tabpanel" aria-label={t("facets.captions")} className={paneStyles.panel}>
 						{emptyState}
 						{hasTranscript ? (

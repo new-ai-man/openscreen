@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "KI-Editor",
 		"resizeChatPanel": "Größe des Chat-Panels ändern",
+		"resizeInspector": "Größe des Inspektor-Panels ändern",
 		"previewStage": "Vorschaubereich",
 		"resizeTimeline": "Größe der Timeline ändern"
 	},

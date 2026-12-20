@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "ویرایشگر هوش مصنوعی",
 		"resizeChatPanel": "تغییر اندازهٔ پنل گفت‌وگو",
+		"resizeInspector": "تغییر اندازه پنل بازرس",
 		"previewStage": "بخش پیش‌نمایش",
 		"resizeTimeline": "تغییر اندازهٔ تایم‌لاین"
 	},

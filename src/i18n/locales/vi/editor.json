@@ -605,6 +605,7 @@
 	"shell": {
 		"aiEditor": "Trình biên tập AI",
 		"resizeChatPanel": "Đổi kích thước bảng trò chuyện",
+		"resizeInspector": "Thay đổi kích thước bảng kiểm tra",
 		"previewStage": "Khu vực xem trước",
 		"resizeTimeline": "Đổi kích thước dòng thời gian"
 	},
