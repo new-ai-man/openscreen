@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Mọi thu phóng đều theo con trỏ. Tắt: bạn chọn điểm lấy nét cho từng thu phóng.",
 		"clearTimeline": "Xóa mọi thu phóng, đoạn cắt, thay đổi tốc độ, chú thích và Camera Toàn màn hình. Clip, âm thanh và phụ đề được giữ lại.",
 		"addTrim": "Thêm cắt: xóa một đoạn video tại thời điểm hiện tại",
+		"splitClip": "Tách clip tại thời điểm hiện tại",
+		"splitClipNoTarget": "Di chuyển đầu phát vào trong clip để tách",
 		"addAnnotation": "Thêm văn bản, mũi tên, hình ảnh hoặc làm mờ tại thời điểm hiện tại",
 		"addSpeed": "Thêm thay đổi tốc độ tại thời điểm hiện tại",
 		"addCameraFullscreen": "Đổi bố cục tại đây"
@@ -31,7 +33,8 @@
 		"imageItem": "Hình ảnh",
 		"emptyText": "Văn bản trống",
 		"cameraFullscreen": "Camera Toàn màn hình",
-		"cameraFullscreenItem": "Camera Toàn màn hình {{index}}"
+		"cameraFullscreenItem": "Camera Toàn màn hình {{index}}",
+		"zoomFit": "Vừa khung thời gian"
 	},
 	"trails": {
 		"zoomIn": "Phóng to: khung hình phóng to dần cho đến khi bắt đầu thu phóng",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Tăng cường",
 			"trim": "Cắt",
+			"split": "Tách",
 			"annotation": "Chú thích",
 			"audio": "Âm thanh",
 			"speed": "Tốc độ",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Lớp chú thích {{index}}",
-		"dragHint": "Kéo sang trái hoặc phải để di chuyển theo thời gian. Kéo lên hoặc xuống để đổi lớp; lớp cao hơn hiển thị phía trước."
+		"dragHint": "Kéo sang trái hoặc phải để di chuyển theo thời gian. Kéo lên hoặc xuống để đổi lớp; lớp cao hơn hiển thị phía trước.",
+		"caption": "Phụ đề",
+		"camera": "Camera",
+		"video": "Đoạn video",
+		"audio": "Âm thanh",
+		"effect": "Hiệu ứng",
+		"captionEmpty": "Chưa có phụ đề — bật trong bảng Phụ đề"
 	},
 	"layouts": {
 		"title": "Bố cục",

@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "映像を上下逆さまにします（逆さに取り付けたカメラなど）",
 		"pickClipTitle": "編集するクリップを選択",
+		"splitAtPlayhead": "再生ヘッドで分割",
+		"duplicate": "クリップを複製",
+		"delete": "クリップを削除",
 		"clipLabel": "クリップ {{index}}"
 	},
 	"cropDialog": {

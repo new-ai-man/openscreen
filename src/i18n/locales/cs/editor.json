@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "Otočit obraz vzhůru nohama, např. u kamery namontované obráceně",
 		"pickClipTitle": "Vyberte klip k úpravě",
+		"splitAtPlayhead": "Rozdělit na přehrávací hlavě",
+		"duplicate": "Duplikovat klip",
+		"delete": "Smazat klip",
 		"clipLabel": "Klip {{index}}"
 	},
 	"cropDialog": {

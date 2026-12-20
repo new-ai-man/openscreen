@@ -1344,7 +1344,6 @@ describe("V4Timeline toolbar tooltips", () => {
 		const chips: Record<string, string | null> = {};
 		for (const name of [
 			"buttons.addZoom",
-			"buttons.addTrim",
 			"buttons.addSpeed",
 			"buttons.addAnnotation",
 			"layouts.changeHere",
@@ -1357,7 +1356,6 @@ describe("V4Timeline toolbar tooltips", () => {
 		}
 		expect(chips).toEqual({
 			"buttons.addZoom": "Z",
-			"buttons.addTrim": "T",
 			"buttons.addSpeed": "S",
 			"buttons.addAnnotation": "A",
 			"layouts.changeHere": "C",
@@ -1377,7 +1375,7 @@ describe("V4Timeline toolbar tooltips", () => {
 		await vi.waitFor(() => expect(getShortcuts).toHaveBeenCalled());
 		await act(() => Promise.resolve());
 		expect((await tooltipOn("buttons.addZoom")).chip).toBe("Q");
-		expect((await tooltipOn("buttons.addTrim")).chip).toBe("Ctrl + Shift + T");
+		expect((await tooltipOn("buttons.splitClip")).chip).toBeNull();
 		expect((await tooltipOn("toolbar.addAudioTooltip")).chip).toBe("B");
 		// Unset actions keep their default.
 		expect((await tooltipOn("buttons.addSpeed")).chip).toBe("S");
@@ -1418,7 +1416,7 @@ describe("V4Timeline toolbar tooltips", () => {
 		const toolbar = toolbarOf();
 		const labels: Array<[name: string, label: string]> = [
 			["toolbar.autoEnhance", "toolbar.toolLabels.autoEnhance"],
-			["buttons.addTrim", "toolbar.toolLabels.trim"],
+			["buttons.splitClip", "toolbar.toolLabels.split"],
 			["buttons.addAnnotation", "toolbar.toolLabels.annotation"],
 			["toolbar.addAudioTooltip", "toolbar.toolLabels.audio"],
 			["buttons.addSpeed", "toolbar.toolLabels.speed"],

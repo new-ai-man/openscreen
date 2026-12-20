@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Todos los zooms siguen el cursor. Desactivado: tú eliges el enfoque de cada zoom.",
 		"clearTimeline": "Quitar todos los zooms, recortes, velocidades, anotaciones y Cámara a pantalla completa. Se conservan clips, audio y subtítulos.",
 		"addTrim": "Agregar un recorte: quita una parte del video en el momento actual",
+		"splitClip": "Dividir el clip en el tiempo actual",
+		"splitClipNoTarget": "Mueve el cursor dentro de un clip para dividirlo",
 		"addAnnotation": "Agregar texto, una flecha, una imagen o un desenfoque en el momento actual",
 		"addSpeed": "Agregar un cambio de velocidad en el momento actual",
 		"addCameraFullscreen": "Cambiar disposición aquí"
@@ -31,7 +33,8 @@
 		"imageItem": "Imagen",
 		"emptyText": "Texto vacío",
 		"cameraFullscreen": "Cámara a pantalla completa",
-		"cameraFullscreenItem": "Cámara a pantalla completa {{index}}"
+		"cameraFullscreenItem": "Cámara a pantalla completa {{index}}",
+		"zoomFit": "Ajustar línea de tiempo"
 	},
 	"trails": {
 		"zoomIn": "Acercamiento: la vista se acerca hasta que empieza el zoom",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Mejorar",
 			"trim": "Recorte",
+			"split": "Dividir",
 			"annotation": "Anotar",
 			"audio": "Audio",
 			"speed": "Velocidad",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Capa de anotación {{index}}",
-		"dragHint": "Arrastra a izquierda o derecha para cambiar el tiempo. Arrastra arriba o abajo para cambiar de capa; las capas superiores aparecen delante."
+		"dragHint": "Arrastra a izquierda o derecha para cambiar el tiempo. Arrastra arriba o abajo para cambiar de capa; las capas superiores aparecen delante.",
+		"caption": "Subtítulos",
+		"camera": "Cámara",
+		"video": "Clips de vídeo",
+		"audio": "Audio",
+		"effect": "Efectos",
+		"captionEmpty": "Aún no hay subtítulos: actívalos en el panel Subtítulos"
 	},
 	"layouts": {
 		"title": "Disposiciones",

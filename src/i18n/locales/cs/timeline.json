@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Všechna přiblížení sledují kurzor. Vypnuto: zaostření každého přiblížení volíte sami.",
 		"clearTimeline": "Odstranit všechna přiblížení, oříznutí, změny rychlosti, anotace a Celou kameru. Klipy, zvuk a titulky zůstanou.",
 		"addTrim": "Přidat oříznutí: odstraní část videa v aktuálním čase",
+		"splitClip": "Rozdělit klip v aktuálním čase",
+		"splitClipNoTarget": "Přesuňte přehrávací hlavu dovnitř klipu, aby šel rozdělit",
 		"addAnnotation": "Přidat text, šipku, obrázek nebo rozmazání v aktuálním čase",
 		"addSpeed": "Přidat změnu rychlosti v aktuálním čase",
 		"addCameraFullscreen": "Změnit rozvržení zde"
@@ -31,7 +33,8 @@
 		"imageItem": "Obrázek",
 		"emptyText": "Prázdný text",
 		"cameraFullscreen": "Celá kamera",
-		"cameraFullscreenItem": "Celá kamera {{index}}"
+		"cameraFullscreenItem": "Celá kamera {{index}}",
+		"zoomFit": "Přizpůsobit časovou osu"
 	},
 	"trails": {
 		"zoomIn": "Najetí: pohled se přibližuje až do začátku přiblížení",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Vylepšit",
 			"trim": "Oříznout",
+			"split": "Rozdělit",
 			"annotation": "Anotace",
 			"audio": "Zvuk",
 			"speed": "Rychlost",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Vrstva anotace {{index}}",
-		"dragHint": "Tažením doleva nebo doprava posunete čas. Tažením nahoru nebo dolů změníte vrstvu; vyšší vrstvy jsou v popředí."
+		"dragHint": "Tažením doleva nebo doprava posunete čas. Tažením nahoru nebo dolů změníte vrstvu; vyšší vrstvy jsou v popředí.",
+		"caption": "Titulky",
+		"camera": "Kamera",
+		"video": "Klipy videa",
+		"audio": "Zvuk",
+		"effect": "Efekty",
+		"captionEmpty": "Zatím žádné titulky — zapněte je v panelu Titulky"
 	},
 	"layouts": {
 		"title": "Rozvržení",

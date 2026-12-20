@@ -591,6 +591,9 @@
 		"rotationTurned": "۱۸۰°",
 		"rotationTip": "تصویر را وارونه کنید، مثلاً برای دوربینی که از بالا نصب شده است",
 		"pickClipTitle": "کلیپی را برای ویرایش انتخاب کنید",
+		"splitAtPlayhead": "برش در نشانگر",
+		"duplicate": "تکثیر کلیپ",
+		"delete": "حذف کلیپ",
 		"clipLabel": "کلیپ {{index}}"
 	},
 	"cropDialog": {

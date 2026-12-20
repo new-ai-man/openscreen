@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "Görüntüyü baş aşağı çevir, ör. ters monte edilmiş bir kamera için",
 		"pickClipTitle": "Düzenlenecek klibi seçin",
+		"splitAtPlayhead": "Oynatma başlığında böl",
+		"duplicate": "Klibi çoğalt",
+		"delete": "Klibi sil",
 		"clipLabel": "Klip {{index}}"
 	},
 	"cropDialog": {

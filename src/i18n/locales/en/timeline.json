@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "All zooms follow the cursor. Off: you choose the focus of each zoom.",
 		"clearTimeline": "Remove all zooms, trims, speeds, annotations and Full Camera. Clips, audio and captions stay.",
 		"addTrim": "Add a trim: removes a section of the video at the current time",
+		"splitClip": "Split the clip at the current time",
+		"splitClipNoTarget": "Move the playhead inside a clip to split it",
 		"addAnnotation": "Add text, an arrow, an image or a blur at the current time",
 		"addSpeed": "Add a speed change at the current time",
 		"addCameraFullscreen": "Change layout here"
@@ -31,7 +33,8 @@
 		"imageItem": "Image",
 		"emptyText": "Empty text",
 		"cameraFullscreen": "Full Camera",
-		"cameraFullscreenItem": "Full Camera {{index}}"
+		"cameraFullscreenItem": "Full Camera {{index}}",
+		"zoomFit": "Fit timeline"
 	},
 	"trails": {
 		"zoomIn": "Zoom-in: the view moves in until the zoom starts",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Auto-enhance",
 			"trim": "Trim",
+			"split": "Split",
 			"annotation": "Annotate",
 			"audio": "Audio",
 			"speed": "Speed",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Annotation layer {{index}}",
-		"dragHint": "Drag left or right to move in time. Drag up or down to change layer; higher layers appear on top."
+		"dragHint": "Drag left or right to move in time. Drag up or down to change layer; higher layers appear on top.",
+		"caption": "Captions",
+		"camera": "Camera",
+		"video": "Video clips",
+		"audio": "Audio",
+		"effect": "Effects",
+		"captionEmpty": "No captions yet — turn them on in the Captions panel"
 	},
 	"layouts": {
 		"title": "Layouts",

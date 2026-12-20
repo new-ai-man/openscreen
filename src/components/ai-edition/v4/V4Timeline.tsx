@@ -1,8 +1,10 @@
 import {
 	AudioLines,
+	Captions,
 	Clock,
 	Crosshair,
 	Eraser,
+	Film,
 	Loader2,
 	Maximize2,
 	MessageSquare,
@@ -15,6 +17,7 @@ import {
 	Trash2,
 	Wand2,
 	ZoomIn,
+	ZoomOut,
 } from "lucide-react";
 import {
 	Fragment,
@@ -50,6 +53,7 @@ import type { AxcutAudioTrack, AxcutClip } from "@/lib/ai-edition/schema";
 import { audioGainScalar } from "@/lib/ai-edition/store/editorSettings";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { useTimelineTranscriptGate } from "@/lib/ai-edition/store/transcriptionStore";
+import { useCaptions } from "@/lib/ai-edition/store/useCaptions";
 import { useChatPromptBus } from "@/lib/ai-edition/store/useChatPromptBus";
 import { useEditorSettings } from "@/lib/ai-edition/store/useEditorSettings";
 
@@ -152,6 +156,8 @@ export function V4Timeline({
 }) {
 	const t = useScopedT("timeline");
 	const ts = useScopedT("settings");
+	const tc = useScopedT("common");
+	const captions = useCaptions();
 	// The live bindings, not the defaults: these keys are remappable, and a menu
 	// that taught the wrong one would be worse than teaching none.
 	const { shortcuts, isMac } = useShortcuts();
@@ -166,12 +172,15 @@ export function V4Timeline({
 	// time and the mapping drifts as the scrollbar appears/disappears.
 	const canvasRef = useRef<HTMLDivElement | null>(null);
 	const navRef = useRef<HTMLDivElement | null>(null);
+	const railRef = useRef<HTMLDivElement | null>(null);
+	const railRafRef = useRef<number | null>(null);
 	const clipsRef = useRef<HTMLDivElement | null>(null);
 	// True while a clip pointer-drag actually moved the pointer past the
 	// threshold, so the click fired on pointerup selects nothing (a drag is
 	// not a select). Reset at the start of each new clip pointerdown.
 	const didClipDragRef = useRef(false);
 	const [nav, setNav] = useState({ start: 0, end: 1 });
+	const [activeRailKind, setActiveRailKind] = useState<string | null>(null);
 	// On-screen width of one full (unzoomed) timeline, in px. The ruler needs it
 	// to pick a tick step that reads at THIS panel size — a step that looks right
 	// on a wide window crams into an unreadable smear on a narrow one.
@@ -251,6 +260,7 @@ export function V4Timeline({
 	/** Stored raw seconds → a percentage of the expanded ruler. */
 	const pctAt = pctOf;
 	const showLanes = variant === "edit";
+	const captionCues = captions.cues;
 
 	// The visible fraction of the timeline, and what one second is worth on screen
 	// at that zoom. Every screen-space rule below — ruler step, pill affordances,
@@ -258,6 +268,23 @@ export function V4Timeline({
 	// `total`, which is a duration in disguise and so scales with the recording.
 	const navSpan = Math.max(0.02, nav.end - nav.start);
 	const pxPerSec = viewportWidthPx / navSpan / total;
+	const zoomToSpan = useCallback((span: number, anchorFrac = 0.5) => {
+		setNav((prev) => {
+			const prevSpan = prev.end - prev.start;
+			const nextSpan = Math.min(1, Math.max(0.02, span));
+			const anchor = prev.start + anchorFrac * prevSpan;
+			const start = Math.max(0, Math.min(1 - nextSpan, anchor - anchorFrac * nextSpan));
+			return { start, end: start + nextSpan };
+		});
+	}, []);
+	const stepZoom = useCallback(
+		(direction: "in" | "out") => {
+			zoomToSpan(navSpan * (direction === "in" ? 1 / 1.25 : 1.25));
+		},
+		[navSpan, zoomToSpan],
+	);
+	const fitTimeline = useCallback(() => setNav({ start: 0, end: 1 }), []);
+	const zoomSliderValue = Math.round((Math.log(navSpan) / Math.log(0.02)) * 100);
 	// Publish the scale so the keyboard shortcuts (NewEditorShell) size a new
 	// region exactly like the buttons below do — `nav` never leaves this
 	// component, so without this they fall back to a flat default and a pill
@@ -1037,6 +1064,59 @@ export function V4Timeline({
 		transform: `translateX(${(-nav.start * 100).toFixed(3)}%)`,
 	} as const;
 
+	// The left rail is a map of the tracks, not a fixed stack: a lane can be
+	// absent (no layout changes, no shader effect) or change height (extra
+	// annotation/audio rows). Position each icon against the real lane rect so
+	// the icon always points at its row, and hide the ones with no lane.
+	const updateRail = useCallback(() => {
+		const rail = railRef.current;
+		const canvas = canvasRef.current;
+		if (!rail || !canvas) return;
+		const railRect = rail.getBoundingClientRect();
+		for (const button of rail.querySelectorAll<HTMLElement>("[data-rail-kind]")) {
+			const kind = button.dataset.railKind;
+			if (!kind) continue;
+			const lane = canvas.querySelector<HTMLElement>(`[data-track-kind="${kind}"]`);
+			const rect = lane?.getBoundingClientRect();
+			if (!lane || !rect || rect.height <= 0) {
+				button.style.display = "none";
+				continue;
+			}
+			button.style.display = "";
+			button.style.top = `${rect.top - railRect.top + rect.height / 2}px`;
+		}
+	}, []);
+	const scheduleRailUpdate = useCallback(() => {
+		if (typeof requestAnimationFrame !== "function") {
+			updateRail();
+			return;
+		}
+		if (railRafRef.current !== null) return;
+		railRafRef.current = requestAnimationFrame(() => {
+			railRafRef.current = null;
+			updateRail();
+		});
+	}, [updateRail]);
+	useEffect(() => {
+		if (!showLanes) return;
+		updateRail();
+	});
+	useEffect(() => {
+		if (!showLanes) return;
+		if (typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(() => scheduleRailUpdate());
+		if (tracksRef.current) ro.observe(tracksRef.current);
+		if (canvasRef.current) ro.observe(canvasRef.current);
+		if (railRef.current) ro.observe(railRef.current);
+		return () => {
+			ro.disconnect();
+			if (railRafRef.current !== null && typeof cancelAnimationFrame === "function") {
+				cancelAnimationFrame(railRafRef.current);
+				railRafRef.current = null;
+			}
+		};
+	}, [showLanes, scheduleRailUpdate]);
+
 	const laneOf = (kind: LanePill["kind"]) =>
 		kind === "annotation"
 			? styles.laneAnnotation
@@ -1166,14 +1246,13 @@ export function V4Timeline({
 		id: ToolId;
 		label: string;
 		caption: string;
-		shortcut: string;
+		shortcut?: string;
 		icon: React.ReactNode;
 	}> = [
 		{
 			id: "cut",
-			label: t("buttons.addTrim"),
-			caption: t("toolbar.toolLabels.trim"),
-			shortcut: formatBinding(shortcuts.addTrim, isMac),
+			label: t("buttons.splitClip"),
+			caption: t("toolbar.toolLabels.split"),
 			icon: <Scissors size={16} />,
 		},
 		{
@@ -1693,12 +1772,17 @@ export function V4Timeline({
 											className={styles.tlToolBtn}
 											aria-label={tool.label}
 											onClick={() => {
+												if (tool.id === "cut") {
+													void tl.splitClipAtPlayhead().then((split) => {
+														if (!split) toast.error(t("buttons.splitClipNoTarget"));
+													});
+													return;
+												}
 												// Read at CLICK time: a render-time value would be one zoom
 												// notch stale when the user zooms and immediately creates.
 												const dur = newRegionDurationSec();
 												if (tool.id === "speed") void tl.addSpeed(dur);
 												if (tool.id === "comment") void tl.addAnnotation(dur);
-												if (tool.id === "cut") void tl.addTrim(dur);
 											}}
 										>
 											{tool.icon}
@@ -1888,13 +1972,49 @@ export function V4Timeline({
 								onTogglePlay={onTogglePlay}
 							/>
 						</TooltipProvider>
-						<div className={styles.tlHints}>
-							<span className={styles.tlHint}>
-								<span className={styles.tlKbd}>Shift+Scroll</span> {t("labels.pan")}
-							</span>
-							<span className={styles.tlHint}>
-								<span className={styles.tlKbd}>Ctrl+Scroll</span> {t("labels.zoom")}
-							</span>
+						<div className={styles.tlZoomControls}>
+							<button
+								type="button"
+								className={styles.tlZoomBtn}
+								onClick={() => stepZoom("out")}
+								disabled={navSpan >= 0.9999}
+								title={tc("actions.zoomOut")}
+								aria-label={tc("actions.zoomOut")}
+							>
+								<ZoomOut size={15} />
+							</button>
+							<input
+								type="range"
+								className={styles.tlZoomSlider}
+								min={0}
+								max={100}
+								step={1}
+								value={zoomSliderValue}
+								onChange={(e) => zoomToSpan(0.02 ** (Number(e.target.value) / 100))}
+								aria-label={t("labels.zoom")}
+								title={t("labels.zoomTip")}
+							/>
+							<button
+								type="button"
+								className={styles.tlZoomBtn}
+								onClick={() => stepZoom("in")}
+								disabled={navSpan <= 0.0201}
+								title={tc("actions.zoomIn")}
+								aria-label={tc("actions.zoomIn")}
+							>
+								<ZoomIn size={15} />
+							</button>
+							<span className={styles.tlZoomPct}>{Math.round(100 / navSpan)}%</span>
+							<button
+								type="button"
+								className={styles.tlZoomBtn}
+								onClick={fitTimeline}
+								disabled={navSpan >= 0.999}
+								title={t("labels.zoomFit")}
+								aria-label={t("labels.zoomFit")}
+							>
+								<Maximize2 size={14} />
+							</button>
 						</div>
 					</>
 				) : null}
@@ -1926,313 +2046,396 @@ export function V4Timeline({
 					</div>
 				</div>
 
-				<div ref={tracksRef} className={styles.tlTracks} onPointerDown={startScrub}>
-					<div ref={canvasRef} className={styles.tlCanvas} style={canvasStyle}>
-						{snapPct !== null ? (
-							<div aria-hidden className={styles.tlSnapGuide} style={{ left: `${snapPct}%` }} />
-						) : null}
+				<div className={styles.tlBodyRow}>
+					{showLanes ? (
+						<div ref={railRef} className={styles.tlRail}>
+							{[
+								{ kind: "caption", label: t("tracks.caption"), icon: <Captions size={15} /> },
+								{ kind: "layout", label: t("tracks.camera"), icon: <PanelsTopLeft size={15} /> },
+								{ kind: "clips", label: t("tracks.video"), icon: <Film size={15} /> },
+								{ kind: "audio", label: t("tracks.audio"), icon: <AudioLines size={15} /> },
+								{
+									kind: "annotation",
+									label: t("labels.annotationItem"),
+									icon: <MessageSquare size={15} />,
+								},
+								{ kind: "speed", label: t("labels.speed"), icon: <Clock size={15} /> },
+								{ kind: "trim", label: t("labels.trim"), icon: <Scissors size={15} /> },
+								{ kind: "zoom", label: t("labels.zoom"), icon: <ZoomIn size={15} /> },
+								{ kind: "shader", label: t("tracks.effect"), icon: <Sparkles size={15} /> },
+							].map((item) => (
+								<button
+									key={item.kind}
+									type="button"
+									data-rail-kind={item.kind}
+									className={`${styles.tlRailBtn}${activeRailKind === item.kind ? ` ${styles.tlRailBtnActive}` : ""}`}
+									title={item.label}
+									aria-label={item.label}
+									aria-pressed={activeRailKind === item.kind}
+									onClick={() =>
+										setActiveRailKind((prev) => (prev === item.kind ? null : item.kind))
+									}
+								>
+									{item.icon}
+								</button>
+							))}
+						</div>
+					) : null}
+					<div
+						ref={tracksRef}
+						className={styles.tlTracks}
+						onScroll={showLanes ? scheduleRailUpdate : undefined}
+						onPointerDown={startScrub}
+					>
+						<div
+							ref={canvasRef}
+							className={styles.tlCanvas}
+							style={canvasStyle}
+							data-active-rail={activeRailKind ?? undefined}
+						>
+							{snapPct !== null ? (
+								<div aria-hidden className={styles.tlSnapGuide} style={{ left: `${snapPct}%` }} />
+							) : null}
 
-						{showLanes ? (
-							<>
-								{/* An empty lane advertises the shortcut that fills it ("Press A to add
+							{showLanes ? (
+								<>
+									{/* An empty lane advertises the shortcut that fills it ("Press A to add
 								    annotation") rather than restating that it is empty — the same hint
 								    strings the pre-v4 timeline used, so the keys stay translated. The key
 								    is the live binding, formatted like the toolbar tooltip's chip, so a
 								    rebind in the shortcuts dialog moves the hint with it (#966). */}
-								<div
-									className={styles.tlLane}
-									data-track-kind="annotation"
-									style={{ height: regionLaneHeight(annotationRows.rowCount) }}
-								>
-									{renderPills(
-										annPills,
-										t("hints.pressAnnotation", {
-											key: formatBinding(shortcuts.addAnnotation, isMac),
-										}),
-									)}
-								</div>
-								<div className={styles.tlLane} data-track-kind="speed">
-									{renderPills(
-										speedPills,
-										t("hints.pressSpeed", { key: formatBinding(shortcuts.addSpeed, isMac) }),
-									)}
-								</div>
-								<div className={styles.tlLane} data-track-kind="trim">
-									{renderPills(
-										trimPills,
-										t("hints.pressTrim", { key: formatBinding(shortcuts.addTrim, isMac) }),
-									)}
-								</div>
-								<div className={styles.tlLane} data-track-kind="zoom">
-									{/* Its own provider, like the toolbar's: see the note there. */}
-									<TooltipProvider>{renderZoomTrails()}</TooltipProvider>
-									{renderPills(
-										zoomPills,
-										t("hints.pressZoom", { key: formatBinding(shortcuts.addZoom, isMac) }),
-									)}
-								</div>
-								<LayoutLane tl={tl} total={total} canvasRef={canvasRef} pxPerSec={pxPerSec} />
-								{/* Agent-written shader effects: one at a time, so one row. Only when the project
+									<div
+										className={`${styles.tlLane} ${styles.laneCaption}`}
+										data-track-kind="caption"
+									>
+										{captionCues.length === 0 ? (
+											<span
+												className={styles.laneEmpty}
+												style={{ left: `${nav.start * 100}%`, width: `${navSpan * 100}%` }}
+											>
+												{t("tracks.captionEmpty")}
+											</span>
+										) : (
+											captionCues.map((cue) => {
+												const start = cue.startMs / 1000;
+												const end = cue.endMs / 1000;
+												return (
+													<div
+														key={cue.id}
+														className={`${styles.lanePill} ${styles.laneCaptionPill}`}
+														style={{
+															left: `${pctOf(start)}%`,
+															width: `${pctOf(Math.max(0, end - start))}%`,
+														}}
+														title={cue.text}
+													>
+														<Captions size={12} />
+														<span className={styles.lanePillLabel}>{cue.text}</span>
+													</div>
+												);
+											})
+										)}
+									</div>
+									<div
+										className={styles.tlLane}
+										data-track-kind="annotation"
+										style={{ height: regionLaneHeight(annotationRows.rowCount) }}
+									>
+										{renderPills(
+											annPills,
+											t("hints.pressAnnotation", {
+												key: formatBinding(shortcuts.addAnnotation, isMac),
+											}),
+										)}
+									</div>
+									<div className={styles.tlLane} data-track-kind="speed">
+										{renderPills(
+											speedPills,
+											t("hints.pressSpeed", { key: formatBinding(shortcuts.addSpeed, isMac) }),
+										)}
+									</div>
+									<div className={styles.tlLane} data-track-kind="trim">
+										{renderPills(
+											trimPills,
+											t("hints.pressTrim", { key: formatBinding(shortcuts.addTrim, isMac) }),
+										)}
+									</div>
+									<div className={styles.tlLane} data-track-kind="zoom">
+										{/* Its own provider, like the toolbar's: see the note there. */}
+										<TooltipProvider>{renderZoomTrails()}</TooltipProvider>
+										{renderPills(
+											zoomPills,
+											t("hints.pressZoom", { key: formatBinding(shortcuts.addZoom, isMac) }),
+										)}
+									</div>
+									<LayoutLane tl={tl} total={total} canvasRef={canvasRef} pxPerSec={pxPerSec} />
+									{/* Agent-written shader effects: one at a time, so one row. Only when the project
 								    has one: an agent writes them, nothing in the editor adds one, so an empty
 								    row would offer nothing. The shell grows by its height
 								    (`EFFECT_LANE_EXPANSION_PX`). */}
-								{tl.shaderEffectRanges.length > 0 ? (
-									<div className={styles.tlLane}>{renderPills(shaderEffectPills, "")}</div>
-								) : null}
-								{/* Imported audio tracks (issue #350). Always shown, like every other
+									{tl.shaderEffectRanges.length > 0 ? (
+										<div className={styles.tlLane} data-track-kind="shader">
+											{renderPills(shaderEffectPills, "")}
+										</div>
+									) : null}
+									{/* Imported audio tracks (issue #350). Always shown, like every other
 								    lane — "Add audio" is a toolbar peer of the region tools now (and
 								    has a keyboard shortcut), so an empty lane advertises the shortcut
 								    that fills it rather than hiding until the first import. */}
-								<div
-									className={`${styles.tlLane} ${styles.tlLaneAudio}`}
-									// Grows a row per overlapping track, so three voiceovers over
-									// the same stretch are three legible pills rather than one
-									// pile nobody can aim at.
-									style={{
-										height:
-											audioRows.rowCount * AUDIO_ROW_HEIGHT_PX +
-											(audioRows.rowCount - 1) * AUDIO_ROW_GAP_PX +
-											AUDIO_LANE_PAD_PX * 2,
-									}}
-								>
-									{tl.audioTracks.length === 0 ? (
-										<span
-											className={styles.laneEmpty}
-											style={{ left: `${nav.start * 100}%`, width: `${navSpan * 100}%` }}
-										>
-											{t("hints.pressAudio", {
-												audioKey: formatBinding(shortcuts.addAudio, isMac),
-												voiceoverKey: formatBinding(shortcuts.addVoiceover, isMac),
-											})}
-										</span>
-									) : (
-										// One pill per user-visible track: the document stores one
-										// clip-anchored fragment per clip the track covers, and the
-										// lane must not show a split take as two pills.
-										audioPills.map((track) => {
-											const asset = tl.assets.find((a) => a.id === track.assetId);
-											const duration = asset?.durationSec ?? track.durationSec;
-											// While this track is being dragged, lay it out from the live
-											// preview geometry instead of the not-yet-written document.
-											const drag = audioDrag?.id === track.id ? audioDrag : null;
-											const start = drag ? drag.start : track.startMs / 1000;
-											// A drag carries its span as the trim window it is dragging
-											// the edges of; the pill's width is that window.
-											const widthSec = drag
-												? Math.max(0, drag.trimEnd - drag.trimStart)
-												: Math.max(0, (track.endMs - track.startMs) / 1000);
-											const trimStart = drag ? drag.trimStart : track.offsetMs / 1000;
-											const trimEnd = trimStart + widthSec;
-											return (
-												<AudioLanePill
-													key={track.id}
-													track={track}
-													url={asset ? toFileUrl(asset.originalPath) : undefined}
-													assetDurationSec={duration}
-													leftPct={pctOf(start)}
-													widthPct={pctOf(widthSec)}
-													row={audioRows.rowOf.get(track.id) ?? 0}
-													rowHeight={AUDIO_ROW_HEIGHT_PX + AUDIO_ROW_GAP_PX}
-													spanSec={widthSec}
-													loopWindowSec={Math.max(0, (duration || 0) - trimStart)}
-													sourceStartSec={trimStart}
-													// A looping pill can outrun its file; the waveform draws
-													// the source it actually has.
-													sourceEndSec={duration > 0 ? Math.min(trimEnd, duration) : trimEnd}
-													selected={tl.selectedAudioTrackId === track.id}
-													onStartDrag={startAudioDrag}
-													onSelect={tl.selectAudioTrack}
-													label={track.label || asset?.label || ts("audioTrack.defaultLabel")}
-													slipHint={ts("audioTrack.slipHint", {
-														modifier: isMac ? "Option" : "Alt",
-													})}
-													slipArmed={slipArmed}
-													outputGain={audioGainScalar(settings.audioGainDb)}
-													ghost={((g) =>
-														g
-															? {
-																	leftPct: pctOf(g.startT),
-																	widthPct: pctOf(g.endT - g.startT),
-																	sourceStartSec: g.sourceStartSec,
-																	sourceEndSec: g.sourceEndSec,
-																}
-															: null)(
-														audioGhostExtent(
-															trimStart,
-															widthSec,
-															duration,
-															start,
-															start + widthSec,
-															total,
-														),
-													)}
-												/>
-											);
-										})
-									)}
-								</div>
-							</>
-						) : null}
-
-						<div
-							ref={clipsRef}
-							className={`${styles.tlClips}${dragOver ? ` ${styles.tlClipsDrag}` : ""}`}
-							onDragEnter={(e) => {
-								// Accept the initial asset drag entry so Electron on X11 can complete the drop.
-								if (e.dataTransfer.types.includes(ASSET_MIME)) e.preventDefault();
-							}}
-							onDragOver={(e) => {
-								e.preventDefault();
-								e.dataTransfer.dropEffect = "copy";
-								if (!dragOver) setDragOver(true);
-							}}
-							onDragLeave={() => setDragOver(false)}
-							onDrop={(e) => {
-								e.preventDefault();
-								setDragOver(false);
-								const id = e.dataTransfer.getData(ASSET_MIME);
-								if (id && onDropAsset) void onDropAsset(id).catch(() => undefined);
-							}}
-						>
-							{clips.map((c, i) => {
-								const dur = c.timelineEndSec - c.timelineStartSec;
-								// On the expanded ruler the box also carries whatever pauses fall
-								// inside it — the film really does stay on this clip's frame for
-								// them, so they belong to its box rather than between boxes.
-								const boxStart = c.timelineStartSec;
-								const boxEnd = c.timelineEndSec;
-								const boxLen = boxEnd - boxStart;
-								const asset = tl.assets.find((a) => a.id === c.assetId);
-								const clipVideoUrl = videoSources.find((v) => v.id === c.assetId)?.src;
-								const selected = tl.clipSelection === c.id;
-								const dragging = clipDrag?.id === c.id;
-								// Siblings between the dragged clip's origin and its live
-								// target slide sideways (via the base .tlClip transition) to
-								// open a gap at the drop point; the dragged clip itself
-								// follows the pointer directly (see .tlClipDragging's
-								// transition:none override).
-								let clipTransform: string | undefined;
-								if (dragging) {
-									clipTransform = `translateX(${clipDrag.pointerDeltaX}px)`;
-								} else if (clipDrag) {
-									const { from, target, shiftPx } = clipDrag;
-									if (target > from && i > from && i <= target)
-										clipTransform = `translateX(${-shiftPx}px)`;
-									else if (target < from && i >= target && i < from)
-										clipTransform = `translateX(${shiftPx}px)`;
-								}
-								// Too narrow to hold its own controls. An insertion of a few tenths
-								// of a second on a half-minute timeline is a handful of pixels, and
-								// there is no arrangement that fits a button inside that — so while
-								// it is selected the controls step outside the box instead.
-								const narrow = boxLen * pxPerSec < NARROW_CLIP_PX;
-								const controlsLeft =
-									viewportWidthPx > 0 &&
-									(nav.end * total - boxStart - boxLen) * pxPerSec < NARROW_CLIP_CONTROLS_OUTSET_PX;
-								// The gutter is taken out of the card's own width below, so the
-								// room the label actually has is that much less than the span.
-								const durText = formatSec(dur);
-								// The gutter separates two cards; the last one has nothing after it and
-								// reaches the end of the timeline.
-								const gutterPx = i === clips.length - 1 ? 0 : CLIP_GUTTER_PX;
-								return (
 									<div
-										key={c.id}
-										data-clip-id={c.id}
-										data-controls-side={narrow ? (controlsLeft ? "left" : "right") : undefined}
-										className={`${styles.tlClip}${narrow ? ` ${styles.tlClipNarrow}` : ""}${
-											// Amber, because nobody shot it. Same token the mark it replaces
-											// used, so an insertion still reads as one at a glance.
-											isGeneratedAssetId(c.assetId) ? ` ${styles.tlClipGenerated}` : ""
-										}${selected ? ` ${styles.tlClipSel}` : ""}${
-											dragging ? ` ${styles.tlClipDragging}` : ""
-										}`}
+										className={`${styles.tlLane} ${styles.tlLaneAudio}`}
+										data-track-kind="audio"
+										// Grows a row per overlapping track, so three voiceovers over
+										// the same stretch are three legible pills rather than one
+										// pile nobody can aim at.
 										style={{
-											left: `${pctOf(boxStart)}%`,
-											// Minus the gutter that separates two cards (it used to be the
-											// flex row's `gap`). A clip shorter than the gutter lands on
-											// .tlClip's 1px min-width instead of collapsing — same rule as
-											// the lane pills above.
-											width: gutterPx
-												? `calc(${pctOf(boxLen)}% - ${gutterPx}px)`
-												: `${pctOf(boxLen)}%`,
-											transform: clipTransform,
+											height:
+												audioRows.rowCount * AUDIO_ROW_HEIGHT_PX +
+												(audioRows.rowCount - 1) * AUDIO_ROW_GAP_PX +
+												AUDIO_LANE_PAD_PX * 2,
 										}}
-										onPointerDown={(e) => startClipDrag(e, c)}
-										onClick={(e) => {
-											e.stopPropagation();
-											// A completed reorder-drag also fires a click; don't let it
-											// double as a selection.
-											if (didClipDragRef.current) {
-												didClipDragRef.current = false;
-												return;
-											}
-											tl.selectClip(c.id);
-										}}
-										onDoubleClick={(e) => {
-											e.stopPropagation();
-											onEditClip(c);
-										}}
-										// The file name is here rather than on the card: which file a clip
-										// comes from matters less than what can be done with it.
-										title={`${asset?.label ?? c.assetId}\n${t("toolbar.dragToReorderHint")}`}
 									>
-										<ClipFilmstrip
-											src={clipVideoUrl}
-											sourceStartSec={c.sourceStartSec}
-											sourceEndSec={c.sourceEndSec ?? c.sourceStartSec + dur}
-										/>
-										<ClipWaveform
-											videoUrl={clipVideoUrl}
-											assetDurationSec={asset?.durationSec}
-											sourceStartSec={c.sourceStartSec}
-											sourceEndSec={c.sourceEndSec ?? c.sourceStartSec + dur}
-											gain={settings.recordingMuted ? 0 : audioGainScalar(settings.audioGainDb)}
-										/>
-										<div className={styles.tlClipLabel}>
-											<button
-												type="button"
-												className={styles.tlClipEdit}
-												data-no-clip-drag
-												title={t("toolbar.editInOutPoints")}
-												aria-label={t("toolbar.editInOutPoints")}
-												onClick={(e) => {
-													e.stopPropagation();
-													onEditClip(c);
-												}}
-												onKeyDown={keepActivationKey}
+										{tl.audioTracks.length === 0 ? (
+											<span
+												className={styles.laneEmpty}
+												style={{ left: `${nav.start * 100}%`, width: `${navSpan * 100}%` }}
 											>
-												<Pencil size={15} />
-											</button>
-											{cardFitsDuration(boxLen * pxPerSec - gutterPx, durText) ? (
-												<span className={styles.tlClipDuration}>{durText}</span>
+												{t("hints.pressAudio", {
+													audioKey: formatBinding(shortcuts.addAudio, isMac),
+													voiceoverKey: formatBinding(shortcuts.addVoiceover, isMac),
+												})}
+											</span>
+										) : (
+											// One pill per user-visible track: the document stores one
+											// clip-anchored fragment per clip the track covers, and the
+											// lane must not show a split take as two pills.
+											audioPills.map((track) => {
+												const asset = tl.assets.find((a) => a.id === track.assetId);
+												const duration = asset?.durationSec ?? track.durationSec;
+												// While this track is being dragged, lay it out from the live
+												// preview geometry instead of the not-yet-written document.
+												const drag = audioDrag?.id === track.id ? audioDrag : null;
+												const start = drag ? drag.start : track.startMs / 1000;
+												// A drag carries its span as the trim window it is dragging
+												// the edges of; the pill's width is that window.
+												const widthSec = drag
+													? Math.max(0, drag.trimEnd - drag.trimStart)
+													: Math.max(0, (track.endMs - track.startMs) / 1000);
+												const trimStart = drag ? drag.trimStart : track.offsetMs / 1000;
+												const trimEnd = trimStart + widthSec;
+												return (
+													<AudioLanePill
+														key={track.id}
+														track={track}
+														url={asset ? toFileUrl(asset.originalPath) : undefined}
+														assetDurationSec={duration}
+														leftPct={pctOf(start)}
+														widthPct={pctOf(widthSec)}
+														row={audioRows.rowOf.get(track.id) ?? 0}
+														rowHeight={AUDIO_ROW_HEIGHT_PX + AUDIO_ROW_GAP_PX}
+														spanSec={widthSec}
+														loopWindowSec={Math.max(0, (duration || 0) - trimStart)}
+														sourceStartSec={trimStart}
+														// A looping pill can outrun its file; the waveform draws
+														// the source it actually has.
+														sourceEndSec={duration > 0 ? Math.min(trimEnd, duration) : trimEnd}
+														selected={tl.selectedAudioTrackId === track.id}
+														onStartDrag={startAudioDrag}
+														onSelect={tl.selectAudioTrack}
+														label={track.label || asset?.label || ts("audioTrack.defaultLabel")}
+														slipHint={ts("audioTrack.slipHint", {
+															modifier: isMac ? "Option" : "Alt",
+														})}
+														slipArmed={slipArmed}
+														outputGain={audioGainScalar(settings.audioGainDb)}
+														ghost={((g) =>
+															g
+																? {
+																		leftPct: pctOf(g.startT),
+																		widthPct: pctOf(g.endT - g.startT),
+																		sourceStartSec: g.sourceStartSec,
+																		sourceEndSec: g.sourceEndSec,
+																	}
+																: null)(
+															audioGhostExtent(
+																trimStart,
+																widthSec,
+																duration,
+																start,
+																start + widthSec,
+																total,
+															),
+														)}
+													/>
+												);
+											})
+										)}
+									</div>
+								</>
+							) : null}
+
+							<div
+								ref={clipsRef}
+								className={`${styles.tlClips}${dragOver ? ` ${styles.tlClipsDrag}` : ""}`}
+								data-track-kind="clips"
+								onDragEnter={(e) => {
+									// Accept the initial asset drag entry so Electron on X11 can complete the drop.
+									if (e.dataTransfer.types.includes(ASSET_MIME)) e.preventDefault();
+								}}
+								onDragOver={(e) => {
+									e.preventDefault();
+									e.dataTransfer.dropEffect = "copy";
+									if (!dragOver) setDragOver(true);
+								}}
+								onDragLeave={() => setDragOver(false)}
+								onDrop={(e) => {
+									e.preventDefault();
+									setDragOver(false);
+									const id = e.dataTransfer.getData(ASSET_MIME);
+									if (id && onDropAsset) void onDropAsset(id).catch(() => undefined);
+								}}
+							>
+								{clips.map((c, i) => {
+									const dur = c.timelineEndSec - c.timelineStartSec;
+									// On the expanded ruler the box also carries whatever pauses fall
+									// inside it — the film really does stay on this clip's frame for
+									// them, so they belong to its box rather than between boxes.
+									const boxStart = c.timelineStartSec;
+									const boxEnd = c.timelineEndSec;
+									const boxLen = boxEnd - boxStart;
+									const asset = tl.assets.find((a) => a.id === c.assetId);
+									const clipVideoUrl = videoSources.find((v) => v.id === c.assetId)?.src;
+									const selected = tl.clipSelection === c.id;
+									const dragging = clipDrag?.id === c.id;
+									// Siblings between the dragged clip's origin and its live
+									// target slide sideways (via the base .tlClip transition) to
+									// open a gap at the drop point; the dragged clip itself
+									// follows the pointer directly (see .tlClipDragging's
+									// transition:none override).
+									let clipTransform: string | undefined;
+									if (dragging) {
+										clipTransform = `translateX(${clipDrag.pointerDeltaX}px)`;
+									} else if (clipDrag) {
+										const { from, target, shiftPx } = clipDrag;
+										if (target > from && i > from && i <= target)
+											clipTransform = `translateX(${-shiftPx}px)`;
+										else if (target < from && i >= target && i < from)
+											clipTransform = `translateX(${shiftPx}px)`;
+									}
+									// Too narrow to hold its own controls. An insertion of a few tenths
+									// of a second on a half-minute timeline is a handful of pixels, and
+									// there is no arrangement that fits a button inside that — so while
+									// it is selected the controls step outside the box instead.
+									const narrow = boxLen * pxPerSec < NARROW_CLIP_PX;
+									const controlsLeft =
+										viewportWidthPx > 0 &&
+										(nav.end * total - boxStart - boxLen) * pxPerSec <
+											NARROW_CLIP_CONTROLS_OUTSET_PX;
+									// The gutter is taken out of the card's own width below, so the
+									// room the label actually has is that much less than the span.
+									const durText = formatSec(dur);
+									// The gutter separates two cards; the last one has nothing after it and
+									// reaches the end of the timeline.
+									const gutterPx = i === clips.length - 1 ? 0 : CLIP_GUTTER_PX;
+									return (
+										<div
+											key={c.id}
+											data-clip-id={c.id}
+											data-controls-side={narrow ? (controlsLeft ? "left" : "right") : undefined}
+											className={`${styles.tlClip}${narrow ? ` ${styles.tlClipNarrow}` : ""}${
+												// Amber, because nobody shot it. Same token the mark it replaces
+												// used, so an insertion still reads as one at a glance.
+												isGeneratedAssetId(c.assetId) ? ` ${styles.tlClipGenerated}` : ""
+											}${selected ? ` ${styles.tlClipSel}` : ""}${
+												dragging ? ` ${styles.tlClipDragging}` : ""
+											}`}
+											style={{
+												left: `${pctOf(boxStart)}%`,
+												// Minus the gutter that separates two cards (it used to be the
+												// flex row's `gap`). A clip shorter than the gutter lands on
+												// .tlClip's 1px min-width instead of collapsing — same rule as
+												// the lane pills above.
+												width: gutterPx
+													? `calc(${pctOf(boxLen)}% - ${gutterPx}px)`
+													: `${pctOf(boxLen)}%`,
+												transform: clipTransform,
+											}}
+											onPointerDown={(e) => startClipDrag(e, c)}
+											onClick={(e) => {
+												e.stopPropagation();
+												// A completed reorder-drag also fires a click; don't let it
+												// double as a selection.
+												if (didClipDragRef.current) {
+													didClipDragRef.current = false;
+													return;
+												}
+												tl.selectClip(c.id);
+											}}
+											onDoubleClick={(e) => {
+												e.stopPropagation();
+												onEditClip(c);
+											}}
+											// The file name is here rather than on the card: which file a clip
+											// comes from matters less than what can be done with it.
+											title={`${asset?.label ?? c.assetId}\n${t("toolbar.dragToReorderHint")}`}
+										>
+											<ClipFilmstrip
+												src={clipVideoUrl}
+												sourceStartSec={c.sourceStartSec}
+												sourceEndSec={c.sourceEndSec ?? c.sourceStartSec + dur}
+											/>
+											<ClipWaveform
+												videoUrl={clipVideoUrl}
+												assetDurationSec={asset?.durationSec}
+												sourceStartSec={c.sourceStartSec}
+												sourceEndSec={c.sourceEndSec ?? c.sourceStartSec + dur}
+												gain={settings.recordingMuted ? 0 : audioGainScalar(settings.audioGainDb)}
+											/>
+											<div className={styles.tlClipLabel}>
+												<button
+													type="button"
+													className={styles.tlClipEdit}
+													data-no-clip-drag
+													title={t("toolbar.editInOutPoints")}
+													aria-label={t("toolbar.editInOutPoints")}
+													onClick={(e) => {
+														e.stopPropagation();
+														onEditClip(c);
+													}}
+													onKeyDown={keepActivationKey}
+												>
+													<Pencil size={15} />
+												</button>
+												{cardFitsDuration(boxLen * pxPerSec - gutterPx, durText) ? (
+													<span className={styles.tlClipDuration}>{durText}</span>
+												) : null}
+											</div>
+											{selected ? (
+												<button
+													type="button"
+													data-no-clip-drag
+													className={styles.tlClipDelete}
+													data-narrow={narrow ? "true" : undefined}
+													title={t("toolbar.deleteClip")}
+													aria-label={t("toolbar.deleteClip")}
+													onClick={(e) => {
+														e.stopPropagation();
+														void tl.removeClip(c.id);
+													}}
+													onKeyDown={keepActivationKey}
+												>
+													<Trash2 size={15} />
+												</button>
 											) : null}
 										</div>
-										{selected ? (
-											<button
-												type="button"
-												data-no-clip-drag
-												className={styles.tlClipDelete}
-												data-narrow={narrow ? "true" : undefined}
-												title={t("toolbar.deleteClip")}
-												aria-label={t("toolbar.deleteClip")}
-												onClick={(e) => {
-													e.stopPropagation();
-													void tl.removeClip(c.id);
-												}}
-												onKeyDown={keepActivationKey}
-											>
-												<Trash2 size={15} />
-											</button>
-										) : null}
+									);
+								})}
+								{dragOver ? (
+									<div aria-hidden className={styles.tlDropHint}>
+										{t("toolbar.dropToAdd")}
 									</div>
-								);
-							})}
-							{dragOver ? (
-								<div aria-hidden className={styles.tlDropHint}>
-									{t("toolbar.dropToAdd")}
-								</div>
-							) : null}
+								) : null}
+							</div>
 						</div>
 					</div>
 				</div>

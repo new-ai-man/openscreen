@@ -27,6 +27,7 @@ import {
 	setClipCrop,
 	setClipRotation,
 	setClipSourceRange,
+	splitClip,
 	subtractInterval,
 	timelineIntervals,
 	withClipsChanged,
@@ -2564,5 +2565,117 @@ describe("setClipCrop", () => {
 		expect(setClipCrop(doc, "clip_b", crop).timeline.clips).toMatchObject([
 			{ id: "clip_a", sourceStartSec: 0, sourceEndSec: 9, cropRegion: crop },
 		]);
+	});
+});
+
+describe("splitClip", () => {
+	it("cuts one clip into two adjacent halves and marks only the right head as a split boundary", () => {
+		const doc = makeDoc({
+			timeline: {
+				...makeDoc().timeline,
+				clips: [makeClip({ id: "clip_a", sourceStartSec: 0, sourceEndSec: 10, timelineEndSec: 10 })],
+			},
+		});
+		const next = splitClip(doc, "clip_a", 4);
+		expect(next.timeline.clips).toHaveLength(2);
+		const [left, right] = next.timeline.clips;
+		expect(left).toMatchObject({
+			id: "clip_a",
+			sourceStartSec: 0,
+			sourceEndSec: 4,
+			timelineStartSec: 0,
+			timelineEndSec: 4,
+		});
+		expect(right).toMatchObject({
+			sourceStartSec: 4,
+			sourceEndSec: 10,
+			timelineStartSec: 4,
+			timelineEndSec: 10,
+			splitBoundary: true,
+		});
+		expect(right.id).not.toBe("clip_a");
+		// A later structural edit must not fold the deliberate cut back together.
+		expect(withClipsChanged(next, next.timeline.clips).timeline.clips).toHaveLength(2);
+	});
+
+	it("clamps straddling modifiers and trims onto both halves and drops modifiers wholly on one side from the other", () => {
+		const doc = makeDoc({
+			timeline: {
+				...makeDoc().timeline,
+				clips: [
+					makeClip({
+						id: "clip_a",
+						sourceStartSec: 0,
+						sourceEndSec: 10,
+						timelineEndSec: 10,
+						wordRefs: ["w_left", "w_right"],
+					}),
+				],
+				trimRanges: [makeTrim({ id: "t1", clipId: "clip_a", startSec: 4, endSec: 6 })],
+			},
+			transcripts: [
+				{
+					assetId: "asset_1",
+					language: "en",
+					segments: [],
+					words: [
+						{ id: "w_left", segmentId: "s", startSec: 1, endSec: 2, text: "a" },
+						{ id: "w_right", segmentId: "s", startSec: 6, endSec: 7, text: "b" },
+					],
+				},
+			],
+			zoomRanges: [
+				{
+					id: "z_left",
+					clipId: "clip_a",
+					sourceStartSec: 1,
+					sourceEndSec: 3,
+					startMs: 1000,
+					endMs: 3000,
+					depth: 2,
+					focus: { cx: 0.5, cy: 0.5 },
+				},
+				{
+					id: "z_straddle",
+					clipId: "clip_a",
+					sourceStartSec: 4,
+					sourceEndSec: 7,
+					startMs: 4000,
+					endMs: 7000,
+					depth: 2,
+					focus: { cx: 0.5, cy: 0.5 },
+				},
+			],
+		});
+		const next = splitClip(doc, "clip_a", 5);
+		const [left, right] = next.timeline.clips;
+		expect(left.wordRefs).toEqual(["w_left"]);
+		expect(right.wordRefs).toEqual(["w_right"]);
+
+		const onLeft = next.zoomRanges.filter((z) => z.clipId === left.id);
+		const onRight = next.zoomRanges.filter((z) => z.clipId === right.id);
+		expect(onLeft).toHaveLength(2);
+		expect(onRight).toHaveLength(1);
+		expect(onRight[0]).toMatchObject({
+			sourceStartSec: 5,
+			sourceEndSec: 7,
+			startMs: 5000,
+			endMs: 7000,
+		});
+
+		const trimsLeft = next.timeline.trimRanges.filter((t) => t.clipId === left.id);
+		const trimsRight = next.timeline.trimRanges.filter((t) => t.clipId === right.id);
+		expect(trimsLeft).toMatchObject([{ startSec: 4, endSec: 5 }]);
+		expect(trimsRight).toMatchObject([{ startSec: 5, endSec: 6 }]);
+	});
+
+	it("returns the same document for an unknown clip or a cut outside the clip", () => {
+		const doc = makeDoc({
+			timeline: { ...makeDoc().timeline, clips: [makeClip({ sourceEndSec: 5 })] },
+		});
+		expect(splitClip(doc, "missing", 2)).toBe(doc);
+		expect(splitClip(doc, "clip_a", 0)).toBe(doc);
+		expect(splitClip(doc, "clip_a", 5)).toBe(doc);
+		expect(splitClip(doc, "clip_a", 6)).toBe(doc);
 	});
 });

@@ -2048,6 +2048,15 @@ export function NewEditorShell() {
 				open={editClipTarget !== null}
 				onClose={() => setEditClipTarget(null)}
 				clip={editClipTarget}
+				clipIndex={
+					editClipTarget
+						? Math.max(
+								1,
+								(document?.timeline.clips.findIndex((c) => c.id === editClipTarget.id) ?? -1) + 1,
+							)
+						: undefined
+				}
+				clipCount={document?.timeline.clips.length}
 				assetMeta={
 					editClipTarget
 						? {
@@ -2072,6 +2081,26 @@ export function NewEditorShell() {
 					void enqueueTimelineWrite(() =>
 						tl.applyClipEdit(clipId, sStart, sEnd, cropRegion, rotation),
 					);
+					setEditClipTarget(null);
+				}}
+				onSplit={(sourceSec) => {
+					if (!editClipTarget) return;
+					const timelineSec =
+						editClipTarget.timelineStartSec + (sourceSec - editClipTarget.sourceStartSec);
+					const clipId = editClipTarget.id;
+					void enqueueTimelineWrite(() => tl.splitClipAtPlayhead(clipId, timelineSec));
+					setEditClipTarget(null);
+				}}
+				onDuplicate={() => {
+					if (!editClipTarget) return;
+					const clipId = editClipTarget.id;
+					void enqueueTimelineWrite(() => tl.duplicateClip(clipId));
+					setEditClipTarget(null);
+				}}
+				onDelete={() => {
+					if (!editClipTarget) return;
+					const clipId = editClipTarget.id;
+					void enqueueTimelineWrite(() => tl.removeClip(clipId));
 					setEditClipTarget(null);
 				}}
 			/>

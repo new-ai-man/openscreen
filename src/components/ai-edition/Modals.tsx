@@ -1,4 +1,15 @@
-import { AlertTriangle, Crop, FolderOpen, FolderPlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+	AlertTriangle,
+	Copy,
+	Crop,
+	FolderOpen,
+	FolderPlus,
+	Pencil,
+	Plus,
+	Scissors,
+	Trash2,
+	X,
+} from "lucide-react";
 import {
 	type KeyboardEvent as ReactKeyboardEvent,
 	type ReactNode,
@@ -823,6 +834,8 @@ function shownCropRegion(clip: AxcutClip): CropRegion {
 
 interface EditClipModalProps extends BaseModalProps {
 	clip: AxcutClip | null;
+	clipIndex?: number;
+	clipCount?: number;
 	assetMeta: AssetMeta | null;
 	videoSources: VideoSource[];
 	/** `cropRegion` is `undefined` when the crop section wasn't touched (Reset
@@ -835,6 +848,10 @@ interface EditClipModalProps extends BaseModalProps {
 		cropRegion?: CropRegion | null,
 		rotation?: ClipRotation,
 	) => void;
+	/** Split this clip at a source time (the dialog's own playhead). */
+	onSplit?: (sourceSec: number) => void;
+	onDuplicate?: () => void;
+	onDelete?: () => void;
 }
 
 // Mirrors Axcut's ClipEditDialog: an embedded preview of just this clip plus
@@ -848,9 +865,14 @@ export function EditClipModal({
 	open,
 	onClose,
 	clip,
+	clipIndex,
+	clipCount,
 	assetMeta,
 	videoSources,
 	onApply,
+	onSplit,
+	onDuplicate,
+	onDelete,
 }: EditClipModalProps) {
 	const t = useScopedT("editor");
 	const tc = useScopedT("common");
@@ -1168,6 +1190,19 @@ export function EditClipModal({
 		setCropRatio(detectRatio(region, videoAspectRatio));
 		setCropTouched(false);
 	};
+	const canSplit =
+		onSplit !== undefined &&
+		clip !== null &&
+		playheadSec > draftStart + 0.05 &&
+		playheadSec < draftEnd - 0.05;
+	const subtitle = [
+		clipIndex !== undefined
+			? `${t("editClipDialog.clipLabel", { index: clipIndex })} / ${clipCount ?? clipIndex}`
+			: null,
+		assetMeta?.label ?? null,
+	]
+		.filter(Boolean)
+		.join(" · ");
 	const handleApply = () => {
 		const width = Math.max(0.01, Math.min(1, cropWPct / 100));
 		const height = Math.max(0.01, Math.min(1, cropHPct / 100));
@@ -1197,7 +1232,7 @@ export function EditClipModal({
 			onClose={onClose}
 			closeOnBackdrop={!hasChanges}
 			title={t("editClipDialog.title")}
-			subtitle={assetMeta?.label ?? undefined}
+			subtitle={subtitle || undefined}
 			wide
 			footer={
 				<div
@@ -1205,18 +1240,63 @@ export function EditClipModal({
 						display: "flex",
 						justifyContent: "space-between",
 						alignItems: "center",
+						flexWrap: "wrap",
+						gap: 8,
 						paddingTop: 10,
 						borderTop: "1px solid var(--border-soft)",
 					}}
 				>
-					<button
-						type="button"
-						className={`${styles.btn} ${styles.btnSecondary}`}
-						onClick={handleReset}
-						disabled={!hasChanges}
-					>
-						{t("editClipDialog.reset")}
-					</button>
+					<div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+						<button
+							type="button"
+							className={`${styles.btn} ${styles.btnSecondary}`}
+							onClick={handleReset}
+							disabled={!hasChanges}
+						>
+							{t("editClipDialog.reset")}
+						</button>
+						{onSplit ? (
+							<button
+								type="button"
+								className={`${styles.btn} ${styles.btnSecondary}`}
+								onClick={() => {
+									onSplit(playheadSec);
+									onClose();
+								}}
+								disabled={!canSplit}
+								title={t("editClipDialog.splitAtPlayhead")}
+							>
+								<Scissors size={14} />
+								{t("editClipDialog.splitAtPlayhead")}
+							</button>
+						) : null}
+						{onDuplicate ? (
+							<button
+								type="button"
+								className={`${styles.btn} ${styles.btnSecondary}`}
+								onClick={() => {
+									onDuplicate();
+									onClose();
+								}}
+							>
+								<Copy size={14} />
+								{t("editClipDialog.duplicate")}
+							</button>
+						) : null}
+						{onDelete ? (
+							<button
+								type="button"
+								className={`${styles.btn} ${styles.dangerBtn}`}
+								onClick={() => {
+									onDelete();
+									onClose();
+								}}
+							>
+								<Trash2 size={14} />
+								{t("editClipDialog.delete")}
+							</button>
+						) : null}
+					</div>
 					<div style={{ display: "flex", gap: 8 }}>
 						<button
 							type="button"

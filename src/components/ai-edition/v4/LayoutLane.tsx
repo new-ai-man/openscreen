@@ -30,6 +30,7 @@ export function LayoutLane({
 			role="group"
 			aria-label={t("layouts.title")}
 			data-testid="layout-lane"
+			data-track-kind="layout"
 		>
 			{runs.map((run, index) => (
 				<div key={run.ids[0]}>

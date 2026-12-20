@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Tüm yakınlaştırmalar imleci takip eder. Kapalı: her yakınlaştırmanın odağını siz seçersiniz.",
 		"clearTimeline": "Tüm yakınlaştırma, kırpma, hız, açıklama ve Tam Ekran Kamera öğelerini kaldır. Klipler, ses ve altyazılar kalır.",
 		"addTrim": "Kırpma ekle: videonun bir bölümünü şu anki zamanda çıkarır",
+		"splitClip": "Klibi geçerli zamanda böl",
+		"splitClipNoTarget": "Bölmek için oynatma başlığını bir klibin içine taşıyın",
 		"addAnnotation": "Şu anki zamanda metin, ok, resim veya bulanıklık ekle",
 		"addSpeed": "Şu anki zamanda hız değişikliği ekle",
 		"addCameraFullscreen": "Yerleşimi burada değiştir"
@@ -31,7 +33,8 @@
 		"imageItem": "Görüntü",
 		"emptyText": "Boş metin",
 		"cameraFullscreen": "Tam Ekran Kamera",
-		"cameraFullscreenItem": "Tam Ekran Kamera {{index}}"
+		"cameraFullscreenItem": "Tam Ekran Kamera {{index}}",
+		"zoomFit": "Zaman çizelgesine sığdır"
 	},
 	"trails": {
 		"zoomIn": "Yakınlaşma: görüntü, yakınlaştırma başlayana kadar yaklaşır",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "İyileştir",
 			"trim": "Kırp",
+			"split": "Böl",
 			"annotation": "Açıklama",
 			"audio": "Ses",
 			"speed": "Hız",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Açıklama katmanı {{index}}",
-		"dragHint": "Zamanı değiştirmek için sola veya sağa sürükleyin. Katmanı değiştirmek için yukarı veya aşağı sürükleyin; üst katmanlar önde görünür."
+		"dragHint": "Zamanı değiştirmek için sola veya sağa sürükleyin. Katmanı değiştirmek için yukarı veya aşağı sürükleyin; üst katmanlar önde görünür.",
+		"caption": "Altyazılar",
+		"camera": "Kamera",
+		"video": "Video klipleri",
+		"audio": "Ses",
+		"effect": "Efektler",
+		"captionEmpty": "Henüz altyazı yok — Altyazılar panelinden açın"
 	},
 	"layouts": {
 		"title": "Yerleşimler",

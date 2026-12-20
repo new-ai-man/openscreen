@@ -1917,6 +1917,12 @@
 	--tl-nav-gap-top: 6px;
 	--tl-nav-gap-bottom: 8px;
 	--tl-nav-band: calc(var(--tl-nav-h) + var(--tl-nav-gap-top) + var(--tl-nav-gap-bottom));
+	/* Left rail + gap are the ruler/tracks/playhead's shared left inset, so all
+	   three canvases start at the same x. */
+	--tl-rail-w: 48px;
+	--tl-rail-gap: 12px;
+	--tl-pad-right: 20px;
+	--tl-gutter: calc(var(--tl-rail-w) + var(--tl-rail-gap));
 }
 .tlToolbar {
 	display: flex;
@@ -1979,12 +1985,51 @@
 	background: var(--accent-soft, var(--surface-3));
 	color: var(--accent, var(--fg));
 }
-.tlHints {
+.tlZoomControls {
 	flex: 1;
-	justify-content: flex-end;
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	justify-content: flex-end;
+	gap: 6px;
+	min-width: 0;
+}
+.tlZoomBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--fg-2);
+	cursor: pointer;
+	flex-shrink: 0;
+}
+.tlZoomBtn:hover:not(:disabled) {
+	background: var(--surface-2);
+	color: var(--fg-1);
+}
+.tlZoomBtn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.tlZoomSlider {
+	width: 110px;
+	min-width: 54px;
+	flex-shrink: 1;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+.tlZoomPct {
+	min-width: 42px;
+	text-align: center;
+	font-size: 11.5px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--fg-2);
+	white-space: nowrap;
 }
 .tlHint {
 	display: inline-flex;
@@ -2023,16 +2068,54 @@
 .tlRulerRow {
 	position: relative;
 	flex-shrink: 0;
-	padding: var(--playhead-head-clear) 20px 0;
+	padding: var(--playhead-head-clear) var(--tl-pad-right) 0 var(--tl-gutter);
 	overflow: hidden;
 	cursor: text;
+}
+.tlBodyRow {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+.tlRail {
+	position: relative;
+	flex: none;
+	width: var(--tl-rail-w);
+	overflow: hidden;
+	border-right: 1px solid var(--shell-rule-soft);
+}
+.tlRailBtn {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--meta);
+	cursor: pointer;
+	transition: background 120ms ease, color 120ms ease;
+}
+.tlRailBtn:hover {
+	background: var(--surface-2);
+	color: var(--fg-1);
+}
+.tlRailBtnActive {
+	background: color-mix(in srgb, var(--accent) 16%, transparent);
+	color: var(--accent);
 }
 .tlTracks {
 	position: relative;
 	flex: 1;
-	min-height: 0;
+	min-width: 0;
 	/* Top padding lives on .tlRulerRow now; keep the sides + bottom gap here. */
-	padding: 0 20px 8px;
+	padding: 0 var(--tl-pad-right) 8px var(--tl-rail-gap);
 	/* Horizontal zoom/pan is done by transforming .tlCanvas, so x stays clipped;
 	   y scrolls when the panel is too short to show every lane + the main track. */
 	overflow-x: hidden;
@@ -2059,10 +2142,36 @@
 .tlCanvas {
 	position: relative;
 	min-width: 100%;
+	display: flex;
+	flex-direction: column;
 	/* Keep natural height so .tlTracks (not the canvas) is what scrolls; without
 	   this the flex column would shrink the canvas and clip its own content. */
 	flex-shrink: 0;
 	will-change: transform, width;
+}
+/* Visual track order: captions → camera/layout → clips → audio → effects.
+   DOM order is kept for the existing editing blocks; CSS `order` only moves
+   the rows, and the rail measures the real rects so icons follow. */
+.tlCanvas > [data-track-kind="caption"] { order: 1; }
+.tlCanvas > [data-track-kind="layout"] { order: 2; }
+.tlCanvas > [data-track-kind="clips"] { order: 3; }
+.tlCanvas > [data-track-kind="audio"] { order: 4; }
+.tlCanvas > [data-track-kind="annotation"] { order: 5; }
+.tlCanvas > [data-track-kind="speed"] { order: 6; }
+.tlCanvas > [data-track-kind="trim"] { order: 7; }
+.tlCanvas > [data-track-kind="zoom"] { order: 8; }
+.tlCanvas > [data-track-kind="shader"] { order: 9; }
+.tlCanvas > [data-track-kind="clips"] { margin-bottom: 5px; }
+.tlCanvas[data-active-rail="caption"] > [data-track-kind="caption"],
+.tlCanvas[data-active-rail="layout"] > [data-track-kind="layout"],
+.tlCanvas[data-active-rail="clips"] > [data-track-kind="clips"],
+.tlCanvas[data-active-rail="audio"] > [data-track-kind="audio"],
+.tlCanvas[data-active-rail="annotation"] > [data-track-kind="annotation"],
+.tlCanvas[data-active-rail="speed"] > [data-track-kind="speed"],
+.tlCanvas[data-active-rail="trim"] > [data-track-kind="trim"],
+.tlCanvas[data-active-rail="zoom"] > [data-track-kind="zoom"],
+.tlCanvas[data-active-rail="shader"] > [data-track-kind="shader"] {
+	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 /* Playhead overlay: absolutely covers the ruler + tracks, fixed vertically (a
    cursor, so it doesn't scroll with the lanes). Same horizontal padding as the
@@ -2082,7 +2191,7 @@
 	right: 0;
 	bottom: calc(-1 * var(--tl-nav-band));
 	left: 0;
-	padding: var(--playhead-head-h) 20px 0;
+	padding: var(--playhead-head-h) var(--tl-pad-right) 0 var(--tl-gutter);
 	overflow: hidden;
 	pointer-events: none;
 	z-index: 6;
@@ -2256,6 +2365,13 @@
 }
 .laneAnnotation {
 	--_c: var(--annotation);
+}
+.laneCaption {
+	--_c: var(--annotation);
+}
+.laneCaptionPill {
+	cursor: default;
+	pointer-events: none;
 }
 .laneSpeed {
 	--_c: var(--speed);
@@ -2652,7 +2768,7 @@
 .tlNav {
 	position: relative;
 	height: var(--tl-nav-h);
-	margin: var(--tl-nav-gap-top) 20px var(--tl-nav-gap-bottom);
+	margin: var(--tl-nav-gap-top) var(--tl-pad-right) var(--tl-nav-gap-bottom) var(--tl-gutter);
 	flex-shrink: 0;
 	/* Above .tlPlayheadLayer's z-index: the playhead line now runs the full height
 	   of the panel, and this bar is meant to sit ON TOP of it, not be crossed. */

@@ -105,7 +105,8 @@ export function FloatingInspector({
 	// An imported audio track is selected (issue #350) — like a region selection it
 	// takes over the inspector body with its own pane (see AudioTrackPane).
 	const audioTrackSelected = Boolean(tl.selectedAudioTrackId);
-	const effectiveOpen = open || selection !== null || audioTrackSelected;
+	const clipSelected = clips.some((clip) => clip.id === tl.clipSelection);
+	const effectiveOpen = open || selection !== null || audioTrackSelected || clipSelected;
 	return (
 		<div className={styles.inspectorWrap}>
 			{effectiveOpen ? (
@@ -114,6 +115,13 @@ export function FloatingInspector({
 						<SelectionPane tl={tl} onClose={() => tl.clearSelection()} />
 					) : audioTrackSelected ? (
 						<AudioTrackPane tl={tl} onClose={() => tl.clearSelection()} />
+					) : clipSelected ? (
+						<ClipPane
+							clips={clips}
+							tl={tl}
+							onEditClip={onEditClip}
+							onClose={() => tl.clearSelection()}
+						/>
 					) : (
 						<FacetBody facet={facet} onCollapse={onToggleOpen} transcriptProps={transcriptProps} />
 					)}
@@ -136,11 +144,13 @@ export function FloatingInspector({
 						<button
 							type="button"
 							aria-label={ts(labelKey)}
-							aria-pressed={!selection && !audioTrackSelected && open && facet === id}
+							aria-pressed={
+								!selection && !audioTrackSelected && !clipSelected && open && facet === id
+							}
 							onClick={() => {
 								// Switching facets while an element is selected should show
 								// the facet, not leave the selection pane on top of it.
-								if (selection || audioTrackSelected) tl.clearSelection();
+								if (selection || audioTrackSelected || clipSelected) tl.clearSelection();
 								if (facet === id && open) {
 									onToggleOpen();
 								} else {
@@ -163,7 +173,7 @@ export function FloatingInspector({
 								aria-haspopup={clips.length > 1 ? "menu" : undefined}
 								aria-expanded={clips.length > 1 ? clipPickerOpen : undefined}
 								onClick={(event) => {
-									if (selection) tl.clearSelection();
+									if (selection || audioTrackSelected || clipSelected) tl.clearSelection();
 									if (clips.length > 1) return;
 									// One clip or none: no menu to open (Radix skips a prevented click).
 									event.preventDefault();
@@ -256,6 +266,7 @@ export function FloatingInspector({
 	);
 }
 
+import { ClipPane } from "./inspector/ClipPane";
 import { wrap } from "./inspector/primitives";
 import { SelectionPane } from "./inspector/SelectionPane";
 

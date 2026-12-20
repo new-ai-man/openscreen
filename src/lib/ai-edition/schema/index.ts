@@ -231,6 +231,10 @@ export const clipSchema = z
 		// Absent means upright. Only a half turn exists; 0 is never stored, so untouched
 		// clips stay lean (same rule as cropRegion).
 		rotation: z.literal(180).optional(),
+		// Marks a clip the user deliberately cut out of another one. Without it the
+		// join pass reads the two halves as one continuous source and folds them straight
+		// back together on the next edit (see `joinable` in document/timeline.ts).
+		splitBoundary: z.literal(true).optional(),
 	})
 	.refine((data) => data.timelineEndSec >= data.timelineStartSec, {
 		message: "timelineEndSec must be greater than or equal to timelineStartSec",

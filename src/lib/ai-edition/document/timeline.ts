@@ -1490,6 +1490,10 @@ function joinContiguous(clips: AxcutClip[]): {
 function joinable(left: AxcutClip, right: AxcutClip): boolean {
 	return (
 		left.assetId === right.assetId &&
+		// A clip minted by splitting carries this on its head: the meeting of its source
+		// window with the left half is a deliberate user cut, not an accidental seam for
+		// the join pass to close again on the very next edit.
+		right.splitBoundary !== true &&
 		left.sourceEndSec !== undefined &&
 		Math.abs(left.sourceEndSec - right.sourceStartSec) < 1e-6 &&
 		JSON.stringify(left.cropRegion ?? null) === JSON.stringify(right.cropRegion ?? null) &&
@@ -1524,6 +1528,118 @@ function reanchorRows(document: AxcutDocument, absorbed: Map<string, string>): A
 			),
 		},
 	};
+}
+
+const SPLIT_EPSILON_SEC = 1e-4;
+
+/** Words from the project's transcripts, keyed by word id, so a split can see which side
+ *  of the cut each of the clip's `wordRefs` belongs to. */
+function transcriptWordMap(
+	document: AxcutDocument,
+): Map<string, { startSec: number; endSec: number }> {
+	const words = new Map<string, { startSec: number; endSec: number }>();
+	const transcripts = [document.transcript, ...(document.transcripts ?? [])];
+	for (const transcript of transcripts) {
+		if (!transcript) continue;
+		for (const word of transcript.words) {
+			words.set(word.id, { startSec: word.startSec, endSec: word.endSec });
+		}
+	}
+	return words;
+}
+
+export function splitClip(
+	document: AxcutDocument,
+	clipId: string,
+	splitSourceSec: number,
+): AxcutDocument {
+	const oldClips = document.timeline.clips;
+	const index = oldClips.findIndex((clip) => clip.id === clipId);
+	if (index < 0 || !Number.isFinite(splitSourceSec)) return document;
+	const clip = oldClips[index];
+	const clipEndSec =
+		clip.sourceEndSec ??
+		document.assets.find((asset) => asset.id === clip.assetId)?.durationSec ??
+		clip.sourceStartSec;
+	if (
+		splitSourceSec <= clip.sourceStartSec + SPLIT_EPSILON_SEC ||
+		splitSourceSec >= clipEndSec - SPLIT_EPSILON_SEC
+	) {
+		return document;
+	}
+
+	const cutSec = splitSourceSec;
+	const rightId = createId("clip");
+	const rightStartSec = clip.timelineStartSec + (cutSec - clip.sourceStartSec);
+	const rightEndSec = rightStartSec + (clipEndSec - cutSec);
+	const wordMap = transcriptWordMap(document);
+	const belongsRight = (wordId: string): boolean => {
+		const word = wordMap.get(wordId);
+		if (!word) return false;
+		return (word.startSec + word.endSec) / 2 >= cutSec || word.startSec >= cutSec;
+	};
+	const rightWordRefs: string[] = [];
+	const leftWordRefs: string[] = [];
+	for (const wordId of clip.wordRefs ?? []) {
+		(belongsRight(wordId) ? rightWordRefs : leftWordRefs).push(wordId);
+	}
+
+	const left: AxcutClip = {
+		...clip,
+		sourceEndSec: cutSec,
+		timelineEndSec: rightStartSec,
+		wordRefs: leftWordRefs,
+	};
+	const right: AxcutClip = {
+		...clip,
+		id: rightId,
+		sourceStartSec: cutSec,
+		sourceEndSec: clipEndSec,
+		timelineStartSec: rightStartSec,
+		timelineEndSec: rightEndSec,
+		wordRefs: rightWordRefs,
+		splitBoundary: true,
+	};
+	const clips = [...oldClips];
+	clips.splice(index, 1, left, right);
+
+	// Every anchored modifier is copied onto both halves, then rederive clamps each copy
+	// to its own clip's source window and drops what has nothing left. Bare-clipId rows
+	// (not complete anchors) stay where they are: they are placed by their raw ms and
+	// must not be cloned into an echo.
+	const fanAnchored = <T extends { id: string; clipId?: string }>(
+		rows: readonly T[] | undefined,
+		prefix: string,
+	): T[] =>
+		(rows ?? []).flatMap((row) => {
+			const region = row as unknown as StoredRegion;
+			return hasCompleteClipAnchor(region) && region.clipId === clipId
+				? [row, { ...row, id: createId(prefix), clipId: rightId }]
+				: [row];
+		});
+
+	// Trims are source-time cuts keyed by a bare clipId, not complete anchors. A trim
+	// wholly on one side follows that side; one straddling the cut is split into a left
+	// and right piece.
+	const trimRanges = document.timeline.trimRanges.flatMap((trim) => {
+		if (!trim.clipId || trim.clipId !== clipId) return [trim];
+		if (trim.endSec <= cutSec) return [trim];
+		if (trim.startSec >= cutSec) return [{ ...trim, clipId: rightId }];
+		return [
+			{ ...trim, endSec: cutSec },
+			{ ...trim, id: createId("trim"), clipId: rightId, startSec: cutSec },
+		];
+	});
+
+	const fanned = mapAllRegionCollections({ ...document, audioTracks: [] }, (rows, prefix) =>
+		fanAnchored(rows, prefix),
+	);
+	const fannedDocument: AxcutDocument = {
+		...fanned,
+		timeline: { ...fanned.timeline, clips, trimRanges },
+		audioTracks: fanAnchored(document.audioTracks, "audio"),
+	};
+	return withClipsChanged(fannedDocument, clips);
 }
 
 /**

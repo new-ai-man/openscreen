@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "Poner la imagen del revés, p. ej. para una cámara montada al revés",
 		"pickClipTitle": "Elige un clip para editar",
+		"splitAtPlayhead": "Dividir en el cursor",
+		"duplicate": "Duplicar clip",
+		"delete": "Eliminar clip",
 		"clipLabel": "Clip {{index}}"
 	},
 	"cropDialog": {

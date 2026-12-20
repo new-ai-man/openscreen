@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "將畫面上下顛倒，例如用於倒裝的攝影機",
 		"pickClipTitle": "選擇要編輯的片段",
+		"splitAtPlayhead": "在播放頭處切割",
+		"duplicate": "複製片段",
+		"delete": "刪除片段",
 		"clipLabel": "片段 {{index}}"
 	},
 	"cropDialog": {

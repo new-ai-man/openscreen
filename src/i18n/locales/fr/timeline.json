@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Tous les zooms suivent le curseur. Désactivé : vous choisissez la mise au point de chaque zoom.",
 		"clearTimeline": "Supprimer tous les zooms, coupes, vitesses, annotations et Caméra plein écran. Clips, audio et sous-titres sont conservés.",
 		"addTrim": "Ajouter une coupe : retire une partie de la vidéo à l'instant actuel",
+		"splitClip": "Diviser le clip au temps actuel",
+		"splitClipNoTarget": "Placez la tête de lecture dans un clip pour le diviser",
 		"addAnnotation": "Ajouter du texte, une flèche, une image ou un flou à l'instant actuel",
 		"addSpeed": "Ajouter un changement de vitesse à l'instant actuel",
 		"addCameraFullscreen": "Changer la disposition ici"
@@ -31,7 +33,8 @@
 		"imageItem": "Image",
 		"emptyText": "Texte vide",
 		"cameraFullscreen": "Caméra plein écran",
-		"cameraFullscreenItem": "Caméra plein écran {{index}}"
+		"cameraFullscreenItem": "Caméra plein écran {{index}}",
+		"zoomFit": "Ajuster la chronologie"
 	},
 	"trails": {
 		"zoomIn": "Zoom avant : l'image se resserre jusqu'au début du zoom",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Améliorer",
 			"trim": "Couper",
+			"split": "Diviser",
 			"annotation": "Annoter",
 			"audio": "Audio",
 			"speed": "Vitesse",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Calque d’annotation {{index}}",
-		"dragHint": "Glissez à gauche ou à droite pour déplacer dans le temps. Glissez vers le haut ou le bas pour changer de calque ; les calques supérieurs apparaissent devant."
+		"dragHint": "Glissez à gauche ou à droite pour déplacer dans le temps. Glissez vers le haut ou le bas pour changer de calque ; les calques supérieurs apparaissent devant.",
+		"caption": "Sous-titres",
+		"camera": "Caméra",
+		"video": "Clips vidéo",
+		"audio": "Audio",
+		"effect": "Effets",
+		"captionEmpty": "Pas encore de sous-titres — activez-les dans le panneau Sous-titres"
 	},
 	"layouts": {
 		"title": "Dispositions",

@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Alle Zooms folgen dem Cursor. Aus: Du wählst den Fokus jedes Zooms selbst.",
 		"clearTimeline": "Alle Zooms, Trims, Tempowechsel, Anmerkungen und Vollbild-Kameras entfernen. Clips, Audio und Untertitel bleiben.",
 		"addTrim": "Trim hinzufügen: entfernt einen Abschnitt des Videos zum aktuellen Zeitpunkt",
+		"splitClip": "Clip an der aktuellen Zeit teilen",
+		"splitClipNoTarget": "Bewege die Abspielposition in einen Clip, um ihn zu teilen",
 		"addAnnotation": "Text, Pfeil, Bild oder Weichzeichner zum aktuellen Zeitpunkt hinzufügen",
 		"addSpeed": "Tempowechsel zum aktuellen Zeitpunkt hinzufügen",
 		"addCameraFullscreen": "Layout hier ändern"
@@ -31,7 +33,8 @@
 		"imageItem": "Bild",
 		"emptyText": "Leerer Text",
 		"cameraFullscreen": "Vollbild-Kamera",
-		"cameraFullscreenItem": "Vollbild-Kamera {{index}}"
+		"cameraFullscreenItem": "Vollbild-Kamera {{index}}",
+		"zoomFit": "Zeitleiste einpassen"
 	},
 	"trails": {
 		"zoomIn": "Hineinzoomen: Die Ansicht zoomt bis zum Beginn des Zooms hinein",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Verbessern",
 			"trim": "Trim",
+			"split": "Teilen",
 			"annotation": "Anmerkung",
 			"audio": "Audio",
 			"speed": "Tempo",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Anmerkungsebene {{index}}",
-		"dragHint": "Nach links oder rechts ziehen, um die Zeit zu ändern. Nach oben oder unten ziehen, um die Ebene zu ändern; höhere Ebenen liegen vorne."
+		"dragHint": "Nach links oder rechts ziehen, um die Zeit zu ändern. Nach oben oder unten ziehen, um die Ebene zu ändern; höhere Ebenen liegen vorne.",
+		"caption": "Untertitel",
+		"camera": "Kamera",
+		"video": "Videoclips",
+		"audio": "Audio",
+		"effect": "Effekte",
+		"captionEmpty": "Noch keine Untertitel – aktiviere sie im Untertitel-Panel"
 	},
 	"layouts": {
 		"title": "Layouts",

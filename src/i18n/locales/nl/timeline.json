@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Alle zooms volgen de cursor. Uit: je kiest zelf de focus van elke zoom.",
 		"clearTimeline": "Alle zooms, trims, snelheden, annotaties en Full Camera verwijderen. Clips, audio en ondertitels blijven staan.",
 		"addTrim": "Trim toevoegen: verwijdert een deel van de video op het huidige tijdstip",
+		"splitClip": "Clip splitsen op de huidige tijd",
+		"splitClipNoTarget": "Verplaats de afspeelkop in een clip om deze te splitsen",
 		"addAnnotation": "Tekst, pijl, afbeelding of blur toevoegen op het huidige tijdstip",
 		"addSpeed": "Snelheidswijziging toevoegen op het huidige tijdstip",
 		"addCameraFullscreen": "Full Camera toevoegen: toont de camera op volledig scherm op het huidige tijdstip"
@@ -31,7 +33,8 @@
 		"imageItem": "Afbeelding",
 		"emptyText": "Lege tekst",
 		"cameraFullscreen": "Full Camera",
-		"cameraFullscreenItem": "Full Camera {{index}}"
+		"cameraFullscreenItem": "Full Camera {{index}}",
+		"zoomFit": "Tijdlijn passend maken"
 	},
 	"trails": {
 		"zoomIn": "Inzoomen: het beeld beweegt naar binnen tot de zoom begint",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Verbeteren",
 			"trim": "Trim",
+			"split": "Splitsen",
 			"annotation": "Annotatie",
 			"audio": "Audio",
 			"speed": "Snelheid",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Annotatielaag {{index}}",
-		"dragHint": "Sleep naar links of rechts om in de tijd te verplaatsen. Sleep omhoog of omlaag om van laag te wisselen. Hogere lagen verschijnen bovenaan."
+		"dragHint": "Sleep naar links of rechts om in de tijd te verplaatsen. Sleep omhoog of omlaag om van laag te wisselen. Hogere lagen verschijnen bovenaan.",
+		"caption": "Ondertitels",
+		"camera": "Camera",
+		"video": "Videoclips",
+		"audio": "Audio",
+		"effect": "Effecten",
+		"captionEmpty": "Nog geen ondertitels — schakel ze in via het paneel Ondertitels"
 	},
 	"layouts": {
 		"title": "Indelingen",

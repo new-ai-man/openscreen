@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "اقلب الصورة رأسًا على عقب، مثلًا لكاميرا مثبتة بشكل مقلوب",
 		"pickClipTitle": "اختر مقطعًا لتعديله",
+		"splitAtPlayhead": "القص عند مؤشر التشغيل",
+		"duplicate": "تكرار المقطع",
+		"delete": "حذف المقطع",
 		"clipLabel": "المقطع {{index}}"
 	},
 	"cropDialog": {

@@ -48,6 +48,7 @@ import {
 	resequenceClips,
 	setClipRotation,
 	setClipSourceRange,
+	splitClip as splitClipInDocument,
 } from "../document/timeline";
 import type {
 	AxcutAudioTrack,
@@ -1634,6 +1635,37 @@ export function useTimeline() {
 		[document, clipSelection, saveDocument],
 	);
 
+	// Cut the clip under the playhead (or a given clip, when the playhead is inside it)
+	// into two clips at the playhead. Returns false when there is nothing to split so
+	// callers can keep quiet or show their own hint.
+	const splitClipAtPlayhead = useCallback(
+		async (clipId?: string, timelineSec = playheadSec()): Promise<boolean> => {
+			const doc = useProjectStore.getState().document;
+			if (!doc) return false;
+			const clips = doc.timeline.clips;
+			const underPlayhead = clips.find(
+				(clip) => timelineSec >= clip.timelineStartSec && timelineSec < clip.timelineEndSec,
+			);
+			const target = clipId
+				? clips.find((clip) => clip.id === clipId)
+				: (underPlayhead ?? clips.find((clip) => clip.id === clipSelection));
+			if (
+				!target ||
+				timelineSec <= target.timelineStartSec + 1e-4 ||
+				timelineSec >= target.timelineEndSec - 1e-4
+			) {
+				return false;
+			}
+			const sourceSec = target.sourceStartSec + (timelineSec - target.timelineStartSec);
+			const next = splitClipInDocument(doc, target.id, sourceSec);
+			if (next === doc) return false;
+			const saved = await saveDocument(next, { history: true });
+			if (saved) setClipSelection(target.id);
+			return Boolean(saved);
+		},
+		[clipSelection, saveDocument],
+	);
+
 	// Mirror of selectRegion: picking a clip retires the pill selection.
 	const selectClip = useCallback(
 		(id: string) => {
@@ -1906,6 +1938,7 @@ export function useTimeline() {
 		moveClip,
 		duplicateClip,
 		removeClip,
+		splitClipAtPlayhead,
 		selectClip,
 		updateTrim,
 		setTrimEntries,

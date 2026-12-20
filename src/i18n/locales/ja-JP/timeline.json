@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "すべてのズームがカーソルに追従します。オフ：ズームごとにフォーカスを選べます。",
 		"clearTimeline": "すべてのズーム、トリム、再生速度、注釈、フルスクリーンカメラを削除します。クリップ、音声、字幕は残ります。",
 		"addTrim": "トリムを追加：現在の再生位置で動画の一部を削除します",
+		"splitClip": "現在の時間でクリップを分割",
+		"splitClipNoTarget": "再生ヘッドをクリップ内に移動してから分割してください",
 		"addAnnotation": "現在の再生位置にテキスト、矢印、画像、ぼかしを追加",
 		"addSpeed": "現在の再生位置に再生速度の変更を追加",
 		"addCameraFullscreen": "ここでレイアウトを変更"
@@ -31,7 +33,8 @@
 		"imageItem": "画像",
 		"emptyText": "空のテキスト",
 		"cameraFullscreen": "フルスクリーンカメラ",
-		"cameraFullscreenItem": "フルスクリーンカメラ {{index}}"
+		"cameraFullscreenItem": "フルスクリーンカメラ {{index}}",
+		"zoomFit": "タイムラインを合わせる"
 	},
 	"trails": {
 		"zoomIn": "ズームイン：ズームの開始まで画面が拡大していきます",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "自動強化",
 			"trim": "トリム",
+			"split": "分割",
 			"annotation": "注釈",
 			"audio": "音声",
 			"speed": "速度",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "注釈レイヤー {{index}}",
-		"dragHint": "左右にドラッグして時間を移動します。上下にドラッグしてレイヤーを変更します。上のレイヤーが手前に表示されます。"
+		"dragHint": "左右にドラッグして時間を移動します。上下にドラッグしてレイヤーを変更します。上のレイヤーが手前に表示されます。",
+		"caption": "キャプション",
+		"camera": "カメラ",
+		"video": "ビデオクリップ",
+		"audio": "オーディオ",
+		"effect": "エフェクト",
+		"captionEmpty": "キャプションはまだありません — キャプションパネルで有効にしてください"
 	},
 	"layouts": {
 		"title": "レイアウト",

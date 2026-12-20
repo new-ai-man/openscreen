@@ -5,6 +5,8 @@
 		"autoFocusAllTip": "Tutti gli zoom seguono il cursore. Disattivo: scegli tu il fuoco di ogni zoom.",
 		"clearTimeline": "Rimuovi tutti gli zoom, tagli, velocità, annotazioni e Camera a schermo intero. Clip, audio e sottotitoli restano.",
 		"addTrim": "Aggiungi un taglio: rimuove una parte del video nel momento attuale",
+		"splitClip": "Dividi la clip al tempo attuale",
+		"splitClipNoTarget": "Sposta il cursore dentro una clip per dividerla",
 		"addAnnotation": "Aggiungi testo, una freccia, un'immagine o una sfocatura nel momento attuale",
 		"addSpeed": "Aggiungi un cambio di velocità nel momento attuale",
 		"addCameraFullscreen": "Cambia disposizione qui"
@@ -31,7 +33,8 @@
 		"imageItem": "Immagine",
 		"emptyText": "Testo vuoto",
 		"cameraFullscreen": "Camera a schermo intero",
-		"cameraFullscreenItem": "Camera a schermo intero {{index}}"
+		"cameraFullscreenItem": "Camera a schermo intero {{index}}",
+		"zoomFit": "Adatta la timeline"
 	},
 	"trails": {
 		"zoomIn": "Zoom in: la vista si avvicina fino all'inizio dello zoom",
@@ -79,6 +82,7 @@
 		"toolLabels": {
 			"autoEnhance": "Migliora",
 			"trim": "Taglio",
+			"split": "Dividi",
 			"annotation": "Annota",
 			"audio": "Audio",
 			"speed": "Velocità",
@@ -131,7 +135,13 @@
 	},
 	"tracks": {
 		"annotation": "Livello annotazione {{index}}",
-		"dragHint": "Trascina a sinistra o destra per spostare nel tempo. Trascina in alto o in basso per cambiare livello; i livelli superiori appaiono davanti."
+		"dragHint": "Trascina a sinistra o destra per spostare nel tempo. Trascina in alto o in basso per cambiare livello; i livelli superiori appaiono davanti.",
+		"caption": "Sottotitoli",
+		"camera": "Fotocamera",
+		"video": "Clip video",
+		"audio": "Audio",
+		"effect": "Effetti",
+		"captionEmpty": "Ancora nessun sottotitolo: attivali nel pannello Sottotitoli"
 	},
 	"layouts": {
 		"title": "Disposizioni",

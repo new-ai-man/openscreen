@@ -643,3 +643,54 @@ describe("EditClipModal crop in pixels", () => {
 		expect(field("X (px)").value).toBe("420");
 	});
 });
+
+describe("EditClipModal clip management actions", () => {
+	it("splits at the dialog playhead once it is inside the kept range", () => {
+		const onSplit = vi.fn();
+		const onClose = vi.fn();
+		renderWithI18n(
+			<EditClipModal
+				open
+				onClose={onClose}
+				clip={CLIP}
+				clipIndex={2}
+				clipCount={3}
+				assetMeta={ASSET}
+				videoSources={[]}
+				onApply={vi.fn()}
+				onSplit={onSplit}
+			/>,
+		);
+		const split = screen.getByRole("button", { name: "Split at playhead" });
+		expect(split).toBeDisabled();
+
+		fireEvent.pointerDown(screen.getByTestId("edit-clip-trim-track"), { clientX: 500 });
+		expect(split).toBeEnabled();
+		fireEvent.click(split);
+
+		expect(onSplit).toHaveBeenCalledWith(50);
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("offers duplicate and delete beside reset", () => {
+		const onDuplicate = vi.fn();
+		const onDelete = vi.fn();
+		const onClose = vi.fn();
+		renderWithI18n(
+			<EditClipModal
+				open
+				onClose={onClose}
+				clip={CLIP}
+				assetMeta={ASSET}
+				videoSources={[]}
+				onApply={vi.fn()}
+				onDuplicate={onDuplicate}
+				onDelete={onDelete}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Duplicate clip" }));
+		expect(onDuplicate).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByRole("button", { name: "Delete clip" }));
+		expect(onDelete).toHaveBeenCalledTimes(1);
+	});
+});

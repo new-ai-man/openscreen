@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "화면을 거꾸로 뒤집습니다(예: 거꾸로 장착한 카메라)",
 		"pickClipTitle": "편집할 클립 선택",
+		"splitAtPlayhead": "재생 헤드에서 분할",
+		"duplicate": "클립 복제",
+		"delete": "클립 삭제",
 		"clipLabel": "클립 {{index}}"
 	},
 	"cropDialog": {

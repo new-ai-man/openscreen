@@ -591,6 +591,9 @@
 		"rotationTurned": "180°",
 		"rotationTip": "Lật ngược hình ảnh, ví dụ cho camera gắn ngược",
 		"pickClipTitle": "Chọn clip để chỉnh sửa",
+		"splitAtPlayhead": "Tách tại đầu phát",
+		"duplicate": "Nhân đôi clip",
+		"delete": "Xóa clip",
 		"clipLabel": "Clip {{index}}"
 	},
 	"cropDialog": {
