@@ -91,7 +91,6 @@
 		"permissions": "Systémová oprávnění",
 		"ai": "AI a modely",
 		"about": "O aplikaci a aktualizace",
-		"hudLayout": "Orientace plovoucího panelu",
 		"usagePingHint": "Odesílat anonymní počty použití pro vylepšení Bluer Screen. Nejsou shromažďována žádná osobní data.",
 		"softwareEncoder": "Preferovat softwarový kodér",
 		"softwareEncoderHint": "Použít softwarové kódování H.264, pokud má kodér GPU problémy. Může zvýšit vytížení procesoru.",

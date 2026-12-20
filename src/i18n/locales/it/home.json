@@ -41,12 +41,9 @@
 		"subtitle": "Scegli cosa registrare e quali dispositivi usare, poi avvia. Alla fine si apre l'editor."
 	},
 	"theme": {
-		"toLight": "Passa al tema chiaro",
-		"toDark": "Passa al tema scuro",
 		"light": "Tema chiaro",
 		"dark": "Tema scuro",
-		"system": "Tema di sistema",
-		"toSystem": "Passa al tema di sistema"
+		"system": "Tema di sistema"
 	},
 	"ai": {
 		"title": "Editing con IA",

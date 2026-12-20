@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Gradyan {index}",
 		"cameraBackgroundUploadedOption": "Özel görsel {index}",
-		"systemBackground": "Sistem arka planı",
-		"systemBackgroundOn": "Açık",
-		"systemBackgroundOff": "Kapalı",
-		"openSystemVideoEffects": "Daha fazla ayar",
 		"help": {
 			"what": "Ne yapar",
 			"when": "Ne zaman kullanılır",
@@ -289,11 +285,6 @@
 				"what": "Kamera görüntüsü için yedek arka plan seçer.",
 				"when": "Özel arka planda renk, geçiş, yerleşik duvar kağıdı veya kendi görselinizi seçmek istediğinizde.",
 				"effect": "Seçilen arka plan kayıtta arkanızdaki gerçek sahnenin yerini alır."
-			},
-			"systemBackground": {
-				"what": "macOS sistem video efekti arka plan değiştirmeyi kullanır.",
-				"when": "Sistem Ayarları'nda arka plan zaten ayarlıysa veya sistem bulanıklığını tercih ediyorsanız.",
-				"effect": "Geçerli sistem arka planı durumunu gösterir ve sistem video efektleri panelini açar."
 			},
 			"autoTranscribe": {
 				"what": "Kayıt bittikten sonra konuşmayı otomatik olarak altyazıya çevirir.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Döküm",
-		"autoLabel": "Otomatik döküm",
-		"auto": "Yeni medyanın dökümünü otomatik çıkar",
 		"localEngine": "Yerel döküm",
 		"engine": "Döküm motoru",
 		"engineReady": "Hazır",

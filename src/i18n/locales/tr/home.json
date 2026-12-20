@@ -41,12 +41,9 @@
 		"subtitle": "Neyi kaydedeceğini ve hangi cihazları kullanacağını seç, ardından kaydı başlat. Kayıt bitince düzenleyici açılır."
 	},
 	"theme": {
-		"toLight": "Açık temaya geç",
-		"toDark": "Koyu temaya geç",
 		"light": "Açık tema",
 		"dark": "Koyu tema",
-		"system": "Sistem teması",
-		"toSystem": "Sistem temasına geç"
+		"system": "Sistem teması"
 	},
 	"ai": {
 		"title": "Yapay zekâ ile düzenleme",

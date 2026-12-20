@@ -420,9 +420,11 @@ describe("HomeWindow", () => {
 		);
 	});
 
-	it("cycles the theme from the title bar", async () => {
+	it("shows the current theme in the title bar and cycles it on click", async () => {
 		await renderHome();
-		fireEvent.click(screen.getByRole("button", { name: "theme.toSystem" }));
+		const button = screen.getByRole("button", { name: "theme.dark" });
+		expect(button).toHaveTextContent("theme.dark");
+		fireEvent.click(button);
 		expect(toggleTheme).toHaveBeenCalledTimes(1);
 	});
 });

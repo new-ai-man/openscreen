@@ -1,5 +1,10 @@
 {
 	"title": "Keyboard Shortcuts",
+	"globalSection": "Global shortcuts",
+	"globalHint": "Works from any app to bring Bluer Screen to the front.",
+	"globalUnavailable": "Global shortcuts are not available in this system session.",
+	"editorSection": "Editor shortcuts",
+	"editorHint": "Active in the editor window. Click a key to change editable shortcuts.",
 	"customize": "Customize",
 	"configurable": "Configurable",
 	"fixed": "Fixed",

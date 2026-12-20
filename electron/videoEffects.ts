@@ -17,48 +17,19 @@ export interface VideoEffectsApplyResult {
 }
 
 export interface VideoEffectsAddon {
-	/** Presents the macOS Control Center "Video Effects" panel. Returns false when
-	 *  the system API is unavailable (e.g. macOS < 12) or presentation threw. */
-	showVideoEffectsUI(): boolean;
-	/** Reads the read-only, system-controlled effect flags. Null when unavailable. */
-	getVideoEffectsState(): VideoEffectsState | null;
 	/** Applies OpenScreen's per-bundle defaults (Center Stage, Portrait, Voice Isolation). */
 	applyVideoEffectsState?(
 		defaults: VideoEffectsDefaults,
 	): Omit<VideoEffectsApplyResult, "supported">;
 }
-
-export interface VideoEffectsState {
-	centerStageEnabled?: boolean;
-	portraitEffectEnabled?: boolean;
-	studioLightEnabled?: boolean;
-	backgroundReplacementEnabled?: boolean;
-	edgeLightEnabled?: boolean;
-	reactionEffectsEnabled?: boolean;
-	reactionEffectGesturesEnabled?: boolean;
-	microphoneMode?: number;
-	voiceIsolationEnabled?: boolean;
-}
-
 export interface VideoEffectsBridgeDeps {
 	platform?: NodeJS.Platform;
 	/** Returns the loaded addon, or null when it cannot be loaded. */
 	loadAddon?: () => VideoEffectsAddon | null;
 }
-
-export interface ShowVideoEffectsResult {
-	shown: boolean;
-	/** False on non-macOS or when the native addon is missing. */
-	supported: boolean;
-	reason?: "not-macos" | "addon-missing" | "system-unavailable";
-}
-
 export interface VideoEffectsBridge {
-	show(): ShowVideoEffectsResult;
-	getState(): VideoEffectsState | null;
 	apply(defaults: Partial<VideoEffectsDefaults>): VideoEffectsApplyResult;
 }
-
 const require = createRequire(import.meta.url);
 
 function defaultBases(): string[] {
@@ -146,35 +117,6 @@ export function createVideoEffectsBridge(deps: VideoEffectsBridgeDeps = {}): Vid
 	};
 
 	return {
-		show() {
-			if (platform !== "darwin") {
-				return { shown: false, supported: false, reason: "not-macos" };
-			}
-			const bridge = getAddon();
-			if (!bridge) {
-				return { shown: false, supported: false, reason: "addon-missing" };
-			}
-			try {
-				const shown = bridge.showVideoEffectsUI() === true;
-				return shown
-					? { shown: true, supported: true }
-					: { shown: false, supported: true, reason: "system-unavailable" };
-			} catch (error) {
-				console.warn("[video-effects] showVideoEffectsUI threw:", error);
-				return { shown: false, supported: true, reason: "system-unavailable" };
-			}
-		},
-		getState() {
-			if (platform !== "darwin") return null;
-			const bridge = getAddon();
-			if (!bridge) return null;
-			try {
-				return bridge.getVideoEffectsState() ?? null;
-			} catch (error) {
-				console.warn("[video-effects] getVideoEffectsState threw:", error);
-				return null;
-			}
-		},
 		apply(defaults) {
 			if (platform !== "darwin") return { supported: false };
 			const bridge = getAddon();

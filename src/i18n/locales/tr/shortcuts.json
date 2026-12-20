@@ -1,5 +1,10 @@
 {
 	"title": "Klavye Kısayolları",
+	"globalSection": "Genel kısayollar",
+	"globalHint": "Bluer Screen'i öne getirmek için herhangi bir uygulamadan çalışır.",
+	"globalUnavailable": "Genel kısayollar bu sistem oturumunda kullanılamıyor.",
+	"editorSection": "Düzenleyici kısayolları",
+	"editorHint": "Düzenleyici penceresinde geçerlidir. Değiştirilebilir kısayolları düzenlemek için bir tuşa tıklayın.",
 	"customize": "Özelleştir",
 	"configurable": "Yapılandırılabilir",
 	"fixed": "Sabit",

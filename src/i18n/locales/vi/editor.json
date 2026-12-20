@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Chuyển sắc {index}",
 		"cameraBackgroundUploadedOption": "Ảnh tùy chỉnh {index}",
-		"systemBackground": "Nền hệ thống",
-		"systemBackgroundOn": "Bật",
-		"systemBackgroundOff": "Tắt",
-		"openSystemVideoEffects": "Thêm cài đặt",
 		"help": {
 			"what": "Tác dụng",
 			"when": "Khi nào dùng",
@@ -289,11 +285,6 @@
 				"what": "Chọn nền thay thế cho hình ảnh camera.",
 				"when": "Khi dùng nền tùy chỉnh, chọn màu, gradient, hình nền có sẵn hoặc ảnh của bạn.",
 				"effect": "Nền đã chọn sẽ thay thế cảnh thật phía sau bạn trong bản ghi."
-			},
-			"systemBackground": {
-				"what": "Dùng tính năng thay nền hiệu ứng video của macOS.",
-				"when": "Khi bạn đã cấu hình nền trong Cài đặt hệ thống hoặc muốn dùng làm mờ của hệ thống.",
-				"effect": "Hiển thị trạng thái nền hệ thống hiện tại và mở bảng hiệu ứng video hệ thống."
 			},
 			"autoTranscribe": {
 				"what": "Sau khi dừng ghi, tự động chuyển lời nói trong bản ghi thành phụ đề.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Chép lời",
-		"autoLabel": "Chép lời tự động",
-		"auto": "Tự động chép lời media mới",
 		"localEngine": "Chép lời cục bộ",
 		"engine": "Bộ máy chép lời",
 		"engineReady": "Sẵn sàng",

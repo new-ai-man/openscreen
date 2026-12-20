@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Přechod {index}",
 		"cameraBackgroundUploadedOption": "Vlastní obrázek {index}",
-		"systemBackground": "Systémové pozadí",
-		"systemBackgroundOn": "Zapnuto",
-		"systemBackgroundOff": "Vypnuto",
-		"openSystemVideoEffects": "Další nastavení",
 		"help": {
 			"what": "Co dělá",
 			"when": "Kdy se hodí",
@@ -289,11 +285,6 @@
 				"what": "Vybere náhradní pozadí pro obraz kamery.",
 				"when": "Při vlastním pozadí, když chcete barvu, přechod, vestavěnou tapetu nebo vlastní obrázek.",
 				"effect": "Zvolené pozadí nahradí skutečnou scénu za vámi v nahrávce."
-			},
-			"systemBackground": {
-				"what": "Použije systémové nahrazení pozadí videa v macOS.",
-				"when": "Když máte pozadí nastavené v Nastavení systému nebo dáváte přednost systémovému rozmazání.",
-				"effect": "Zobrazí aktuální stav systémového pozadí a otevře panel systémových efektů videa."
 			},
 			"autoTranscribe": {
 				"what": "Po ukončení nahrávání přepíše řeč v nahrávce na titulky.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Přepis",
-		"autoLabel": "Automatický přepis",
-		"auto": "Automaticky přepisovat nová média",
 		"localEngine": "Místní přepis",
 		"engine": "Modul přepisu",
 		"engineReady": "Připraveno",

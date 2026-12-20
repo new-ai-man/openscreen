@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "漸層 {index}",
 		"cameraBackgroundUploadedOption": "自訂圖片 {index}",
-		"systemBackground": "系統背景",
-		"systemBackgroundOn": "已開啟",
-		"systemBackgroundOff": "未開啟",
-		"openSystemVideoEffects": "更多設定",
 		"help": {
 			"what": "作用",
 			"when": "適用情境",
@@ -289,11 +285,6 @@
 				"what": "為鏡頭選擇要替換的背景樣式。",
 				"when": "使用自訂背景時，挑選純色、漸層、內建桌布或上傳圖片。",
 				"effect": "選中的背景會替換人像身後的原始畫面。"
-			},
-			"systemBackground": {
-				"what": "使用 macOS 系統內建的影片效果背景替換。",
-				"when": "已在系統設定裡配置背景，或想沿用系統虛化效果時。",
-				"effect": "顯示目前系統背景狀態，並開啟系統影片效果面板進行設定。"
 			},
 			"autoTranscribe": {
 				"what": "錄製結束後自動將錄影中的語音轉寫為字幕文字。",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "逐字稿",
-		"autoLabel": "自動產生逐字稿",
-		"auto": "自動為新媒體產生逐字稿",
 		"localEngine": "本機逐字稿",
 		"engine": "逐字稿引擎",
 		"engineReady": "已就緒",

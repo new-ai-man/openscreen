@@ -1,5 +1,10 @@
 {
 	"title": "Raccourcis clavier",
+	"globalSection": "Raccourcis globaux",
+	"globalHint": "Fonctionne depuis n'importe quelle application pour afficher Bluer Screen.",
+	"globalUnavailable": "Les raccourcis globaux ne sont pas disponibles dans cette session système.",
+	"editorSection": "Raccourcis de l'éditeur",
+	"editorHint": "Actifs dans la fenêtre de l'éditeur. Cliquez sur une touche pour modifier les raccourcis modifiables.",
 	"customize": "Personnaliser",
 	"configurable": "Configurable",
 	"fixed": "Fixe",

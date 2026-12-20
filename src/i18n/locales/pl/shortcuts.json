@@ -1,5 +1,10 @@
 {
 	"title": "Skróty klawiszowe",
+	"globalSection": "Globalne skróty",
+	"globalHint": "Działa z dowolnej aplikacji, aby przywrócić Bluer Screen.",
+	"globalUnavailable": "Globalne skróty nie są dostępne w tej sesji systemu.",
+	"editorSection": "Skróty edytora",
+	"editorHint": "Działają w oknie edytora. Kliknij klawisz, aby zmienić edytowalne skróty.",
 	"customize": "Dostosuj",
 	"configurable": "Do zmiany",
 	"fixed": "Stałe",

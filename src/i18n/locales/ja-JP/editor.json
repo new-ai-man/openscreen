@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "グラデーション {index}",
 		"cameraBackgroundUploadedOption": "カスタム画像 {index}",
-		"systemBackground": "システム背景",
-		"systemBackgroundOn": "オン",
-		"systemBackgroundOff": "オフ",
-		"openSystemVideoEffects": "その他の設定",
 		"help": {
 			"what": "できること",
 			"when": "使う場面",
@@ -289,11 +285,6 @@
 				"what": "カメラ映像に置き換える背景を選びます。",
 				"when": "カスタム背景使用時、単色・グラデーション・内蔵背景・アップロード画像から選ぶとき。",
 				"effect": "選んだ背景が録画で人物の後ろの実際の風景と置き換わります。"
-			},
-			"systemBackground": {
-				"what": "macOS 標準のビデオエフェクトによる背景置き換えを使います。",
-				"when": "システム設定で背景を設定済み、または OS のぼかしを使いたいとき。",
-				"effect": "現在のシステム背景の状態を表示し、システムのビデオエフェクトパネルを開きます。"
 			},
 			"autoTranscribe": {
 				"what": "録画終了後、録画内の音声を自動で字幕テキストに変換します。",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "文字起こし",
-		"autoLabel": "自動文字起こし",
-		"auto": "新しいメディアを自動で文字起こしする",
 		"localEngine": "ローカル文字起こし",
 		"engine": "文字起こしエンジン",
 		"engineReady": "準備完了",

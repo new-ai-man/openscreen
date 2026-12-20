@@ -1,5 +1,10 @@
 {
 	"title": "Atajos de teclado",
+	"globalSection": "Atajos globales",
+	"globalHint": "Funciona desde cualquier aplicación para mostrar Bluer Screen.",
+	"globalUnavailable": "Los atajos globales no están disponibles en esta sesión del sistema.",
+	"editorSection": "Atajos del editor",
+	"editorHint": "Activos en la ventana del editor. Haz clic en una tecla para cambiar los atajos editables.",
 	"customize": "Personalizar",
 	"configurable": "Configurables",
 	"fixed": "Fijos",

@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Sfumatura {index}",
 		"cameraBackgroundUploadedOption": "Immagine personalizzata {index}",
-		"systemBackground": "Sfondo di sistema",
-		"systemBackgroundOn": "Attivo",
-		"systemBackgroundOff": "Disattivo",
-		"openSystemVideoEffects": "Altre impostazioni",
 		"help": {
 			"what": "Cosa fa",
 			"when": "Quando usarlo",
@@ -289,11 +285,6 @@
 				"what": "Sceglie uno sfondo sostitutivo per l'immagine della fotocamera.",
 				"when": "Con uno sfondo personalizzato, quando vuoi un colore, un gradiente, uno sfondo integrato o un'immagine tua.",
 				"effect": "Lo sfondo scelto sostituisce la scena reale dietro di te nella registrazione."
-			},
-			"systemBackground": {
-				"what": "Usa la sostituzione dello sfondo degli effetti video di macOS.",
-				"when": "Quando hai già impostato uno sfondo nelle Impostazioni di Sistema o preferisci la sfocatura di sistema.",
-				"effect": "Mostra lo stato attuale dello sfondo di sistema e apre il pannello degli effetti video di sistema."
 			},
 			"autoTranscribe": {
 				"what": "Trascrive automaticamente la voce in sottotitoli al termine della registrazione.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Trascrizione",
-		"autoLabel": "Trascrizione automatica",
-		"auto": "Trascrivi automaticamente i nuovi contenuti multimediali",
 		"localEngine": "Trascrizione locale",
 		"engine": "Motore di trascrizione",
 		"engineReady": "Pronto",

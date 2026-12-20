@@ -41,12 +41,9 @@
 		"subtitle": "Wähle die Aufnahmequelle und die Geräte und starte die Aufnahme. Danach öffnet sich automatisch der Editor."
 	},
 	"theme": {
-		"toLight": "Zum hellen Design wechseln",
-		"toDark": "Zum dunklen Design wechseln",
 		"light": "Helles Design",
 		"dark": "Dunkles Design",
-		"system": "Systemthema",
-		"toSystem": "Zum Systemthema wechseln"
+		"system": "Systemthema"
 	},
 	"ai": {
 		"title": "KI-Bearbeitung",

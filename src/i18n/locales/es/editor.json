@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Degradado {index}",
 		"cameraBackgroundUploadedOption": "Imagen personalizada {index}",
-		"systemBackground": "Fondo del sistema",
-		"systemBackgroundOn": "Activado",
-		"systemBackgroundOff": "Desactivado",
-		"openSystemVideoEffects": "Más ajustes",
 		"help": {
 			"what": "Qué hace",
 			"when": "Cuándo usarlo",
@@ -289,11 +285,6 @@
 				"what": "Elige un fondo de reemplazo para la imagen de cámara.",
 				"when": "Al usar fondo personalizado, cuando quieres color, degradado, fondo integrado o tu propia imagen.",
 				"effect": "El fondo seleccionado sustituye la escena real detrás de ti en la grabación."
-			},
-			"systemBackground": {
-				"what": "Usa la sustitución de fondo de los efectos de vídeo de macOS.",
-				"when": "Cuando ya configuraste un fondo en Ajustes del Sistema o prefieres el desenfoque del sistema.",
-				"effect": "Muestra el estado actual del fondo del sistema y abre el panel de efectos de vídeo."
 			},
 			"autoTranscribe": {
 				"what": "Convierte automáticamente el habla de la grabación en subtítulos al terminar.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Transcripción",
-		"autoLabel": "Transcripción automática",
-		"auto": "Transcribir automáticamente los medios nuevos",
 		"localEngine": "Transcripción local",
 		"engine": "Motor de transcripción",
 		"engineReady": "Listo",

@@ -91,7 +91,6 @@
 		"permissions": "Uprawnienia systemowe",
 		"ai": "AI i modele",
 		"about": "Informacje i aktualizacje",
-		"hudLayout": "Orientacja pływającego paska",
 		"usagePingHint": "Wysyłaj anonimowe liczniki użycia, aby ulepszać Bluer Screen. Żadne dane osobowe nie są zbierane.",
 		"softwareEncoder": "Preferuj koder programowy",
 		"softwareEncoderHint": "Używaj programowego kodowania H.264, jeśli koder GPU sprawia problemy. Może zwiększyć użycie procesora.",

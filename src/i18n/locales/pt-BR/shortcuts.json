@@ -1,5 +1,10 @@
 {
 	"title": "Atalhos de Teclado",
+	"globalSection": "Atalhos globais",
+	"globalHint": "Funciona de qualquer aplicativo para trazer o Bluer Screen para frente.",
+	"globalUnavailable": "Atalhos globais não estão disponíveis nesta sessão do sistema.",
+	"editorSection": "Atalhos do editor",
+	"editorHint": "Ativos na janela do editor. Clique em uma tecla para alterar os atalhos editáveis.",
 	"customize": "Personalizar",
 	"configurable": "Configurável",
 	"fixed": "Fixo",

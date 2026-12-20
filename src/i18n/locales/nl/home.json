@@ -41,12 +41,9 @@
 		"subtitle": "Kies wat je wilt opnemen en welke apparaten je gebruikt, en start dan de opname. De editor opent zodra de opname klaar is."
 	},
 	"theme": {
-		"toLight": "Schakelen naar licht thema",
-		"toDark": "Schakelen naar donker thema",
 		"light": "Licht thema",
 		"dark": "Donker thema",
-		"system": "Systeemthema",
-		"toSystem": "Schakelen naar systeemthema"
+		"system": "Systeemthema"
 	},
 	"ai": {
 		"title": "AI-bewerking",

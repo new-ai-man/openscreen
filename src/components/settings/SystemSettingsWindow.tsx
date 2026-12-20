@@ -6,7 +6,6 @@ import {
 	Info,
 	Keyboard,
 	Languages,
-	LayoutGrid,
 	LifeBuoy,
 	Moon,
 	RefreshCw,
@@ -23,7 +22,6 @@ import { AiSettingsPanel } from "@/components/ai-edition/AiSettingsPanel";
 import { RecStage } from "@/components/ai-edition/v4/RecStage";
 import { PermissionsPanel } from "@/components/permissions/PermissionsWindow";
 import { useI18n, useScopedT } from "@/contexts/I18nContext";
-import { useShortcuts } from "@/contexts/ShortcutsContext";
 import {
 	setExperimentalVirtualAvatar,
 	useExperimentalVirtualAvatar,
@@ -33,9 +31,10 @@ import { useUpdateBadge } from "@/hooks/useUpdateBadge";
 import { getAvailableLocales, getLocaleName } from "@/i18n/loader";
 import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences";
 import { getPlatform } from "@/utils/platformUtils";
+import { ShortcutsSettingsPanel } from "./ShortcutsSettingsPanel";
 import styles from "./SystemSettingsWindow.module.css";
 
-type Section = "general" | "recording" | "ai" | "experimental" | "about";
+type Section = "general" | "shortcuts" | "recording" | "ai" | "experimental" | "about";
 
 interface AppInfo {
 	version: string;
@@ -50,10 +49,8 @@ interface AppInfo {
 export function SystemSettingsWindow() {
 	const t = useScopedT("common");
 	const tHome = useScopedT("home");
-	const tLaunch = useScopedT("launch");
 	const tSettings = useScopedT("settings");
 	const tShortcuts = useScopedT("shortcuts");
-	const { openConfig: openShortcutsConfig } = useShortcuts();
 	const { locale, setLocale } = useI18n();
 	const { preference, setTheme } = useTheme();
 	const updateBadge = useUpdateBadge();
@@ -178,6 +175,7 @@ export function SystemSettingsWindow() {
 		{ id: "general", label: t("systemSettings.general"), icon: <SlidersHorizontal size={15} /> },
 		{ id: "recording", label: tHome("actions.recordingSetup"), icon: <Settings2 size={15} /> },
 		{ id: "ai", label: t("systemSettings.ai"), icon: <Sparkles size={15} /> },
+		{ id: "shortcuts", label: tShortcuts("title"), icon: <Keyboard size={15} /> },
 		{
 			id: "experimental",
 			label: t("systemSettings.experimentalFeatures"),
@@ -188,9 +186,7 @@ export function SystemSettingsWindow() {
 
 	return (
 		<div className={styles.root}>
-			<header className={styles.header}>
-				<span className={styles.title}>{t("actions.systemSettings")}</span>
-			</header>
+			<header className={styles.header} aria-hidden="true" />
 
 			<div className={styles.layout}>
 				<nav className={styles.sidebar} aria-label={t("actions.systemSettings")}>
@@ -298,62 +294,6 @@ export function SystemSettingsWindow() {
 										</div>
 									</div>
 								</section>
-								<section className={styles.group}>
-									<div className={styles.row}>
-										<div className={styles.rowText}>
-											<span className={styles.rowIcon} aria-hidden="true">
-												<LayoutGrid size={15} />
-											</span>
-											<span className={styles.rowLabel}>{t("systemSettings.hudLayout")}</span>
-										</div>
-										<div
-											className={styles.segmented}
-											role="group"
-											aria-label={t("systemSettings.hudLayout")}
-										>
-											<button
-												type="button"
-												className={`${styles.segButton}${prefs.trayLayout === "horizontal" ? ` ${styles.segButtonActive}` : ""}`}
-												aria-pressed={prefs.trayLayout === "horizontal"}
-												data-testid="system-hud-horizontal"
-												onClick={() => updatePrefs({ trayLayout: "horizontal" })}
-											>
-												{tLaunch("moreMenu.horizontalBar")}
-											</button>
-											<button
-												type="button"
-												className={`${styles.segButton}${prefs.trayLayout === "vertical" ? ` ${styles.segButtonActive}` : ""}`}
-												aria-pressed={prefs.trayLayout === "vertical"}
-												data-testid="system-hud-vertical"
-												onClick={() => updatePrefs({ trayLayout: "vertical" })}
-											>
-												{tLaunch("moreMenu.verticalBar")}
-											</button>
-										</div>
-									</div>
-								</section>
-
-								<section className={styles.group}>
-									<div className={styles.row}>
-										<div className={styles.rowText}>
-											<span className={styles.rowIcon} aria-hidden="true">
-												<Keyboard size={15} />
-											</span>
-											<span className={styles.rowCopy}>
-												<span className={styles.rowLabel}>{tShortcuts("title")}</span>
-												<span className={styles.rowHint}>{tShortcuts("helpText")}</span>
-											</span>
-										</div>
-										<button
-											type="button"
-											className={styles.secondaryButton}
-											data-testid="system-open-shortcuts"
-											onClick={openShortcutsConfig}
-										>
-											{tShortcuts("customize")}
-										</button>
-									</div>
-								</section>
 
 								{usagePing?.available ? (
 									<section className={styles.group}>
@@ -434,6 +374,12 @@ export function SystemSettingsWindow() {
 						</div>
 					) : null}
 
+					{section === "shortcuts" ? (
+						<div className={styles.panel} data-testid="system-settings-shortcuts">
+							<h2 className={styles.panelTitle}>{tShortcuts("title")}</h2>
+							<ShortcutsSettingsPanel />
+						</div>
+					) : null}
 					{section === "recording" ? (
 						<div className={styles.recordingHost} data-testid="system-settings-recording">
 							<RecStage onStartRecording={startRecording} />

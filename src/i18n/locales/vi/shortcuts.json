@@ -1,5 +1,10 @@
 {
 	"title": "Phím tắt",
+	"globalSection": "Phím tắt toàn cục",
+	"globalHint": "Hoạt động từ mọi ứng dụng để đưa Bluer Screen lên trước.",
+	"globalUnavailable": "Phím tắt toàn cục không khả dụng trong phiên hệ thống này.",
+	"editorSection": "Phím tắt trình chỉnh sửa",
+	"editorHint": "Có hiệu lực trong cửa sổ trình chỉnh sửa. Nhấp vào phím để sửa các phím tắt có thể thay đổi.",
 	"customize": "Tùy chỉnh",
 	"configurable": "Có thể định cấu hình",
 	"fixed": "Cố định",

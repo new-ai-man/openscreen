@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Verloop {index}",
 		"cameraBackgroundUploadedOption": "Aangepaste afbeelding {index}",
-		"systemBackground": "Systeemachtergrond",
-		"systemBackgroundOn": "Aan",
-		"systemBackgroundOff": "Uit",
-		"openSystemVideoEffects": "Meer instellingen",
 		"help": {
 			"what": "Wat het doet",
 			"when": "Wanneer gebruiken",
@@ -289,11 +285,6 @@
 				"what": "Kiest een vervangende achtergrond voor het camerabeeld.",
 				"when": "Bij een aangepaste achtergrond, als je een kleur, verloop, ingebouwde wallpaper of eigen afbeelding wilt.",
 				"effect": "De gekozen achtergrond vervangt in de opname de echte omgeving achter je."
-			},
-			"systemBackground": {
-				"what": "Gebruikt de achtergrondvervanging van de macOS-video-effecten.",
-				"when": "Als je al een achtergrond in Systeeminstellingen hebt ingesteld of de systeemvervaging verkiest.",
-				"effect": "Toont de huidige systeemachtergrond en opent het paneel voor systeemvideo-effecten."
 			},
 			"autoTranscribe": {
 				"what": "Zet na het stoppen spraak in de opname automatisch om naar ondertitels.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Transcriptie",
-		"autoLabel": "Automatische transcriptie",
-		"auto": "Nieuwe media automatisch transcriberen",
 		"localEngine": "Lokale transcriptie",
 		"engine": "Transcriptie-engine",
 		"engineReady": "Gereed",

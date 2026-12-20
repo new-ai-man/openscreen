@@ -1,21 +1,14 @@
-// The transcription section of AI settings: whether media is transcribed in the
-// background as soon as it lands in a project, plus the local engine's state —
+// The transcription section of AI settings: the local engine's state —
 // `whisper-stt-server` presence, the GGML model, and the actions to point at a
-// custom helper binary or download/verify the model.
-//
-// The first run downloads the Whisper model from huggingface.co, so this switch is
-// also what keeps the app off the network for someone who never asks for a
-// transcript (issue #1419). The preference is machine-wide (userPreferences), not
-// per project; the transcription store owns it, so this reads and writes it there.
+// custom helper binary or download/verify the model. The automatic-transcription
+// switch lives in the recording settings; this section only configures the engine.
 
 import { AlertCircle, AudioLines, Check, Cpu, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
-import { useTranscriptionStore } from "@/lib/ai-edition/store/transcriptionStore";
 import { formatBytes } from "@/utils/formatBytes";
 import type { SttRuntimeStatus } from "../../../electron/stt/transcriptionContract";
-import editorStyles from "./NewEditorShell.module.css";
 import styles from "./TranscriptionSettings.module.css";
 
 type Busy = "prepare" | "choose" | "reset" | "model" | null;
@@ -34,8 +27,6 @@ function backendLabel(backend: string | undefined): string {
 
 export function TranscriptionSettings() {
 	const te = useScopedT("editor");
-	const autoTranscribe = useTranscriptionStore((s) => s.autoTranscribe);
-	const setAutoTranscribe = useTranscriptionStore((s) => s.setAutoTranscribe);
 	const hasRuntimeApi = typeof sttApi()?.getRuntimeStatus === "function";
 	const [runtime, setRuntime] = useState<SttRuntimeStatus | null>(null);
 	const [busy, setBusy] = useState<Busy>(null);
@@ -140,18 +131,6 @@ export function TranscriptionSettings() {
 
 	return (
 		<section data-testid="transcription-settings" className={styles.section}>
-			<div className={styles.headRow}>
-				<h3 className={styles.title}>{te("transcriptionSettings.auto")}</h3>
-				<button
-					type="button"
-					aria-pressed={autoTranscribe}
-					aria-label={te("transcriptionSettings.auto")}
-					data-testid="auto-transcribe-toggle"
-					className={`${editorStyles.toggle} ${autoTranscribe ? editorStyles.isOn : ""}`}
-					onClick={() => setAutoTranscribe(!autoTranscribe)}
-				/>
-			</div>
-
 			{hasRuntimeApi ? (
 				<>
 					<h4 className={styles.subTitle}>{te("transcriptionSettings.localEngine")}</h4>

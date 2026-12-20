@@ -83,7 +83,7 @@
 		"interruptedDescription": "演讲者叠层可能中断了摄像头录制。请关闭它并重新录制。"
 	},
 	"systemSettings": {
-		"general": "通用",
+		"general": "通用配置",
 		"language": "界面语言",
 		"appearance": "外观",
 		"themeLight": "浅色",
@@ -91,7 +91,6 @@
 		"permissions": "系统权限",
 		"ai": "AI 与模型",
 		"about": "关于与更新",
-		"hudLayout": "悬浮控制条方向",
 		"usagePingHint": "发送匿名使用计数，帮助我们改进 Bluer Screen。不会收集个人数据。",
 		"softwareEncoder": "优先使用软件编码器",
 		"softwareEncoderHint": "当 GPU 编码器出现问题时改用软件 H.264 编码，可能会增加 CPU 占用。",

@@ -1,5 +1,10 @@
 {
 	"title": "키보드 단축키",
+	"globalSection": "전역 단축키",
+	"globalHint": "어떤 앱에서든 Bluer Screen을 앞으로 가져옵니다.",
+	"globalUnavailable": "이 시스템 세션에서는 전역 단축키를 사용할 수 없습니다.",
+	"editorSection": "편집기 단축키",
+	"editorHint": "편집기 창에서 적용됩니다. 변경 가능한 단축키는 키를 클릭해 수정하세요.",
 	"customize": "사용자 지정",
 	"configurable": "변경 가능",
 	"fixed": "고정",

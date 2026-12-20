@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "그라데이션 {index}",
 		"cameraBackgroundUploadedOption": "사용자 지정 이미지 {index}",
-		"systemBackground": "시스템 배경",
-		"systemBackgroundOn": "켜짐",
-		"systemBackgroundOff": "꺼짐",
-		"openSystemVideoEffects": "추가 설정",
 		"help": {
 			"what": "기능",
 			"when": "사용 상황",
@@ -289,11 +285,6 @@
 				"what": "카메라 화면에 넣을 대체 배경을 선택합니다.",
 				"when": "사용자 지정 배경 사용 시 단색, 그라데이션, 기본 배경, 업로드 이미지를 고를 때.",
 				"effect": "선택한 배경이 녹화에서 인물 뒤의 실제 장면을 대체합니다."
-			},
-			"systemBackground": {
-				"what": "macOS 시스템 비디오 효과의 배경 교체를 사용합니다.",
-				"when": "시스템 설정에서 이미 배경을 구성했거나 시스템 흐림 효과를 선호할 때.",
-				"effect": "현재 시스템 배경 상태를 표시하고 시스템 비디오 효과 패널을 엽니다."
 			},
 			"autoTranscribe": {
 				"what": "녹화가 끝나면 녹화 속 음성을 자동으로 자막 텍스트로 변환합니다.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "전사",
-		"autoLabel": "자동 전사",
-		"auto": "새 미디어를 자동으로 전사",
 		"localEngine": "로컬 전사",
 		"engine": "전사 엔진",
 		"engineReady": "준비됨",

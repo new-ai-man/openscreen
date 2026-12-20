@@ -91,7 +91,6 @@
 		"permissions": "Autorizzazioni di sistema",
 		"ai": "IA e modelli",
 		"about": "Informazioni e aggiornamenti",
-		"hudLayout": "Orientamento della barra flottante",
 		"usagePingHint": "Invia conteggi di utilizzo anonimi per migliorare Bluer Screen. Non vengono raccolti dati personali.",
 		"softwareEncoder": "Preferisci codificatore software",
 		"softwareEncoderHint": "Usa la codifica H.264 software se il codificatore GPU ha problemi. Può aumentare l’uso della CPU.",

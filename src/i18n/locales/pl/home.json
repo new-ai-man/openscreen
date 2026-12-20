@@ -41,12 +41,9 @@
 		"subtitle": "Wybierz, co nagrać i jakich urządzeń użyć, a następnie rozpocznij nagrywanie. Po zakończeniu otworzy się edytor."
 	},
 	"theme": {
-		"toLight": "Przełącz na jasny motyw",
-		"toDark": "Przełącz na ciemny motyw",
 		"light": "Jasny motyw",
 		"dark": "Ciemny motyw",
-		"system": "Motyw systemowy",
-		"toSystem": "Przełącz na motyw systemowy"
+		"system": "Motyw systemowy"
 	},
 	"ai": {
 		"title": "Edycja z AI",

@@ -1808,25 +1808,6 @@ export function registerIpcHandlers(
 	);
 	ipcMain.on("camera-preview:drag-end", (event) => cameraPreview.endDrag(event.sender));
 
-	// Presents the macOS Control Center "Video Effects" panel (Center Stage,
-	// Portrait, Studio Light, Edge Light, Reactions, Background Replacement).
-	// The class method belongs to this process so it targets the same app that
-	// Chromium's AVFoundation camera capture runs in.
-	const isTrustedVideoEffectsSender = (sender: WebContents) =>
-		[getMainWindow(), getNotesWindow(), getCameraPreviewWindow()].some(
-			(window) => window && !window.isDestroyed() && window.webContents === sender,
-		);
-	ipcMain.handle("system-video-effects:show", (event) => {
-		if (!isTrustedVideoEffectsSender(event.sender)) {
-			return { shown: false, supported: false, reason: "not-macos" };
-		}
-		return videoEffectsBridge.show();
-	});
-	ipcMain.handle("system-video-effects:state", (event) => {
-		if (!isTrustedVideoEffectsSender(event.sender)) return null;
-		return videoEffectsBridge.getState();
-	});
-
 	registerSystemAudioMeterIpc();
 	registerAvatarPackIpc();
 	registerNarrationIpc();

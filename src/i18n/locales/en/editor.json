@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Gradient {index}",
 		"cameraBackgroundUploadedOption": "Custom image {index}",
-		"systemBackground": "System background",
-		"systemBackgroundOn": "On",
-		"systemBackgroundOff": "Off",
-		"openSystemVideoEffects": "More settings",
 		"help": {
 			"what": "What it does",
 			"when": "When to use",
@@ -289,11 +285,6 @@
 				"what": "Picks a replacement background for the camera picture.",
 				"when": "When using a custom background and want a color, gradient, built-in wallpaper or your own image.",
 				"effect": "The selected background replaces the real scene behind you in the recording."
-			},
-			"systemBackground": {
-				"what": "Uses the macOS system background replacement video effect.",
-				"when": "When you have already set up a background in System Settings, or prefer the system blur.",
-				"effect": "Shows the current system background state and opens the system video effects panel."
 			},
 			"autoTranscribe": {
 				"what": "Transcribes speech in the recording to captions after you stop.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Transcription",
-		"autoLabel": "Automatic transcription",
-		"auto": "Transcribe new media automatically",
 		"localEngine": "Local transcription",
 		"engine": "Transcription engine",
 		"engineReady": "Ready",

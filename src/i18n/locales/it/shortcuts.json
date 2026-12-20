@@ -1,5 +1,10 @@
 {
 	"title": "Scorciatoie tastiera",
+	"globalSection": "Scorciatoie globali",
+	"globalHint": "Funziona da qualsiasi app per portare Bluer Screen in primo piano.",
+	"globalUnavailable": "Le scorciatoie globali non sono disponibili in questa sessione di sistema.",
+	"editorSection": "Scorciatoie dell'editor",
+	"editorHint": "Attive nella finestra dell’editor. Fai clic su un tasto per modificare le scorciatoie modificabili.",
 	"customize": "Personalizza",
 	"configurable": "Configurabile",
 	"fixed": "Fisso",

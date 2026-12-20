@@ -1,5 +1,10 @@
 {
 	"title": "Klávesové zkratky",
+	"globalSection": "Globální zkratky",
+	"globalHint": "Funguje z libovolné aplikace a přivede Bluer Screen do popředí.",
+	"globalUnavailable": "Globální zkratky nejsou v této systémové relaci dostupné.",
+	"editorSection": "Zkratky editoru",
+	"editorHint": "Platí v okně editoru. Kliknutím na klávesu upravíte měnitelné zkratky.",
 	"customize": "Přizpůsobit",
 	"configurable": "Konfigurovatelné",
 	"fixed": "Pevné",

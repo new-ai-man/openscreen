@@ -496,17 +496,10 @@ export function HomeWindow() {
 		}
 	};
 
-	const nextTheme = preference === "light" ? "dark" : preference === "dark" ? "system" : "light";
-	const themeLabel =
-		nextTheme === "light"
-			? t("theme.toLight")
-			: nextTheme === "dark"
-				? t("theme.toDark")
-				: t("theme.toSystem");
 	const themeText =
-		nextTheme === "light"
+		preference === "light"
 			? t("theme.light")
-			: nextTheme === "dark"
+			: preference === "dark"
 				? t("theme.dark")
 				: t("theme.system");
 	const aiExamples = [
@@ -585,13 +578,13 @@ export function HomeWindow() {
 				<button
 					type="button"
 					className={styles.topbarButton}
-					aria-label={themeLabel}
-					title={themeLabel}
+					aria-label={themeText}
+					title={themeText}
 					onClick={toggle}
 				>
-					{nextTheme === "light" ? (
+					{preference === "light" ? (
 						<Sun size={14} />
-					) : nextTheme === "dark" ? (
+					) : preference === "dark" ? (
 						<Moon size={14} />
 					) : (
 						<SunMoon size={14} />

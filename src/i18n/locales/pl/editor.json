@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Gradient {index}",
 		"cameraBackgroundUploadedOption": "Własny obraz {index}",
-		"systemBackground": "Tło systemowe",
-		"systemBackgroundOn": "Włączone",
-		"systemBackgroundOff": "Wyłączone",
-		"openSystemVideoEffects": "Więcej ustawień",
 		"help": {
 			"what": "Co robi",
 			"when": "Kiedy używać",
@@ -289,11 +285,6 @@
 				"what": "Wybiera zastępcze tło dla obrazu kamery.",
 				"when": "Przy własnym tle, gdy chcesz kolor, gradient, wbudowaną tapetę lub własny obraz.",
 				"effect": "Wybrane tło zastępuje w nagraniu rzeczywiste otoczenie za tobą."
-			},
-			"systemBackground": {
-				"what": "Używa zastępowania tła z efektów wideo macOS.",
-				"when": "Gdy tło jest już ustawione w Ustawieniach systemowych lub wolisz rozmycie systemowe.",
-				"effect": "Pokazuje bieżący stan tła systemowego i otwiera panel efektów wideo systemu."
 			},
 			"autoTranscribe": {
 				"what": "Po zakończeniu nagrania automatycznie zamienia mowę na napisy.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Transkrypcja",
-		"autoLabel": "Automatyczna transkrypcja",
-		"auto": "Automatycznie transkrybuj nowe multimedia",
 		"localEngine": "Lokalna transkrypcja",
 		"engine": "Silnik transkrypcji",
 		"engineReady": "Gotowy",

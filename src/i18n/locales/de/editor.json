@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "Verlauf {index}",
 		"cameraBackgroundUploadedOption": "Eigenes Bild {index}",
-		"systemBackground": "Systemhintergrund",
-		"systemBackgroundOn": "An",
-		"systemBackgroundOff": "Aus",
-		"openSystemVideoEffects": "Weitere Einstellungen",
 		"help": {
 			"what": "Funktion",
 			"when": "Einsatzfall",
@@ -289,11 +285,6 @@
 				"what": "Wählt einen Ersatzhintergrund für das Kamerabild.",
 				"when": "Bei benutzerdefiniertem Hintergrund: Farbe, Verlauf, integriertes Hintergrundbild oder eigenes Bild.",
 				"effect": "Der gewählte Hintergrund ersetzt in der Aufnahme die echte Umgebung hinter Ihnen."
-			},
-			"systemBackground": {
-				"what": "Nutzt die Hintergrundersetzung der macOS-Videoeffekte.",
-				"when": "Wenn Sie den Hintergrund bereits in den Systemeinstellungen eingerichtet haben oder die Systemunschärfe bevorzugen.",
-				"effect": "Zeigt den aktuellen Systemhintergrund und öffnet das Systempanel für Videoeffekte."
 			},
 			"autoTranscribe": {
 				"what": "Wandelt nach dem Stoppen Sprache in der Aufnahme automatisch in Untertitel um.",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "Transkription",
-		"autoLabel": "Automatische Transkription",
-		"auto": "Neue Medien automatisch transkribieren",
 		"localEngine": "Lokale Transkription",
 		"engine": "Transkriptions-Engine",
 		"engineReady": "Bereit",

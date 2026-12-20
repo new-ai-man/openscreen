@@ -1,5 +1,10 @@
 {
 	"title": "鍵盤快捷鍵",
+	"globalSection": "全域快捷鍵",
+	"globalHint": "在任何應用程式中按下即可喚起 Bluer Screen。",
+	"globalUnavailable": "目前系統工作階段不支援全域快捷鍵。",
+	"editorSection": "編輯器快捷鍵",
+	"editorHint": "在編輯器視窗內生效，點擊按鍵即可修改可設定的快捷鍵。",
 	"customize": "自訂",
 	"configurable": "可設定",
 	"fixed": "固定",

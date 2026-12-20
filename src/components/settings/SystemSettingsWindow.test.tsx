@@ -13,9 +13,24 @@ vi.mock("@/contexts/I18nContext", () => ({
 	useScopedT: () => (key: string) => key,
 }));
 
-vi.mock("@/contexts/ShortcutsContext", () => ({
-	useShortcuts: () => ({ openConfig: openShortcutsConfig }),
-}));
+const persistShortcuts = vi.hoisted(() => vi.fn(async () => true));
+const setShortcuts = vi.hoisted(() => vi.fn());
+vi.mock("@/contexts/ShortcutsContext", async () => {
+	const { DEFAULT_SHORTCUTS } =
+		await vi.importActual<typeof import("@/lib/shortcuts")>("@/lib/shortcuts");
+	return {
+		useShortcuts: () => ({
+			shortcuts: DEFAULT_SHORTCUTS,
+			isMac: false,
+			setShortcuts,
+			persistShortcuts,
+			openAppAvailable: true,
+			isConfigOpen: false,
+			openConfig: openShortcutsConfig,
+			closeConfig: vi.fn(),
+		}),
+	};
+});
 
 vi.mock("@/hooks/useTheme", () => ({
 	useTheme: () => ({ theme: "light", preference: "light", toggle: vi.fn(), setTheme }),
@@ -68,6 +83,8 @@ beforeEach(() => {
 	setLocale.mockClear();
 	setTheme.mockClear();
 	openShortcutsConfig.mockClear();
+	persistShortcuts.mockClear();
+	setShortcuts.mockClear();
 	startNewRecording.mockClear();
 	checkForUpdates.mockClear();
 	saveDiagnostics.mockClear();
@@ -130,22 +147,35 @@ describe("SystemSettingsWindow", () => {
 		expect(setTheme).toHaveBeenCalledWith("system");
 	});
 
-	it("changes the floating bar orientation and preserves it in preferences", () => {
-		localStorage.clear();
+	it("does not expose a floating bar orientation preference", () => {
 		render(<SystemSettingsWindow />);
-		fireEvent.click(screen.getByTestId("system-hud-vertical"));
-		expect(screen.getByTestId("system-hud-vertical")).toHaveAttribute("aria-pressed", "true");
-		expect(localStorage.getItem("openscreen_user_preferences")).toContain(
-			'"trayLayout":"vertical"',
+		expect(screen.queryByTestId("system-hud-horizontal")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("system-hud-vertical")).not.toBeInTheDocument();
+	});
+	it("places keyboard shortcuts third from last and edits them inline", async () => {
+		render(<SystemSettingsWindow />);
+		const navItems = screen.getAllByTestId(/^system-settings-nav-/);
+		expect(navItems[navItems.length - 3]).toHaveAttribute(
+			"data-testid",
+			"system-settings-nav-shortcuts",
 		);
+		expect(screen.queryByTestId("system-open-shortcuts")).not.toBeInTheDocument();
+		fireEvent.click(screen.getByTestId("system-settings-nav-shortcuts"));
+		expect(screen.getByTestId("system-settings-shortcuts")).toBeInTheDocument();
+		expect(screen.getByTestId("shortcuts-settings-panel")).toBeInTheDocument();
+		expect(screen.getByText("globalSection")).toBeInTheDocument();
+		expect(screen.getByTestId("shortcut-key-openApp")).toBeInTheDocument();
+		expect(screen.getByText("editorSection")).toBeInTheDocument();
+		const addZoom = screen.getByTestId("shortcut-key-addZoom");
+		expect(addZoom).toHaveTextContent("Z");
+		fireEvent.click(addZoom);
+		expect(addZoom).toHaveTextContent("pressKey");
+		fireEvent.keyDown(window, { key: "k" });
+		await waitFor(() => expect(screen.getByTestId("shortcut-key-addZoom")).toHaveTextContent("K"));
+		fireEvent.click(screen.getByTestId("shortcut-save"));
+		await waitFor(() => expect(persistShortcuts).toHaveBeenCalledTimes(1));
+		expect(setShortcuts).toHaveBeenCalledTimes(1);
 	});
-
-	it("opens the shortcuts configuration dialog", () => {
-		render(<SystemSettingsWindow />);
-		fireEvent.click(screen.getByTestId("system-open-shortcuts"));
-		expect(openShortcutsConfig).toHaveBeenCalledTimes(1);
-	});
-
 	it("shows the anonymous usage toggle when available and persists changes", async () => {
 		getUsagePingSettings.mockResolvedValue({ available: true, enabled: true });
 		render(<SystemSettingsWindow />);

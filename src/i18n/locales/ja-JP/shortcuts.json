@@ -1,5 +1,10 @@
 {
 	"title": "キーボードショートカット",
+	"globalSection": "グローバルショートカット",
+	"globalHint": "どのアプリからでも Bluer Screen を前面に表示できます。",
+	"globalUnavailable": "このシステムセッションではグローバルショートカットを利用できません。",
+	"editorSection": "エディターのショートカット",
+	"editorHint": "エディターウィンドウ内で有効です。変更できるショートカットはキーをクリックして編集します。",
 	"customize": "カスタマイズ",
 	"configurable": "設定可能",
 	"fixed": "固定",

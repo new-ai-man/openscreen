@@ -1,5 +1,10 @@
 {
 	"title": "Tastaturkürzel",
+	"globalSection": "Globale Tastenkürzel",
+	"globalHint": "Funktioniert in jeder App und holt Bluer Screen nach vorn.",
+	"globalUnavailable": "Globale Tastenkürzel sind in dieser Systemsitzung nicht verfügbar.",
+	"editorSection": "Editor-Tastenkürzel",
+	"editorHint": "Gilt im Editorfenster. Klicke auf eine Taste, um änderbare Kürzel anzupassen.",
 	"customize": "Anpassen",
 	"configurable": "Anpassbar",
 	"fixed": "Fest",

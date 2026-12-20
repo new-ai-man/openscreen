@@ -738,10 +738,7 @@ export function createHomeWindow(): BrowserWindow {
 
 	win.webContents.on("dom-ready", () => {
 		win.webContents
-			.insertCSS(
-				`html, body, #root { background: #09090b !important; }
-				 :root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`,
-			)
+			.insertCSS(`:root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`)
 			.catch(() => {
 				// Best-effort cosmetic; ignore if the page is mid-teardown.
 			});
@@ -892,10 +889,7 @@ export function createEditorWindow(query: Record<string, string> = {}): BrowserW
 		// `--titlebar-inset-left` reserves room for the macOS traffic lights; on
 		// Windows/Linux the topbar uses the `titlebar-area-*` env vars instead.
 		win.webContents
-			.insertCSS(
-				`html, body, #root { background: #09090b !important; }
-				 :root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`,
-			)
+			.insertCSS(`:root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`)
 			.catch(() => {
 				// Best-effort cosmetic; ignore if the page is mid-teardown.
 			});
@@ -1042,10 +1036,7 @@ export function createSystemSettingsWindow(): BrowserWindow {
 	});
 	win.webContents.on("dom-ready", () => {
 		win.webContents
-			.insertCSS(
-				`html, body, #root { background: #09090b !important; }
-				 :root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`,
-			)
+			.insertCSS(`:root { --titlebar-inset-left: ${isMac ? "68px" : "0px"}; }`)
 			.catch(() => {
 				// Best-effort cosmetic; ignore if the page is mid-teardown.
 			});

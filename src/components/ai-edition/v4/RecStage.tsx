@@ -579,35 +579,6 @@ export function RecStage({
 	const canSegmentCamera = useCanSegmentCamera();
 	const effectiveBackgroundMode: CameraBackgroundMode =
 		prefs.camEnabled && canSegmentCamera ? prefs.camBackgroundMode : "none";
-	// macOS exposes system Background Replacement only through its own Video Effects UI;
-	// show its state and open that panel rather than pretending to toggle it in-app.
-	const [systemBackground, setSystemBackground] = useState<{ enabled: boolean } | null>(null);
-	useEffect(() => {
-		if (!prefs.camEnabled || !isMac()) {
-			setSystemBackground(null);
-			return;
-		}
-		let cancelled = false;
-		const read = () => {
-			void window.electronAPI
-				?.getSystemVideoEffectsState?.()
-				.then((state) => {
-					if (cancelled) return;
-					const value = state?.backgroundReplacementEnabled;
-					setSystemBackground(typeof value === "boolean" ? { enabled: value } : null);
-				})
-				.catch(() => {
-					if (!cancelled) setSystemBackground(null);
-				});
-		};
-		read();
-		window.addEventListener("focus", read);
-		return () => {
-			cancelled = true;
-			window.removeEventListener("focus", read);
-		};
-	}, [prefs.camEnabled]);
-
 	// ── capture source (screen/window) ──────────────────────────────
 	const [source, setSource] = useState<ProcessedDesktopSource | null>(null);
 	useEffect(() => {
@@ -1463,32 +1434,6 @@ export function RecStage({
 									onToggle={() => updatePrefs({ camPortraitEnabled: !prefs.camPortraitEnabled })}
 								/>
 							</div>
-							{systemBackground ? (
-								<div className={`${styles.recRow} ${styles.recSubRow}`}>
-									<div className={styles.recRowLabel}>
-										<Sparkles size={15} />
-										{t("rec.systemBackground")}
-										<RecHelp title={t("rec.systemBackground")} helpKey="systemBackground" />
-									</div>
-									<div className={styles.recRowControl}>
-										<span className={styles.recRowMuted}>
-											{systemBackground.enabled
-												? t("rec.systemBackgroundOn")
-												: t("rec.systemBackgroundOff")}
-										</span>
-										<button
-											type="button"
-											data-testid="rec-system-background-button"
-											className={styles.recToggleBtn}
-											onClick={() => {
-												void window.electronAPI?.showSystemVideoEffects?.();
-											}}
-										>
-											{t("rec.openSystemVideoEffects")}
-										</button>
-									</div>
-								</div>
-							) : null}
 						</>
 					) : null}
 

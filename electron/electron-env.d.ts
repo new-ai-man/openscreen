@@ -82,14 +82,6 @@ interface Window {
 		beginCameraPreviewDrag?: () => void;
 		dragCameraPreviewTo?: (deltaX: number, deltaY: number) => void;
 		endCameraPreviewDrag?: () => void;
-		/** Presents the macOS Control Center "Video Effects" panel. Optional: shim/web
-		 *  contexts have no bridge. */
-		showSystemVideoEffects?: () => Promise<{
-			shown: boolean;
-			supported: boolean;
-			reason?: "not-macos" | "addon-missing" | "system-unavailable";
-		}>;
-		getSystemVideoEffectsState?: () => Promise<Record<string, boolean> | null>;
 		onCameraPreviewFrame?: (callback: (jpeg: string) => void) => () => void;
 		onCameraPreviewHidden?: (callback: () => void) => () => void;
 		openNotes: () => Promise<{

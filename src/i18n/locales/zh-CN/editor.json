@@ -191,10 +191,6 @@
 		},
 		"cameraBackgroundGradientOption": "渐变 {index}",
 		"cameraBackgroundUploadedOption": "自定义图片 {index}",
-		"systemBackground": "系统背景",
-		"systemBackgroundOn": "已开启",
-		"systemBackgroundOff": "未开启",
-		"openSystemVideoEffects": "更多设置",
 		"help": {
 			"what": "作用",
 			"when": "适用场景",
@@ -289,11 +285,6 @@
 				"what": "为摄像头选择要替换的背景样式。",
 				"when": "使用自定义背景时，挑选纯色、渐变、内置壁纸或上传图片。",
 				"effect": "选中的背景会替换人像身后的原始画面。"
-			},
-			"systemBackground": {
-				"what": "使用 macOS 系统自带的视频效果背景替换。",
-				"when": "已在系统设置里配置背景，或想复用系统虚化效果时。",
-				"effect": "显示当前系统背景状态，并打开系统视频效果面板进行设置。"
 			},
 			"autoTranscribe": {
 				"what": "录制结束后自动将录像中的语音转写为字幕文本。",
@@ -691,8 +682,6 @@
 	},
 	"transcriptionSettings": {
 		"title": "转录",
-		"autoLabel": "自动转录",
-		"auto": "自动转录新媒体",
 		"localEngine": "本地转写",
 		"engine": "转写引擎",
 		"engineReady": "已就绪",

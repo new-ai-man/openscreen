@@ -91,7 +91,6 @@
 		"permissions": "Sistem İzinleri",
 		"ai": "Yapay Zeka ve Modeller",
 		"about": "Hakkında ve Güncellemeler",
-		"hudLayout": "Yüzen çubuk yönü",
 		"usagePingHint": "Bluer Screen'i geliştirmemize yardımcı olmak için anonim kullanım sayıları gönderin. Kişisel veri toplanmaz.",
 		"softwareEncoder": "Yazılım kodlayıcıyı tercih et",
 		"softwareEncoderHint": "GPU kodlayıcıda sorun varsa yazılım H.264 kodlaması kullan. CPU kullanımı artabilir.",

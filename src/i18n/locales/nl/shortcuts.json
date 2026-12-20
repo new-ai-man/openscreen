@@ -1,5 +1,10 @@
 {
 	"title": "Sneltoetsen",
+	"globalSection": "Globale sneltoetsen",
+	"globalHint": "Werkt vanuit elke app om Bluer Screen naar voren te halen.",
+	"globalUnavailable": "Globale sneltoetsen zijn niet beschikbaar in deze systeemsessie.",
+	"editorSection": "Sneltoetsen van de editor",
+	"editorHint": "Actief in het editorvenster. Klik op een toets om bewerkbare sneltoetsen te wijzigen.",
 	"customize": "Aanpassen",
 	"configurable": "Instelbaar",
 	"fixed": "Vast",

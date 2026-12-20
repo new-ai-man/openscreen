@@ -91,7 +91,6 @@
 		"permissions": "システム権限",
 		"ai": "AI とモデル",
 		"about": "情報とアップデート",
-		"hudLayout": "フローティングバーの向き",
 		"usagePingHint": "匿名の使用回数を送信して Bluer Screen の改善にご協力ください。個人データは収集しません。",
 		"softwareEncoder": "ソフトウェアエンコーダーを優先",
 		"softwareEncoderHint": "GPU エンコーダーに問題がある場合はソフトウェア H.264 エンコードを使用します。CPU 使用率が上がる場合があります。",

@@ -1,5 +1,10 @@
 {
 	"title": "键盘快捷键",
+	"globalSection": "全局快捷键",
+	"globalHint": "在任意应用中按下即可唤起 Bluer Screen。",
+	"globalUnavailable": "当前系统会话不支持全局快捷键。",
+	"editorSection": "编辑器快捷键",
+	"editorHint": "在编辑器窗口内生效，点击按键即可修改可配置的快捷键。",
 	"customize": "自定义",
 	"configurable": "可配置",
 	"fixed": "固定",

@@ -91,7 +91,6 @@
 		"permissions": "System Permissions",
 		"ai": "AI & Models",
 		"about": "About & Updates",
-		"hudLayout": "Floating bar orientation",
 		"usagePingHint": "Send anonymous usage counts to help improve Bluer Screen. No personal data is collected.",
 		"softwareEncoder": "Prefer software encoder",
 		"softwareEncoderHint": "Use software H.264 encoding if the GPU encoder has issues. May increase CPU usage.",

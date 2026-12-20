@@ -41,12 +41,9 @@
 		"subtitle": "Elige qué grabar y qué dispositivos usar, y pulsa empezar. El editor se abre al terminar."
 	},
 	"theme": {
-		"toLight": "Cambiar al tema claro",
-		"toDark": "Cambiar al tema oscuro",
 		"light": "Tema claro",
 		"dark": "Tema oscuro",
-		"system": "Tema del sistema",
-		"toSystem": "Cambiar al tema del sistema"
+		"system": "Tema del sistema"
 	},
 	"ai": {
 		"title": "Edición con IA",

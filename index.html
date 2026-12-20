@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OpenScreen</title>
+    <style>
+      html { background: #eaeef3; }
+      html.dark { background: #09090b; }
+    </style>
     <script>
       // Apply the stored theme before first paint — src/hooks/useTheme.ts
       // does the same thing, but only once the editor's code-split chunk
@@ -14,9 +18,10 @@
       // block (light) applies until data-theme="dark" lands.
       try {
         const stored = localStorage.getItem("openscreen-theme");
-        const hour = new Date().getHours();
-        const dark =
-          stored === "system" ? hour < 6 || hour >= 18 : stored === "dark";
+        const prefersDark =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const dark = stored === "system" ? prefersDark : stored === "dark";
         if (dark) {
           document.documentElement.setAttribute("data-theme", "dark");
           document.documentElement.classList.add("dark");
@@ -24,7 +29,7 @@
       } catch {}
     </script>
   </head>
-  <body style="background:#09090b;margin:0">
+  <body style="background:transparent;margin:0">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -41,12 +41,9 @@
 		"subtitle": "Vyberte, co nahrát a která zařízení použít, a spusťte nahrávání. Po skončení se otevře editor."
 	},
 	"theme": {
-		"toLight": "Přepnout na světlé téma",
-		"toDark": "Přepnout na tmavé téma",
 		"light": "Světlé téma",
 		"dark": "Tmavé téma",
-		"system": "Systémové téma",
-		"toSystem": "Přepnout na systémové téma"
+		"system": "Systémové téma"
 	},
 	"ai": {
 		"title": "AI editace",

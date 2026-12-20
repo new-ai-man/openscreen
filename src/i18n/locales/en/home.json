@@ -41,12 +41,9 @@
 		"subtitle": "Choose what to record and which devices to use, then start recording. The editor opens when the take ends."
 	},
 	"theme": {
-		"toLight": "Switch to light theme",
-		"toDark": "Switch to dark theme",
 		"light": "Light theme",
 		"dark": "Dark theme",
-		"system": "System theme",
-		"toSystem": "Switch to system theme"
+		"system": "System theme"
 	},
 	"ai": {
 		"title": "AI editing",

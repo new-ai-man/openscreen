@@ -91,7 +91,6 @@
 		"permissions": "Systeemrechten",
 		"ai": "AI en modellen",
 		"about": "Over en updates",
-		"hudLayout": "Oriëntatie van de zwevende balk",
 		"usagePingHint": "Anonieme gebruiksgegevens verzenden om Bluer Screen te verbeteren. Er worden geen persoonlijke gegevens verzameld.",
 		"softwareEncoder": "Software-encoder verkiezen",
 		"softwareEncoderHint": "Gebruik software-H.264-codering als de GPU-encoder problemen heeft. Kan het CPU-gebruik verhogen.",

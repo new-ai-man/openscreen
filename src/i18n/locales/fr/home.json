@@ -41,12 +41,9 @@
 		"subtitle": "Choisissez l'écran à capturer et les périphériques, puis lancez l'enregistrement. L'éditeur s'ouvre à la fin."
 	},
 	"theme": {
-		"toLight": "Passer au thème clair",
-		"toDark": "Passer au thème sombre",
 		"light": "Thème clair",
 		"dark": "Thème sombre",
-		"system": "Thème système",
-		"toSystem": "Passer au thème système"
+		"system": "Thème système"
 	},
 	"ai": {
 		"title": "Montage IA",

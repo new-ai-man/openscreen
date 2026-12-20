@@ -249,13 +249,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	endCameraPreviewDrag: (): void => {
 		ipcRenderer.send("camera-preview:drag-end");
 	},
-	showSystemVideoEffects: (): Promise<{
-		shown: boolean;
-		supported: boolean;
-		reason?: "not-macos" | "addon-missing" | "system-unavailable";
-	}> => ipcRenderer.invoke("system-video-effects:show"),
-	getSystemVideoEffectsState: (): Promise<Record<string, boolean> | null> =>
-		ipcRenderer.invoke("system-video-effects:state"),
 	onCameraPreviewFrame: (callback: (jpeg: string) => void) => {
 		const listener = (_event: Electron.IpcRendererEvent, jpeg: string) => callback(jpeg);
 		ipcRenderer.on("camera-preview:frame", listener);
