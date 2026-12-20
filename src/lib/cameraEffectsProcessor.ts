@@ -1333,6 +1333,9 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		if (!frameLoopStarted) {
 			frameLoopStarted = true;
 			scheduleNextFrame();
+			// Paint immediately when the first frame is already decodable so the processed
+			// stream never waits a full callback/watchdog tick before showing the camera.
+			if (video.readyState >= 2) draw();
 			// Safety net for the frame-callback path: if the runtime never delivers a frame
 			// callback (or stops delivering one while the stream is alive), keep painting so
 			// the recorded camera track and every preview never freeze on an old frame.

@@ -300,8 +300,12 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	// The camera card shows a live preview even before the camera is switched on, so
 	// the user can see roughly what the shot looks like. While the camera is on (or
 	// recording), the recorder's own stream is reused instead of opening a second one.
+	// Only open the idle preview once prefs are known and the camera is off: enabling it
+	// while the camera-on preference is still loading (or while the recorder's own stream
+	// is still acquiring) opened a second getUserMedia at HUD launch, making the real
+	// camera preview appear seconds late.
 	const { stream: idleCameraPreviewStream } = useCameraPreviewStream({
-		enabled: !saving && !recording && (!webcamEnabled || !webcamPreviewStream),
+		enabled: recordingPrefsLoaded && !saving && !recording && !webcamEnabled,
 		deviceId: selectedCameraId || webcamDeviceId,
 	});
 	const cameraCardStream =

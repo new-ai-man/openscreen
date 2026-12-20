@@ -94,9 +94,14 @@ export function useWebcamAcquisition(params: {
 				cameraProcessor.current?.stop();
 				const processor = createCameraEffectsProcessor(stream);
 				cameraProcessor.current = processor;
+				const activeStream = processor?.stream ?? stream;
+				// Publish the preview the moment the camera opens instead of waiting for
+				// processor.ready (which waits for prefs + video metadata and used to stall
+				// the camera preview for up to the 1.5s safety timeout). Recording start still
+				// waits on ready below so a take never begins from an empty canvas.
+				webcamStream.current = activeStream;
+				setWebcamPreviewStream(activeStream);
 				if (processor) {
-					// The recorded camera file is this processed stream, so wait until the first
-					// frame/prefs exist instead of starting a take from an empty canvas.
 					await Promise.race([
 						processor.ready,
 						new Promise<void>((resolve) => setTimeout(resolve, 1500)),
@@ -110,9 +115,6 @@ export function useWebcamAcquisition(params: {
 					});
 					return;
 				}
-				const activeStream = processor?.stream ?? stream;
-				webcamStream.current = activeStream;
-				setWebcamPreviewStream(activeStream);
 				webcamReady.current = true;
 			} catch (cameraError) {
 				if (isRecoverableWebcamConstraintError(cameraError, webcamDeviceName)) {
