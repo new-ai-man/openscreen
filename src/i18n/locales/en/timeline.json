@@ -148,7 +148,11 @@
 		"audio": "Audio",
 		"effect": "Effects",
 		"captionEmpty": "No captions yet — turn them on in the Captions panel",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Video",
+		"railVisual": "Visual",
+		"railCamera": "Camera",
+		"railEdit": "Edit"
 	},
 	"layouts": {
 		"title": "Layouts",

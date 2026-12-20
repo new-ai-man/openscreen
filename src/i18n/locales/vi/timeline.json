@@ -148,7 +148,11 @@
 		"audio": "Âm thanh",
 		"effect": "Hiệu ứng",
 		"captionEmpty": "Chưa có phụ đề — bật trong bảng Phụ đề",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Video",
+		"railVisual": "Hình ảnh",
+		"railCamera": "Camera",
+		"railEdit": "Dựng"
 	},
 	"layouts": {
 		"title": "Bố cục",

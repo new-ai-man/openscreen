@@ -1,11 +1,13 @@
 import {
 	AudioLines,
 	Captions,
+	Clapperboard,
 	Clock,
 	Crosshair,
 	Eraser,
 	EyeOff,
-	Film,
+	Gauge,
+	Layers2,
 	Loader2,
 	Maximize2,
 	MessageSquare,
@@ -136,6 +138,7 @@ export function V4Timeline({
 	onAddVoiceover,
 	onAnnotationRowCountChange,
 	onPrivacyRowCountChange,
+	onVisualRowCountChange,
 }: {
 	tl: TimelineApi;
 	setCurrentTime: (sec: number) => void;
@@ -158,6 +161,8 @@ export function V4Timeline({
 	onAnnotationRowCountChange?: (rowCount: number) => void;
 	/** Exact rendered spotlight/blur lane row count, including the current drag preview. */
 	onPrivacyRowCountChange?: (rowCount: number) => void;
+	/** Exact rendered merged visual lane (annotations + spotlight/blur + effects) row count. */
+	onVisualRowCountChange?: (rowCount: number) => void;
 }) {
 	const t = useScopedT("timeline");
 	const ts = useScopedT("settings");
@@ -365,15 +370,22 @@ export function V4Timeline({
 			sourceIds: p.ids,
 		};
 	});
-	const effectNames = new Map(tl.shaderEffects.map((effect) => [effect.id, effect.name]));
-	const shaderEffectPills: LanePill[] = coalesceRegionsForRuler(tl.shaderEffectRanges).map((p) => ({
-		id: p.ids[0],
-		kind: "shaderEffect",
-		start: p.start,
-		end: p.end,
-		label: effectNames.get(p.member.effectId) ?? "",
-		sourceIds: p.ids,
-	}));
+	const effectNames = useMemo(
+		() => new Map(tl.shaderEffects.map((effect) => [effect.id, effect.name])),
+		[tl.shaderEffects],
+	);
+	const shaderEffectPills: LanePill[] = useMemo(
+		() =>
+			coalesceRegionsForRuler(tl.shaderEffectRanges).map((p) => ({
+				id: p.ids[0],
+				kind: "shaderEffect",
+				start: p.start,
+				end: p.end,
+				label: effectNames.get(p.member.effectId) ?? "",
+				sourceIds: p.ids,
+			})),
+		[tl.shaderEffectRanges, effectNames],
+	);
 	const zoomRuns = coalesceRegionsForRuler(tl.zoomRegions);
 	const zoomPills: LanePill[] = zoomRuns.map((p) => ({
 		id: p.ids[0],
@@ -400,6 +412,15 @@ export function V4Timeline({
 		label: formatSec(g.end - g.start),
 		sourceIds: g.ids,
 	}));
+	// Merged lanes (scheme A): annotations, spotlight/blur and shader effects share
+	// one "visual" row packer; speed and trim share one single-row "edit" lane.
+	// Keeping the flat pill lists above means drag/selection code keeps its kind map.
+	const visualPills = useMemo(
+		() => [...annPills, ...privacyPills, ...shaderEffectPills],
+		[annPills, privacyPills, shaderEffectPills],
+	);
+	const savedVisualRows = useMemo(() => packRegionRows(visualPills), [visualPills]);
+	const editPills = [...speedPills, ...trimPills];
 
 	// Ruler ticks are chosen from what is actually ON SCREEN, not from the clip
 	// length: the canvas is widened by 1/navSpan, so the same recording shows one
@@ -596,9 +617,12 @@ export function V4Timeline({
 			const grabbed = selectPill(pill, e.shiftKey, ((e.clientX - r.left) / r.width) * total);
 			const startX = e.clientX;
 			const startY = e.clientY;
-			const lanePills = pill.privacy ? privacyPills : annPills;
-			const laneRows = pill.privacy ? savedPrivacyRows : savedAnnotationRows;
-			const originalRow = laneRows.rowOf.get(pill.id) ?? 0;
+			// Vertical reordering happens inside the merged visual lane, so every
+			// annotation-kind pill (text annotations, spotlight/blur) is measured
+			// against the same packed rows its preview is drawn in.
+			const lanePills = visualPills;
+			const laneRows = savedVisualRows;
+			const originalRow = savedVisualRows.rowOf.get(pill.id) ?? 0;
 			const dur = pill.end - pill.start;
 			// A trim can span several clips; it's stored as one source-time entry per
 			// covered clip. `trimOwned` are the entry ids this drag controls — seeded
@@ -723,17 +747,7 @@ export function V4Timeline({
 			window.addEventListener("pointermove", move);
 			window.addEventListener("pointerup", up);
 		},
-		[
-			tl,
-			selectPill,
-			total,
-			clips,
-			pxPerSec,
-			annPills,
-			privacyPills,
-			savedAnnotationRows,
-			savedPrivacyRows,
-		],
+		[tl, selectPill, total, clips, pxPerSec, visualPills, savedVisualRows],
 	);
 
 	// Live preview geometry for an audio track being dragged (issue #350), the
@@ -1116,7 +1130,7 @@ export function V4Timeline({
 		for (const button of rail.querySelectorAll<HTMLElement>("[data-rail-kind]")) {
 			const kind = button.dataset.railKind;
 			if (!kind) continue;
-			const lane = canvas.querySelector<HTMLElement>(`[data-track-kind="${kind}"]`);
+			const lane = canvas.querySelector<HTMLElement>(`[data-track-group="${kind}"]`);
 			const rect = lane?.getBoundingClientRect();
 			if (!lane || !rect || rect.height <= 0) {
 				button.style.display = "none";
@@ -1173,7 +1187,7 @@ export function V4Timeline({
 		kind === "annotation" ? (
 			<MessageSquare size={12} />
 		) : kind === "speed" ? (
-			<Clock size={12} />
+			<Gauge size={12} />
 		) : kind === "trim" ? (
 			<Scissors size={12} />
 		) : kind === "cameraFullscreen" ? (
@@ -1552,27 +1566,48 @@ export function V4Timeline({
 			activePillDrag?.kind === "annotation" ? packRegionRows(effectivePrivacy) : savedPrivacyRows,
 		[effectivePrivacy, savedPrivacyRows, activePillDrag?.kind],
 	);
+	const effectiveVisualPills = useMemo(
+		() => [
+			...effectiveAnnotations,
+			...effectivePrivacy,
+			...shaderEffectPills.map((p) =>
+				activePillDrag?.id === p.id
+					? { ...p, start: activePillDrag.start, end: activePillDrag.end }
+					: p,
+			),
+		],
+		[effectiveAnnotations, effectivePrivacy, shaderEffectPills, activePillDrag],
+	);
+	const visualRows = useMemo(
+		() => (activePillDrag ? packRegionRows(effectiveVisualPills) : savedVisualRows),
+		[activePillDrag, effectiveVisualPills, savedVisualRows],
+	);
 	useEffect(() => {
 		onAnnotationRowCountChange?.(annotationRows.rowCount);
 	}, [annotationRows.rowCount, onAnnotationRowCountChange]);
 	useEffect(() => {
 		onPrivacyRowCountChange?.(privacyRows.rowCount);
 	}, [privacyRows.rowCount, onPrivacyRowCountChange]);
+	useEffect(() => {
+		onVisualRowCountChange?.(visualRows.rowCount);
+	}, [visualRows.rowCount, onVisualRowCountChange]);
 
 	const liveSpan = <T extends { start: number; end: number }>(id: string, p: T): T =>
 		activePillDrag?.id === id ? { ...p, start: activePillDrag.start, end: activePillDrag.end } : p;
+	const effectiveEditPills = editPills.map((p) => liveSpan(p.id, p));
+	const effectiveZoomPills = zoomPills.map((p) => liveSpan(p.id, p));
+	const visualEmptyLabel = `${t("hints.pressAnnotation", {
+		key: formatBinding(shortcuts.addAnnotation, isMac),
+	})} · ${t("hints.privacyEmpty")}`;
+	const editEmptyLabel = `${t("hints.pressSpeed", {
+		key: formatBinding(shortcuts.addSpeed, isMac),
+	})} · ${t("hints.pressTrim", { key: formatBinding(shortcuts.addTrim, isMac) })}`;
 
-	const renderPills = (pills: LanePill[], emptyLabel: string) => {
-		const isAnnotationLane = pills === annPills;
-		const isPrivacyLane = pills === privacyPills;
-		const laneEffective = isAnnotationLane
-			? effectiveAnnotations
-			: isPrivacyLane
-				? effectivePrivacy
-				: null;
-		const effectivePills = laneEffective ?? pills.map((p) => liveSpan(p.id, p));
-		const laneRows = isAnnotationLane ? annotationRows : isPrivacyLane ? privacyRows : null;
-		const rowOfPill = (id: string) => (laneRows ? (laneRows.rowOf.get(id) ?? 0) : 0);
+	const renderPills = (
+		effectivePills: LanePill[],
+		rowOfPill: (id: string) => number,
+		emptyLabel: string,
+	) => {
 		return (
 			<>
 				{effectivePills.length === 0 ? (
@@ -2127,42 +2162,57 @@ export function V4Timeline({
 					{showLanes ? (
 						<div ref={railRef} className={styles.tlRail}>
 							{[
-								{ kind: "caption", label: t("tracks.caption"), icon: <Captions size={15} /> },
 								{
-									kind: "layout",
-									label: t("tracks.cameraPortrait"),
-									icon: <PanelsTopLeft size={15} />,
-								},
-								{ kind: "clips", label: t("tracks.video"), icon: <Film size={15} /> },
-								{ kind: "audio", label: t("tracks.audio"), icon: <AudioLines size={15} /> },
-								{
-									kind: "annotation",
-									label: t("labels.annotationItem"),
-									icon: <MessageSquare size={15} />,
+									kind: "clips",
+									label: t("tracks.railVideo"),
+									title: t("tracks.video"),
+									icon: <Clapperboard size={16} />,
 								},
 								{
-									kind: "privacy",
-									label: t("labels.privacyItem"),
-									icon: <EyeOff size={15} />,
+									kind: "caption",
+									label: t("tracks.caption"),
+									title: t("tracks.caption"),
+									icon: <Captions size={16} />,
 								},
-								{ kind: "speed", label: t("labels.speed"), icon: <Clock size={15} /> },
-								{ kind: "trim", label: t("labels.trim"), icon: <Scissors size={15} /> },
-								{ kind: "zoom", label: t("labels.zoom"), icon: <ZoomIn size={15} /> },
-								{ kind: "shader", label: t("tracks.effect"), icon: <Sparkles size={15} /> },
+								{
+									kind: "visual",
+									label: t("tracks.railVisual"),
+									title: `${t("labels.annotationItem")} · ${t("labels.privacyItem")} · ${t("tracks.effect")}`,
+									icon: <Layers2 size={16} />,
+								},
+								{
+									kind: "camera",
+									label: t("tracks.railCamera"),
+									title: `${t("labels.zoom")} · ${t("tracks.cameraPortrait")}`,
+									icon: <ZoomIn size={16} />,
+								},
+								{
+									kind: "edit",
+									label: t("tracks.railEdit"),
+									title: `${t("labels.speed")} · ${t("labels.trim")}`,
+									icon: <Scissors size={16} />,
+								},
+								{
+									kind: "audio",
+									label: t("tracks.audio"),
+									title: t("tracks.audio"),
+									icon: <AudioLines size={16} />,
+								},
 							].map((item) => (
 								<button
 									key={item.kind}
 									type="button"
 									data-rail-kind={item.kind}
 									className={`${styles.tlRailBtn}${activeRailKind === item.kind ? ` ${styles.tlRailBtnActive}` : ""}`}
-									title={item.label}
-									aria-label={item.label}
+									title={item.title}
+									aria-label={item.title}
 									aria-pressed={activeRailKind === item.kind}
 									onClick={() =>
 										setActiveRailKind((prev) => (prev === item.kind ? null : item.kind))
 									}
 								>
 									{item.icon}
+									<span className={styles.tlRailLabel}>{item.label}</span>
 								</button>
 							))}
 						</div>
@@ -2193,6 +2243,7 @@ export function V4Timeline({
 									<div
 										className={`${styles.tlLane} ${styles.laneCaption}`}
 										data-track-kind="caption"
+										data-track-group="caption"
 										style={{ height: regionLaneHeight(captionRows.rowCount) }}
 									>
 										{captionCues.length === 0 ? (
@@ -2226,61 +2277,48 @@ export function V4Timeline({
 											})
 										)}
 									</div>
+									{/* Visual lane: annotations, spotlight/blur redactions and agent-written
+								    shader effects share one row packer. Spotlights/blurs and annotations
+								    already stack because they paint over the same frame; effects join them
+								    here. Adjacent non-overlapping pills share a row. */}
 									<div
 										className={styles.tlLane}
 										data-track-kind="annotation"
-										style={{ height: regionLaneHeight(annotationRows.rowCount) }}
+										data-track-group="visual"
+										style={{ height: regionLaneHeight(visualRows.rowCount) }}
 									>
 										{renderPills(
-											annPills,
-											t("hints.pressAnnotation", {
-												key: formatBinding(shortcuts.addAnnotation, isMac),
-											}),
+											effectiveVisualPills,
+											(id) => visualRows.rowOf.get(id) ?? 0,
+											visualEmptyLabel,
 										)}
 									</div>
+									{/* Camera lane: zoom camera moves and the layout/PiP strip share one group. */}
 									<div
-										className={styles.tlLane}
-										data-track-kind="privacy"
-										style={{ height: regionLaneHeight(privacyRows.rowCount) }}
+										className={`${styles.tlLane} ${styles.tlLaneCamera}`}
+										data-track-group="camera"
 									>
-										{renderPills(privacyPills, t("hints.privacyEmpty"))}
-									</div>
-									<div className={styles.tlLane} data-track-kind="speed">
-										{renderPills(
-											speedPills,
-											t("hints.pressSpeed", { key: formatBinding(shortcuts.addSpeed, isMac) }),
-										)}
-									</div>
-									<div className={styles.tlLane} data-track-kind="trim">
-										{renderPills(
-											trimPills,
-											t("hints.pressTrim", { key: formatBinding(shortcuts.addTrim, isMac) }),
-										)}
-									</div>
-									<div className={styles.tlLane} data-track-kind="zoom">
-										{/* Its own provider, like the toolbar's: see the note there. */}
-										<TooltipProvider>{renderZoomTrails()}</TooltipProvider>
-										{renderPills(
-											zoomPills,
-											t("hints.pressZoom", { key: formatBinding(shortcuts.addZoom, isMac) }),
-										)}
-									</div>
-									<LayoutLane
-										tl={tl}
-										total={total}
-										canvasRef={canvasRef}
-										pxPerSec={pxPerSec}
-										basePreset={baseLayoutPreset}
-									/>
-									{/* Agent-written shader effects: one at a time, so one row. Only when the project
-								    has one: an agent writes them, nothing in the editor adds one, so an empty
-								    row would offer nothing. The shell grows by its height
-								    (`EFFECT_LANE_EXPANSION_PX`). */}
-									{tl.shaderEffectRanges.length > 0 ? (
-										<div className={styles.tlLane} data-track-kind="shader">
-											{renderPills(shaderEffectPills, "")}
+										<div className={styles.cameraZoomRow} data-track-kind="zoom">
+											{/* Its own provider, like the toolbar's: see the note there. */}
+											<TooltipProvider>{renderZoomTrails()}</TooltipProvider>
+											{renderPills(
+												effectiveZoomPills,
+												() => 0,
+												t("hints.pressZoom", { key: formatBinding(shortcuts.addZoom, isMac) }),
+											)}
 										</div>
-									) : null}
+										<LayoutLane
+											tl={tl}
+											total={total}
+											canvasRef={canvasRef}
+											pxPerSec={pxPerSec}
+											basePreset={baseLayoutPreset}
+										/>
+									</div>
+									{/* Edit lane: speed and trim changes live on the clip itself, one row. */}
+									<div className={styles.tlLane} data-track-kind="speed" data-track-group="edit">
+										{renderPills(effectiveEditPills, () => 0, editEmptyLabel)}
+									</div>
 									{/* Imported audio tracks (issue #350). Always shown, like every other
 								    lane — "Add audio" is a toolbar peer of the region tools now (and
 								    has a keyboard shortcut), so an empty lane advertises the shortcut
@@ -2288,6 +2326,7 @@ export function V4Timeline({
 									<div
 										className={`${styles.tlLane} ${styles.tlLaneAudio}`}
 										data-track-kind="audio"
+										data-track-group="audio"
 										// Grows a row per overlapping track, so three voiceovers over
 										// the same stretch are three legible pills rather than one
 										// pile nobody can aim at.
@@ -2381,6 +2420,7 @@ export function V4Timeline({
 								ref={clipsRef}
 								className={`${styles.tlClips}${dragOver ? ` ${styles.tlClipsDrag}` : ""}`}
 								data-track-kind="clips"
+								data-track-group="clips"
 								onDragEnter={(e) => {
 									// Accept the initial asset drag entry so Electron on X11 can complete the drop.
 									if (e.dataTransfer.types.includes(ASSET_MIME)) e.preventDefault();

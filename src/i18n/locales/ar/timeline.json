@@ -148,7 +148,11 @@
 		"audio": "الصوت",
 		"effect": "المؤثرات",
 		"captionEmpty": "لا توجد ترجمات بعد — يمكنك تفعيلها من لوحة الترجمة",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "فيديو",
+		"railVisual": "مرئي",
+		"railCamera": "الكاميرا",
+		"railEdit": "تحرير"
 	},
 	"layouts": {
 		"title": "التخطيطات",

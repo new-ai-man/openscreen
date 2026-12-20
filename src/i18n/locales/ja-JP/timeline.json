@@ -148,7 +148,11 @@
 		"audio": "オーディオ",
 		"effect": "エフェクト",
 		"captionEmpty": "キャプションはまだありません — キャプションパネルで有効にしてください",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "ビデオ",
+		"railVisual": "画面",
+		"railCamera": "カメラ",
+		"railEdit": "編集"
 	},
 	"layouts": {
 		"title": "レイアウト",

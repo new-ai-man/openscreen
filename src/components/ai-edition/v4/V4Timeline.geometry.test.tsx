@@ -589,7 +589,7 @@ describe("V4Timeline effects lane", () => {
 			Array.from(el.classList).some((c) => /^_tlLane_/.test(c)),
 		).length;
 
-	it("shows only while the project has an effect, and names the pill after it", () => {
+	it("merges into the visual lane instead of adding a row, and names the pill after it", () => {
 		renderTimeline();
 		const without = lanes();
 		cleanup();
@@ -598,8 +598,10 @@ describe("V4Timeline effects lane", () => {
 			shaderEffects: [{ id: "fx_1", name: "Dim" }],
 			shaderEffectRanges: [{ id: "fxr_1", startMs: 20_000, endMs: 21_000, effectId: "fx_1" }],
 		});
-		expect(lanes()).toBe(without + 1);
-		expect(screen.getByTitle("Dim").className).toContain("laneShaderEffect");
+		expect(lanes()).toBe(without);
+		const pill = screen.getByTitle("Dim");
+		expect(pill.className).toContain("laneShaderEffect");
+		expect(pill.closest('[data-track-group="visual"]')).not.toBeNull();
 	});
 });
 
@@ -1277,8 +1279,7 @@ describe("V4Timeline empty-lane hints", () => {
 		useEnglish();
 		renderTimeline(undefined, { id: "ann1", startMs: 10_000, endMs: 11_000 }, [CAMERA_ASSET]);
 		expect(screen.getByText("Press Z to add zoom")).toBeInTheDocument();
-		expect(screen.getByText("Press T to add trim")).toBeInTheDocument();
-		expect(screen.getByText("Press S to add speed")).toBeInTheDocument();
+		expect(screen.getByText("Press S to add speed · Press T to add trim")).toBeInTheDocument();
 		expect(
 			screen.getByLabelText(translate("en", "timeline", "layouts.changeHere")),
 		).toBeInTheDocument();
@@ -1307,9 +1308,14 @@ describe("V4Timeline empty-lane hints", () => {
 			},
 		);
 		expect(await screen.findByText("Press X to add zoom")).toBeInTheDocument();
-		expect(screen.getByText("Press Ctrl + Shift + T to add trim")).toBeInTheDocument();
-		expect(screen.getByText("Press N to add annotation")).toBeInTheDocument();
-		expect(screen.getByText("Press J to add speed")).toBeInTheDocument();
+		expect(
+			screen.getByText("Press J to add speed · Press Ctrl + Shift + T to add trim"),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Press N to add annotation · No spotlight or blur yet — add one from the toolbar",
+			),
+		).toBeInTheDocument();
 		expect(
 			screen.getByLabelText(translate("en", "timeline", "layouts.changeHere")),
 		).toBeInTheDocument();
@@ -1580,5 +1586,69 @@ describe("V4Timeline clip filmstrip", () => {
 	it("omits the filmstrip layer until frames are available", () => {
 		renderTimeline();
 		expect(document.querySelector("[class*=tlFilmstrip]")).toBeNull();
+	});
+});
+
+describe("V4Timeline merged track rail", () => {
+	afterEach(() => {
+		i18n.translate = null;
+	});
+
+	it("shows six labelled rail buttons and highlights the matching track group", () => {
+		i18n.translate = (namespace, key, vars) =>
+			translate("en", namespace as I18nNamespace, key, vars);
+		renderTimeline();
+		const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-rail-kind]")];
+		expect(buttons.map((b) => b.getAttribute("data-rail-kind"))).toEqual([
+			"clips",
+			"caption",
+			"visual",
+			"camera",
+			"edit",
+			"audio",
+		]);
+		expect(buttons.map((b) => b.textContent)).toEqual([
+			"Video",
+			"Captions",
+			"Visual",
+			"Camera",
+			"Edit",
+			"Audio",
+		]);
+		for (const kind of ["clips", "caption", "visual", "camera", "edit", "audio"]) {
+			expect(document.querySelector(`[data-track-group="${kind}"]`)).not.toBeNull();
+		}
+		expect(document.querySelector('[data-active-rail="visual"]')).toBeNull();
+		fireEvent.click(buttons[2]);
+		expect(
+			document.querySelector('[data-active-rail="visual"] > [data-track-group="visual"]'),
+		).not.toBeNull();
+		fireEvent.click(buttons[2]);
+		expect(document.querySelector('[data-active-rail="visual"]')).toBeNull();
+	});
+
+	it("stacks overlapping annotation and spotlight pills in one visual lane", () => {
+		renderTimeline(undefined, undefined, undefined, undefined, {
+			annotationRegions: [
+				{ id: "ann", startMs: 10_000, endMs: 11_000, zIndex: 0, type: "text" },
+				{ id: "spot", startMs: 10_000, endMs: 11_000, zIndex: 1, type: "spotlight" },
+			],
+		});
+		const visual = document.querySelector<HTMLElement>('[data-track-group="visual"]');
+		expect(visual?.querySelectorAll("[data-region-id]")).toHaveLength(2);
+		expect(visual?.style.height).toBe("51px");
+	});
+
+	it("keeps speed and trim pills on the single edit lane", () => {
+		renderTimeline(undefined, undefined, undefined, undefined, {
+			speedRegions: [{ id: "sp", startMs: 0, endMs: 5_000, speed: 1.5 }],
+			trimRanges: [
+				{ id: "t", assetId: "a1", clipId: "c@0", startSec: 2, endSec: 4, origin: "user" },
+			],
+		});
+		const edit = document.querySelector<HTMLElement>('[data-track-group="edit"]');
+		const pills = [...(edit?.querySelectorAll<HTMLElement>("[data-region-id]") ?? [])];
+		expect(pills).toHaveLength(2);
+		expect(pills[0].style.top).toBe(pills[1].style.top);
 	});
 });

@@ -148,7 +148,11 @@
 		"audio": "音频",
 		"effect": "特效",
 		"captionEmpty": "暂无字幕，在右侧字幕面板开启",
-		"cameraPortrait": "摄像头人像"
+		"cameraPortrait": "摄像头人像",
+		"railVideo": "视频",
+		"railVisual": "画面",
+		"railCamera": "镜头",
+		"railEdit": "剪辑"
 	},
 	"layouts": {
 		"title": "布局",

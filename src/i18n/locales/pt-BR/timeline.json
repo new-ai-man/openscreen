@@ -148,7 +148,11 @@
 		"audio": "Áudio",
 		"effect": "Efeitos",
 		"captionEmpty": "Ainda sem legendas — ative-as no painel Legendas",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Vídeo",
+		"railVisual": "Visual",
+		"railCamera": "Câmera",
+		"railEdit": "Edição"
 	},
 	"layouts": {
 		"title": "Disposições",

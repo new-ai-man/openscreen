@@ -148,7 +148,11 @@
 		"audio": "Zvuk",
 		"effect": "Efekty",
 		"captionEmpty": "Zatím žádné titulky — zapněte je v panelu Titulky",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Video",
+		"railVisual": "Vizuál",
+		"railCamera": "Kamera",
+		"railEdit": "Střih"
 	},
 	"layouts": {
 		"title": "Rozvržení",

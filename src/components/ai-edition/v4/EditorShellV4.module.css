@@ -2109,7 +2109,9 @@
 	--tl-nav-band: calc(var(--tl-nav-h) + var(--tl-nav-gap-top) + var(--tl-nav-gap-bottom));
 	/* Left rail + gap are the ruler/tracks/playhead's shared left inset, so all
 	   three canvases start at the same x. */
-	--tl-rail-w: 48px;
+	/* Wide enough for a horizontal icon + label marker (longest locale label,
+	   e.g. "Sous-titres", stays on one line and centered on the lane). */
+	--tl-rail-w: 96px;
 	--tl-rail-gap: 12px;
 	--tl-pad-right: 20px;
 	--tl-gutter: calc(var(--tl-rail-w) + var(--tl-rail-gap));
@@ -2278,19 +2280,29 @@
 	position: absolute;
 	top: 0;
 	left: 50%;
+	/* updateRail sets `top` to the lane/group's vertical center; this centers the
+	   whole marker on it. Keep the marker on one line: a stacked icon+label is
+	   taller than a 24px lane, so its icon and label spill into the neighbouring
+	   rows and read as misaligned even when the box's center matches. */
 	transform: translate(-50%, -50%);
 	display: inline-flex;
+	flex-direction: row;
 	align-items: center;
 	justify-content: center;
-	width: 30px;
-	height: 30px;
-	padding: 0;
+	gap: 4px;
+	width: calc(var(--tl-rail-w) - 6px);
+	height: 24px;
+	padding: 0 4px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 7px;
 	background: transparent;
 	color: var(--meta);
 	cursor: pointer;
 	transition: background 120ms ease, color 120ms ease;
+}
+.tlRailBtn svg {
+	display: block;
+	flex: none;
 }
 .tlRailBtn:hover {
 	background: var(--surface-2);
@@ -2299,6 +2311,16 @@
 .tlRailBtnActive {
 	background: color-mix(in srgb, var(--accent) 16%, transparent);
 	color: var(--accent);
+}
+.tlRailLabel {
+	min-width: 0;
+	overflow: hidden;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	pointer-events: none;
 }
 .tlTracks {
 	position: relative;
@@ -2317,10 +2339,9 @@
 	   scrolling still works via the wheel (see the wheel handler). */
 	scrollbar-width: none;
 	/* Normal top-to-bottom scroll. Short timelines are bottom-anchored by
-	   `.tlCanvas { margin-top: auto }`; once the lanes outgrow the panel the
-	   scrollport starts at the top instead of the reversed end, which keeps the
-	   sticky video track pinned while the other lanes (captions included) scroll
-	   underneath it. */
+	   `.tlCanvas { margin-top: auto }`; once the added lanes outgrow the panel
+	   the scrollport starts at the top, and the video track stays pinned to the
+	   bottom while the layers built on top of the recording scroll above it. */
 	display: flex;
 	flex-direction: column;
 	cursor: text;
@@ -2342,36 +2363,33 @@
 	/* Bottom-anchor a short timeline without reversing the scroll origin. */
 	margin-top: auto;
 }
-/* Visual track order: video → captions → camera/layout → audio → effects.
-   DOM order is kept for the existing editing blocks; CSS `order` only moves
-   the rows, and the rail measures the real rects so icons follow.
-   The video track is the primary row: it sits first and sticks to the top of
-   the scrollport, so any number of lanes added below (including stacked
-   subtitles) scroll under it instead of pushing it out of sight. */
-.tlCanvas > [data-track-kind="clips"] { order: 0; }
-.tlCanvas > [data-track-kind="caption"] { order: 1; }
-.tlCanvas > [data-track-kind="layout"] { order: 2; }
-.tlCanvas > [data-track-kind="audio"] { order: 4; }
-.tlCanvas > [data-track-kind="annotation"] { order: 5; }
-.tlCanvas > [data-track-kind="speed"] { order: 6; }
-.tlCanvas > [data-track-kind="trim"] { order: 7; }
-.tlCanvas > [data-track-kind="zoom"] { order: 8; }
-.tlCanvas > [data-track-kind="shader"] { order: 9; }
-.tlCanvas > [data-track-kind="clips"] {
+/* Visual track order (scheme A): captions → visual (annotations + spotlight/
+   blur + effects) → camera (zoom + layout) → edit (speed + trim) → audio →
+   video. DOM order is kept for the existing editing blocks; CSS `order` only
+   moves the rows, and the rail measures the real rects so icons follow.
+   The video track is the base of the stack — everything else is added on top
+   of the recording — so it sits last and sticks to the bottom of the
+   scrollport while any number of added layers scroll above it. */
+.tlCanvas > [data-track-group="caption"] { order: 0; }
+.tlCanvas > [data-track-group="visual"] { order: 1; }
+.tlCanvas > [data-track-group="camera"] { order: 2; }
+.tlCanvas > [data-track-group="edit"] { order: 3; }
+.tlCanvas > [data-track-group="audio"] { order: 4; }
+.tlCanvas > [data-track-group="clips"] { order: 5; }
+.tlCanvas > [data-track-group="clips"] {
 	position: sticky;
-	top: 0;
+	/* Match .tlTracks' 8px bottom padding so the pinned row doesn't jump when
+	   the scroll reaches its natural end. */
+	bottom: 8px;
 	z-index: 5;
-	margin-bottom: 5px;
+	margin-top: 5px;
 }
-.tlCanvas[data-active-rail="caption"] > [data-track-kind="caption"],
-.tlCanvas[data-active-rail="layout"] > [data-track-kind="layout"],
-.tlCanvas[data-active-rail="clips"] > [data-track-kind="clips"],
-.tlCanvas[data-active-rail="audio"] > [data-track-kind="audio"],
-.tlCanvas[data-active-rail="annotation"] > [data-track-kind="annotation"],
-.tlCanvas[data-active-rail="speed"] > [data-track-kind="speed"],
-.tlCanvas[data-active-rail="trim"] > [data-track-kind="trim"],
-.tlCanvas[data-active-rail="zoom"] > [data-track-kind="zoom"],
-.tlCanvas[data-active-rail="shader"] > [data-track-kind="shader"] {
+.tlCanvas[data-active-rail="clips"] > [data-track-group="clips"],
+.tlCanvas[data-active-rail="caption"] > [data-track-group="caption"],
+.tlCanvas[data-active-rail="visual"] > [data-track-group="visual"],
+.tlCanvas[data-active-rail="camera"] > [data-track-group="camera"],
+.tlCanvas[data-active-rail="edit"] > [data-track-group="edit"],
+.tlCanvas[data-active-rail="audio"] > [data-track-group="audio"] {
 	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 /* Playhead overlay: absolutely covers the ruler + tracks, fixed vertically (a
@@ -2481,6 +2499,17 @@
 	border-radius: 8px;
 	background: var(--surface);
 	box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+/* Camera group: the zoom row and the PiP/layout strip share one lane card. */
+.tlLaneCamera {
+	height: 57px;
+	display: flex;
+	flex-direction: column;
+}
+.cameraZoomRow {
+	position: relative;
+	flex: none;
+	height: 27px;
 }
 .laneEmpty {
 	position: absolute;
@@ -2754,12 +2783,12 @@
 	text-align: left;
 	cursor: default;
 }
-/* While the video row is stuck to the top, its 5px bottom margin must stay an opaque
-   gap: scrolling lanes pass underneath it, not through it. */
+/* While the video row is stuck to the bottom, its 5px top margin must stay an opaque
+   gap: scrolling layers pass behind it, not through it. */
 .tlClips::before {
 	content: "";
 	position: absolute;
-	top: 100%;
+	bottom: 100%;
 	right: 0;
 	left: 0;
 	height: 5px;

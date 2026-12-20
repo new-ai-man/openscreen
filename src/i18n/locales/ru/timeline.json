@@ -148,7 +148,11 @@
 		"audio": "Аудио",
 		"effect": "Эффекты",
 		"captionEmpty": "Субтитров пока нет — включите их на панели «Субтитры»",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Видео",
+		"railVisual": "Визуал",
+		"railCamera": "Камера",
+		"railEdit": "Монтаж"
 	},
 	"layouts": {
 		"title": "Макеты",

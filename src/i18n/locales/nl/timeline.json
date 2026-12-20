@@ -148,7 +148,11 @@
 		"audio": "Audio",
 		"effect": "Effecten",
 		"captionEmpty": "Nog geen ondertitels — schakel ze in via het paneel Ondertitels",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Video",
+		"railVisual": "Beeld",
+		"railCamera": "Camera",
+		"railEdit": "Bewerken"
 	},
 	"layouts": {
 		"title": "Indelingen",

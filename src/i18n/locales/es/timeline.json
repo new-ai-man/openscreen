@@ -148,7 +148,11 @@
 		"audio": "Audio",
 		"effect": "Efectos",
 		"captionEmpty": "Aún no hay subtítulos: actívalos en el panel Subtítulos",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Vídeo",
+		"railVisual": "Visual",
+		"railCamera": "Cámara",
+		"railEdit": "Edición"
 	},
 	"layouts": {
 		"title": "Disposiciones",

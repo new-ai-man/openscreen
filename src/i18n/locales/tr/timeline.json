@@ -148,7 +148,11 @@
 		"audio": "Ses",
 		"effect": "Efektler",
 		"captionEmpty": "Henüz altyazı yok — Altyazılar panelinden açın",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Video",
+		"railVisual": "Görsel",
+		"railCamera": "Kamera",
+		"railEdit": "Düzenleme"
 	},
 	"layouts": {
 		"title": "Yerleşimler",

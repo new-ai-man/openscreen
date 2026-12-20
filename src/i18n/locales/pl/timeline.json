@@ -148,7 +148,11 @@
 		"audio": "Audio",
 		"effect": "Efekty",
 		"captionEmpty": "Brak napisów — włącz je w panelu Napisy",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Wideo",
+		"railVisual": "Wizualne",
+		"railCamera": "Kamera",
+		"railEdit": "Montaż"
 	},
 	"layouts": {
 		"title": "Układy",

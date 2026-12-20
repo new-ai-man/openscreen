@@ -148,7 +148,11 @@
 		"audio": "صدا",
 		"effect": "جلوه‌ها",
 		"captionEmpty": "هنوز زیرنویسی نیست — آن را از پنل زیرنویس روشن کنید",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "ویدیو",
+		"railVisual": "تصویر",
+		"railCamera": "دوربین",
+		"railEdit": "ویرایش"
 	},
 	"layouts": {
 		"title": "چیدمان‌ها",

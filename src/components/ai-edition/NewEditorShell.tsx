@@ -185,9 +185,6 @@ function readStoredPanelOrder(): DockPanel[] {
 const MIN_PREVIEW_STAGE_ROOM_PX = 320;
 const INSPECTOR_COLUMN_RAIL_PX = 48;
 const TIMELINE_HEIGHT_V3_MIGRATED_KEY = "os-editor-timeline-height-v3";
-/** The Effects lane's height (`.tlLane`: 24px and a 5px margin), added while the project has an
- *  effect: the lane only shows then (`V4Timeline`). */
-export const EFFECT_LANE_EXPANSION_PX = 29;
 
 /**
  * What one `loadedmetadata` event does, from the front of the write queue.
@@ -441,19 +438,15 @@ export function NewEditorShell() {
 		() => computeAudioRowCount(document?.audioTracks ?? []),
 		[document?.audioTracks],
 	);
-	const hasEffects = (document?.shaderEffectRanges?.length ?? 0) > 0;
 	const extraAudioHeightPx = Math.max(0, audioRowCount - 1) * AUDIO_ROW_EXPANSION_PX;
-	// The rendered annotation layout reports its live row count, including a drag preview.
-	const [annotationRowCount, setAnnotationRowCount] = useState(1);
-	const [privacyRowCount, setPrivacyRowCount] = useState(1);
-	const extraAnnotationHeightPx = (annotationRowCount - 1) * REGION_ROW_STEP_PX;
-	// The privacy lane is always present: 24px lane + 5px margin, plus extra stacked rows.
-	const extraPrivacyHeightPx = 29 + Math.max(0, privacyRowCount - 1) * REGION_ROW_STEP_PX;
-	const extraLaneHeightPx =
-		extraAudioHeightPx +
-		extraAnnotationHeightPx +
-		extraPrivacyHeightPx +
-		(hasEffects ? EFFECT_LANE_EXPANSION_PX : 0);
+	// The rendered merged visual lane (annotations + spotlight/blur + effects) reports
+	// its live row count, including a drag preview.
+	const [visualRowCount, setVisualRowCount] = useState(1);
+	const extraVisualHeightPx = Math.max(0, visualRowCount - 1) * REGION_ROW_STEP_PX;
+	// The visual lane is always present: 24px lane + 5px margin, plus extra stacked rows.
+	// Keeping this baseline reserved preserves the saved/default timeline height.
+	const extraVisualBaseHeightPx = 29;
+	const extraLaneHeightPx = extraAudioHeightPx + extraVisualBaseHeightPx + extraVisualHeightPx;
 	const timelineHeightPx = Math.min(
 		MAX_TIMELINE_HEIGHT_PX,
 		Math.max(MIN_TIMELINE_HEIGHT_PX, timelineBaseHeightPx + extraLaneHeightPx),
@@ -2356,8 +2349,7 @@ export function NewEditorShell() {
 					onPointerDown={startTimelineResize}
 				/>
 				<V4Timeline
-					onAnnotationRowCountChange={setAnnotationRowCount}
-					onPrivacyRowCountChange={setPrivacyRowCount}
+					onVisualRowCountChange={setVisualRowCount}
 					tl={tl}
 					setCurrentTime={handleSeek}
 					canSeek={canSeek}

@@ -148,7 +148,11 @@
 		"audio": "Audio",
 		"effect": "Effekte",
 		"captionEmpty": "Noch keine Untertitel – aktiviere sie im Untertitel-Panel",
-		"cameraPortrait": "Camera portrait"
+		"cameraPortrait": "Camera portrait",
+		"railVideo": "Video",
+		"railVisual": "Bild",
+		"railCamera": "Kamera",
+		"railEdit": "Schnitt"
 	},
 	"layouts": {
 		"title": "Layouts",
