@@ -156,9 +156,12 @@ describe("SystemSettingsWindow", () => {
 		);
 	});
 
-	it("toggles experimental features and persists them through recording prefs", async () => {
+	it("toggles experimental features on its own tab and persists them through recording prefs", async () => {
 		getRecordingPrefs.mockResolvedValue({ experimentalFeatures: false });
 		render(<SystemSettingsWindow />);
+		expect(screen.queryByTestId("system-experimental-features")).not.toBeInTheDocument();
+		fireEvent.click(screen.getByTestId("system-settings-nav-experimental"));
+		expect(screen.getByTestId("system-settings-experimental")).toBeInTheDocument();
 		const toggle = screen.getByTestId("system-experimental-features");
 		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
 		expect(toggle).toHaveAttribute("aria-checked", "false");

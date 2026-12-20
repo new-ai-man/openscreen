@@ -32,7 +32,7 @@ import { loadUserPreferences, saveUserPreferences } from "@/lib/userPreferences"
 import { getPlatform } from "@/utils/platformUtils";
 import styles from "./SystemSettingsWindow.module.css";
 
-type Section = "general" | "recording" | "ai" | "about";
+type Section = "general" | "recording" | "ai" | "experimental" | "about";
 
 interface AppInfo {
 	version: string;
@@ -172,6 +172,11 @@ export function SystemSettingsWindow() {
 		{ id: "general", label: t("systemSettings.general"), icon: <SlidersHorizontal size={15} /> },
 		{ id: "recording", label: tHome("actions.recordingSetup"), icon: <Settings2 size={15} /> },
 		{ id: "ai", label: t("systemSettings.ai"), icon: <Sparkles size={15} /> },
+		{
+			id: "experimental",
+			label: t("systemSettings.experimentalFeatures"),
+			icon: <FlaskConical size={15} />,
+		},
 		{ id: "about", label: t("systemSettings.about"), icon: <Info size={15} /> },
 	];
 
@@ -344,36 +349,6 @@ export function SystemSettingsWindow() {
 									</div>
 								</section>
 
-								<section className={styles.group}>
-									<div className={styles.row}>
-										<div className={styles.rowText}>
-											<span className={styles.rowIcon} aria-hidden="true">
-												<FlaskConical size={15} />
-											</span>
-											<span className={styles.rowCopy}>
-												<span className={styles.rowLabel}>
-													{t("systemSettings.experimentalFeatures")}
-												</span>
-												<span className={styles.rowHint}>
-													{t("systemSettings.experimentalFeaturesHint")}
-												</span>
-											</span>
-										</div>
-										<button
-											type="button"
-											role="switch"
-											aria-checked={experimentalFeatures}
-											aria-label={t("systemSettings.experimentalFeatures")}
-											disabled={experimentalBusy}
-											className={`${styles.switch}${experimentalFeatures ? ` ${styles.switchOn}` : ""}`}
-											data-testid="system-experimental-features"
-											onClick={() => void toggleExperimentalFeatures()}
-										>
-											<span className={styles.switchThumb} aria-hidden="true" />
-										</button>
-									</div>
-								</section>
-
 								{usagePing?.available ? (
 									<section className={styles.group}>
 										<div className={styles.row}>
@@ -463,6 +438,41 @@ export function SystemSettingsWindow() {
 						<div className={styles.panel} data-testid="system-settings-ai">
 							<h2 className={styles.panelTitle}>{t("systemSettings.ai")}</h2>
 							<AiSettingsPanel />
+						</div>
+					) : null}
+
+					{section === "experimental" ? (
+						<div className={styles.panel} data-testid="system-settings-experimental">
+							<h2 className={styles.panelTitle}>{t("systemSettings.experimentalFeatures")}</h2>
+							<section className={styles.group}>
+								<div className={styles.row}>
+									<div className={styles.rowText}>
+										<span className={styles.rowIcon} aria-hidden="true">
+											<FlaskConical size={15} />
+										</span>
+										<span className={styles.rowCopy}>
+											<span className={styles.rowLabel}>
+												{t("systemSettings.experimentalFeatures")}
+											</span>
+											<span className={styles.rowHint}>
+												{t("systemSettings.experimentalFeaturesHint")}
+											</span>
+										</span>
+									</div>
+									<button
+										type="button"
+										role="switch"
+										aria-checked={experimentalFeatures}
+										aria-label={t("systemSettings.experimentalFeatures")}
+										disabled={experimentalBusy}
+										className={`${styles.switch}${experimentalFeatures ? ` ${styles.switchOn}` : ""}`}
+										data-testid="system-experimental-features"
+										onClick={() => void toggleExperimentalFeatures()}
+									>
+										<span className={styles.switchThumb} aria-hidden="true" />
+									</button>
+								</div>
+							</section>
 						</div>
 					) : null}
 
