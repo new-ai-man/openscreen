@@ -88,7 +88,9 @@
 		"audioFiles": "Audiodateien",
 		"openscreenProject": "Bluer Screen-Projekt",
 		"allFiles": "Alle Dateien",
-		"selectRecordingsFolder": "Ordner für Aufnahmen auswählen"
+		"selectRecordingsFolder": "Ordner für Aufnahmen auswählen",
+		"selectMedia": "Mediendateien auswählen",
+		"mediaFiles": "Videos, Bilder und Audio"
 	},
 	"recording": {
 		"lowDiskSpace": "Nicht genügend Speicherplatz, um die Aufnahme zu starten (nur {{availableMb}} MB frei). Gib Speicherplatz frei oder wähle einen anderen Ordner für Aufnahmen und versuche es erneut.",

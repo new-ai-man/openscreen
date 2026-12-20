@@ -320,9 +320,10 @@ export const DEFAULT_PROJECT_APPEARANCE: ProjectAppearanceDefaults = {
 	wallpaperMotion: "none",
 	frame: "none",
 	frameTheme: "light",
-	// Auto: the frame follows the recording, its crop, the camera layout and the padding.
-	// Documents from before it stored no ratio and read 16:9; the v8 upgrader pins that.
-	aspectRatio: "auto",
+	// Default to widescreen so a new project opens in a known 16:9 frame. Auto remains
+	// available as a choice when the frame should follow the recording, crop, camera
+	// layout and padding.
+	aspectRatio: "16:9",
 	// 0.2 peaked at 9% opacity: a shadow nobody could see. 0.6 is 27%, the card lifts off the
 	// wallpaper without a halo.
 	shadowIntensity: 0.6,

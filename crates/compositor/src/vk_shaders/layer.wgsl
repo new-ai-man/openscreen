@@ -3166,6 +3166,18 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
         }
         // Mode 17 -- cadre d'appareil modelise (`device_frame`).
         return device_frame(i.local);
+    } else if layer.mode > 20.5 {
+        // Mode 21 -- projecteur : assombrit tout le cadre sauf un trou.
+        let p = (i.pout - layer.dst_prev.xy) / max(layer.dst_prev.zw, vec2<f32>(1e-5, 1e-5));
+        let q = (p - vec2<f32>(0.5, 0.5)) * 2.0;
+        let d = select(max(abs(q.x), abs(q.y)), length(q), layer.fx.x > 0.5);
+        let fw = max(layer.fx.y * 2.0, 0.001);
+        let lit = 1.0 - smoothstep(1.0 - fw * 0.5, 1.0 + fw * 0.5, d);
+        let a = layer.color.a * (1.0 - lit);
+        if a <= 0.001 {
+            return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        }
+        return vec4<f32>(0.0, 0.0, 0.0, a);
     } else if layer.mode > 19.5 {
         // Mode 20 -- recopie d'un rendu 3D deja premultiplie en cache hors ecran (curseur 3D ou
         // appareil), modulee par color.a et bornee par le rect de clip dans `dst_prev`.

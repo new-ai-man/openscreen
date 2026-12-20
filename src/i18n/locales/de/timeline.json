@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Bewege die Abspielposition in einen Clip, um ihn zu teilen",
 		"addAnnotation": "Text, Pfeil, Bild oder Weichzeichner zum aktuellen Zeitpunkt hinzufügen",
 		"addSpeed": "Tempowechsel zum aktuellen Zeitpunkt hinzufügen",
-		"addCameraFullscreen": "Layout hier ändern"
+		"addCameraFullscreen": "Layout hier ändern",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Drücke {{key}}, um einen Zoom hinzuzufügen",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Drücke {{key}}, um eine Anmerkung hinzuzufügen",
 		"pressAudio": "Drücke {{audioKey}} für Audio, {{voiceoverKey}} für ein Voiceover",
 		"pressSpeed": "Drücke {{key}}, um ein Tempo hinzuzufügen",
-		"pressCameraFullscreen": "Drücke {{key}}, um einen Vollbild-Kamera-Abschnitt hinzuzufügen"
+		"pressCameraFullscreen": "Drücke {{key}}, um einen Vollbild-Kamera-Abschnitt hinzuzufügen",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Verschieben",
@@ -34,7 +36,8 @@
 		"emptyText": "Leerer Text",
 		"cameraFullscreen": "Vollbild-Kamera",
 		"cameraFullscreenItem": "Vollbild-Kamera {{index}}",
-		"zoomFit": "Zeitleiste einpassen"
+		"zoomFit": "Zeitleiste einpassen",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Hineinzoomen: Die Ansicht zoomt bis zum Beginn des Zooms hinein",
@@ -89,7 +92,8 @@
 			"zoom": "Zoom",
 			"autoFocus": "Auto-Fokus",
 			"layout": "Layout",
-			"clear": "Leeren"
+			"clear": "Leeren",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Clips anordnen",
 		"arrangeClipsHint": "Zieh die Clips unten, um sie neu zu ordnen, oder leg neue hinein",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "Keine Sprache erkannt",
 		"smartCutsFailed": "Transkription fehlgeschlagen — starte sie unter „Medien“ neu",
 		"addAudioTooltip": "Audio hinzufügen",
-		"addedWord": "Wort hinzugefügt: „{{word}}“ — kein Audio dahinter"
+		"addedWord": "Wort hinzugefügt: „{{word}}“ — kein Audio dahinter",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Voiceover hinzufügen",
@@ -141,7 +147,8 @@
 		"video": "Videoclips",
 		"audio": "Audio",
 		"effect": "Effekte",
-		"captionEmpty": "Noch keine Untertitel – aktiviere sie im Untertitel-Panel"
+		"captionEmpty": "Noch keine Untertitel – aktiviere sie im Untertitel-Panel",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Layouts",

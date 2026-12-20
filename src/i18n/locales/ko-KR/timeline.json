@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "재생 헤드를 클립 안으로 이동한 뒤 분할하세요",
 		"addAnnotation": "현재 시점에 텍스트, 화살표, 이미지 또는 블러 추가",
 		"addSpeed": "현재 시점에 속도 변경 추가",
-		"addCameraFullscreen": "여기서 레이아웃 변경"
+		"addCameraFullscreen": "여기서 레이아웃 변경",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "{{key}}를 눌러 줌 추가",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "{{key}}를 눌러 주석 추가",
 		"pressAudio": "{{audioKey}} 키로 오디오 추가, {{voiceoverKey}} 키로 보이스오버 녹음",
 		"pressSpeed": "{{key}}를 눌러 속도 추가",
-		"pressCameraFullscreen": "{{key}}를 눌러 전체 화면 카메라 구간을 추가하세요"
+		"pressCameraFullscreen": "{{key}}를 눌러 전체 화면 카메라 구간을 추가하세요",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "이동",
@@ -34,7 +36,8 @@
 		"emptyText": "빈 텍스트",
 		"cameraFullscreen": "전체 화면 카메라",
 		"cameraFullscreenItem": "전체 화면 카메라 {{index}}",
-		"zoomFit": "타임라인 맞추기"
+		"zoomFit": "타임라인 맞추기",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "줌 인: 줌이 시작될 때까지 화면이 확대됩니다",
@@ -89,7 +92,8 @@
 			"zoom": "줌",
 			"autoFocus": "자동 초점",
 			"layout": "레이아웃",
-			"clear": "지우기"
+			"clear": "지우기",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "클립 정리",
 		"arrangeClipsHint": "아래 클립을 드래그하여 순서를 바꾸거나 새 클립을 놓으세요",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "음성이 감지되지 않음",
 		"smartCutsFailed": "받아쓰기에 실패했습니다 — 미디어에서 다시 시도하세요",
 		"addAudioTooltip": "오디오 추가",
-		"addedWord": "추가한 단어: \"{{word}}\" — 뒤에 오디오가 없습니다"
+		"addedWord": "추가한 단어: \"{{word}}\" — 뒤에 오디오가 없습니다",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "내레이션 추가",
@@ -141,7 +147,8 @@
 		"video": "비디오 클립",
 		"audio": "오디오",
 		"effect": "효과",
-		"captionEmpty": "아직 자막이 없습니다 — 자막 패널에서 켜세요"
+		"captionEmpty": "아직 자막이 없습니다 — 자막 패널에서 켜세요",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "레이아웃",

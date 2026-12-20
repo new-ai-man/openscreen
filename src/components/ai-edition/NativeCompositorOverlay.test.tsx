@@ -273,6 +273,75 @@ describe("NativeCompositorOverlay while playing", () => {
 		expect(native.setActiveClip).toHaveBeenCalledTimes(1);
 	});
 
+	it("re-sends the same clip when its camera is switched off, and pushes a no-webcam scene", async () => {
+		const base = makeDocument();
+		const baseAsset = base.assets[0]!;
+		const withCamera = {
+			...base,
+			assets: [
+				{
+					...baseAsset,
+					cameraTrack: {
+						sourcePath: "/take-webcam.webm",
+						startMs: 0,
+						offsetMs: 0,
+						visible: true,
+					},
+				},
+			],
+		};
+		useProjectStore.setState({ document: withCamera, playing: false });
+		await mountAtFirstClip();
+		native.setNativeScene.mockClear();
+
+		// Same clip, same time — only the camera switch changes.
+		act(() => {
+			useProjectStore.setState({
+				document: {
+					...withCamera,
+					assets: [
+						{
+							...withCamera.assets[0]!,
+							cameraTrack: {
+								sourcePath: "/take-webcam.webm",
+								startMs: 0,
+								offsetMs: 0,
+								visible: false,
+							},
+						},
+					],
+				},
+			});
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		// The native player must be told to drop the webcam decoder, not just receive a scene.
+		expect(native.setActiveClip).toHaveBeenLastCalledWith(7, "/take.mp4", "", 0, 0, 4.9);
+		const scene = JSON.parse(native.setNativeScene.mock.lastCall?.[0] ?? "{}");
+		expect(scene.clips[0]?.webcamPath).toBe("");
+		expect(scene.layout.preset).toBe("no-webcam");
+		expect(scene.layout.webcamRect).toBeNull();
+
+		// Switching it back on re-attaches the webcam path on the same clip.
+		native.setActiveClip.mockClear();
+		act(() => {
+			useProjectStore.setState({ document: withCamera });
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(native.setActiveClip).toHaveBeenLastCalledWith(
+			7,
+			"/take.mp4",
+			"/take-webcam.webm",
+			0,
+			0,
+			4.9,
+		);
+	});
+
 	it("uses an untrimmed 1x scene while recording and restores the edited scene afterward", async () => {
 		useProjectStore.setState({ document: makeTrimmedDocument(), currentTimeSec: 8 });
 		const view = render(<NativeCompositorOverlay />);

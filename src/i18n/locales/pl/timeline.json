@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Przenieś głowicę odtwarzania do wnętrza klipu, aby go podzielić",
 		"addAnnotation": "Dodaj tekst, strzałkę, obraz lub rozmycie w bieżącym czasie",
 		"addSpeed": "Dodaj zmianę prędkości w bieżącym czasie",
-		"addCameraFullscreen": "Zmień układ tutaj"
+		"addCameraFullscreen": "Zmień układ tutaj",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Naciśnij {{key}}, aby dodać powiększenie",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Naciśnij {{key}}, aby dodać adnotację",
 		"pressAudio": "Naciśnij {{audioKey}}, aby dodać dźwięk, {{voiceoverKey}}, aby nagrać lektora",
 		"pressSpeed": "Naciśnij {{key}}, aby dodać zmianę prędkości",
-		"pressCameraFullscreen": "Naciśnij {{key}}, aby dodać segment Pełnej kamery"
+		"pressCameraFullscreen": "Naciśnij {{key}}, aby dodać segment Pełnej kamery",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Przesuń",
@@ -34,7 +36,8 @@
 		"emptyText": "Pusty tekst",
 		"cameraFullscreen": "Pełna kamera",
 		"cameraFullscreenItem": "Pełna kamera {{index}}",
-		"zoomFit": "Dopasuj oś czasu"
+		"zoomFit": "Dopasuj oś czasu",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Najazd: widok przybliża się aż do początku powiększenia",
@@ -89,7 +92,8 @@
 			"zoom": "Powiększ",
 			"autoFocus": "Autofokus",
 			"layout": "Układ",
-			"clear": "Wyczyść"
+			"clear": "Wyczyść",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Ułóż klipy",
 		"arrangeClipsHint": "Przeciągnij klipy poniżej, aby zmienić kolejność lub dodać nowe",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "Nie wykryto mowy",
 		"smartCutsFailed": "Transkrypcja nie powiodła się — ponów ją z sekcji Multimedia",
 		"addAudioTooltip": "Dodaj dźwięk",
-		"addedWord": "Dodano słowo: „{{word}}” — nie ma pod nim dźwięku"
+		"addedWord": "Dodano słowo: „{{word}}” — nie ma pod nim dźwięku",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Dodaj lektora",
@@ -141,7 +147,8 @@
 		"video": "Klipy wideo",
 		"audio": "Audio",
 		"effect": "Efekty",
-		"captionEmpty": "Brak napisów — włącz je w panelu Napisy"
+		"captionEmpty": "Brak napisów — włącz je w panelu Napisy",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Układy",

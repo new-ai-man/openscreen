@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Переместите курсор воспроизведения внутрь клипа, чтобы разделить его",
 		"addAnnotation": "Добавить текст, стрелку, изображение или размытие в текущий момент",
 		"addSpeed": "Добавить изменение скорости в текущий момент",
-		"addCameraFullscreen": "Изменить макет здесь"
+		"addCameraFullscreen": "Изменить макет здесь",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Нажмите {{key}} для добавления масштабирования",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Нажмите {{key}} для добавления аннотации",
 		"pressAudio": "Нажмите {{audioKey}}, чтобы добавить аудио, {{voiceoverKey}} — чтобы записать закадровый голос",
 		"pressSpeed": "Нажмите {{key}} для изменения скорости",
-		"pressCameraFullscreen": "Нажмите {{key}}, чтобы добавить сегмент камеры на весь экран"
+		"pressCameraFullscreen": "Нажмите {{key}}, чтобы добавить сегмент камеры на весь экран",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Панорамирование",
@@ -34,7 +36,8 @@
 		"emptyText": "Пустой текст",
 		"cameraFullscreen": "Камера на весь экран",
 		"cameraFullscreenItem": "Камера на весь экран {{index}}",
-		"zoomFit": "Вписать шкалу времени"
+		"zoomFit": "Вписать шкалу времени",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Приближение: вид приближается до начала масштабирования",
@@ -89,7 +92,8 @@
 			"zoom": "Зум",
 			"autoFocus": "Автофокус",
 			"layout": "Макет",
-			"clear": "Очистить"
+			"clear": "Очистить",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Упорядочить клипы",
 		"arrangeClipsHint": "Перетащите клипы ниже, чтобы изменить порядок, или добавьте новые",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "Речь не обнаружена",
 		"smartCutsFailed": "Не удалось расшифровать — повторите из раздела «Медиа»",
 		"addAudioTooltip": "Добавить аудио",
-		"addedWord": "Добавленное слово: «{{word}}» — за ним нет звука"
+		"addedWord": "Добавленное слово: «{{word}}» — за ним нет звука",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Добавить озвучку",
@@ -141,7 +147,8 @@
 		"video": "Видеоклипы",
 		"audio": "Аудио",
 		"effect": "Эффекты",
-		"captionEmpty": "Субтитров пока нет — включите их на панели «Субтитры»"
+		"captionEmpty": "Субтитров пока нет — включите их на панели «Субтитры»",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Макеты",

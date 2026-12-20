@@ -5,30 +5,50 @@ import type { AxcutDocument } from "@/lib/ai-edition/schema";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import type { useTimeline } from "@/lib/ai-edition/store/useTimeline";
 import { formatSec } from "@/lib/ai-edition/timeline/format";
+import type { LayoutPreset } from "@/lib/layoutTypes";
 import styles from "./Layouts.module.css";
+
+export const LAYOUT_BASE_ID = "__layout_base__";
 
 export function LayoutLane({
 	tl,
 	total,
 	canvasRef,
 	pxPerSec,
+	basePreset = "picture-in-picture",
 }: {
 	tl: ReturnType<typeof useTimeline>;
 	total: number;
 	canvasRef: RefObject<HTMLDivElement | null>;
 	pxPerSec: number;
+	basePreset?: LayoutPreset;
 }) {
 	const t = useScopedT("timeline");
 	const cleanup = useRef<(() => void) | null>(null);
 	const [dragging, setDragging] = useState(false);
 	useEffect(() => () => cleanup.current?.(), []);
-	const runs = tl.layoutSegments;
-	if (runs.length <= 1 && !runs[0]?.member.legacyCamera) return null;
+	const storedRuns = tl.layoutSegments;
+	const runs =
+		storedRuns.length > 0
+			? storedRuns
+			: [
+					{
+						ids: [LAYOUT_BASE_ID],
+						start: 0,
+						end: total,
+						member: {
+							id: LAYOUT_BASE_ID,
+							startMs: 0,
+							endMs: Math.round(total * 1000),
+							preset: basePreset,
+						},
+					},
+				];
 	return (
 		<div
 			className={styles.lane}
 			role="group"
-			aria-label={t("layouts.title")}
+			aria-label={t("toolbar.toolLabels.layout")}
 			data-testid="layout-lane"
 			data-track-kind="layout"
 		>

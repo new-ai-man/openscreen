@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Move the playhead inside a clip to split it",
 		"addAnnotation": "Add text, an arrow, an image or a blur at the current time",
 		"addSpeed": "Add a speed change at the current time",
-		"addCameraFullscreen": "Change layout here"
+		"addCameraFullscreen": "Change layout here",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Press {{key}} to add zoom",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Press {{key}} to add annotation",
 		"pressAudio": "Press {{audioKey}} to add audio, {{voiceoverKey}} to record a voiceover",
 		"pressSpeed": "Press {{key}} to add speed",
-		"pressCameraFullscreen": "Press {{key}} to add a Full Camera segment"
+		"pressCameraFullscreen": "Press {{key}} to add a Full Camera segment",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Pan",
@@ -34,7 +36,8 @@
 		"emptyText": "Empty text",
 		"cameraFullscreen": "Full Camera",
 		"cameraFullscreenItem": "Full Camera {{index}}",
-		"zoomFit": "Fit timeline"
+		"zoomFit": "Fit timeline",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Zoom-in: the view moves in until the zoom starts",
@@ -89,7 +92,8 @@
 			"zoom": "Zoom",
 			"autoFocus": "Auto-Focus",
 			"layout": "Layout",
-			"clear": "Clear"
+			"clear": "Clear",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Arrange clips",
 		"arrangeClipsHint": "Drag clips below to reorder or drop new ones in",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "No speech detected",
 		"smartCutsFailed": "Transcription failed — retry it from Media",
 		"addAudioTooltip": "Add audio",
-		"addedWord": "Added word: \"{{word}}\" — no audio behind it"
+		"addedWord": "Added word: \"{{word}}\" — no audio behind it",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Add voiceover",
@@ -141,7 +147,8 @@
 		"video": "Video clips",
 		"audio": "Audio",
 		"effect": "Effects",
-		"captionEmpty": "No captions yet — turn them on in the Captions panel"
+		"captionEmpty": "No captions yet — turn them on in the Captions panel",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Layouts",

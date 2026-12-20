@@ -268,7 +268,17 @@ export function convertAnnotationKind(
 			: next === "image"
 				? (region.imageContent ?? "")
 				: "";
-	const content: Partial<Region> = { ...parked, type: next, content: restored };
+	const spotlight: Partial<Region> =
+		next === "spotlight"
+			? {
+					spotlightData: region.spotlightData ?? {
+						shape: "rectangle",
+						intensity: 0.55,
+						feather: 0.15,
+					},
+				}
+			: {};
+	const content: Partial<Region> = { ...parked, type: next, content: restored, ...spotlight };
 
 	const { footage } = context;
 	const usable = footage && footage.width > 0 && footage.height > 0 ? footage : null;
@@ -279,7 +289,23 @@ export function convertAnnotationKind(
 				? footageToFrame(rectOf(region), usable)
 				: null;
 	// Sans footage par où convertir, les nombres restent ; mais un flou ne vit jamais dans le cadre.
-	if (!onFrame || !usable) return belongsInFrame(next) ? content : { ...content, space: undefined };
+	if (!onFrame || !usable) {
+		return belongsInFrame(next)
+			? {
+					...content,
+					...(next === "spotlight" ? { space: "frame" as const } : {}),
+					...(region.type === "spotlight" && next !== "spotlight"
+						? { spotlightData: undefined }
+						: {}),
+				}
+			: {
+					...content,
+					space: undefined,
+					...(region.type === "spotlight" && next !== "spotlight"
+						? { spotlightData: undefined }
+						: {}),
+				};
+	}
 	const center = centerOf(onFrame);
 	const fromText = region.type === "text";
 
@@ -288,6 +314,7 @@ export function convertAnnotationKind(
 		return {
 			...content,
 			space: undefined,
+			...(region.type === "spotlight" && next !== "spotlight" ? { spotlightData: undefined } : {}),
 			...(fromText
 				? around(centerOf(inFootage), DEFAULT_ANNOTATION_BOX.width, DEFAULT_ANNOTATION_BOX.height)
 				: within(inFootage)),
@@ -303,12 +330,14 @@ export function convertAnnotationKind(
 		return {
 			...content,
 			space: "frame",
+			...(region.type === "spotlight" ? { spotlightData: undefined } : {}),
 			...fitTextBox(placed, context.frameAspect, context.measure),
 		};
 	}
 	return {
 		...content,
 		space: "frame",
+		...(region.type === "spotlight" && next !== "spotlight" ? { spotlightData: undefined } : {}),
 		...(fromText
 			? around(center, DEFAULT_ANNOTATION_BOX.width, DEFAULT_ANNOTATION_BOX.height)
 			: within(onFrame)),

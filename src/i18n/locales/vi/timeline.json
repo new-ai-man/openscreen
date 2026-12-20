@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Di chuyển đầu phát vào trong clip để tách",
 		"addAnnotation": "Thêm văn bản, mũi tên, hình ảnh hoặc làm mờ tại thời điểm hiện tại",
 		"addSpeed": "Thêm thay đổi tốc độ tại thời điểm hiện tại",
-		"addCameraFullscreen": "Đổi bố cục tại đây"
+		"addCameraFullscreen": "Đổi bố cục tại đây",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Nhấn {{key}} để thêm thu phóng",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Nhấn {{key}} để thêm chú thích",
 		"pressAudio": "Nhấn {{audioKey}} để thêm âm thanh, {{voiceoverKey}} để ghi âm lời thuyết minh",
 		"pressSpeed": "Nhấn {{key}} để thêm tốc độ",
-		"pressCameraFullscreen": "Nhấn {{key}} để thêm một đoạn Camera Toàn màn hình"
+		"pressCameraFullscreen": "Nhấn {{key}} để thêm một đoạn Camera Toàn màn hình",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Xoay",
@@ -34,7 +36,8 @@
 		"emptyText": "Văn bản trống",
 		"cameraFullscreen": "Camera Toàn màn hình",
 		"cameraFullscreenItem": "Camera Toàn màn hình {{index}}",
-		"zoomFit": "Vừa khung thời gian"
+		"zoomFit": "Vừa khung thời gian",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Phóng to: khung hình phóng to dần cho đến khi bắt đầu thu phóng",
@@ -89,7 +92,8 @@
 			"zoom": "Thu phóng",
 			"autoFocus": "Tự lấy nét",
 			"layout": "Bố cục",
-			"clear": "Xóa"
+			"clear": "Xóa",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Sắp xếp clip",
 		"arrangeClipsHint": "Kéo các clip bên dưới để sắp xếp lại hoặc thả clip mới vào",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "Không phát hiện giọng nói",
 		"smartCutsFailed": "Phiên âm thất bại — thử lại trong Media",
 		"addAudioTooltip": "Thêm âm thanh",
-		"addedWord": "Từ đã thêm: \"{{word}}\" — không có âm thanh phía sau"
+		"addedWord": "Từ đã thêm: \"{{word}}\" — không có âm thanh phía sau",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Thêm thuyết minh",
@@ -141,7 +147,8 @@
 		"video": "Đoạn video",
 		"audio": "Âm thanh",
 		"effect": "Hiệu ứng",
-		"captionEmpty": "Chưa có phụ đề — bật trong bảng Phụ đề"
+		"captionEmpty": "Chưa có phụ đề — bật trong bảng Phụ đề",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Bố cục",

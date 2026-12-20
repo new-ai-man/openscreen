@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "再生ヘッドをクリップ内に移動してから分割してください",
 		"addAnnotation": "現在の再生位置にテキスト、矢印、画像、ぼかしを追加",
 		"addSpeed": "現在の再生位置に再生速度の変更を追加",
-		"addCameraFullscreen": "ここでレイアウトを変更"
+		"addCameraFullscreen": "ここでレイアウトを変更",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "{{key}}キーを押してズームを追加",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "{{key}}キーを押して注釈を追加",
 		"pressAudio": "{{audioKey}} キーで音声を追加、{{voiceoverKey}} キーでナレーションを録音",
 		"pressSpeed": "{{key}}キーを押して再生速度を追加",
-		"pressCameraFullscreen": "{{key}}キーを押してフルスクリーンカメラのセグメントを追加"
+		"pressCameraFullscreen": "{{key}}キーを押してフルスクリーンカメラのセグメントを追加",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "移動",
@@ -34,7 +36,8 @@
 		"emptyText": "空のテキスト",
 		"cameraFullscreen": "フルスクリーンカメラ",
 		"cameraFullscreenItem": "フルスクリーンカメラ {{index}}",
-		"zoomFit": "タイムラインを合わせる"
+		"zoomFit": "タイムラインを合わせる",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "ズームイン：ズームの開始まで画面が拡大していきます",
@@ -89,7 +92,8 @@
 			"zoom": "ズーム",
 			"autoFocus": "オートフォーカス",
 			"layout": "レイアウト",
-			"clear": "クリア"
+			"clear": "クリア",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "クリップを配置",
 		"arrangeClipsHint": "下のクリップをドラッグして並べ替えるか、新しいクリップをドロップします",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "音声が検出されませんでした",
 		"smartCutsFailed": "文字起こしに失敗しました — メディアから再試行してください",
 		"addAudioTooltip": "音声を追加",
-		"addedWord": "追加した単語:「{{word}}」— 音声はありません"
+		"addedWord": "追加した単語:「{{word}}」— 音声はありません",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "ナレーションを追加",
@@ -141,7 +147,8 @@
 		"video": "ビデオクリップ",
 		"audio": "オーディオ",
 		"effect": "エフェクト",
-		"captionEmpty": "キャプションはまだありません — キャプションパネルで有効にしてください"
+		"captionEmpty": "キャプションはまだありません — キャプションパネルで有効にしてください",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "レイアウト",

@@ -58,8 +58,6 @@ function renderTopBar(
 	render(
 		<TooltipProvider>
 			<EditorTopBar
-				mode="edit"
-				onModeChange={noop}
 				projectTitle={projectTitle}
 				dirty={state.dirty ?? false}
 				canExport={false}
@@ -406,11 +404,10 @@ describe("EditorTopBar responsive affordances and tooltips", () => {
 		expect(exportBtn).not.toHaveAttribute("title");
 	});
 
-	it("gives the mode tabs no tooltip: their text is the label", () => {
+	it("renders no media, edit or record mode tabs", () => {
 		renderTopBar("Demo Project");
-		const tabs = screen.getAllByRole("tab");
-		expect(tabs).toHaveLength(3);
-		for (const tab of tabs) expect(tab).not.toHaveAttribute("title");
+		expect(screen.queryAllByRole("tab")).toHaveLength(0);
+		expect(screen.queryByRole("tablist")).toBeNull();
 	});
 
 	it.each([
@@ -507,6 +504,48 @@ describe("EditorTopBar responsive affordances and tooltips", () => {
 	it("leaves the language to the menu, out of the bar", () => {
 		renderTopBar("Demo Project");
 		expect(screen.queryByRole("button", { name: "topbar.changeLanguage" })).not.toBeInTheDocument();
+	});
+});
+
+describe("top bar layout", () => {
+	it("groups history and presets on the left, the project name in the centre, hand-off controls on the right", () => {
+		renderTopBar("Demo Project");
+		const left = document.querySelector(`.${styles.topbarLeft}`) as HTMLElement;
+		const slot = document.querySelector(`.${styles.projectSlot}`) as HTMLElement;
+		const right = document.querySelector(`.${styles.topbarRight}`) as HTMLElement;
+		expect(left).toBeInTheDocument();
+		expect(right).toBeInTheDocument();
+		expect(slot.parentElement).toBe(screen.getByRole("banner"));
+		expect(left.contains(slot)).toBe(false);
+		expect(right.contains(slot)).toBe(false);
+		for (const name of [
+			/Bluer Screen/,
+			"fixedActions.undo",
+			"fixedActions.redo",
+			"stylePresets.button",
+		]) {
+			expect(left).toContainElement(screen.getByRole("button", { name }));
+		}
+		expect(slot).toContainElement(screen.getByRole("button", { name: "topbar.renameProject" }));
+		for (const name of ["topbar.export", "topbar.toggleChatPanel"]) {
+			expect(right).toContainElement(screen.getByRole("button", { name }));
+		}
+	});
+
+	it("centres the project slot on the window itself", () => {
+		const css = readFileSync(path.join(__dirname, "EditorShellV4.module.css"), "utf8");
+		const rule = (selector: string) =>
+			css.match(new RegExp(`\\n\\.${selector}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+		expect(rule("topbar")).toMatch(/position:\s*relative/);
+		const slot = rule("projectSlot");
+		expect(slot).toMatch(/position:\s*absolute/);
+		expect(slot).toMatch(/left:\s*50%/);
+		expect(slot).toMatch(/top:\s*50%/);
+		expect(slot).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+		expect(slot).toMatch(/justify-content:\s*center/);
+		// The right cluster keeps its own margin so it stays at the far edge even though the
+		// centred slot takes no space in the flex row.
+		expect(rule("topbarRight")).toMatch(/margin-left:\s*auto/);
 	});
 });
 

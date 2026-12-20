@@ -96,7 +96,11 @@
 		"blurShapeOval": "Ovale",
 		"blurColorWhite": "Bianco",
 		"tipMovePlayhead": "Sposta la testina di riproduzione sulla sezione di annotazione sovrapposta e seleziona un elemento.",
-		"typeImage": "Immagine"
+		"typeImage": "Immagine",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Nessuna",
 		"shadowLight": "Leggera",
 		"shadowMedium": "Media",
-		"shadowStrong": "Forte"
+		"shadowStrong": "Forte",
+		"moreSettings": "Altre impostazioni"
 	},
 	"stylePresets": {
 		"button": "Preset",
@@ -357,15 +362,38 @@
 		"rise": "Ascesa"
 	},
 	"facets": {
+		"media": "Media",
 		"transcript": "Trascrizione",
 		"captions": "Sottotitoli",
 		"tips": {
+			"media": "Libreria multimediale: importa contenuti o usa i preset",
 			"effects": "Composizione: sfondo, cornice, ombra e spaziatura",
 			"layout": "Disposizione camera: posizione, forma e dimensione della fotocamera",
 			"audio": "Audio: livello di uscita di tutto il video",
 			"cursor": "Cursore: stile, dimensione ed effetti",
 			"transcript": "Trascrizione: modifica le parole per tagliare il video"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Media del progetto",
+		"presets": "Preset",
+		"tabImport": "Importa",
+		"tabPresets": "Integrato",
+		"tabAll": "Tutti",
+		"tabVideo": "Video",
+		"tabAudio": "Audio",
+		"tabImage": "Immagini",
+		"noResults": "Nessun contenuto corrispondente.",
+		"builtinEmpty": "Ancora nulla di integrato in questa categoria.",
+		"importHint": "Video, immagini o audio: seleziona più file alla volta",
+		"empty": "Nessun contenuto — importa video, immagini o audio qui sopra.",
+		"importedCount": "Importati {{count}} contenuti",
+		"alreadyOnTimeline": "{{label}} è già sulla timeline",
+		"presetImages": "Immagini",
+		"presetAudio": "Effetti sonori",
+		"wallpaper": "Sfondo {{index}}",
+		"clickDown": "Clic · pressione",
+		"clickUp": "Clic · rilascio"
 	},
 	"crop": {
 		"title": "Ritaglia",

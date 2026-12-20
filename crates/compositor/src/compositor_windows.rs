@@ -3453,6 +3453,27 @@ impl Compositor {
                         ..Default::default()
                     });
                 }
+                "spotlight" => {
+                    let Some(spotlight) = annotation.spotlight.as_ref() else { continue };
+                    let intensity = spotlight.intensity.clamp(0.0, 1.0);
+                    if intensity <= 0.001 {
+                        continue;
+                    }
+                    self.draw_solid(&LayerCB {
+                        dst: [0.0, 0.0, 1.0, 1.0],
+                        quad_px: [self.rw(), self.rh()],
+                        mode: 21.0,
+                        color: [0.0, 0.0, 0.0, intensity],
+                        dst_prev: [spotlight.x, spotlight.y, spotlight.w, spotlight.h],
+                        fx: [
+                            if spotlight.shape == "oval" { 1.0 } else { 0.0 },
+                            spotlight.feather.clamp(0.0, 0.5),
+                            0.0,
+                            0.0,
+                        ],
+                        ..Default::default()
+                    });
+                }
                 "image" => {
                     let Some(src) = annotation.image_path.as_ref() else { continue };
                     if src.is_empty() {

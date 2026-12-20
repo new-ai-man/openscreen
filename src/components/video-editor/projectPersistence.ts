@@ -42,6 +42,7 @@ import {
 	DEFAULT_BLUR_INTENSITY,
 	DEFAULT_FIGURE_DATA,
 	DEFAULT_PLAYBACK_SPEED,
+	DEFAULT_SPOTLIGHT_DATA,
 	DEFAULT_WEBCAM_MIRRORED,
 	DEFAULT_WEBCAM_REACTIVE_ZOOM,
 	DEFAULT_ZOOM_DEPTH,
@@ -389,7 +390,10 @@ export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): Pro
 						startMs,
 						endMs,
 						type:
-							region.type === "image" || region.type === "figure" || region.type === "blur"
+							region.type === "image" ||
+							region.type === "figure" ||
+							region.type === "blur" ||
+							region.type === "spotlight"
 								? region.type
 								: "text",
 						content: typeof region.content === "string" ? region.content : "",
@@ -441,6 +445,18 @@ export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): Pro
 									...region.figureData,
 								}
 							: undefined,
+						spotlightData:
+							region.type === "spotlight"
+								? {
+										shape: region.spotlightData?.shape === "oval" ? "oval" : "rectangle",
+										intensity: isFiniteNumber(region.spotlightData?.intensity)
+											? clamp(region.spotlightData.intensity, 0, 1)
+											: DEFAULT_SPOTLIGHT_DATA.intensity,
+										feather: isFiniteNumber(region.spotlightData?.feather)
+											? clamp(region.spotlightData.feather, 0, 0.5)
+											: DEFAULT_SPOTLIGHT_DATA.feather,
+									}
+								: undefined,
 						blurData:
 							region.blurData && typeof region.blurData === "object"
 								? {

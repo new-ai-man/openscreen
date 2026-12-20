@@ -29,6 +29,12 @@ const filmstrip = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock("@/hooks/useVideoFilmstrip", () => ({
 	useVideoFilmstrip: () => filmstrip.value,
 }));
+const captionState = vi.hoisted(() => ({
+	cues: [] as Array<{ id: string; startMs: number; endMs: number; text: string }>,
+}));
+vi.mock("@/lib/ai-edition/store/useCaptions", () => ({
+	useCaptions: () => ({ cues: captionState.cues }),
+}));
 
 // The duration gate reads its timecode's width off a canvas context. jsdom has
 // no canvas, so every test here runs against this stub: 6px a character, the
@@ -224,7 +230,26 @@ function zoomIn(notches: number) {
 }
 
 describe("timeline tracks", () => {
-	afterEach(cleanup);
+	afterEach(() => {
+		captionState.cues = [];
+		cleanup();
+	});
+
+	it("stacks overlapping captions without a row cap", () => {
+		captionState.cues = [
+			{ id: "a", startMs: 0, endMs: 5000, text: "a" },
+			{ id: "b", startMs: 1000, endMs: 6000, text: "b" },
+			{ id: "c", startMs: 2000, endMs: 7000, text: "c" },
+			{ id: "d", startMs: 0, endMs: 5000, text: "d" },
+		];
+		renderTimeline();
+		const lane = document.querySelector<HTMLElement>('[data-track-kind="caption"]') as HTMLElement;
+		expect(lane.style.height).toBe(`${4 * 22 + 3 * 5 + 2}px`);
+		expect(lane.querySelector<HTMLElement>('[title="a"]')?.style.top).toBe("1px");
+		expect(lane.querySelector<HTMLElement>('[title="b"]')?.style.top).toBe("28px");
+		expect(lane.querySelector<HTMLElement>('[title="c"]')?.style.top).toBe("55px");
+		expect(lane.querySelector<HTMLElement>('[title="d"]')?.style.top).toBe("82px");
+	});
 
 	it("shows identical nested annotations on separate rows and selects each independently", () => {
 		const { tl } = renderTimeline(undefined, undefined, undefined, undefined, {
@@ -809,20 +834,21 @@ describe("V4Timeline create-from-toolbar", () => {
 	// that fills it, so on a camera-less project it was still inviting a `C` press that
 	// `addCameraFullscreen` now refuses. It borrows the Layout pane's "No Webcam" wording
 	// instead, so the two surfaces agree about the same project.
-	it("does not advertise the C shortcut on a lane that cannot be filled", () => {
+	it("keeps the layout lane visible with the default segment on a camera-less project", () => {
 		renderTimeline();
-		expect(screen.queryByTestId("layout-lane")).not.toBeInTheDocument();
+		expect(screen.getByTestId("layout-lane")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /layouts.picture-in-picture/ })).toBeInTheDocument();
 		expect(screen.queryByText("hints.pressCameraFullscreen")).not.toBeInTheDocument();
 	});
 
-	it("advertises it again once a camera is on the timeline", () => {
+	it("keeps the layout lane visible once a camera is on the timeline", () => {
 		renderTimeline(undefined, undefined, [
 			{
 				...NO_CAMERA_ASSET,
 				cameraTrack: { sourcePath: "/tmp/cam.webm", startMs: 0, offsetMs: 0, visible: true },
 			},
 		]);
-		expect(screen.queryByTestId("layout-lane")).not.toBeInTheDocument();
+		expect(screen.getByTestId("layout-lane")).toBeInTheDocument();
 		expect(screen.queryByText("layout.noWebcam")).not.toBeInTheDocument();
 	});
 });

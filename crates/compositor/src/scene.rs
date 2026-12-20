@@ -451,7 +451,7 @@ pub struct SceneAnnotation {
     pub clip_index: Option<usize>,
     pub start_sec: f64,
     pub end_sec: f64,
-    /// "text" | "image" | "figure" | "blur".
+    /// "text" | "image" | "figure" | "blur" | "spotlight".
     pub kind: String,
     /// `Some("frame")` = coordonnées rapportées au cadre de sortie ; absent ou toute autre
     /// valeur = rect écran, le comportement historique.
@@ -477,6 +477,8 @@ pub struct SceneAnnotation {
     pub figure: Option<SceneAnnotationFigure>,
     #[serde(default)]
     pub blur: Option<SceneAnnotationBlur>,
+    #[serde(default)]
+    pub spotlight: Option<SceneAnnotationSpotlight>,
 }
 
 impl SceneAnnotation {
@@ -554,6 +556,22 @@ pub struct SceneAnnotationBlur {
     /// Fractions du rect écran, même espace que le rect.
     #[serde(default)]
     pub freehand_points: Option<Vec<SceneAnnotationPoint>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneAnnotationSpotlight {
+    /// Hole in the frame, as fractions of the output frame.
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    /// "rectangle" | "oval".
+    pub shape: String,
+    /// 0..1 opacity of the dimmed area outside the hole.
+    pub intensity: f32,
+    /// 0..0.5 soft edge as a fraction of the hole size.
+    pub feather: f32,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -4,6 +4,8 @@
  * look, light is a full token swap handled by the token layer. */
 
 .app {
+	position: relative;
+	container-type: inline-size;
 	display: grid;
 	/* Single column pinned to the window width. Without an explicit column the
 	   implicit `auto` track is sized to its widest row's content, so any wide
@@ -37,13 +39,17 @@
    that, hiding a button, renaming a project or simply typing (saved → unsaved)
    re-flowed the whole bar and slid the mode switch sideways. */
 .topbar {
+	position: relative;
 	grid-row: 1;
+	grid-column: 1 / -1;
 	display: flex;
 	align-items: center;
 	gap: var(--topbar-gap);
 	--topbar-gap: 14px;
 	--topbar-icon: 32px;
-	--topbar-project-w: 180px;
+	/* The centre slot gets the room the removed mode switch used to take, capped so it
+	   never reaches either cluster on a wide window or crowds them at the 800px minimum. */
+	--topbar-project-w: clamp(140px, 24vw, 300px);
 	/* The topbar doubles as the window titlebar, so it keeps clear of the native
 	   window controls: the macOS traffic lights (--titlebar-inset-left, injected
 	   per-platform by the main process) on the left, and the Windows/Linux Window
@@ -71,6 +77,19 @@
 .topbar:has([aria-expanded="true"]) {
 	-webkit-app-region: no-drag;
 	app-region: no-drag;
+}
+.topbarLeft {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+.topbarRight {
+	display: flex;
+	align-items: center;
+	gap: var(--topbar-gap);
+	margin-left: auto;
+	flex-shrink: 0;
 }
 .sep {
 	width: 1px;
@@ -278,11 +297,19 @@
 /* The project name keeps one width whatever it is called — and the read view and
    the edit input keep the SAME width, so clicking to rename doesn't nudge the
    bar either. A long title truncates rather than pushing its neighbours. */
-/* The name and its saved dot share one fixed-width slot: the dot follows a short name instead
-   of waiting at the far end, and the slot keeps the bar still when the name or its state changes. */
+/* The name and its saved dot share one fixed-width slot, centred on the window itself rather
+   than on the padded flex content box: the padding is asymmetric (macOS traffic lights on the
+   left, window controls on the right), so only `left: 50%` lands on the real midpoint. The
+   slot is flex-centred too, so a short name sits on that midpoint with its dot beside it
+   instead of hugging the slot's left edge. */
 .projectSlot {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 4px;
 	width: var(--topbar-project-w);
 	min-width: 0;
@@ -302,7 +329,9 @@
 }
 .projectNameInput {
 	height: 30px;
-	width: 100%;
+	/* Same room as the read button leaves for the saved dot, so the field stays centred
+	   instead of overflowing the slot by the dot's width while editing. */
+	width: calc(100% - 11px);
 	box-sizing: border-box;
 	padding: 0 10px;
 	border-radius: 9px;
@@ -450,7 +479,6 @@
 @media (max-width: 1240px) {
 	.topbar {
 		--topbar-gap: 10px;
-		--topbar-project-w: 130px;
 	}
 	.modeSwitch button {
 		padding: 4px 10px;
@@ -461,7 +489,6 @@
 	.topbar {
 		--topbar-gap: 8px;
 		--topbar-icon: 30px;
-		--topbar-project-w: 100px;
 		padding-left: calc(12px + var(--titlebar-inset-left, 0px));
 		padding-right: calc(
 			12px + 100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)
@@ -489,7 +516,9 @@
 @media (max-width: 960px) {
 	.topbar {
 		--topbar-gap: 6px;
-		--topbar-project-w: 80px;
+		/* At this width the centred name is squeezed between both clusters; keep it narrower
+		   than the 24vw rule so even a verbose locale's Presets button cannot reach it. */
+		--topbar-project-w: clamp(120px, 18vw, 170px);
 		padding-left: calc(8px + var(--titlebar-inset-left, 0px));
 		padding-right: calc(
 			8px + 100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)
@@ -507,7 +536,10 @@
 @media (max-width: 850px) {
 	.topbar {
 		--topbar-gap: 4px;
-		--topbar-project-w: 70px;
+		--topbar-project-w: clamp(110px, 16vw, 140px);
+	}
+	.topbarLeft {
+		gap: 4px;
 	}
 	.modeSwitch button {
 		padding: 3px 6px;
@@ -533,6 +565,19 @@
 	display: grid;
 	min-height: 0;
 	min-width: 0;
+	/* The upper workspace is a grid of inspector rail + panel (auto size), preview (the
+	   flexible column), and AI chat (fixed px column), in whatever order the user has
+	   docked them (the shell sets each panel's grid `order` and explicit columns). The
+	   timeline sits below in row 3. cqw resolves against this body container, so the
+	   default inspector width tracks the window instead of the preview. */
+	container-type: inline-size;
+	--inspector-w: clamp(300px, 22cqw, 380px);
+}
+/* Full-height chat: the body stops generating a box so its three panels become grid items
+   of the app itself. Chat spans rows 2–3 as a sidebar, and the timeline footer occupies
+   row 3 in the remaining main columns only. */
+.bodySidebar {
+	display: contents;
 }
 /* ─── RESIZE HANDLES (chat panel width, timeline height) ───────────── */
 .chatResizeHandle {
@@ -560,7 +605,7 @@
 	border-radius: var(--r-pill);
 	transform: translate(-50%, -50%);
 	background: var(--border-hi);
-	opacity: 0;
+	opacity: 0.55;
 	transition: opacity var(--motion-fast) var(--ease);
 }
 .chatResizeHandle:hover::after,
@@ -580,45 +625,123 @@
 	background: transparent;
 	touch-action: none;
 }
-.timelineResizeHandle:hover {
+.timelineResizeHandle:hover,
+.timelineResizeHandle:active {
 	background: var(--accent-soft);
 }
+.timelineResizeHandle::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 32px;
+	height: 3px;
+	border-radius: var(--r-pill);
+	transform: translate(-50%, -50%);
+	background: var(--border-hi);
+	opacity: 0.55;
+	transition: opacity var(--motion-fast) var(--ease);
+}
+.timelineResizeHandle:hover::after,
+.timelineResizeHandle:active::after {
+	opacity: 1;
+	background: var(--accent);
+}
 .agent {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
 	min-width: 0;
 	background: var(--bg);
 	border-left: 1px solid var(--border-soft);
-	overflow: hidden;
+	/* Visible so the chat resize handle can straddle this panel's edge; the inner .panel
+	   still clips its own scrolling content. */
+	overflow: visible;
+}
+.agent[data-side="left"] {
+	border-left: 0;
+	border-right: 1px solid var(--border-soft);
+}
+/* Full-height sidebar: spans the workspace and the timeline footer rows. */
+.agentSidebar {
+	grid-row: 2 / 4;
 }
 .stage {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
 	overflow: hidden;
-	/* The inspector takes a little more of a wide stage and never less than 300px, which is what
-	   its rows are laid out for. One value for the panel and for the room the preview leaves it. */
-	container-type: inline-size;
-	--inspector-w: clamp(300px, 22cqw, 380px);
 	background: var(--bg);
+	container-type: inline-size;
+}
+/* The preview header owns its own height, so the canvas gets exactly the rest of the
+   stage instead of starting at the top of the panel. */
+.stageCanvas {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+	padding: 16px;
+	box-sizing: border-box;
+}
+/* Lives in the preview header row, not floating over the canvas, so a bright frame
+   or a loading state can never hide it. */
+.previewDockGrip {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--muted);
+	cursor: grab;
+	touch-action: none;
+	transition:
+		background var(--motion-fast) var(--ease),
+		color var(--motion-fast) var(--ease);
+}
+.previewDockGrip:hover,
+.previewDockGrip:focus-visible {
+	background: var(--surface-3);
+	color: var(--fg);
+}
+.previewDockGrip:active {
+	cursor: grabbing;
 }
 
-/* ─── FLOATING INSPECTOR + FACET RAIL ──────────────────────────────── */
+/* ─── DOCKED INSPECTOR + FACET RAIL ────────────────────────────────── */
 /* Playback transport lives in the timeline header now (TransportBar, via
    V4Timeline), not over the stage, so every facet gets the same tight
    margin down to just above the timeline. */
 .inspectorWrap {
-	position: absolute;
-	top: 0;
-	left: 0;
-	bottom: 0;
+	position: relative;
 	display: flex;
 	flex-direction: row-reverse;
 	align-items: stretch;
 	gap: 0;
+	min-width: 0;
+	/* In full-height sidebar mode this wrap is a direct grid item of .app. Without an
+	   explicit zero minimum its content can grow the `1fr` workspace row past its share and
+	   push the timeline row out of the window, so the inspector looks like a sidebar that
+	   covers the bottom bar. Keep it bounded to its grid cell and let the pane scroll. */
+	min-height: 0;
 	z-index: 20;
 	pointer-events: none;
+}
+/* Docked on the right: pane first, rail on the outer edge, and the resize handle on the
+   preview-facing left edge. */
+.inspectorWrap[data-side="right"] {
+	flex-direction: row;
+}
+.inspectorWrap[data-side="right"] .inspectorResizeHandle {
+	left: -4px;
+	right: auto;
 }
 .inspectorResizeHandle {
 	pointer-events: auto;
@@ -642,7 +765,7 @@
 	border-radius: var(--r-pill);
 	transform: translate(-50%, -50%);
 	background: var(--border-hi);
-	opacity: 0;
+	opacity: 0.55;
 	transition: opacity var(--motion-fast) var(--ease);
 }
 .inspectorResizeHandle:hover,
@@ -656,6 +779,7 @@
 }
 .inspector {
 	pointer-events: auto;
+	flex-shrink: 0;
 	width: var(--inspector-w, 300px);
 	height: 100%;
 	max-height: 100%;
@@ -671,10 +795,13 @@
 .inspector :global(.pane) {
 	display: flex;
 	flex-direction: column;
+	flex: 1;
 	min-height: 0;
+	overflow: hidden;
 }
 .facetRail {
 	pointer-events: auto;
+	flex-shrink: 0;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -706,6 +833,69 @@
 .facetRail button[aria-pressed="true"] {
 	color: var(--accent);
 	background: var(--accent-soft);
+}
+.facetRail .dockGrip {
+	cursor: grab;
+	margin-bottom: 4px;
+}
+.facetRail .dockGrip:active {
+	cursor: grabbing;
+}
+.dockGrip {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--muted);
+	cursor: grab;
+	touch-action: none;
+	transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+}
+.dockGrip:hover {
+	background: var(--surface-3);
+	color: var(--fg);
+}
+.dockGrip:active {
+	cursor: grabbing;
+}
+
+/* ─── DOCK DRAG FEEDBACK ───────────────────────────────────────────── */
+/* Both the panel being dragged and the panel under the pointer pull in slightly from
+   their slot edges (selection-state inset), so the swap target reads directly on the
+   real panel without any full-body overlay. */
+.body > [data-dock-state] {
+	transition:
+		opacity var(--motion-fast) var(--ease),
+		clip-path var(--motion-fast) var(--ease);
+}
+.body > [data-dock-state="dragging"] {
+	clip-path: inset(4px round 12px);
+	opacity: 0.72;
+}
+.body > [data-dock-state="target"] {
+	clip-path: inset(4px round 12px);
+}
+.body > [data-dock-state]::after {
+	content: "";
+	position: absolute;
+	inset: 4px;
+	z-index: 60;
+	pointer-events: none;
+	border: 2px solid transparent;
+	border-radius: 12px;
+	background: transparent;
+}
+.body > [data-dock-state="dragging"]::after {
+	border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.body > [data-dock-state="target"]::after {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 /* ─── TIMELINE FOOTER ──────────────────────────────────────────────── */
@@ -2126,14 +2316,13 @@
 	   times. With it hidden, all three canvases stay full width and identical;
 	   scrolling still works via the wheel (see the wheel handler). */
 	scrollbar-width: none;
-	/* Bottom-anchor via column-reverse (the single child is .tlCanvas, so its
-	   internal lane→clip order is untouched): the main clip track sits at the
-	   bottom edge and stays visible as the panel shrinks, while the edit lanes
-	   above overflow the top and REMAIN reachable by scrolling up. `flex-end`
-	   would bottom-anchor too, but content it pushes past the top edge isn't
-	   scrollable — which is why the lanes couldn't be reached before. */
+	/* Normal top-to-bottom scroll. Short timelines are bottom-anchored by
+	   `.tlCanvas { margin-top: auto }`; once the lanes outgrow the panel the
+	   scrollport starts at the top instead of the reversed end, which keeps the
+	   sticky video track pinned while the other lanes (captions included) scroll
+	   underneath it. */
 	display: flex;
-	flex-direction: column-reverse;
+	flex-direction: column;
 	cursor: text;
 }
 .tlTracks::-webkit-scrollbar {
@@ -2149,19 +2338,31 @@
 	flex-shrink: 0;
 	will-change: transform, width;
 }
-/* Visual track order: captions → camera/layout → clips → audio → effects.
+.tlTracks > .tlCanvas {
+	/* Bottom-anchor a short timeline without reversing the scroll origin. */
+	margin-top: auto;
+}
+/* Visual track order: video → captions → camera/layout → audio → effects.
    DOM order is kept for the existing editing blocks; CSS `order` only moves
-   the rows, and the rail measures the real rects so icons follow. */
+   the rows, and the rail measures the real rects so icons follow.
+   The video track is the primary row: it sits first and sticks to the top of
+   the scrollport, so any number of lanes added below (including stacked
+   subtitles) scroll under it instead of pushing it out of sight. */
+.tlCanvas > [data-track-kind="clips"] { order: 0; }
 .tlCanvas > [data-track-kind="caption"] { order: 1; }
 .tlCanvas > [data-track-kind="layout"] { order: 2; }
-.tlCanvas > [data-track-kind="clips"] { order: 3; }
 .tlCanvas > [data-track-kind="audio"] { order: 4; }
 .tlCanvas > [data-track-kind="annotation"] { order: 5; }
 .tlCanvas > [data-track-kind="speed"] { order: 6; }
 .tlCanvas > [data-track-kind="trim"] { order: 7; }
 .tlCanvas > [data-track-kind="zoom"] { order: 8; }
 .tlCanvas > [data-track-kind="shader"] { order: 9; }
-.tlCanvas > [data-track-kind="clips"] { margin-bottom: 5px; }
+.tlCanvas > [data-track-kind="clips"] {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	margin-bottom: 5px;
+}
 .tlCanvas[data-active-rail="caption"] > [data-track-kind="caption"],
 .tlCanvas[data-active-rail="layout"] > [data-track-kind="layout"],
 .tlCanvas[data-active-rail="clips"] > [data-track-kind="clips"],
@@ -2552,6 +2753,18 @@
 	box-shadow: inset 0 0 0 1px var(--border-soft);
 	text-align: left;
 	cursor: default;
+}
+/* While the video row is stuck to the top, its 5px bottom margin must stay an opaque
+   gap: scrolling lanes pass underneath it, not through it. */
+.tlClips::before {
+	content: "";
+	position: absolute;
+	top: 100%;
+	right: 0;
+	left: 0;
+	height: 5px;
+	background: var(--surface);
+	pointer-events: none;
 }
 .tlClipsDrag::after {
 	content: "";

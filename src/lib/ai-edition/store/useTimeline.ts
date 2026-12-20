@@ -6,10 +6,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toFileUrl } from "@/components/video-editor/projectPersistence";
-import type {
-	AnnotationRegion,
-	AnnotationType,
-	Rotation3DPreset,
+import {
+	type AnnotationRegion,
+	type AnnotationType,
+	DEFAULT_SPOTLIGHT_DATA,
+	type Rotation3DPreset,
 } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
 import type { LayoutPreset } from "../../layoutTypes";
@@ -551,27 +552,34 @@ export function useTimeline() {
 	);
 
 	const addAnnotation = useCallback(
-		async (durationSec = DEFAULT_NEW_REGION_SEC) => {
+		async (durationSec = DEFAULT_NEW_REGION_SEC, type: "text" | "spotlight" = "text") => {
 			if (!document) return;
 			const timeMs = Math.round(playheadSec() * 1000);
+			const frameAspect = resolveAspectRatioValue(
+				document,
+				getEditorSettings(document).aspectRatio,
+			);
+			const isSpotlight = type === "spotlight";
 			const draft: AnnotationRegion = {
 				id: createId("ann"),
 				startMs: timeMs,
 				endMs: timeMs + Math.round(durationSec * 1000),
-				type: "text" as AnnotationType,
+				type: type as AnnotationType,
 				// Real, localised text rather than an empty field. An empty annotation
 				// renders nothing at all, so the user added a region and saw no change
 				// on the canvas; the inspector's placeholder is CSS ghost text that
 				// never reaches `content`, so it never reached the compositor either.
 				// `textContent` stays empty because the render path reads
 				// `content || textContent` and seeding both would just duplicate it.
-				content: ts("annotation.defaultText"),
+				content: isSpotlight ? "" : ts("annotation.defaultText"),
 				textContent: "",
 				// On the frame, free of the footage: padding never moves it.
 				space: "frame",
 				// A point at the centre of the frame; `fitTextBox` below grows the box around it.
 				position: { x: 50, y: 50 },
-				size: { width: 0, height: 0 },
+				size: isSpotlight
+					? { width: 22, height: Math.min(60, 22 / frameAspect) }
+					: { width: 0, height: 0 },
 				style: {
 					color: "#ffffff",
 					backgroundColor: DEFAULT_TEXT_PLATE,
@@ -583,13 +591,12 @@ export function useTimeline() {
 					textAlign: "center",
 					textAnimation: "none",
 				},
+				...(isSpotlight ? { spotlightData: { ...DEFAULT_SPOTLIGHT_DATA } } : {}),
 				zIndex: Math.max(0, ...document.annotations.map((a) => a.zIndex)) + 1,
 			};
-			const frameAspect = resolveAspectRatioValue(
-				document,
-				getEditorSettings(document).aspectRatio,
-			);
-			const ann: AnnotationRegion = { ...draft, ...fitTextBox(draft, frameAspect) };
+			const ann: AnnotationRegion = isSpotlight
+				? draft
+				: { ...draft, ...fitTextBox(draft, frameAspect) };
 			const created = anchorRegionsWithDerivedMs([ann], document.timeline.clips, () =>
 				createId("ann"),
 			);

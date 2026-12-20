@@ -111,6 +111,7 @@
     "!dist/preview*.png",
     // Exclude assets already bundled into extraResources (saves ~17 MB duplicate in asar)
     "!dist/wallpapers/**",
+    "!dist/sounds/**",
     "!dist/avatars/**",
     "!dist/cursors/**",
     "!dist/mediapipe/**",
@@ -161,6 +162,10 @@
     {
       "from": "public/wallpapers",
       "to": "wallpapers"
+    },
+    {
+      "from": "public/sounds",
+      "to": "sounds"
     },
     {
       "from": "public/avatars",

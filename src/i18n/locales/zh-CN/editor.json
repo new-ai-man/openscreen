@@ -460,6 +460,7 @@
 		"aiSettings": "AI 设置",
 		"history": "历史对话",
 		"newConversation": "新对话",
+		"fullHeight": "铺满高度",
 		"untitledConversation": "对话",
 		"clickToRename": "点击重命名",
 		"renameConversation": "重命名对话",
@@ -606,6 +607,9 @@
 		"loop": "循环"
 	},
 	"shell": {
+		"dockInspector": "拖动配置面板到任意位置或互换面板",
+		"dockChat": "拖动对话面板到任意位置或互换面板",
+		"dockPreview": "拖动预览区到任意位置或互换面板",
 		"aiEditor": "AI 编辑器",
 		"resizeChatPanel": "调整聊天面板大小",
 		"resizeInspector": "调整检查器面板大小",

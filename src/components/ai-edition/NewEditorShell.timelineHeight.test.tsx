@@ -42,6 +42,10 @@ import {
 	NewEditorShell,
 } from "./NewEditorShell";
 
+// The always-visible privacy/caption lane (24px row + 5px margin) grows the rendered
+// timeline on top of the saved base height.
+const PRIVACY_LANE_EXPANSION_PX = 29;
+
 function renderShell() {
 	return render(
 		<TooltipProvider>
@@ -112,14 +116,18 @@ describe("NewEditorShell timeline height", () => {
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
 		expect(root).not.toBeNull();
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 	});
 
 	it("migrates legacy cramped 308px default to DEFAULT_TIMELINE_HEIGHT_PX and persists it", () => {
 		localStorage.setItem("os-editor-timeline-height", "308");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 		expect(localStorage.getItem("os-editor-timeline-height")).toBe(
 			String(DEFAULT_TIMELINE_HEIGHT_PX),
 		);
@@ -131,7 +139,9 @@ describe("NewEditorShell timeline height", () => {
 		localStorage.setItem("os-editor-timeline-height", "208");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 		expect(localStorage.getItem("os-editor-timeline-height")).toBe(
 			String(DEFAULT_TIMELINE_HEIGHT_PX),
 		);
@@ -142,7 +152,9 @@ describe("NewEditorShell timeline height", () => {
 		localStorage.setItem("os-editor-timeline-height", "344");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 		expect(localStorage.getItem("os-editor-timeline-height")).toBe(
 			String(DEFAULT_TIMELINE_HEIGHT_PX),
 		);
@@ -153,14 +165,14 @@ describe("NewEditorShell timeline height", () => {
 		localStorage.setItem("os-editor-timeline-height", "308");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe("58px 1fr 308px");
+		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${308 + PRIVACY_LANE_EXPANSION_PX}px`);
 	});
 
 	it("respects a custom user preference saved in localStorage within valid bounds", () => {
 		localStorage.setItem("os-editor-timeline-height", "450");
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe("58px 1fr 450px");
+		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${450 + PRIVACY_LANE_EXPANSION_PX}px`);
 	});
 
 	it("clamps out-of-bounds custom heights from localStorage at lower and upper bounds", () => {
@@ -168,7 +180,9 @@ describe("NewEditorShell timeline height", () => {
 		localStorage.setItem("os-editor-timeline-height", "50");
 		const { container: c1 } = renderShell();
 		const root1 = c1.firstElementChild as HTMLElement;
-		expect(root1.style.gridTemplateRows).toBe(`58px 1fr ${MIN_TIMELINE_HEIGHT_PX}px`);
+		expect(root1.style.gridTemplateRows).toBe(
+			`58px 1fr ${MIN_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 
 		cleanup();
 		localStorage.setItem("os-editor-timeline-height", "999");
@@ -190,7 +204,9 @@ describe("NewEditorShell timeline height", () => {
 			fireEvent.pointerDown(handle, { clientY: 400 });
 			fireEvent.pointerMove(window, { clientY: 1000 });
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${MIN_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${MIN_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 		act(() => {
 			fireEvent.pointerUp(window);
 		});
@@ -205,13 +221,17 @@ describe("NewEditorShell timeline height", () => {
 		act(() => {
 			fireEvent.pointerUp(window);
 		});
-		expect(localStorage.getItem("os-editor-timeline-height")).toBe(String(MAX_TIMELINE_HEIGHT_PX));
+		expect(localStorage.getItem("os-editor-timeline-height")).toBe(
+			String(MAX_TIMELINE_HEIGHT_PX - PRIVACY_LANE_EXPANSION_PX),
+		);
 	});
 
 	it("dynamically expands height by AUDIO_ROW_EXPANSION_PX when transitioning from 1 to 2 audio lanes and shrinks back", () => {
 		const { container } = renderShell();
 		const root = container.firstElementChild as HTMLElement;
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 
 		// Add voiceover and music tracks (creating 2 audio rows)
 		const doc = createEmptyDocument({ projectId: "p", title: "t" });
@@ -236,7 +256,8 @@ describe("NewEditorShell timeline height", () => {
 			useProjectStore.setState({ document: doc });
 		});
 
-		const expectedExpandedHeight = DEFAULT_TIMELINE_HEIGHT_PX + AUDIO_ROW_EXPANSION_PX;
+		const expectedExpandedHeight =
+			DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + AUDIO_ROW_EXPANSION_PX;
 		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedExpandedHeight}px`);
 
 		// Remove music track (returning to 1 audio row)
@@ -249,7 +270,9 @@ describe("NewEditorShell timeline height", () => {
 			useProjectStore.setState({ document: singleTrackDoc });
 		});
 
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 	});
 
 	it("expands for overlapping annotation rows, caps the panel height and restores the saved base height", () => {
@@ -273,12 +296,14 @@ describe("NewEditorShell timeline height", () => {
 		act(() => {
 			useProjectStore.setState({ document: { ...doc, annotations: doc.annotations.slice(0, 2) } });
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + 27}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + 27}px`,
+		);
 		act(() => {
 			useProjectStore.setState({ document: doc });
 		});
 		expect(root.style.gridTemplateRows).toBe(
-			`58px 1fr ${Math.min(MAX_TIMELINE_HEIGHT_PX, DEFAULT_TIMELINE_HEIGHT_PX + 7 * 27)}px`,
+			`58px 1fr ${Math.min(MAX_TIMELINE_HEIGHT_PX, DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + 7 * 27)}px`,
 		);
 		act(() => {
 			useProjectStore.setState({
@@ -292,12 +317,16 @@ describe("NewEditorShell timeline height", () => {
 				},
 			});
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 
 		act(() => {
 			useProjectStore.setState({ document: { ...doc, annotations: [] } });
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 	});
 
 	it.each([
@@ -334,7 +363,7 @@ describe("NewEditorShell timeline height", () => {
 		) as HTMLElement;
 		const expectedRendered = Math.min(
 			MAX_TIMELINE_HEIGHT_PX,
-			DEFAULT_TIMELINE_HEIGHT_PX + (rowCount - 1) * 27,
+			DEFAULT_TIMELINE_HEIGHT_PX + PRIVACY_LANE_EXPANSION_PX + (rowCount - 1) * 27,
 		);
 		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedRendered}px`);
 		const renderedTarget = Math.min(
@@ -359,6 +388,8 @@ describe("NewEditorShell timeline height", () => {
 		await act(async () => {
 			useProjectStore.setState({ document: { ...doc, annotations: [] } });
 		});
-		expect(root.style.gridTemplateRows).toBe(`58px 1fr ${expectedBase}px`);
+		expect(root.style.gridTemplateRows).toBe(
+			`58px 1fr ${expectedBase + PRIVACY_LANE_EXPANSION_PX}px`,
+		);
 	});
 });

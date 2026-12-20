@@ -3217,6 +3217,34 @@ impl Compositor {
                         );
                         privacy_draws.push(AnnDraw::plain(layer));
                     }
+                    "spotlight" => {
+                        let Some(spotlight) = a.spotlight.as_ref() else { continue };
+                        let intensity = spotlight.intensity.clamp(0.0, 1.0);
+                        if intensity <= 0.001 {
+                            continue;
+                        }
+                        let cb = LayerCB {
+                            dst: [0.0, 0.0, 1.0, 1.0],
+                            quad_px: [rw, rh],
+                            mode: 21.0,
+                            color: [0.0, 0.0, 0.0, intensity],
+                            dst_prev: [
+                                spotlight.x,
+                                spotlight.y,
+                                spotlight.w,
+                                spotlight.h,
+                            ],
+                            fx: [
+                                if spotlight.shape == "oval" { 1.0 } else { 0.0 },
+                                spotlight.feather.clamp(0.0, 0.5),
+                                0.0,
+                                0.0,
+                            ],
+                            ..Default::default()
+                        };
+                        let layer = self.make_bind(&cb, None, &dummy);
+                        ann_draws.push(AnnDraw::plain(layer));
+                    }
                     "image" => {
                         let Some(src) = a.image_path.as_ref().filter(|s| !s.is_empty()) else {
                             continue;

@@ -1692,6 +1692,40 @@ describe("buildSceneDescription.settings mapping", () => {
 		expect(scene.layout.webcamRect).toBeNull();
 	});
 
+	it("resolves the scalar preset to no-webcam when the first clip's camera is switched off", () => {
+		const asset = makeAsset({
+			id: "a",
+			originalPath: "/a.mp4",
+			cameraTrack: {
+				sourcePath: "/a-webcam.mp4",
+				startMs: 0,
+				offsetMs: 0,
+				visible: false,
+			},
+		});
+		const doc = makeDoc({
+			assets: [asset],
+			clips: [
+				makeClip({
+					id: "c1",
+					assetId: "a",
+					sourceStartSec: 0,
+					sourceEndSec: 1,
+					timelineStartSec: 0,
+					timelineEndSec: 1,
+				}),
+			],
+			// The panel still remembers picture-in-picture while its camera switch is off.
+			legacyEditor: { webcamLayoutPreset: "picture-in-picture", webcamReactiveZoom: true },
+		});
+		const scene = buildSceneDescription(doc);
+		expect(scene.clips[0]?.webcamPath).toBe("");
+		expect(scene.layout.preset).toBe("no-webcam");
+		expect(scene.layout.webcamRect).toBeNull();
+		expect(scene.layout.screenRect).not.toBeNull();
+		expect(scene.layout.webcamReactiveZoom).toBe(false);
+	});
+
 	it("ships the screen box next to the camera box for the block layouts", () => {
 		// Both rects come from the same computeCompositeLayout call; the native side must
 		// consume them together, otherwise it draws the app's camera against its own
@@ -2366,6 +2400,42 @@ describe("buildSceneDescription.annotations", () => {
 			strokeWidth: 4,
 		});
 		expect(scene.annotations[0].text).toBeUndefined();
+	});
+
+	it("frames a spotlight over the whole frame and carries its hole separately", () => {
+		const scene = buildSceneDescription(
+			docWithAnnotations([
+				{
+					id: "ann1",
+					startMs: 0,
+					endMs: 1000,
+					type: "spotlight",
+					content: "",
+					position: { x: 20, y: 30 },
+					size: { width: 40, height: 20 },
+					style,
+					zIndex: 0,
+					spotlightData: { shape: "oval", intensity: 0.7, feather: 0.2 },
+				},
+			]),
+		);
+		expect(scene.annotations[0]).toMatchObject({
+			kind: "spotlight",
+			space: "frame",
+			x: 0,
+			y: 0,
+			w: 1,
+			h: 1,
+			spotlight: {
+				x: 0.2,
+				y: 0.3,
+				w: 0.4,
+				h: 0.2,
+				shape: "oval",
+				intensity: 0.7,
+				feather: 0.2,
+			},
+		});
 	});
 
 	it("normalises freehand blur points into the same space as the rect", () => {

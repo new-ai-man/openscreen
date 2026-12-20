@@ -460,6 +460,7 @@
 		"aiSettings": "Cài đặt AI",
 		"history": "Lịch sử trò chuyện",
 		"newConversation": "Cuộc trò chuyện mới",
+		"fullHeight": "Toàn bộ chiều cao",
 		"untitledConversation": "Cuộc trò chuyện",
 		"clickToRename": "Nhấp để đổi tên",
 		"renameConversation": "Đổi tên cuộc trò chuyện",
@@ -606,6 +607,9 @@
 		"loop": "Lặp lại"
 	},
 	"shell": {
+		"dockInspector": "Kéo cài đặt đến vị trí khác hoặc hoán đổi bảng",
+		"dockChat": "Kéo trò chuyện đến vị trí khác hoặc hoán đổi bảng",
+		"dockPreview": "Kéo phần xem trước đến vị trí khác hoặc hoán đổi bảng",
 		"aiEditor": "Trình biên tập AI",
 		"resizeChatPanel": "Đổi kích thước bảng trò chuyện",
 		"resizeInspector": "Thay đổi kích thước bảng kiểm tra",

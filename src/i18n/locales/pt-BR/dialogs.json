@@ -88,7 +88,9 @@
 		"audioFiles": "Arquivos de áudio",
 		"openscreenProject": "Projeto Bluer Screen",
 		"allFiles": "Todos os Arquivos",
-		"selectRecordingsFolder": "Selecionar pasta de gravações"
+		"selectRecordingsFolder": "Selecionar pasta de gravações",
+		"selectMedia": "Escolher arquivos de mídia",
+		"mediaFiles": "Vídeos, imagens e áudio"
 	},
 	"recording": {
 		"lowDiskSpace": "Espaço em disco insuficiente para iniciar a gravação (apenas {{availableMb}} MB livres). Libere espaço ou escolha outra pasta de gravações e tente novamente.",

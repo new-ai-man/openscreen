@@ -1,5 +1,7 @@
+import { GripVertical } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Tooltip } from "@/components/ui/tooltip";
 import { toFileUrl } from "@/components/video-editor/projectPersistence";
 import { useEditorDialogActions } from "@/contexts/EditorDialogsContext";
 import { useScopedT } from "@/contexts/I18nContext";
@@ -21,6 +23,7 @@ import {
 	setDocumentWordText,
 } from "@/lib/ai-edition/document/transcript";
 import { isModalOpen } from "@/lib/ai-edition/modalGuard";
+import { isPresetSoundPath } from "@/lib/ai-edition/presetMedia";
 import type {
 	AxcutAudioTrack,
 	AxcutClip,
@@ -81,10 +84,9 @@ import {
 } from "./recordingImport";
 import { AddAudioLayerDialog } from "./v4/AddAudioLayerDialog";
 import v4 from "./v4/EditorShellV4.module.css";
-import { type EditorMode, EditorTopBar } from "./v4/EditorTopBar";
+import { EditorTopBar } from "./v4/EditorTopBar";
 import { type Facet, FloatingInspector } from "./v4/FloatingInspector";
-import { MediaStage } from "./v4/MediaStage";
-import { RecStage } from "./v4/RecStage";
+import { PreviewHeader } from "./v4/PreviewHeader";
 import { V4Timeline } from "./v4/V4Timeline";
 
 interface SeekTarget {
@@ -146,11 +148,42 @@ export const MAX_CHAT_WIDTH_PX = 560;
 export const MIN_INSPECTOR_WIDTH_PX = 300;
 export const MAX_INSPECTOR_WIDTH_PX = 560;
 const CHAT_WIDTH_STORAGE_KEY = "os-editor-chat-width";
+const CHAT_FULL_HEIGHT_STORAGE_KEY = "os-editor-chat-full-height";
 const INSPECTOR_WIDTH_STORAGE_KEY = "os-editor-inspector-width";
+const PANEL_ORDER_STORAGE_KEY = "os-editor-panel-order";
+// Read from the previous two-side docking build so an already-saved layout carries over.
+const LEGACY_INSPECTOR_SIDE_STORAGE_KEY = "os-editor-inspector-side";
+type DockSide = "left" | "right";
+type DockPanel = "inspector" | "preview" | "chat";
+const DEFAULT_PANEL_ORDER: DockPanel[] = ["inspector", "preview", "chat"];
+const PANEL_ORDER_FALLBACK: DockPanel[] = ["chat", "preview", "inspector"];
+
+function readStoredPanelOrder(): DockPanel[] {
+	try {
+		const raw = localStorage.getItem(PANEL_ORDER_STORAGE_KEY);
+		if (raw) {
+			const parsed = JSON.parse(raw) as unknown;
+			if (
+				Array.isArray(parsed) &&
+				parsed.length === DEFAULT_PANEL_ORDER.length &&
+				new Set(parsed).size === DEFAULT_PANEL_ORDER.length &&
+				DEFAULT_PANEL_ORDER.every((id) => parsed.includes(id))
+			) {
+				return parsed as DockPanel[];
+			}
+		}
+	} catch {
+		/* ignore malformed stored layout */
+	}
+	if (localStorage.getItem(LEGACY_INSPECTOR_SIDE_STORAGE_KEY) === "right") {
+		return [...PANEL_ORDER_FALLBACK];
+	}
+	return [...DEFAULT_PANEL_ORDER];
+}
 /** Stage width kept clear for the video preview (plus its 16px right inset) while the inspector
  *  is resized — the panel is an overlay, so without a cap it would squeeze the preview to nothing. */
 const MIN_PREVIEW_STAGE_ROOM_PX = 320;
-const INSPECTOR_STAGE_INSET_PX = 68;
+const INSPECTOR_COLUMN_RAIL_PX = 48;
 const TIMELINE_HEIGHT_V3_MIGRATED_KEY = "os-editor-timeline-height-v3";
 /** The Effects lane's height (`.tlLane`: 24px and a 5px margin), added while the project has an
  *  effect: the lane only shows then (`V4Timeline`). */
@@ -225,6 +258,54 @@ export async function runLoadedMetadataWrite(
 	await (deps.autoZoom ?? maybeSaveFreshRecordingAutoZooms)(settled);
 }
 
+/**
+ * While a splitter drag is in flight the pointer leaves the 8px handle at once.
+ * Pin the resize cursor and suppress text selection on the document so the drag
+ * keeps feeling continuous over the preview, inspector and timeline.
+ */
+function lockDragCursor(cursor: "col-resize" | "row-resize" | "grabbing"): () => void {
+	const previousCursor = document.body.style.cursor;
+	const previousUserSelect = document.body.style.userSelect;
+	document.body.style.cursor = cursor;
+	document.body.style.userSelect = "none";
+	return () => {
+		document.body.style.cursor = previousCursor;
+		document.body.style.userSelect = previousUserSelect;
+	};
+}
+
+/** Bounding box of the upper dock row. In full-height mode `.body` is `display: contents`
+ *  and has no box of its own, so fall back to the union of its non-chat panel children. */
+function measureDockArea(body: HTMLElement): DOMRect | null {
+	const direct = body.getBoundingClientRect();
+	if (direct.width > 0 && direct.height > 0) return direct;
+	let left = Number.POSITIVE_INFINITY;
+	let top = Number.POSITIVE_INFINITY;
+	let right = Number.NEGATIVE_INFINITY;
+	let bottom = Number.NEGATIVE_INFINITY;
+	for (const child of Array.from(body.children)) {
+		if (!(child instanceof HTMLElement) || child.dataset.chatPanel === "true") continue;
+		const rect = child.getBoundingClientRect();
+		if (rect.width <= 0 || rect.height <= 0) continue;
+		left = Math.min(left, rect.left);
+		top = Math.min(top, rect.top);
+		right = Math.max(right, rect.right);
+		bottom = Math.max(bottom, rect.bottom);
+	}
+	if (!Number.isFinite(left) || !Number.isFinite(top)) return null;
+	return {
+		left,
+		top,
+		right,
+		bottom,
+		width: right - left,
+		height: bottom - top,
+		x: left,
+		y: top,
+		toJSON: () => ({}),
+	} as DOMRect;
+}
+
 export function NewEditorShell() {
 	const te = useScopedT("editor");
 	useMcpDocumentHost();
@@ -251,12 +332,23 @@ export function NewEditorShell() {
 	const voiceoverActiveRef = useRef(false);
 	const voiceoverSessionRef = useRef(0);
 	const cancelPendingPlaybackRef = useRef<(() => void) | null>(null);
-	// v4 shell: three modes (Media / Edit / Rec), a collapsible agent (chat)
-	// column, and a floating facet inspector over the stage.
-	const [mode, setMode] = useState<EditorMode>("edit");
+	// v4 shell: a collapsible agent (chat) column and a floating facet inspector over
+	// the stage (media library first, then the edit facets).
 	const [chatOpen, setChatOpen] = useState(
 		() => new URLSearchParams(window.location.search).get("chat") !== "0",
 	);
+	// Full-height chat turns the AI panel into a true sidebar that spans the workspace and
+	// the timeline footer, so the bottom action bar stops at the sidebar's edge.
+	const [chatFullHeight, setChatFullHeight] = useState(
+		() => localStorage.getItem(CHAT_FULL_HEIGHT_STORAGE_KEY) === "true",
+	);
+	const toggleChatFullHeight = useCallback(() => {
+		setChatFullHeight((prev) => {
+			const next = !prev;
+			localStorage.setItem(CHAT_FULL_HEIGHT_STORAGE_KEY, String(next));
+			return next;
+		});
+	}, []);
 	const pendingChatPrompt = useChatPromptBus((s) => s.pending);
 	useEffect(() => {
 		if (pendingChatPrompt && !chatOpen) {
@@ -264,6 +356,7 @@ export function NewEditorShell() {
 		}
 	}, [pendingChatPrompt, chatOpen]);
 	const stageRef = useRef<HTMLElement>(null);
+	const bodyRef = useRef<HTMLDivElement>(null);
 	const [chatWidthPx, setChatWidthPx] = useState(() => {
 		const raw = Number(localStorage.getItem(CHAT_WIDTH_STORAGE_KEY));
 		if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_CHAT_WIDTH_PX;
@@ -275,6 +368,53 @@ export function NewEditorShell() {
 		if (!Number.isFinite(raw) || raw <= 0) return null;
 		return Math.min(MAX_INSPECTOR_WIDTH_PX, Math.max(MIN_INSPECTOR_WIDTH_PX, raw));
 	});
+	// Docking layout for the three upper panels. `panelOrder` is the persisted left-to-right
+	// order; while chat is closed it is filtered out of the visible row. Swapping any two panels
+	// swaps their slots, and the preview stays the flexible column wherever it lands. When chat is
+	// a full-height sidebar it leaves the upper row, so only inspector and preview dock together.
+	const [panelOrder, setPanelOrder] = useState<DockPanel[]>(readStoredPanelOrder);
+	const visiblePanels = useMemo(
+		() => (chatOpen ? panelOrder : panelOrder.filter((panel) => panel !== "chat")),
+		[panelOrder, chatOpen],
+	);
+	const chatIsSidebar = chatOpen && chatFullHeight;
+	// "left" / "right" here means which side of the preview the panel sits on: the panel's pane
+	// and resize handle face the preview from that side, even when the panel is in the middle.
+	const inspectorSide: DockSide =
+		visiblePanels.indexOf("inspector") < visiblePanels.indexOf("preview") ? "left" : "right";
+	const chatSide: DockSide =
+		visiblePanels.indexOf("chat") >= 0 &&
+		visiblePanels.indexOf("chat") < visiblePanels.indexOf("preview")
+			? "left"
+			: "right";
+	// A full-height chat is always a sidebar on the outer edge nearest its inline side, so it
+	// leaves the inline dock row and the remaining panels keep their relative order.
+	const layoutPanels = useMemo(() => {
+		if (!chatIsSidebar) return visiblePanels;
+		const others = visiblePanels.filter((panel) => panel !== "chat");
+		return chatSide === "left"
+			? (["chat", ...others] as DockPanel[])
+			: ([...others, "chat"] as DockPanel[]);
+	}, [chatIsSidebar, visiblePanels, chatSide]);
+	const bodyPanels = useMemo(
+		() => (chatIsSidebar ? layoutPanels.filter((panel) => panel !== "chat") : layoutPanels),
+		[chatIsSidebar, layoutPanels],
+	);
+	const previewSlot = layoutPanels.indexOf("preview");
+	const inspectorSlot = layoutPanels.indexOf("inspector");
+	const chatSlot = layoutPanels.indexOf("chat");
+	const previewBodySlot = bodyPanels.indexOf("preview");
+	const inspectorBodySlot = bodyPanels.indexOf("inspector");
+	const applyPanelOrder = useCallback((next: DockPanel[]) => {
+		setPanelOrder(next);
+		localStorage.setItem(PANEL_ORDER_STORAGE_KEY, JSON.stringify(next));
+	}, []);
+	// Pointer-driven docking drag. The overlay is purely visual; the pending panel and pointer
+	// target slot live in a ref so window-level move/up handlers always see the latest drag.
+	const [dockDrag, setDockDrag] = useState<{ panel: DockPanel; target: number | null } | null>(
+		null,
+	);
+	const dockDragRef = useRef<{ panel: DockPanel; target: number | null } | null>(null);
 	const [timelineBaseHeightPx, setTimelineBaseHeightPx] = useState(() => {
 		const raw = localStorage.getItem("os-editor-timeline-height");
 		const val = raw ? Number(raw) : 0;
@@ -305,15 +445,21 @@ export function NewEditorShell() {
 	const extraAudioHeightPx = Math.max(0, audioRowCount - 1) * AUDIO_ROW_EXPANSION_PX;
 	// The rendered annotation layout reports its live row count, including a drag preview.
 	const [annotationRowCount, setAnnotationRowCount] = useState(1);
+	const [privacyRowCount, setPrivacyRowCount] = useState(1);
 	const extraAnnotationHeightPx = (annotationRowCount - 1) * REGION_ROW_STEP_PX;
+	// The privacy lane is always present: 24px lane + 5px margin, plus extra stacked rows.
+	const extraPrivacyHeightPx = 29 + Math.max(0, privacyRowCount - 1) * REGION_ROW_STEP_PX;
 	const extraLaneHeightPx =
-		extraAudioHeightPx + extraAnnotationHeightPx + (hasEffects ? EFFECT_LANE_EXPANSION_PX : 0);
+		extraAudioHeightPx +
+		extraAnnotationHeightPx +
+		extraPrivacyHeightPx +
+		(hasEffects ? EFFECT_LANE_EXPANSION_PX : 0);
 	const timelineHeightPx = Math.min(
 		MAX_TIMELINE_HEIGHT_PX,
 		Math.max(MIN_TIMELINE_HEIGHT_PX, timelineBaseHeightPx + extraLaneHeightPx),
 	);
 	const [inspectorOpen, setInspectorOpen] = useState(true);
-	const [facet, setFacet] = useState<Facet>("effects");
+	const [facet, setFacet] = useState<Facet>("media");
 	const [openProjectOpen, setOpenProjectOpen] = useState(false);
 	const [manageRecordingsOpen, setManageRecordingsOpen] = useState(false);
 	const [newProjectOpen, setNewProjectOpen] = useState(false);
@@ -667,7 +813,12 @@ export function NewEditorShell() {
 				// already placed one) so the same file can't stack up duplicate lanes.
 				if (doc?.assets.find((a) => a.id === assetId)?.kind === "audio") {
 					if (doc.audioTracks.some((t) => t.assetId === assetId)) return Promise.resolve();
-					return tl.addAudioTrack(assetId).then(() => undefined);
+					const asset = doc.assets.find((a) => a.id === assetId);
+					const options =
+						asset && isPresetSoundPath(asset.originalPath)
+							? { kind: "voiceover" as const }
+							: undefined;
+					return tl.addAudioTrack(assetId, undefined, options).then(() => undefined);
 				}
 				const at = doc?.timeline.clips.length ?? 0;
 				return tl.insertClipAt(assetId, at);
@@ -773,7 +924,6 @@ export function NewEditorShell() {
 		const before = useProjectStore.getState().document?.transcripts.length ?? 0;
 		await requestTimelineTranscripts();
 		if ((useProjectStore.getState().document?.transcripts.length ?? 0) > before) {
-			setMode("edit");
 			setFacet("transcript");
 			setInspectorOpen(true);
 		}
@@ -980,13 +1130,18 @@ export function NewEditorShell() {
 		[loadProject],
 	);
 
-	// The dialog's starting point picks the tab the fresh project opens on:
-	// "import" → Media (browse/drop assets), "screen-recording" → Rec (capture).
+	// The dialog's starting point decides what happens after creation: an import
+	// project lands in the editor with the media library open, while a screen
+	// recording hands over to the HUD to start capturing right away.
 	const handleCreateProject = useCallback(
 		async (title: string, startingPoint: StartingPoint) => {
 			try {
 				await createProject(title);
-				setMode(startingPoint === "screen-recording" ? "rec" : "media");
+				if (startingPoint === "screen-recording") {
+					void window.electronAPI?.startNewRecording?.().catch((err) => {
+						console.warn("[editor] failed to start a new recording:", err);
+					});
+				}
 			} catch (err) {
 				toast.error("Could not create project", {
 					description: err instanceof Error ? err.message : String(err),
@@ -1128,15 +1283,6 @@ export function NewEditorShell() {
 		},
 		[saveDocument, unsavedPrompt],
 	);
-
-	const handleNewRecording = useCallback(async () => {
-		const choice = await promptUnsaved("record");
-		if (choice !== "cancel") {
-			void window.electronAPI?.startNewRecording?.().catch((err) => {
-				console.warn("[editor] failed to start a new recording:", err);
-			});
-		}
-	}, [promptUnsaved]);
 
 	const handleExport = useCallback(() => {
 		if (!hasAsset) {
@@ -1696,9 +1842,29 @@ export function NewEditorShell() {
 		openVoiceoverFlow,
 	]);
 
-	const showTimeline = mode !== "rec";
-	const timelineRow = mode === "media" ? "188px" : `${timelineHeightPx}px`;
-	const bodyColumns = mode === "edit" && chatOpen ? `1fr ${chatWidthPx}px` : "1fr";
+	const bodyColumns = bodyPanels
+		.map((panel) => {
+			if (panel === "inspector") return "auto";
+			if (panel === "chat") return `${chatWidthPx}px`;
+			return "minmax(0, 1fr)";
+		})
+		.join(" ");
+	// In full-height mode `.body` dissolves into the app grid, so the app grid carries the
+	// panel columns and the timeline footer stops at the sidebar column.
+	const appGridColumns = chatIsSidebar
+		? layoutPanels
+				.map((panel) => {
+					if (panel === "inspector") return "auto";
+					if (panel === "chat") return `${chatWidthPx}px`;
+					return "minmax(0, 1fr)";
+				})
+				.join(" ")
+		: undefined;
+	const timelineGridColumn = chatIsSidebar
+		? chatSide === "left"
+			? "2 / -1"
+			: `1 / ${chatSlot + 1}`
+		: undefined;
 
 	// Drag the chat/stage divider (col-resize) or the timeline's top edge
 	// (row-resize) to resize. Pointer-driven like V4Timeline's pill/nav/clip
@@ -1711,60 +1877,72 @@ export function NewEditorShell() {
 			e.preventDefault();
 			const startX = e.clientX;
 			const startWidth = chatWidthPx;
+			const unlockCursor = lockDragCursor("col-resize");
 			let latest = startWidth;
 			const move = (ev: PointerEvent) => {
-				latest = Math.min(
-					MAX_CHAT_WIDTH_PX,
-					Math.max(MIN_CHAT_WIDTH_PX, startWidth + (startX - ev.clientX)),
-				);
+				// The divider sits on the chat panel's preview-facing edge: to the right when the chat
+				// is left of the preview, to the left when it is right of the preview.
+				const delta = chatSide === "left" ? ev.clientX - startX : startX - ev.clientX;
+				latest = Math.min(MAX_CHAT_WIDTH_PX, Math.max(MIN_CHAT_WIDTH_PX, startWidth + delta));
 				setChatWidthPx(latest);
 			};
-			const up = () => {
+			const finish = () => {
 				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
+				window.removeEventListener("pointerup", finish);
+				window.removeEventListener("pointercancel", finish);
+				unlockCursor();
 				localStorage.setItem(CHAT_WIDTH_STORAGE_KEY, String(latest));
 			};
 			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
+			window.addEventListener("pointerup", finish);
+			window.addEventListener("pointercancel", finish);
 		},
-		[chatWidthPx],
+		[chatWidthPx, chatSide],
 	);
 
 	const startInspectorResize = useCallback(
 		(e: React.PointerEvent) => {
 			e.preventDefault();
 			const startX = e.clientX;
-			const panel = stageRef.current?.querySelector<HTMLElement>("[data-inspector-panel]");
+			const panel =
+				stageRef.current?.parentElement?.querySelector<HTMLElement>("[data-inspector-panel]");
 			const measured = panel?.getBoundingClientRect().width ?? 0;
 			const startWidth = inspectorWidthPx ?? (measured > 0 ? measured : MIN_INSPECTOR_WIDTH_PX);
-			const stageWidth = stageRef.current?.getBoundingClientRect().width ?? 0;
+			const bodyWidth = bodyRef.current ? (measureDockArea(bodyRef.current)?.width ?? 0) : 0;
+			// As a full-height sidebar chat sits outside the body grid, so bodyWidth already
+			// excludes it and nothing needs to be subtracted for the chat column.
+			const chatWidth = chatOpen && !chatIsSidebar ? chatWidthPx : 0;
 			const maxWidth =
-				stageWidth > 0
+				bodyWidth > 0
 					? Math.max(
 							MIN_INSPECTOR_WIDTH_PX,
 							Math.min(
 								MAX_INSPECTOR_WIDTH_PX,
-								stageWidth - INSPECTOR_STAGE_INSET_PX - 16 - MIN_PREVIEW_STAGE_ROOM_PX,
+								bodyWidth - INSPECTOR_COLUMN_RAIL_PX - chatWidth - 16 - MIN_PREVIEW_STAGE_ROOM_PX,
 							),
 						)
 					: MAX_INSPECTOR_WIDTH_PX;
+			const unlockCursor = lockDragCursor("col-resize");
 			let latest = startWidth;
 			const move = (ev: PointerEvent) => {
-				latest = Math.min(
-					maxWidth,
-					Math.max(MIN_INSPECTOR_WIDTH_PX, startWidth + (ev.clientX - startX)),
-				);
+				// Same divider logic for the inspector: it grows toward the stage from whichever
+				// side it is docked on.
+				const delta = inspectorSide === "left" ? ev.clientX - startX : startX - ev.clientX;
+				latest = Math.min(maxWidth, Math.max(MIN_INSPECTOR_WIDTH_PX, startWidth + delta));
 				setInspectorWidthPx(latest);
 			};
-			const up = () => {
+			const finish = () => {
 				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
+				window.removeEventListener("pointerup", finish);
+				window.removeEventListener("pointercancel", finish);
+				unlockCursor();
 				localStorage.setItem(INSPECTOR_WIDTH_STORAGE_KEY, String(latest));
 			};
 			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
+			window.addEventListener("pointerup", finish);
+			window.addEventListener("pointercancel", finish);
 		},
-		[inspectorWidthPx],
+		[inspectorWidthPx, chatOpen, chatWidthPx, inspectorSide, chatIsSidebar],
 	);
 
 	const startTimelineResize = useCallback(
@@ -1773,6 +1951,7 @@ export function NewEditorShell() {
 			const startY = e.clientY;
 			const startBase = timelineBaseHeightPx;
 			const startRendered = timelineHeightPx;
+			const unlockCursor = lockDragCursor("row-resize");
 			let latestBase = startBase;
 			const move = (ev: PointerEvent) => {
 				// Dragging the handle up (negative clientY delta) enlarges the
@@ -1788,15 +1967,111 @@ export function NewEditorShell() {
 				);
 				setTimelineBaseHeightPx(latestBase);
 			};
-			const up = () => {
+			const finish = () => {
 				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
+				window.removeEventListener("pointerup", finish);
+				window.removeEventListener("pointercancel", finish);
+				unlockCursor();
 				localStorage.setItem("os-editor-timeline-height", String(latestBase));
 			};
 			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
+			window.addEventListener("pointerup", finish);
+			window.addEventListener("pointercancel", finish);
 		},
 		[timelineBaseHeightPx, timelineHeightPx],
+	);
+
+	// Swap the given body panel with the panel in another body slot.
+	const swapPanelWithSlot = useCallback(
+		(panel: DockPanel, targetSlot: number) => {
+			const targetPanel = bodyPanels[targetSlot];
+			if (!targetPanel || targetPanel === panel) return;
+			const next = [...panelOrder];
+			const currentIndex = next.indexOf(panel);
+			const targetIndex = next.indexOf(targetPanel);
+			if (currentIndex < 0 || targetIndex < 0) return;
+			[next[currentIndex], next[targetIndex]] = [next[targetIndex], next[currentIndex]];
+			applyPanelOrder(next);
+		},
+		[bodyPanels, panelOrder, applyPanelOrder],
+	);
+
+	// Move a panel to the next body slot, wrapping around. Used by keyboard activation of a
+	// dock grip so the handles also work without a pointer.
+	const cycleDockPanel = useCallback(
+		(panel: DockPanel) => {
+			const currentSlot = bodyPanels.indexOf(panel);
+			if (currentSlot < 0 || bodyPanels.length < 2) return;
+			swapPanelWithSlot(panel, (currentSlot + 1) % bodyPanels.length);
+		},
+		[bodyPanels, swapPanelWithSlot],
+	);
+
+	// Drag a panel's grip across the body to move it. The body is divided into one drop slot per
+	// visible panel; dropping on a different slot swaps the dragged panel with that slot's
+	// occupant (preview included), while the preview keeps the flexible column. Releasing on the
+	// current slot or outside the body, or pressing Escape, cancels.
+	const startDockDrag = useCallback(
+		(panel: DockPanel, e: React.PointerEvent) => {
+			if (e.button !== 0) return;
+			e.preventDefault();
+			e.stopPropagation();
+			const body = bodyRef.current;
+			if (!body || bodyPanels.length < 2) return;
+			const slotCount = bodyPanels.length;
+			const unlockCursor = lockDragCursor("grabbing");
+			const drag: { panel: DockPanel; target: number | null } = { panel, target: null };
+			dockDragRef.current = drag;
+			setDockDrag({ panel, target: null });
+			const slotAt = (clientX: number, clientY: number): number | null => {
+				const rect = measureDockArea(body);
+				if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+				if (
+					clientX < rect.left ||
+					clientX > rect.right ||
+					clientY < rect.top ||
+					clientY > rect.bottom
+				)
+					return null;
+				const ratio = (clientX - rect.left) / rect.width;
+				return Math.min(slotCount - 1, Math.max(0, Math.floor(ratio * slotCount)));
+			};
+			const move = (ev: PointerEvent) => {
+				const target = slotAt(ev.clientX, ev.clientY);
+				if (dockDragRef.current !== drag) return;
+				drag.target = target;
+				setDockDrag({ panel, target });
+			};
+			let done = false;
+			const finish = (cancelled: boolean, clientX = 0, clientY = 0) => {
+				if (done) return;
+				done = true;
+				window.removeEventListener("pointermove", move);
+				window.removeEventListener("pointerup", onUp);
+				window.removeEventListener("pointercancel", onCancel);
+				window.removeEventListener("keydown", onKey, true);
+				unlockCursor();
+				dockDragRef.current = null;
+				setDockDrag(null);
+				if (cancelled) return;
+				const target = slotAt(clientX, clientY);
+				const currentSlot = bodyPanels.indexOf(panel);
+				if (target === null || target === currentSlot) return;
+				swapPanelWithSlot(panel, target);
+			};
+			const onUp = (ev: PointerEvent) => finish(false, ev.clientX, ev.clientY);
+			const onCancel = () => finish(true);
+			const onKey = (ev: KeyboardEvent) => {
+				if (ev.key !== "Escape") return;
+				ev.preventDefault();
+				finish(true);
+			};
+			window.addEventListener("pointermove", move);
+			window.addEventListener("pointerup", onUp);
+			window.addEventListener("pointercancel", onCancel);
+			window.addEventListener("keydown", onKey, true);
+		},
+		[bodyPanels, swapPanelWithSlot],
 	);
 
 	const transcriptProps = {
@@ -1824,10 +2099,80 @@ export function NewEditorShell() {
 				: undefined,
 	};
 
+	const dockInspectorLabel = te("shell.dockInspector");
+	const dockChatLabel = te("shell.dockChat");
+	const dockPreviewLabel = te("shell.dockPreview");
+	// While a panel is being dragged, the panel itself dims and whichever panel sits in the
+	// hovered slot gets the drop highlight. No full-body overlay — the real panels preview
+	// the swap directly.
+	const dockStateFor = (panel: DockPanel): "dragging" | "target" | null => {
+		if (!dockDrag) return null;
+		if (dockDrag.panel === panel) return "dragging";
+		if (dockDrag.target == null) return null;
+		return bodyPanels[dockDrag.target] === panel ? "target" : null;
+	};
+	const inspectorDockGrip = (
+		<Tooltip content={dockInspectorLabel} side={inspectorSide === "left" ? "right" : "left"}>
+			<button
+				type="button"
+				className={v4.dockGrip}
+				aria-label={dockInspectorLabel}
+				onPointerDown={(e) => startDockDrag("inspector", e)}
+				onKeyDown={(e) => {
+					if (e.key !== "Enter" && e.key !== " ") return;
+					e.preventDefault();
+					cycleDockPanel("inspector");
+				}}
+			>
+				<GripVertical size={16} />
+			</button>
+		</Tooltip>
+	);
+	const chatDockGrip = (
+		<Tooltip content={dockChatLabel} side="bottom">
+			<button
+				type="button"
+				className={v4.dockGrip}
+				aria-label={dockChatLabel}
+				onPointerDown={(e) => startDockDrag("chat", e)}
+				onKeyDown={(e) => {
+					if (e.key !== "Enter" && e.key !== " ") return;
+					e.preventDefault();
+					cycleDockPanel("chat");
+				}}
+			>
+				<GripVertical size={14} />
+			</button>
+		</Tooltip>
+	);
+	const previewDockGrip = (
+		<Tooltip content={dockPreviewLabel} side="bottom">
+			<button
+				type="button"
+				className={v4.previewDockGrip}
+				aria-label={dockPreviewLabel}
+				onPointerDown={(e) => startDockDrag("preview", e)}
+				onKeyDown={(e) => {
+					if (e.key !== "Enter" && e.key !== " ") return;
+					e.preventDefault();
+					cycleDockPanel("preview");
+				}}
+			>
+				<GripVertical size={14} />
+			</button>
+		</Tooltip>
+	);
+
 	return (
 		<div
 			className={v4.app}
-			style={{ gridTemplateRows: `58px 1fr ${showTimeline ? timelineRow : "0px"}` }}
+			data-chat-layout={chatIsSidebar ? "sidebar" : "inline"}
+			style={
+				{
+					gridTemplateRows: `58px 1fr ${timelineHeightPx}px`,
+					...(appGridColumns ? { gridTemplateColumns: appGridColumns } : {}),
+				} as React.CSSProperties
+			}
 		>
 			<NativePlaybackSync
 				visibleClips={visibleClips}
@@ -1835,8 +2180,6 @@ export function NewEditorShell() {
 				playUneditedTimeline={voiceoverRecording}
 			/>
 			<EditorTopBar
-				mode={mode}
-				onModeChange={setMode}
 				projectTitle={project?.title ?? null}
 				dirty={dirty}
 				canExport={hasAsset}
@@ -1867,159 +2210,166 @@ export function NewEditorShell() {
 				}}
 			/>
 
-			<div className={v4.body} style={{ gridTemplateColumns: bodyColumns }}>
+			<div
+				ref={bodyRef}
+				className={chatIsSidebar ? `${v4.body} ${v4.bodySidebar}` : v4.body}
+				data-panel-layout={visiblePanels.join("-")}
+				style={
+					{
+						gridTemplateColumns: bodyColumns,
+						...(inspectorWidthPx != null ? { "--inspector-w": `${inspectorWidthPx}px` } : {}),
+					} as React.CSSProperties
+				}
+			>
+				<FloatingInspector
+					facet={facet}
+					open={inspectorOpen}
+					dockSide={inspectorSide}
+					dockOrder={chatIsSidebar ? undefined : inspectorBodySlot}
+					dockColumn={chatIsSidebar ? inspectorSlot + 1 : undefined}
+					dockState={dockStateFor("inspector")}
+					dockGrip={inspectorDockGrip}
+					tl={tl}
+					onFacetChange={(f) => {
+						setFacet(f);
+						setInspectorOpen(true);
+					}}
+					onToggleOpen={() => setInspectorOpen((v) => !v)}
+					onResizeStart={startInspectorResize}
+					clips={tl.clips}
+					onEditClip={setEditClipTarget}
+					onAddToTimeline={handleDropAsset}
+					transcriptProps={transcriptProps}
+				/>
 				<section
 					ref={stageRef}
 					className={v4.stage}
 					style={
-						inspectorWidthPx != null
-							? ({ "--inspector-w": `${inspectorWidthPx}px` } as React.CSSProperties)
-							: undefined
+						chatIsSidebar ? { gridColumn: previewSlot + 1, gridRow: 2 } : { order: previewBodySlot }
 					}
+					data-dock-state={dockStateFor("preview") ?? undefined}
 					aria-label={te("shell.previewStage")}
 				>
-					{mode === "edit" ? (
-						<>
-							<div
-								style={{
-									position: "absolute",
-									inset: 0,
-									// Left padding reserves room for the floating inspector
-									// (facet rail ~74px, or the full panel when open) so the
-									// video resizes into the remaining space instead of sitting
-									// underneath it. Nothing else floats over the stage.
-									padding: `16px 16px 16px ${inspectorOpen ? "calc(var(--inspector-w, 300px) + 68px)" : "64px"}`,
-									boxSizing: "border-box",
-								}}
-							>
-								<Preview
-									hasProject={hasProject}
-									onRecord={() => setMode("rec")}
-									hasAsset={hasAsset}
-									videoSources={videoSources}
-									// While the timeline is empty the preview mounts this asset rather
-									// than whichever one sorts first, so the clip `handleLoadedMetadata`
-									// seeds comes from the video it is sized against.
-									primaryAssetId={document?.project.primaryAssetId}
-									// Imported audio tracks (issue #350). `videoSources` already
-									// resolves a URL for every asset (audio included), so it doubles as
-									// the audio source list; VirtualPreview looks each track up by assetId.
-									// Nothing already on the timeline plays while a take is being
-									// recorded. On speakers it bleeds straight into the microphone
-									// and lands in the new take; even on headphones, narrating over
-									// an earlier voiceover is not what the button offers. The video
-									// itself keeps playing — that is what the user is narrating to.
-									audioTracks={voiceoverRecording ? NO_AUDIO_TRACKS : tl.audioTracks}
-									audioSources={videoSources}
-									clips={clips}
-									zoomRegions={tl.zoomRegions}
-									speedRegions={tl.speedRegions}
-									playUneditedTimeline={voiceoverRecording}
-									cameraFullscreenRegions={tl.cameraFullscreenRegions}
-									trimRanges={tl.trimRanges}
-									selectedZoomRegionId={tl.selection?.kind === "zoom" ? tl.selection.id : null}
-									onZoomFocusChange={tl.updateZoomFocusLive}
-									onZoomFocusCommit={() => void tl.commitZoomFocus()}
-									annotationRegions={tl.annotationRegions}
-									selectedAnnotationId={
-										tl.selection?.kind === "annotation" ? tl.selection.id : null
-									}
-									onSelectAnnotation={(id) => tl.selectRegion("annotation", id)}
-									// Live seulement : appelé à chaque mouvement de souris pour que le
-									// compositeur natif suive le geste. L'écriture disque se fait une fois,
-									// au relâchement, via `onAnnotationCommit`.
-									onAnnotationChange={tl.updateAnnotationLive}
-									onAnnotationBlurDataChange={(id, blurData) =>
-										tl.updateAnnotationLive(id, { blurData })
-									}
-									onAnnotationCommit={() => void tl.commitAnnotationChange()}
-									seekTarget={seekTarget}
-									onTimeChange={handleTimeChange}
-									onSeek={handleSeek}
-									onLoadedMetadata={handleLoadedMetadata}
-									onVideoElement={setVideoElement}
-									cancelPendingPlaybackRef={cancelPendingPlaybackRef}
-									playing={playing}
-								/>
-							</div>
-							<FloatingInspector
-								facet={facet}
-								open={inspectorOpen}
-								tl={tl}
-								onFacetChange={(f) => {
-									setFacet(f);
-									setInspectorOpen(true);
-								}}
-								onToggleOpen={() => setInspectorOpen((v) => !v)}
-								onResizeStart={startInspectorResize}
-								clips={tl.clips}
-								onEditClip={setEditClipTarget}
-								transcriptProps={transcriptProps}
-							/>
-						</>
-					) : mode === "media" ? (
-						<MediaStage onAddToTimeline={handleDropAsset} />
-					) : (
-						<RecStage
-							onStartRecording={() => void handleNewRecording()}
-							onClose={() => setMode("edit")}
+					<PreviewHeader
+						dockGrip={previewDockGrip}
+						onOpenComposition={() => {
+							setFacet("effects");
+							setInspectorOpen(true);
+						}}
+					/>
+					<div className={v4.stageCanvas}>
+						<Preview
+							hasProject={hasProject}
+							hasAsset={hasAsset}
+							videoSources={videoSources}
+							// While the timeline is empty the preview mounts this asset rather
+							// than whichever one sorts first, so the clip `handleLoadedMetadata`
+							// seeds comes from the video it is sized against.
+							primaryAssetId={document?.project.primaryAssetId}
+							// Imported audio tracks (issue #350). `videoSources` already
+							// resolves a URL for every asset (audio included), so it doubles as
+							// the audio source list; VirtualPreview looks each track up by assetId.
+							// Nothing already on the timeline plays while a take is being
+							// recorded. On speakers it bleeds straight into the microphone
+							// and lands in the new take; even on headphones, narrating over
+							// an earlier voiceover is not what the button offers. The video
+							// itself keeps playing — that is what the user is narrating to.
+							audioTracks={voiceoverRecording ? NO_AUDIO_TRACKS : tl.audioTracks}
+							audioSources={videoSources}
+							clips={clips}
+							zoomRegions={tl.zoomRegions}
+							speedRegions={tl.speedRegions}
+							playUneditedTimeline={voiceoverRecording}
+							cameraFullscreenRegions={tl.cameraFullscreenRegions}
+							trimRanges={tl.trimRanges}
+							selectedZoomRegionId={tl.selection?.kind === "zoom" ? tl.selection.id : null}
+							onZoomFocusChange={tl.updateZoomFocusLive}
+							onZoomFocusCommit={() => void tl.commitZoomFocus()}
+							annotationRegions={tl.annotationRegions}
+							selectedAnnotationId={tl.selection?.kind === "annotation" ? tl.selection.id : null}
+							onSelectAnnotation={(id) => tl.selectRegion("annotation", id)}
+							// Live seulement : appelé à chaque mouvement de souris pour que le
+							// compositeur natif suive le geste. L'écriture disque se fait une fois,
+							// au relâchement, via `onAnnotationCommit`.
+							onAnnotationChange={tl.updateAnnotationLive}
+							onAnnotationBlurDataChange={(id, blurData) =>
+								tl.updateAnnotationLive(id, { blurData })
+							}
+							onAnnotationCommit={() => void tl.commitAnnotationChange()}
+							seekTarget={seekTarget}
+							onTimeChange={handleTimeChange}
+							onSeek={handleSeek}
+							onLoadedMetadata={handleLoadedMetadata}
+							onVideoElement={setVideoElement}
+							cancelPendingPlaybackRef={cancelPendingPlaybackRef}
+							playing={playing}
 						/>
-					)}
+					</div>
 				</section>
 
-				{mode === "edit" && chatOpen ? (
-					<>
-						<aside className={v4.agent} aria-label={te("shell.aiEditor")}>
-							<ChatStripPanel />
-						</aside>
+				{chatOpen ? (
+					<aside
+						className={chatIsSidebar ? `${v4.agent} ${v4.agentSidebar}` : v4.agent}
+						data-side={chatSide}
+						data-chat-panel="true"
+						style={
+							chatIsSidebar
+								? { gridColumn: chatSlot + 1, gridRow: "2 / 4" }
+								: { order: bodyPanels.indexOf("chat") }
+						}
+						data-dock-state={dockStateFor("chat") ?? undefined}
+						aria-label={te("shell.aiEditor")}
+					>
+						<ChatStripPanel
+							dockGrip={chatIsSidebar ? undefined : chatDockGrip}
+							fullHeight={chatIsSidebar}
+							onToggleFullHeight={toggleChatFullHeight}
+						/>
 						<div
 							className={v4.chatResizeHandle}
-							style={{ left: `calc(100% - ${chatWidthPx}px)` }}
+							style={{ left: chatSide === "left" ? "100%" : "0px" }}
 							role="separator"
 							aria-orientation="vertical"
 							aria-label={te("shell.resizeChatPanel")}
 							onPointerDown={startChatResize}
 						/>
-					</>
+					</aside>
 				) : null}
 			</div>
 
-			{/* Timeline footer (hidden in Rec mode) — rebuilt from the v4 design. */}
-			{showTimeline ? (
+			{/* Timeline footer. */}
+			<div
+				style={{
+					position: "relative",
+					gridRow: 3,
+					...(timelineGridColumn ? { gridColumn: timelineGridColumn } : {}),
+					minHeight: 0,
+					background: "var(--bg)",
+					borderTop: "1px solid var(--shell-rule)",
+				}}
+			>
 				<div
-					style={{
-						position: "relative",
-						gridRow: 3,
-						minHeight: 0,
-						background: "var(--bg)",
-						borderTop: "1px solid var(--shell-rule)",
-					}}
-				>
-					{mode !== "media" ? (
-						<div
-							className={v4.timelineResizeHandle}
-							role="separator"
-							aria-orientation="horizontal"
-							aria-label={te("shell.resizeTimeline")}
-							onPointerDown={startTimelineResize}
-						/>
-					) : null}
-					<V4Timeline
-						onAnnotationRowCountChange={setAnnotationRowCount}
-						tl={tl}
-						setCurrentTime={handleSeek}
-						canSeek={canSeek}
-						seekEpochRef={voiceoverSeekEpochRef}
-						variant={mode === "media" ? "media" : "edit"}
-						onDropAsset={handleDropAsset}
-						videoSources={videoSources}
-						playing={playing}
-						onTogglePlay={togglePlay}
-						onAddVoiceover={openVoiceoverFlow}
-						onEditClip={setEditClipTarget}
-					/>
-				</div>
-			) : null}
+					className={v4.timelineResizeHandle}
+					role="separator"
+					aria-orientation="horizontal"
+					aria-label={te("shell.resizeTimeline")}
+					onPointerDown={startTimelineResize}
+				/>
+				<V4Timeline
+					onAnnotationRowCountChange={setAnnotationRowCount}
+					onPrivacyRowCountChange={setPrivacyRowCount}
+					tl={tl}
+					setCurrentTime={handleSeek}
+					canSeek={canSeek}
+					seekEpochRef={voiceoverSeekEpochRef}
+					onDropAsset={handleDropAsset}
+					videoSources={videoSources}
+					playing={playing}
+					onTogglePlay={togglePlay}
+					onAddVoiceover={openVoiceoverFlow}
+					onEditClip={setEditClipTarget}
+				/>
+			</div>
 
 			{/* Modals */}
 			<OpenProjectModal

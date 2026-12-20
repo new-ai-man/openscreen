@@ -3875,6 +3875,20 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         // Avatar GLB rastérisé (RGBA, 192²) ; lu uniquement quand trail_a.x > 0.5.
                         texture2d<float, access::sample> texAvatar [[texture(6)]])
 {
+    // mode 21 : projecteur — assombrit tout le cadre sauf un trou (dst_prev = x,y,w,h du trou en
+    // fractions du cadre). fx.x = 1 ovale ; fx.y = adoucissement ; color.a = intensité.
+    if (layer.mode > 20.5)
+    {
+        float2 p = (i.pout - layer.dst_prev.xy) / max(layer.dst_prev.zw, float2(1e-5));
+        float2 q = (p - 0.5) * 2.0;
+        float d = layer.fx.x > 0.5 ? length(q) : max(abs(q.x), abs(q.y));
+        float fw = max(layer.fx.y * 2.0, 0.001);
+        float lit = 1.0 - smoothstep(1.0 - fw * 0.5, 1.0 + fw * 0.5, d);
+        float a = layer.color.a * (1.0 - lit);
+        if (a <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+        return float4(0.0, 0.0, 0.0, a);
+    }
+
     // mode 20 : recopie d'un rendu 3D déjà prémultiplié en cache hors écran (curseur 3D ou
     // appareil), modulée par color.a et bornée par le rect de clip dans `dst_prev`.
     if (layer.mode > 19.5)

@@ -96,7 +96,11 @@
 		"blurShapeOval": "Elipsa",
 		"blurColorWhite": "Bílá",
 		"tipMovePlayhead": "Přesuňte přehrávací hlavici na překrývající se sekci anotace a vyberte položku.",
-		"typeImage": "Obrázek"
+		"typeImage": "Obrázek",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Žádný",
 		"shadowLight": "Lehký",
 		"shadowMedium": "Střední",
-		"shadowStrong": "Silný"
+		"shadowStrong": "Silný",
+		"moreSettings": "Další nastavení"
 	},
 	"stylePresets": {
 		"button": "Předvolby",
@@ -357,15 +362,38 @@
 		"rise": "Vynoření"
 	},
 	"facets": {
+		"media": "Média",
 		"transcript": "Přepis",
 		"captions": "Titulky",
 		"tips": {
+			"media": "Knihovna médií: importujte média nebo použijte předvolby",
 			"effects": "Kompozice: pozadí, rám, stín a odsazení",
 			"layout": "Rozvržení kamery: poloha, tvar a velikost kamery",
 			"audio": "Zvuk: výstupní úroveň celého videa",
 			"cursor": "Kurzor: styl, velikost a efekty",
 			"transcript": "Přepis: upravujte slova a stříhejte video"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Média projektu",
+		"presets": "Předvolby",
+		"tabImport": "Importovat",
+		"tabPresets": "Vestavěné",
+		"tabAll": "Vše",
+		"tabVideo": "Videa",
+		"tabAudio": "Zvuk",
+		"tabImage": "Obrázky",
+		"noResults": "Žádná odpovídající média.",
+		"builtinEmpty": "V této kategorii zatím nic není integrováno.",
+		"importHint": "Videa, obrázky nebo zvuk – vyberte více najednou",
+		"empty": "Zatím žádná média – importujte video, obrázek nebo zvuk výše.",
+		"importedCount": "Importováno {{count}} položek médií",
+		"alreadyOnTimeline": "{{label}} je již na časové ose",
+		"presetImages": "Obrázky",
+		"presetAudio": "Zvukové efekty",
+		"wallpaper": "Pozadí {{index}}",
+		"clickDown": "Kliknutí · stisk",
+		"clickUp": "Kliknutí · uvolnění"
 	},
 	"crop": {
 		"title": "Oříznutí",

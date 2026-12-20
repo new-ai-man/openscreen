@@ -398,6 +398,22 @@ interface Window {
 			canceled?: boolean;
 			message?: string;
 		}>;
+		// Unified media library import: videos, images and audio in one picker.
+		openMediaFilePicker: () => Promise<{
+			success: boolean;
+			files?: Array<{ kind: "video" | "audio"; path: string; name?: string }>;
+			errors?: string[];
+			canceled?: boolean;
+			message?: string;
+		}>;
+		// Import a bundled wallpaper or click-sound preset into user storage.
+		importPresetMedia: (presetId: string) => Promise<{
+			success: boolean;
+			kind?: "image" | "audio";
+			path?: string;
+			canceled?: boolean;
+			message?: string;
+		}>;
 		// Persist an in-editor voiceover take (raw MediaRecorder bytes) under the
 		// recordings dir, so it outlives the session like every other asset.
 		saveRecordedVoiceover: (data: ArrayBuffer) => Promise<{

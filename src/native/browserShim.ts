@@ -144,10 +144,59 @@ function pickVideoFileViaInput(): Promise<PickVideoResult> {
 	});
 }
 
+type PickMediaResult =
+	| {
+			success: true;
+			canceled: false;
+			files: Array<{ kind: "video" | "audio"; path: string; name: string }>;
+	  }
+	| { success: false; canceled: true };
+
+function pickMediaFilesViaInput(): Promise<PickMediaResult> {
+	return new Promise((resolve) => {
+		const input = document.createElement("input");
+		input.type = "file";
+		input.multiple = true;
+		input.accept = "video/*,audio/*,image/*";
+		input.style.position = "fixed";
+		input.style.top = "-9999px";
+		let settled = false;
+		const finish = (result: PickMediaResult) => {
+			if (settled) return;
+			settled = true;
+			input.remove();
+			resolve(result);
+		};
+		input.addEventListener("change", () => {
+			const picked = Array.from(input.files ?? []);
+			if (picked.length === 0) {
+				finish({ success: false, canceled: true });
+				return;
+			}
+			finish({
+				success: true,
+				canceled: false,
+				files: picked.map((file) => ({
+					kind: file.type.startsWith("audio/") ? "audio" : "video",
+					path: URL.createObjectURL(file),
+					name: file.name,
+				})),
+			});
+		});
+		input.addEventListener("cancel", () => finish({ success: false, canceled: true }));
+		document.body.appendChild(input);
+		input.click();
+	});
+}
+
 function createShimElectronAPI() {
 	return {
 		assetBaseUrl: "",
 		openVideoFilePicker: pickVideoFileViaInput,
+		openAudioFilePicker: () => Promise.resolve({ success: false, canceled: true }),
+		openMediaFilePicker: pickMediaFilesViaInput,
+		importPresetMedia: () =>
+			Promise.resolve({ success: false, message: "Presets need the desktop app" }),
 		openProjectFile: () => Promise.resolve({ success: false, canceled: true }),
 		pickExportSavePath: () => Promise.resolve({ success: false, canceled: true }),
 		writeExportToPath: () => Promise.resolve({ success: false }),

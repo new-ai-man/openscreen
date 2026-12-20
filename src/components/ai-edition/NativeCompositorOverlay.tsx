@@ -63,6 +63,7 @@ export function NativeCompositorOverlay({
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const previousActiveClipIdRef = useRef<string | null>(null);
+	const previousActiveCameraKeyRef = useRef<string | null>(null);
 	const document = useProjectStore((s) => s.document);
 	const currentTimeSec = useProjectStore((s) => s.currentTimeSec);
 	// ponytail: re-render whenever the webcam dim cache changes (the WebcamOverlay
@@ -151,6 +152,7 @@ export function NativeCompositorOverlay({
 	// via setNativeParam sans connaître cet overlay.
 	useEffect(() => {
 		previousActiveClipIdRef.current = null;
+		previousActiveCameraKeyRef.current = null;
 		setCurrentNativeViewId(viewId);
 		return () => setCurrentNativeViewId(null);
 	}, [viewId]);
@@ -249,18 +251,23 @@ export function NativeCompositorOverlay({
 		}
 		const native = getNativePosition();
 		const clipChanged = previousActiveClipIdRef.current !== activeClipId;
-		// Mise en pause pendant que la vue était sur un autre clip que la tête de lecture : elle
-		// y retourne, sans quoi le recalage en temps (`setNativeTime`) chercherait dans le
-		// mauvais fichier.
-		const nativeElsewhere = justPaused && native !== null && native.clipIndex !== activeClipIndex;
-		if (!clipChanged && !playbackModeChanged && !nativeElsewhere) {
-			return;
-		}
 		const asset = document.assets.find((candidate) => candidate.id === activeClip.assetId);
 		if (!asset?.originalPath) {
 			return;
 		}
 		const camera = assetCameraSource(asset);
+		const cameraKey = `${camera.path}\u0000${camera.offsetSec}`;
+		// Toggling the camera switch on the SAME clip (or relinking its camera) changes which
+		// decoder the native view should hold. Without re-sending the clip, the live player
+		// keeps the old webcam decoder alive and a later scene push paints it again.
+		const cameraChanged = previousActiveCameraKeyRef.current !== cameraKey;
+		// Mise en pause pendant que la vue était sur un autre clip que la tête de lecture : elle
+		// y retourne, sans quoi le recalage en temps (`setNativeTime`) chercherait dans le
+		// mauvais fichier.
+		const nativeElsewhere = justPaused && native !== null && native.clipIndex !== activeClipIndex;
+		if (!clipChanged && !cameraChanged && !playbackModeChanged && !nativeElsewhere) {
+			return;
+		}
 		const targetClipId = activeClipId;
 		// Sonde de fluidité (diagnostic) : sépare les mesures d'avant et d'après un
 		// franchissement de clip, qui se sont déjà révélées non comparables.
@@ -269,6 +276,7 @@ export function NativeCompositorOverlay({
 		}
 		pendingTargetClipIdRef.current = targetClipId;
 		previousActiveClipIdRef.current = targetClipId;
+		previousActiveCameraKeyRef.current = cameraKey;
 		if (playing && native !== null) {
 			const lead = nativeLeadSec(
 				native,
@@ -280,7 +288,8 @@ export function NativeCompositorOverlay({
 			// Une coupe franchie en lecture : la vue la franchit d'elle-même, au même endroit du
 			// programme. Un saut (clic ailleurs sur la timeline) la met loin : suivi tout de suite,
 			// sans attendre le délai du guet de dérive.
-			if (lead !== null && Math.abs(lead) <= NATIVE_DRIFT_TOLERANCE_SEC) {
+			// Le changement de caméra sur le même clip, lui, doit toujours être poussé.
+			if (!cameraChanged && lead !== null && Math.abs(lead) <= NATIVE_DRIFT_TOLERANCE_SEC) {
 				return;
 			}
 		}
@@ -318,6 +327,7 @@ export function NativeCompositorOverlay({
 				console.warn("[compositor-view] setActiveClip failed:", error);
 				if (previousActiveClipIdRef.current === targetClipId) {
 					previousActiveClipIdRef.current = null;
+					previousActiveCameraKeyRef.current = null;
 				}
 			});
 	}, [

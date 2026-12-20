@@ -193,6 +193,30 @@ describe("convertAnnotationKind", () => {
 		expect("space" in patch && patch.space === undefined).toBe(true);
 		expect(patch.position).toBeUndefined();
 	});
+
+	it("turns another annotation into a spotlight on the frame with default data", () => {
+		const text = region({ space: "frame", content: "hello" });
+		const patch = convertAnnotationKind(text, "spotlight", context);
+		expect(patch).toMatchObject({
+			type: "spotlight",
+			content: "",
+			space: "frame",
+			spotlightData: { shape: "rectangle", intensity: 0.55, feather: 0.15 },
+		});
+	});
+
+	it("drops spotlight data when leaving the spotlight kind", () => {
+		const spotlight = {
+			...region({ space: "frame", content: "" }),
+			type: "spotlight" as const,
+			spotlightData: { shape: "oval" as const, intensity: 0.8, feather: 0.3 },
+		};
+		const toBlur = convertAnnotationKind(spotlight, "blur", context);
+		expect(toBlur).toMatchObject({ type: "blur", spotlightData: undefined });
+		expect("space" in toBlur && toBlur.space === undefined).toBe(true);
+		const toText = convertAnnotationKind(spotlight, "text", context);
+		expect(toText).toMatchObject({ type: "text", spotlightData: undefined });
+	});
 });
 
 /** A text whose width grows with its size, as a real one does: 20 px per px of font. */

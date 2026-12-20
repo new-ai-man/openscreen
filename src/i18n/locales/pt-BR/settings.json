@@ -96,7 +96,11 @@
 		"blurShapeOval": "Oval",
 		"blurColorWhite": "Branco",
 		"tipMovePlayhead": "Mova o cursor de reprodução para a seção de anotação sobreposta e selecione um item.",
-		"typeImage": "Imagem"
+		"typeImage": "Imagem",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Nenhuma",
 		"shadowLight": "Leve",
 		"shadowMedium": "Média",
-		"shadowStrong": "Forte"
+		"shadowStrong": "Forte",
+		"moreSettings": "Mais configurações"
 	},
 	"stylePresets": {
 		"button": "Predefinições",
@@ -357,15 +362,38 @@
 		"rise": "Subir"
 	},
 	"facets": {
+		"media": "Mídia",
 		"transcript": "Transcrição",
 		"captions": "Legendas",
 		"tips": {
+			"media": "Biblioteca de mídia: importe mídia ou use predefinições",
 			"effects": "Composição: fundo, moldura, sombra e espaçamento",
 			"layout": "Layout da câmera: posição, formato e tamanho da câmera",
 			"audio": "Áudio: nível de saída de todo o vídeo",
 			"cursor": "Cursor: estilo, tamanho e efeitos",
 			"transcript": "Transcrição: edite as palavras para cortar o vídeo"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Mídia do projeto",
+		"presets": "Predefinições",
+		"tabImport": "Importar",
+		"tabPresets": "Integrado",
+		"tabAll": "Todos",
+		"tabVideo": "Vídeos",
+		"tabAudio": "Áudio",
+		"tabImage": "Imagens",
+		"noResults": "Nenhuma mídia correspondente.",
+		"builtinEmpty": "Ainda não há nada integrado nesta categoria.",
+		"importHint": "Vídeos, imagens ou áudios — selecione vários de uma vez",
+		"empty": "Nenhuma mídia ainda — importe vídeo, imagem ou áudio acima.",
+		"importedCount": "{{count}} mídias importadas",
+		"alreadyOnTimeline": "{{label}} já está na linha do tempo",
+		"presetImages": "Imagens",
+		"presetAudio": "Efeitos sonoros",
+		"wallpaper": "Papel de parede {{index}}",
+		"clickDown": "Clique · pressionar",
+		"clickUp": "Clique · soltar"
 	},
 	"crop": {
 		"title": "Cortar",

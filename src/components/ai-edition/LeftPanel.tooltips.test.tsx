@@ -126,6 +126,29 @@ async function tooltipOn(control: HTMLElement) {
 }
 
 describe("ChatStripPanel tooltips", () => {
+	it("renders the context meter as a ring and wires the full-height toggle", async () => {
+		const onToggleFullHeight = vi.fn();
+		const { container } = render(
+			<TooltipProvider>
+				<EditorDialogsProvider>
+					<ChatStripPanel fullHeight={false} onToggleFullHeight={onToggleFullHeight} />
+				</EditorDialogsProvider>
+			</TooltipProvider>,
+		);
+		const meter = container.querySelector('[role="img"][aria-label="chat.contextPercent"]');
+		expect(meter).not.toBeNull();
+		const ring = meter?.querySelector('svg[viewBox="0 0 18 18"]');
+		expect(ring).not.toBeNull();
+		expect(ring?.querySelector("circle[cx='9'][cy='9']")).not.toBeNull();
+
+		const toggle = screen.getByRole("button", { name: "chat.fullHeight" });
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).not.toHaveAttribute("title");
+		fireEvent.click(toggle);
+		expect(onToggleFullHeight).toHaveBeenCalledTimes(1);
+		expect((await tooltipOn(toggle)).text).toBe("chat.fullHeight");
+	});
+
 	it("names the header buttons in the shared tooltip, with no native title", async () => {
 		sessions.list = oneSession;
 		renderPanel();

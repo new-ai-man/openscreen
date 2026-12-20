@@ -1,0 +1,305 @@
+.previewHeader {
+	position: relative;
+	z-index: 20;
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--sp-2);
+	min-width: 0;
+	height: 44px;
+	padding: 0 10px;
+	box-sizing: border-box;
+	background: var(--bg);
+	border-bottom: 1px solid var(--border-soft);
+}
+
+.lead {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	flex: 0 1 auto;
+}
+
+.title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font: 600 12px/1.3 var(--font-body);
+	letter-spacing: 0.01em;
+	color: var(--fg-2);
+}
+
+.controls {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	margin-left: auto;
+	flex: 0 0 auto;
+}
+
+.controlBtn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 28px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--r-sm);
+	background: transparent;
+	color: var(--muted);
+	font: 500 12px/1 var(--font-body);
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background var(--motion-fast) var(--ease),
+		color var(--motion-fast) var(--ease);
+}
+
+.controlBtn:hover,
+.controlBtn[aria-expanded="true"] {
+	background: var(--surface-3);
+	color: var(--fg);
+}
+
+.controlBtn[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.controlBtn[aria-disabled="true"]:hover {
+	background: transparent;
+	color: var(--muted);
+}
+
+.cameraSwitch {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 28px;
+	padding: 0 6px 0 8px;
+	border: 0;
+	border-radius: var(--r-sm);
+	background: transparent;
+	color: var(--muted);
+	font: 500 12px/1 var(--font-body);
+	white-space: nowrap;
+	cursor: pointer;
+	flex: 0 0 auto;
+	transition:
+		background var(--motion-fast) var(--ease),
+		color var(--motion-fast) var(--ease);
+}
+
+.cameraSwitch:hover {
+	background: var(--surface-3);
+	color: var(--fg);
+}
+
+.cameraSwitch[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.cameraSwitch[aria-disabled="true"]:hover {
+	background: transparent;
+	color: var(--muted);
+}
+
+.cameraOn {
+	color: var(--fg-2);
+}
+
+.switchTrack {
+	position: relative;
+	flex: 0 0 auto;
+	width: 32px;
+	height: 18px;
+	border-radius: 9999px;
+	background: var(--border-hi);
+	transition: background 150ms ease;
+}
+
+.switchThumb {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--fg-emphasis);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+	transition: transform 150ms ease;
+}
+
+.cameraOn .switchTrack {
+	background: var(--brand);
+}
+
+.cameraOn .switchThumb {
+	transform: translateX(14px);
+}
+
+.controlLabel {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.ratioText {
+	color: var(--fg-2);
+	font-variant-numeric: tabular-nums;
+}
+
+.controlBtn[aria-expanded="true"] .ratioText,
+.controlBtn:hover .ratioText {
+	color: var(--fg);
+}
+
+.chevron {
+	flex: 0 0 auto;
+	opacity: 0.7;
+	transition: transform var(--motion-fast) var(--ease);
+}
+
+.controlBtn[aria-expanded="true"] .chevron {
+	transform: rotate(180deg);
+}
+
+/* Popover body (the PopoverContent supplies the surface, border and radius). */
+.menuHeading {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--sp-2);
+	margin-bottom: 8px;
+	font: 600 12px/1.3 var(--font-body);
+	color: var(--fg);
+}
+
+.menuHeadingValue {
+	font: 500 11px/1.3 var(--font-body);
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.optionRow,
+.optionBtn,
+.segmentBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-width: 0;
+	border: 1px solid var(--border-soft);
+	border-radius: var(--r-sm);
+	background: transparent;
+	color: var(--fg-2);
+	font: 500 12px/1.2 var(--font-body);
+	cursor: pointer;
+	transition:
+		background var(--motion-fast) var(--ease),
+		border-color var(--motion-fast) var(--ease),
+		color var(--motion-fast) var(--ease);
+}
+
+.optionRow:hover:not(:disabled),
+.optionBtn:hover:not(:disabled),
+.segmentBtn:hover:not(:disabled) {
+	background: var(--surface-3);
+	color: var(--fg);
+}
+
+.optionRow:disabled,
+.optionBtn:disabled,
+.segmentBtn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.optionActive,
+.optionActive:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.optionRow {
+	width: 100%;
+	height: 32px;
+	padding: 0 9px;
+	justify-content: flex-start;
+	margin-bottom: 8px;
+}
+
+.optionHint {
+	margin-left: auto;
+	font-size: 11px;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.check {
+	margin-left: auto;
+	flex: 0 0 auto;
+}
+
+.ratioGrid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 5px;
+}
+
+.optionBtn {
+	height: 30px;
+	padding: 0 6px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.optionBtn .check,
+.nativeBtn .check {
+	margin-left: 0;
+}
+
+.sectionLabel {
+	margin: 11px 0 6px;
+	font: 600 11px/1.3 var(--font-body);
+	color: var(--muted);
+}
+
+.nativeGrid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 5px;
+}
+
+.nativeBtn {
+	height: 30px;
+	padding: 0 7px;
+	font-size: 11px;
+}
+
+.segmented {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 5px;
+}
+
+.segmentBtn {
+	height: 30px;
+	padding: 0 8px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* When the stage gets narrow, keep the buttons and drop text before anything clips. */
+@container (max-width: 430px) {
+	.title,
+	.controlLabel:not(.ratioText) {
+		display: none;
+	}
+}

@@ -88,7 +88,9 @@
 		"audioFiles": "Аудиофайлы",
 		"openscreenProject": "Проект Bluer Screen",
 		"allFiles": "Все файлы",
-		"selectRecordingsFolder": "Выбрать папку для записей"
+		"selectRecordingsFolder": "Выбрать папку для записей",
+		"selectMedia": "Выберите медиафайлы",
+		"mediaFiles": "Видео, изображения и аудио"
 	},
 	"recording": {
 		"lowDiskSpace": "Недостаточно места на диске для начала записи (доступно только {{availableMb}} МБ). Освободите место или выберите другую папку для записей и повторите попытку.",

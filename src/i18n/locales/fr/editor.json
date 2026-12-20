@@ -460,6 +460,7 @@
 		"aiSettings": "Réglages IA",
 		"history": "Historique des conversations",
 		"newConversation": "Nouvelle conversation",
+		"fullHeight": "Pleine hauteur",
 		"untitledConversation": "Conversation",
 		"clickToRename": "Cliquer pour renommer",
 		"renameConversation": "Renommer la conversation",
@@ -606,6 +607,9 @@
 		"loop": "Boucle"
 	},
 	"shell": {
+		"dockInspector": "Faire glisser les paramètres à un autre emplacement ou échanger les panneaux",
+		"dockChat": "Faire glisser le chat à un autre emplacement ou échanger les panneaux",
+		"dockPreview": "Faire glisser l’aperçu à un autre emplacement ou échanger les panneaux",
 		"aiEditor": "Éditeur IA",
 		"resizeChatPanel": "Redimensionner le panneau de discussion",
 		"resizeInspector": "Redimensionner le panneau de l'inspecteur",

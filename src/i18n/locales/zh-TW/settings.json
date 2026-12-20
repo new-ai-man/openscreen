@@ -96,7 +96,11 @@
 		"blurShapeOval": "橢圓",
 		"blurColorWhite": "白色",
 		"tipMovePlayhead": "將播放頭移動到重疊的標註區域並選擇一個項目。",
-		"typeImage": "圖片"
+		"typeImage": "圖片",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "浮水印",
@@ -139,7 +143,8 @@
 		"shadowNone": "無",
 		"shadowLight": "輕",
 		"shadowMedium": "中",
-		"shadowStrong": "強"
+		"shadowStrong": "強",
+		"moreSettings": "更多設定"
 	},
 	"stylePresets": {
 		"button": "預設",
@@ -357,15 +362,38 @@
 		"rise": "上升"
 	},
 	"facets": {
+		"media": "媒體",
 		"transcript": "逐字稿",
 		"captions": "字幕",
 		"tips": {
+			"media": "媒體庫：匯入媒體或直接使用預設媒體",
 			"effects": "畫面合成：背景、外框、陰影和內邊距",
 			"layout": "攝影機版面：攝影機的位置、形狀和大小",
 			"audio": "音訊：整部影片的輸出音量",
 			"cursor": "游標：樣式、大小和效果",
 			"transcript": "逐字稿：編輯文字即可剪輯影片"
 		}
+	},
+	"mediaLibrary": {
+		"project": "專案媒體",
+		"presets": "預設媒體",
+		"tabImport": "匯入",
+		"tabPresets": "內建",
+		"tabAll": "全部",
+		"tabVideo": "影片",
+		"tabAudio": "音訊",
+		"tabImage": "圖片",
+		"noResults": "這裡沒有符合條件的媒體。",
+		"builtinEmpty": "這個分類下暫時沒有內建媒體。",
+		"importHint": "影片、圖片或音訊，可一次選擇多個",
+		"empty": "還沒有媒體 — 從上方匯入影片、圖片或音訊。",
+		"importedCount": "已匯入 {{count}} 個媒體",
+		"alreadyOnTimeline": "{{label}} 已在時間軸上",
+		"presetImages": "圖片",
+		"presetAudio": "音效",
+		"wallpaper": "桌布 {{index}}",
+		"clickDown": "點擊聲 · 按下",
+		"clickUp": "點擊聲 · 抬起"
 	},
 	"crop": {
 		"title": "裁剪",

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addLayoutChange, layoutRuns } from "@/lib/ai-edition/document/layout";
 import { type AxcutDocument, createEmptyDocument } from "@/lib/ai-edition/schema";
 import type { useTimeline } from "@/lib/ai-edition/store/useTimeline";
-import { LayoutLane } from "./LayoutLane";
+import { LAYOUT_BASE_ID, LayoutLane } from "./LayoutLane";
 
 const store = vi.hoisted(() => ({ getState: vi.fn() }));
 vi.mock("@/lib/ai-edition/store/projectStore", () => ({ useProjectStore: store }));
@@ -126,5 +126,26 @@ describe("layout boundary gestures", () => {
 		fireEvent.pointerUp(document);
 		expect(current.document).toBe(other);
 		expect(current.saveDocument).not.toHaveBeenCalled();
+	});
+});
+
+describe("layout lane base segment", () => {
+	it("paints the document default as a full-width segment when no layout run is stored", () => {
+		const canvasRef = { current: document.createElement("div") };
+		const selectRegion = vi.fn();
+		const tl = {
+			layoutSegments: [],
+			clips: footage().timeline.clips,
+			selection: null,
+			selectRegion,
+			moveLayoutBoundary: vi.fn(),
+		} as unknown as ReturnType<typeof useTimeline>;
+		render(
+			<LayoutLane tl={tl} total={10} canvasRef={canvasRef} pxPerSec={100} basePreset="no-webcam" />,
+		);
+		const segment = screen.getByRole("button", { name: /layouts.no-webcam/ });
+		fireEvent.click(segment);
+		expect(selectRegion).toHaveBeenCalledWith("layout", LAYOUT_BASE_ID);
+		expect(screen.queryByRole("button", { name: /layouts.moveBoundary/ })).toBeNull();
 	});
 });

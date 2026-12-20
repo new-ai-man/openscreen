@@ -460,6 +460,7 @@
 		"aiSettings": "AI設定",
 		"history": "会話履歴",
 		"newConversation": "新しい会話",
+		"fullHeight": "高さを最大に",
 		"untitledConversation": "会話",
 		"clickToRename": "クリックして名前を変更",
 		"renameConversation": "会話の名前を変更",
@@ -606,6 +607,9 @@
 		"loop": "ループ"
 	},
 	"shell": {
+		"dockInspector": "設定パネルを任意の位置へドラッグ、またはパネルを入れ替え",
+		"dockChat": "チャットパネルを任意の位置へドラッグ、またはパネルを入れ替え",
+		"dockPreview": "プレビューを任意の位置へドラッグ、またはパネルを入れ替え",
 		"aiEditor": "AI エディター",
 		"resizeChatPanel": "チャットパネルのサイズを変更",
 		"resizeInspector": "インスペクターパネルのサイズを変更",

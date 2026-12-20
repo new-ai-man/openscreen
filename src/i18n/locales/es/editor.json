@@ -460,6 +460,7 @@
 		"aiSettings": "Configuración de IA",
 		"history": "Historial de conversaciones",
 		"newConversation": "Nueva conversación",
+		"fullHeight": "Altura completa",
 		"untitledConversation": "Conversación",
 		"clickToRename": "Haz clic para renombrar",
 		"renameConversation": "Renombrar conversación",
@@ -606,6 +607,9 @@
 		"loop": "Bucle"
 	},
 	"shell": {
+		"dockInspector": "Arrastra la configuración a otra posición o intercambia paneles",
+		"dockChat": "Arrastra el chat a otra posición o intercambia paneles",
+		"dockPreview": "Arrastra la vista previa a otra posición o intercambia paneles",
 		"aiEditor": "Editor de IA",
 		"resizeChatPanel": "Redimensionar el panel de chat",
 		"resizeInspector": "Cambiar tamaño del panel del inspector",

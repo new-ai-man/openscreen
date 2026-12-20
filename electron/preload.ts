@@ -514,6 +514,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	openAudioFilePicker: () => {
 		return ipcRenderer.invoke("open-audio-file-picker");
 	},
+	openMediaFilePicker: () => {
+		return ipcRenderer.invoke("open-media-file-picker");
+	},
+	importPresetMedia: (presetId: string) => {
+		return ipcRenderer.invoke("import-preset-media", presetId);
+	},
 	saveRecordedVoiceover: (data: ArrayBuffer) => {
 		return ipcRenderer.invoke("save-recorded-voiceover", data);
 	},

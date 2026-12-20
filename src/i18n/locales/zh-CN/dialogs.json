@@ -88,7 +88,9 @@
 		"audioFiles": "音频文件",
 		"openscreenProject": "Bluer Screen 项目",
 		"allFiles": "所有文件",
-		"selectRecordingsFolder": "选择录制文件夹"
+		"selectRecordingsFolder": "选择录制文件夹",
+		"selectMedia": "选择媒体文件",
+		"mediaFiles": "视频、图片和音频"
 	},
 	"recording": {
 		"lowDiskSpace": "磁盘空间不足，无法开始录制（仅剩 {{availableMb}} MB 可用空间）。请释放空间或选择其他录制文件夹，然后重试。",

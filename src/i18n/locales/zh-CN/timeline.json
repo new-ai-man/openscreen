@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "请将播放头移到片段内部再切割",
 		"addAnnotation": "在当前时间添加文字、箭头、图片或模糊效果",
 		"addSpeed": "在当前时间添加变速效果",
-		"addCameraFullscreen": "在此更改布局"
+		"addCameraFullscreen": "在此更改布局",
+		"addSpotlight": "在当前时间添加聚光灯效果"
 	},
 	"hints": {
 		"pressZoom": "按 {{key}} 添加缩放",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "按 {{key}} 添加标注",
 		"pressAudio": "按 {{audioKey}} 添加音频，按 {{voiceoverKey}} 录制配音",
 		"pressSpeed": "按 {{key}} 添加速度",
-		"pressCameraFullscreen": "按 {{key}} 添加一个全屏摄像头片段"
+		"pressCameraFullscreen": "按 {{key}} 添加一个全屏摄像头片段",
+		"privacyEmpty": "暂无聚光灯或打码，点击工具栏「聚光灯」添加"
 	},
 	"labels": {
 		"pan": "平移",
@@ -34,7 +36,8 @@
 		"emptyText": "空文本",
 		"cameraFullscreen": "全屏摄像头",
 		"cameraFullscreenItem": "全屏摄像头 {{index}}",
-		"zoomFit": "适应时间轴"
+		"zoomFit": "适应时间轴",
+		"privacyItem": "聚光灯和打码"
 	},
 	"trails": {
 		"zoomIn": "放大过程：画面在缩放开始前逐渐放大",
@@ -89,7 +92,8 @@
 			"zoom": "缩放",
 			"autoFocus": "自动对焦",
 			"layout": "布局",
-			"clear": "清除"
+			"clear": "清除",
+			"spotlight": "聚光灯"
 		},
 		"arrangeClips": "排列片段",
 		"arrangeClipsHint": "拖动下方片段以重新排序，或拖入新片段",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "未检测到语音",
 		"smartCutsFailed": "转录失败 — 请在“媒体”中重试",
 		"addAudioTooltip": "添加音频",
-		"addedWord": "手动添加的文字：“{{word}}”，没有对应音频"
+		"addedWord": "手动添加的文字：“{{word}}”，没有对应音频",
+		"spotlightLabel": "聚光灯",
+		"blurLabel": "打码"
 	},
 	"audio": {
 		"addVoiceover": "添加配音",
@@ -141,7 +147,8 @@
 		"video": "视频片段",
 		"audio": "音频",
 		"effect": "特效",
-		"captionEmpty": "暂无字幕，在右侧字幕面板开启"
+		"captionEmpty": "暂无字幕，在右侧字幕面板开启",
+		"cameraPortrait": "摄像头人像"
 	},
 	"layouts": {
 		"title": "布局",

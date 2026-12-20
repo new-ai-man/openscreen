@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // Issue #420: the AI provider dialog used to be a `useState` inside LeftPanel's chat strip, so
-// it existed only in Edit mode with the chat panel expanded and nothing else could open it. It
-// is mounted once now, above the mode switch, and driven by EditorDialogsContext.
+// it existed only with the chat panel expanded and nothing else could open it. It is mounted
+// once now, above the editor body, and driven by EditorDialogsContext.
 //
 // These tests are about *reach*, not about the dialog's own screens: that the app menu's row
-// really opens it, that it opens in Media and Rec too, and that the row and the heading are one
-// string rather than two that can drift apart.
+// really opens it, and that the row and the heading are one string rather than two that can
+// drift apart.
 
 import "@testing-library/jest-dom";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -15,7 +15,7 @@ import { EditorDialogsProvider, useEditorDialogActions } from "@/contexts/Editor
 import { I18nProvider } from "@/contexts/I18nContext";
 import { ShortcutsProvider } from "@/contexts/ShortcutsContext";
 import { LOCALE_STORAGE_KEY } from "@/i18n/config";
-import { type EditorMode, EditorTopBar } from "./v4/EditorTopBar";
+import { EditorTopBar } from "./v4/EditorTopBar";
 
 // The dialog reads a provider snapshot over the native bridge the moment it opens. Answer with
 // an empty one: which providers exist is the registry's business, and this file's is the door.
@@ -51,12 +51,10 @@ const noop = () => {};
 
 /** The top bar as NewEditorShell builds it: the menu row's action is the context's opener, and
  *  nothing else in `actions` matters here. */
-function TopBar({ mode }: { mode: EditorMode }) {
+function TopBar() {
 	const { openDialog } = useEditorDialogActions();
 	return (
 		<EditorTopBar
-			mode={mode}
-			onModeChange={noop}
 			projectTitle="Demo Project"
 			dirty={false}
 			canExport={false}
@@ -86,14 +84,14 @@ function TopBar({ mode }: { mode: EditorMode }) {
 /** The App.tsx shape, minus the editor body: one provider, one dialog mount, and the top bar
  *  that has to reach it. Rendered with the real translations — the drift assertion below is
  *  only worth anything against real strings. */
-function renderEditorChrome(locale: string, mode: EditorMode = "edit") {
+function renderEditorChrome(locale: string) {
 	localStorage.setItem(LOCALE_STORAGE_KEY, locale);
 	return render(
 		<I18nProvider>
 			<ShortcutsProvider>
 				<TooltipProvider>
 					<EditorDialogsProvider>
-						<TopBar mode={mode} />
+						<TopBar />
 						<ProviderSettingsDialog />
 					</EditorDialogsProvider>
 				</TooltipProvider>
@@ -126,19 +124,6 @@ describe("ProviderSettings, reached from the app menu", () => {
 
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { name: /ai settings/i })).toBeInTheDocument();
-	});
-
-	it.each<EditorMode>([
-		"media",
-		"rec",
-	])("opens in %s mode, where the chat panel that used to own it does not exist", (mode) => {
-		// The reason the state was lifted. ChatStripPanel renders only under `mode === "edit" &&
-		// chatOpen`, so before this change the row would have been dead in both of these.
-		renderEditorChrome("en", mode);
-
-		openAiSettingsFromAppMenu();
-
-		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});
 
 	it("labels the menu row with the dialog's own heading, so the two cannot drift", () => {

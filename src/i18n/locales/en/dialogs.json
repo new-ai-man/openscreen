@@ -88,7 +88,9 @@
 		"audioFiles": "Audio files",
 		"openscreenProject": "Bluer Screen project",
 		"allFiles": "All files",
-		"selectRecordingsFolder": "Choose a recordings folder"
+		"selectRecordingsFolder": "Choose a recordings folder",
+		"selectMedia": "Choose media files",
+		"mediaFiles": "Videos, images and audio"
 	},
 	"recording": {
 		"lowDiskSpace": "Not enough disk space to start recording (only {{availableMb}} MB free). Free up space or choose a different recordings folder, then try again.",

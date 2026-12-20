@@ -460,6 +460,7 @@
 		"aiSettings": "Nastavení AI",
 		"history": "Historie konverzací",
 		"newConversation": "Nová konverzace",
+		"fullHeight": "Plná výška",
 		"untitledConversation": "Konverzace",
 		"clickToRename": "Klikněte pro přejmenování",
 		"renameConversation": "Přejmenovat konverzaci",
@@ -606,6 +607,9 @@
 		"loop": "Opakovat"
 	},
 	"shell": {
+		"dockInspector": "Přetáhněte nastavení na jiné místo nebo prohoďte panely",
+		"dockChat": "Přetáhněte chat na jiné místo nebo prohoďte panely",
+		"dockPreview": "Přetáhněte náhled na jiné místo nebo prohoďte panely",
 		"aiEditor": "AI editor",
 		"resizeChatPanel": "Změnit velikost panelu chatu",
 		"resizeInspector": "Změnit velikost panelu inspektoru",

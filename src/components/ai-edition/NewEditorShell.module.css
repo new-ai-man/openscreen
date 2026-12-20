@@ -348,12 +348,11 @@
 			var(--scene-sky-mid) 35%,
 			var(--scene-foliage) 70%,
 			var(--scene-foliage-d) 100%);
-	/* ponytail: the wallpaper card is a floating, rounded surface (per the v4
-	   design's preview frame) — rounded corners + a layered drop shadow lift it
-	   off the scene gradient. The custom background (wallpaperStyle) fills this
-	   card; the video sits on top with its own padding so the wallpaper shows
-	   around it. */
-	border-radius: 16px;
+	/* The preview card sits square: a layered drop shadow still lifts it off the scene
+	   gradient, without shaving the corners off the footage. The custom background
+	   (wallpaperStyle) fills this card; the video sits on top with its own padding so
+	   the wallpaper shows around it. */
+	border-radius: 0;
 	box-shadow:
 		0 40px 90px -30px rgba(0, 0, 0, 0.75),
 		0 12px 28px -12px rgba(0, 0, 0, 0.5),
@@ -1485,11 +1484,23 @@ textarea.control {
 	font: 500 12px/1.3 var(--font-body);
 	font-variant-numeric: tabular-nums;
 }
-.ctxPill .d {
-	width: 5px;
-	height: 5px;
-	border-radius: 50%;
-	background: var(--success);
+.ctxRing {
+	width: 16px;
+	height: 16px;
+	flex: 0 0 auto;
+}
+.ctxRingTrack {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	opacity: 0.24;
+}
+.ctxRingFill {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	transition: stroke-dashoffset var(--motion-fast) var(--ease);
 }
 .stripActions {
 	margin-left: auto;
@@ -1511,6 +1522,11 @@ textarea.control {
 .stripActions button:hover {
 	background: var(--surface-3);
 	color: var(--fg-2);
+}
+.stripActions button[aria-pressed="true"],
+.stripActions button[aria-pressed="true"]:hover {
+	background: var(--accent-soft);
+	color: var(--accent);
 }
 .stripActions button:disabled,
 .stripActions button[aria-disabled="true"] {

@@ -460,6 +460,7 @@
 		"aiSettings": "AI-instellingen",
 		"history": "Gespreksgeschiedenis",
 		"newConversation": "Nieuw gesprek",
+		"fullHeight": "Volledige hoogte",
 		"untitledConversation": "Gesprek",
 		"clickToRename": "Klik om te hernoemen",
 		"renameConversation": "Gesprek hernoemen",
@@ -606,6 +607,9 @@
 		"loop": "Herhalen"
 	},
 	"shell": {
+		"dockInspector": "Sleep instellingen naar een andere plek of wissel panelen",
+		"dockChat": "Sleep chat naar een andere plek of wissel panelen",
+		"dockPreview": "Sleep voorbeeld naar een andere plek of wissel panelen",
 		"aiEditor": "AI-editor",
 		"resizeChatPanel": "Formaat van chatpaneel wijzigen",
 		"resizeInspector": "Grootte van inspecteurpaneel aanpassen",

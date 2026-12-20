@@ -1459,6 +1459,24 @@ describe("useTimeline.addAnnotation", () => {
 		});
 	});
 
+	it("creates an empty spotlight with default shape, strength, and feather", async () => {
+		const { result } = renderTimeline();
+		await act(async () => {
+			await result.current.addAnnotation(undefined, "spotlight");
+		});
+		const annotations = useProjectStore.getState().document?.annotations ?? [];
+		expect(annotations).toHaveLength(1);
+		expect(annotations[0]).toMatchObject({
+			type: "spotlight",
+			content: "",
+			spotlightData: { shape: "rectangle", intensity: 0.55, feather: 0.15 },
+		});
+		expect(result.current.selection).toEqual({
+			kind: "annotation",
+			id: annotations[0].id,
+		});
+	});
+
 	it("centres the new text box and puts it on a dark plate that reads on any page", async () => {
 		const { result } = renderTimeline();
 		await act(async () => {

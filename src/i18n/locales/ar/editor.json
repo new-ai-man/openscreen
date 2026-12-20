@@ -460,6 +460,7 @@
 		"aiSettings": "إعدادات الذكاء الاصطناعي",
 		"history": "سجل المحادثات",
 		"newConversation": "محادثة جديدة",
+		"fullHeight": "ارتفاع كامل",
 		"untitledConversation": "محادثة",
 		"clickToRename": "انقر لإعادة التسمية",
 		"renameConversation": "إعادة تسمية المحادثة",
@@ -606,6 +607,9 @@
 		"loop": "تكرار"
 	},
 	"shell": {
+		"dockInspector": "اسحب الإعدادات إلى موضع آخر أو بدّل اللوحات",
+		"dockChat": "اسحب المحادثة إلى موضع آخر أو بدّل اللوحات",
+		"dockPreview": "اسحب المعاينة إلى موضع آخر أو بدّل اللوحات",
 		"aiEditor": "محرّر الذكاء الاصطناعي",
 		"resizeChatPanel": "تغيير حجم لوحة المحادثة",
 		"resizeInspector": "تغيير حجم لوحة الفحص",

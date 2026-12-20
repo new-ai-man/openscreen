@@ -34,8 +34,6 @@ import { formatFirstFixedBinding } from "@/lib/shortcuts";
 import { StylePresetsMenu } from "../StylePresetsMenu";
 import styles from "./EditorShellV4.module.css";
 
-export type EditorMode = "media" | "edit" | "rec";
-
 export interface TopBarActions {
 	openProject: () => void;
 	manageRecordings: () => void;
@@ -54,8 +52,6 @@ export interface TopBarActions {
 }
 
 interface EditorTopBarProps {
-	mode: EditorMode;
-	onModeChange: (mode: EditorMode) => void;
 	projectTitle: string | null;
 	dirty: boolean;
 	canExport: boolean;
@@ -73,15 +69,7 @@ function applyUpdate() {
 	});
 }
 
-const MODES: Array<{ id: EditorMode; labelKey: string }> = [
-	{ id: "media", labelKey: "topbar.modes.media" },
-	{ id: "edit", labelKey: "topbar.modes.edit" },
-	{ id: "rec", labelKey: "topbar.modes.rec" },
-];
-
 export function EditorTopBar({
-	mode,
-	onModeChange,
 	projectTitle,
 	dirty,
 	canExport,
@@ -97,14 +85,55 @@ export function EditorTopBar({
 	const savedLabel = dirty ? t("topbar.unsaved") : t("topbar.saved");
 	const updateBadge = useUpdateBadge();
 
-	// ponytail: the left side panel only renders in "edit" mode (see
-	// NewEditorShell body), so its toggle is meaningless in Media/Rec —
-	// hide the button (and its separator) there to keep the topbar honest.
-	const showChatToggle = mode === "edit";
 	return (
 		<header className={styles.topbar}>
-			<AppMenu actions={actions} />
-			<span className={styles.sep} aria-hidden />
+			{/* Left cluster: app menu, history and presets. Undo/redo used to sit across
+			    the bar with Export; grouping them beside the brand keeps the bar's two
+			    working halves (edit controls left, hand-off controls right) legible, and
+			    frees the middle for the project name. */}
+			<div className={styles.topbarLeft}>
+				<AppMenu actions={actions} />
+				<span className={styles.sep} aria-hidden />
+				{/* Always mounted, disabled when there is nothing to step to: the bar keeps its width
+				    and the pair reads as the history it is. Same handlers as Ctrl+Z / Ctrl+Shift+Z. */}
+				{/* `aria-disabled`, not `disabled`: a natively disabled button takes no pointer events,
+				    so the tooltip could never open on it. The click does nothing while it is set. */}
+				<Tooltip
+					content={tShortcuts("fixedActions.undo")}
+					shortcut={formatFirstFixedBinding("undo", isMac)}
+				>
+					<button
+						type="button"
+						className={styles.iconBtn}
+						aria-label={tShortcuts("fixedActions.undo")}
+						aria-disabled={!canUndo || undefined}
+						onClick={canUndo ? actions.undo : undefined}
+					>
+						<Undo2 size={16} />
+					</button>
+				</Tooltip>
+				<Tooltip
+					content={tShortcuts("fixedActions.redo")}
+					shortcut={formatFirstFixedBinding("redo", isMac)}
+				>
+					<button
+						type="button"
+						className={styles.iconBtn}
+						aria-label={tShortcuts("fixedActions.redo")}
+						aria-disabled={!canRedo || undefined}
+						onClick={canRedo ? actions.redo : undefined}
+					>
+						<Redo2 size={16} />
+					</button>
+				</Tooltip>
+				{/* A preset is the whole look the right panel's panes edit — Composition, camera,
+				    cursor — so its entry sits in the bar, reachable from every pane and mode,
+				    rather than in any one pane's header. */}
+				<StylePresetsMenu />
+			</div>
+
+			{/* Absolutely centred on the window (not the padded content box), so the project
+			    name is the one fixed point in the bar whatever the width of either cluster. */}
 			<span className={styles.projectSlot}>
 				<ProjectNameField title={projectTitle} onRename={actions.renameProject} />
 				{/* The saved state, as one dot right after the name it is about. Mounted with no
@@ -117,100 +146,46 @@ export function EditorTopBar({
 				</Tooltip>
 			</span>
 
-			<div className={styles.modeSwitch} role="tablist" aria-label={t("topbar.editorMode")}>
-				{MODES.map((m) => (
-					<button
-						key={m.id}
-						type="button"
-						role="tab"
-						aria-selected={mode === m.id}
-						// Feeds the hidden bold copy that reserves the selected width — see
-						// .modeSwitch button::before.
-						data-label={t(m.labelKey)}
-						onClick={() => onModeChange(m.id)}
-					>
-						<span className={styles.modeLabel}>{t(m.labelKey)}</span>
-					</button>
-				))}
-			</div>
-
-			{/* A preset is the whole look the right panel's panes edit — Composition, camera,
-			    cursor — so its entry sits in the bar, reachable from every pane and mode,
-			    rather than in any one pane's header. */}
-			{/* Always mounted, disabled when there is nothing to step to: the bar keeps its width
-			    and the pair reads as the history it is. Same handlers as Ctrl+Z / Ctrl+Shift+Z. */}
-			{/* `aria-disabled`, not `disabled`: a natively disabled button takes no pointer events,
-			    so the tooltip could never open on it. The click does nothing while it is set. */}
-			<Tooltip
-				content={tShortcuts("fixedActions.undo")}
-				shortcut={formatFirstFixedBinding("undo", isMac)}
-			>
-				<button
-					type="button"
-					className={styles.iconBtn}
-					aria-label={tShortcuts("fixedActions.undo")}
-					aria-disabled={!canUndo || undefined}
-					onClick={canUndo ? actions.undo : undefined}
-				>
-					<Undo2 size={16} />
-				</button>
-			</Tooltip>
-			<Tooltip
-				content={tShortcuts("fixedActions.redo")}
-				shortcut={formatFirstFixedBinding("redo", isMac)}
-			>
-				<button
-					type="button"
-					className={styles.iconBtn}
-					aria-label={tShortcuts("fixedActions.redo")}
-					aria-disabled={!canRedo || undefined}
-					onClick={canRedo ? actions.redo : undefined}
-				>
-					<Redo2 size={16} />
-				</button>
-			</Tooltip>
-			<StylePresetsMenu />
-			{updateBadge ? (
-				<Tooltip content={tCommon("actions.updateTo", { version: updateBadge.version })}>
-					<button
-						type="button"
-						className={styles.updateBtn}
-						aria-label={tCommon("actions.updateTo", { version: updateBadge.version })}
-						onClick={applyUpdate}
-					>
-						<CircleArrowDown size={15} />
-						<span className={styles.updateLabel}>{tCommon("actions.update")}</span>
-					</button>
-				</Tooltip>
-			) : null}
-			<button
-				type="button"
-				className={styles.exportBtn}
-				aria-label={t("topbar.export")}
-				onClick={actions.export}
-				disabled={!canExport}
-			>
-				<Download size={15} />
-				<span className={styles.exportLabel}>{t("topbar.export")}</span>
-			</button>
-			{/* The AI panel docks on the right in Edit mode, so its toggle lives at the right
-			    end of the bar too and follows the panel it opens. */}
-			{showChatToggle ? (
-				<>
-					<span className={styles.sep} aria-hidden />
-					<Tooltip content={t("topbar.toggleChatPanel")}>
+			{/* Right cluster stays at the far end: update, export and the AI panel toggle. */}
+			<div className={styles.topbarRight}>
+				{updateBadge ? (
+					<Tooltip content={tCommon("actions.updateTo", { version: updateBadge.version })}>
 						<button
 							type="button"
-							className={`${styles.iconBtn}${chatOpen ? ` ${styles.on}` : ""}`}
-							aria-label={t("topbar.toggleChatPanel")}
-							aria-pressed={chatOpen}
-							onClick={actions.toggleChat}
+							className={styles.updateBtn}
+							aria-label={tCommon("actions.updateTo", { version: updateBadge.version })}
+							onClick={applyUpdate}
 						>
-							<PanelRight size={17} />
+							<CircleArrowDown size={15} />
+							<span className={styles.updateLabel}>{tCommon("actions.update")}</span>
 						</button>
 					</Tooltip>
-				</>
-			) : null}
+				) : null}
+				<button
+					type="button"
+					className={styles.exportBtn}
+					aria-label={t("topbar.export")}
+					onClick={actions.export}
+					disabled={!canExport}
+				>
+					<Download size={15} />
+					<span className={styles.exportLabel}>{t("topbar.export")}</span>
+				</button>
+				{/* The AI panel docks on the right, so its toggle lives at the right end of the
+				    bar too and follows the panel it opens. */}
+				<span className={styles.sep} aria-hidden />
+				<Tooltip content={t("topbar.toggleChatPanel")}>
+					<button
+						type="button"
+						className={`${styles.iconBtn}${chatOpen ? ` ${styles.on}` : ""}`}
+						aria-label={t("topbar.toggleChatPanel")}
+						aria-pressed={chatOpen}
+						onClick={actions.toggleChat}
+					>
+						<PanelRight size={17} />
+					</button>
+				</Tooltip>
+			</div>
 		</header>
 	);
 }

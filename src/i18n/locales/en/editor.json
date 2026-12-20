@@ -460,6 +460,7 @@
 		"aiSettings": "AI settings",
 		"history": "Conversation history",
 		"newConversation": "New conversation",
+		"fullHeight": "Full height",
 		"untitledConversation": "Conversation",
 		"clickToRename": "Click to rename",
 		"renameConversation": "Rename conversation",
@@ -606,6 +607,9 @@
 		"loop": "Loop"
 	},
 	"shell": {
+		"dockInspector": "Drag settings to another slot or swap panels",
+		"dockChat": "Drag chat to another slot or swap panels",
+		"dockPreview": "Drag preview to another slot or swap panels",
 		"aiEditor": "AI editor",
 		"resizeChatPanel": "Resize chat panel",
 		"resizeInspector": "Resize inspector panel",

@@ -96,7 +96,11 @@
 		"blurShapeOval": "Ovaal",
 		"blurColorWhite": "Wit",
 		"tipMovePlayhead": "Verplaats de afspeelkop naar het overlappende annotatiegedeelte en selecteer een item.",
-		"typeImage": "Afbeelding"
+		"typeImage": "Afbeelding",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Geen",
 		"shadowLight": "Licht",
 		"shadowMedium": "Gemiddeld",
-		"shadowStrong": "Sterk"
+		"shadowStrong": "Sterk",
+		"moreSettings": "Meer instellingen"
 	},
 	"stylePresets": {
 		"button": "Presets",
@@ -357,15 +362,38 @@
 		"rise": "Opstijgen"
 	},
 	"facets": {
+		"media": "Media",
 		"transcript": "Transcriptie",
 		"captions": "Ondertitels",
 		"tips": {
+			"media": "Mediabibliotheek: importeer media of gebruik presets",
 			"effects": "Compositie: achtergrond, frame, schaduw en marge",
 			"layout": "Cameralay-out: positie, vorm en grootte van de camera",
 			"audio": "Audio: uitvoerniveau van de hele video",
 			"cursor": "Cursor: stijl, grootte en effecten",
 			"transcript": "Transcriptie: bewerk de woorden om de video te knippen"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Projectmedia",
+		"presets": "Presets",
+		"tabImport": "Importeren",
+		"tabPresets": "Ingebouwd",
+		"tabAll": "Alles",
+		"tabVideo": "Video's",
+		"tabAudio": "Audio",
+		"tabImage": "Afbeeldingen",
+		"noResults": "Geen media gevonden.",
+		"builtinEmpty": "Nog niets ingebouwd in deze categorie.",
+		"importHint": "Video's, afbeeldingen of audio — meerdere tegelijk kiezen",
+		"empty": "Nog geen media — importeer hierboven video, afbeelding of audio.",
+		"importedCount": "{{count}} media-items geïmporteerd",
+		"alreadyOnTimeline": "{{label}} staat al op de tijdlijn",
+		"presetImages": "Afbeeldingen",
+		"presetAudio": "Geluidseffecten",
+		"wallpaper": "Achtergrond {{index}}",
+		"clickDown": "Klik · indrukken",
+		"clickUp": "Klik · loslaten"
 	},
 	"crop": {
 		"title": "Bijsnijden",

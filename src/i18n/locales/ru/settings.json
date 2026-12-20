@@ -96,7 +96,11 @@
 		"blurShapeOval": "Овал",
 		"blurColorWhite": "Белый",
 		"tipMovePlayhead": "Переместите курсор воспроизведения к перекрывающейся секции аннотации и выберите элемент.",
-		"typeImage": "Изображение"
+		"typeImage": "Изображение",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Нет",
 		"shadowLight": "Лёгкая",
 		"shadowMedium": "Средняя",
-		"shadowStrong": "Сильная"
+		"shadowStrong": "Сильная",
+		"moreSettings": "Дополнительные настройки"
 	},
 	"stylePresets": {
 		"button": "Пресеты",
@@ -357,15 +362,38 @@
 		"rise": "Подъем"
 	},
 	"facets": {
+		"media": "Медиа",
 		"transcript": "Транскрипт",
 		"captions": "Субтитры",
 		"tips": {
+			"media": "Медиатека: импортируйте медиа или используйте пресеты",
 			"effects": "Композиция: фон, рамка, тень и отступ",
 			"layout": "Расположение камеры: положение, форма и размер камеры",
 			"audio": "Аудио: уровень выхода всего видео",
 			"cursor": "Курсор: стиль, размер и эффекты",
 			"transcript": "Транскрипт: правьте слова, чтобы вырезать видео"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Медиа проекта",
+		"presets": "Пресеты",
+		"tabImport": "Импорт",
+		"tabPresets": "Встроенные",
+		"tabAll": "Все",
+		"tabVideo": "Видео",
+		"tabAudio": "Аудио",
+		"tabImage": "Изображения",
+		"noResults": "Подходящих медиа нет.",
+		"builtinEmpty": "В этой категории пока нет встроенных материалов.",
+		"importHint": "Видео, изображения или аудио — можно выбрать несколько",
+		"empty": "Медиа пока нет — импортируйте видео, изображение или аудио выше.",
+		"importedCount": "Импортировано медиафайлов: {{count}}",
+		"alreadyOnTimeline": "{{label}} уже на шкале времени",
+		"presetImages": "Изображения",
+		"presetAudio": "Звуковые эффекты",
+		"wallpaper": "Обои {{index}}",
+		"clickDown": "Клик · нажатие",
+		"clickUp": "Клик · отпускание"
 	},
 	"crop": {
 		"title": "Обрезка",

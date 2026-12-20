@@ -96,7 +96,11 @@
 		"blurShapeOval": "楕円",
 		"blurColorWhite": "白",
 		"tipMovePlayhead": "重なっている注釈セクションに再生ヘッドを移動し、項目を選択します。",
-		"typeImage": "画像"
+		"typeImage": "画像",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "なし",
 		"shadowLight": "弱",
 		"shadowMedium": "中",
-		"shadowStrong": "強"
+		"shadowStrong": "強",
+		"moreSettings": "その他の設定"
 	},
 	"stylePresets": {
 		"button": "プリセット",
@@ -357,15 +362,38 @@
 		"rise": "上昇"
 	},
 	"facets": {
+		"media": "メディア",
 		"transcript": "文字起こし",
 		"captions": "字幕",
 		"tips": {
+			"media": "メディアライブラリ：メディアを読み込むか、プリセットをそのまま使用",
 			"effects": "コンポジション：背景、フレーム、影、余白",
 			"layout": "カメラレイアウト：カメラの位置、形状、サイズ",
 			"audio": "オーディオ：動画全体の出力レベル",
 			"cursor": "カーソル：スタイル、サイズ、エフェクト",
 			"transcript": "文字起こし：単語を編集して動画をカットします"
 		}
+	},
+	"mediaLibrary": {
+		"project": "プロジェクトのメディア",
+		"presets": "プリセット",
+		"tabImport": "インポート",
+		"tabPresets": "内蔵",
+		"tabAll": "すべて",
+		"tabVideo": "動画",
+		"tabAudio": "オーディオ",
+		"tabImage": "画像",
+		"noResults": "条件に合うメディアはありません。",
+		"builtinEmpty": "このカテゴリに内蔵メディアはまだありません。",
+		"importHint": "動画・画像・音声（複数選択可）",
+		"empty": "メディアはまだありません — 上から動画・画像・音声を読み込んでください。",
+		"importedCount": "{{count}} 件のメディアを読み込みました",
+		"alreadyOnTimeline": "{{label}} はすでにタイムラインにあります",
+		"presetImages": "画像",
+		"presetAudio": "効果音",
+		"wallpaper": "壁紙 {{index}}",
+		"clickDown": "クリック音 · 押す",
+		"clickUp": "クリック音 · 離す"
 	},
 	"crop": {
 		"title": "クロップ",

@@ -221,7 +221,7 @@ export interface SceneAnnotation {
 	/** See `SceneZoomRegion.underTrim`. Annotations need no extra gate — they are already
 	 *  drawn only while `startSec <= t < endSec` — so this only carries the intent. */
 	underTrim?: boolean;
-	kind: "text" | "image" | "figure" | "blur";
+	kind: "text" | "image" | "figure" | "blur" | "spotlight";
 	/** Which box `x`/`y`/`w`/`h` — and `text.fontSizeRel` — are fractions of. Absent means
 	 *  `"screen"`: a blur, or an annotation saved before frame placement. */
 	space?: "frame";
@@ -282,6 +282,16 @@ export interface SceneAnnotation {
 		intensity: number;
 		blockSize: number;
 		freehandPoints?: Array<{ x: number; y: number }>;
+	};
+	/** Present for `kind: "spotlight"`: a hole in a dimmed frame, measured in frame space. */
+	spotlight?: {
+		x: number;
+		y: number;
+		w: number;
+		h: number;
+		shape: "rectangle" | "oval";
+		intensity: number;
+		feather: number;
 	};
 }
 
@@ -1560,6 +1570,14 @@ export function buildSceneDescription(
 				webcamSourceSizeOf(visibleClips[0]),
 			)
 		: null;
+	// The scalar preset must be the RESOLVED one for the first clip, like `webcamRect`.
+	// Native falls back to it whenever no layout region is sampled yet; sending the raw
+	// setting (e.g. "picture-in-picture" on a clip whose camera is hidden) made it lay a
+	// camera out from `preset_placements` as soon as a stale webcam decoder was still live.
+	const scalarPreset = resolveWebcamLayoutPreset(
+		settings.webcamLayoutPreset,
+		visibleClips[0] ? clipHasCamera(visibleClips[0]) : false,
+	);
 	const webcamRect = computedLayout?.webcamRect
 		? toFrameFractions(computedLayout.webcamRect)
 		: null;
@@ -1577,7 +1595,7 @@ export function buildSceneDescription(
 		clips,
 		...(layoutRegions.length ? { layoutRegions } : {}),
 		layout: {
-			preset: settings.webcamLayoutPreset,
+			preset: scalarPreset,
 			// web-consistent 0..1 fraction of the canvas reference dimension
 			// (see `SceneLayout.webcamSize` for the consumer-facing semantics).
 			webcamSize: webcamSizeToFraction(settings.webcamSizePreset),
@@ -1592,10 +1610,7 @@ export function buildSceneDescription(
 				: null,
 			// Gated by the preset: the block layouts size their camera off the screen
 			// box, so it must never shrink mid-zoom (the UI hides the toggle too).
-			webcamReactiveZoom: resolveWebcamReactiveZoom(
-				settings.webcamLayoutPreset,
-				settings.webcamReactiveZoom,
-			),
+			webcamReactiveZoom: resolveWebcamReactiveZoom(scalarPreset, settings.webcamReactiveZoom),
 			webcamAnchor: settings.webcamAnchor,
 			webcamCrop: settings.webcamCropRegion,
 			webcamRect,
@@ -1709,6 +1724,15 @@ export function buildSceneDescription(
 				const verticalAlign =
 					(region as { verticalAlign?: "top" | "bottom" }).verticalAlign ??
 					(region.annotationSource === "auto-caption" ? "bottom" : undefined);
+				const spotlightHole =
+					region.type === "spotlight"
+						? {
+								x: region.position.x / 100,
+								y: region.position.y / 100,
+								w: region.size.width / 100,
+								h: region.size.height / 100,
+							}
+						: null;
 				const base = {
 					id: region.id,
 					startSec: region.startMs / 1000,
@@ -1716,13 +1740,14 @@ export function buildSceneDescription(
 					clipIndex: region.clipIndex,
 					...(region.underTrim ? { underTrim: true as const } : {}),
 					kind: region.type,
-					...(space ? { space } : {}),
+					...(spotlightHole ? { space: "frame" as const } : space ? { space } : {}),
 					// Authored as percentages of the box named by `space` — the screen rect unless
-					// this is a caption; the native side wants fractions either way.
-					x: region.position.x / 100,
-					y: region.position.y / 100,
-					w: region.size.width / 100,
-					h: region.size.height / 100,
+					// this is a caption; the native side wants fractions either way. A spotlight
+					// covers the whole frame and carries its hole inside `spotlight`.
+					x: spotlightHole ? 0 : region.position.x / 100,
+					y: spotlightHole ? 0 : region.position.y / 100,
+					w: spotlightHole ? 1 : region.size.width / 100,
+					h: spotlightHole ? 1 : region.size.height / 100,
 					zIndex: region.zIndex,
 				} as const;
 				if (region.type === "text") {
@@ -1767,6 +1792,18 @@ export function buildSceneDescription(
 							direction: figure?.arrowDirection ?? "right",
 							color: figure?.color ?? "#34B27B",
 							strokeWidth: figure?.strokeWidth ?? 4,
+						},
+					};
+				}
+				if (region.type === "spotlight") {
+					const spotlight = region.spotlightData;
+					return {
+						...base,
+						spotlight: {
+							...spotlightHole!,
+							shape: spotlight?.shape === "oval" ? ("oval" as const) : ("rectangle" as const),
+							intensity: spotlight?.intensity ?? 0.55,
+							feather: spotlight?.feather ?? 0.15,
 						},
 					};
 				}

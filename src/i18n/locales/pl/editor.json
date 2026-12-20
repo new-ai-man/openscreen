@@ -460,6 +460,7 @@
 		"aiSettings": "Ustawienia AI",
 		"history": "Historia rozmów",
 		"newConversation": "Nowa rozmowa",
+		"fullHeight": "Pełna wysokość",
 		"untitledConversation": "Rozmowa",
 		"clickToRename": "Kliknij, aby zmienić nazwę",
 		"renameConversation": "Zmień nazwę rozmowy",
@@ -606,6 +607,9 @@
 		"loop": "Zapętl"
 	},
 	"shell": {
+		"dockInspector": "Przeciągnij ustawienia w inne miejsce lub zamień panele",
+		"dockChat": "Przeciągnij czat w inne miejsce lub zamień panele",
+		"dockPreview": "Przeciągnij podgląd w inne miejsce lub zamień panele",
 		"aiEditor": "Edytor AI",
 		"resizeChatPanel": "Zmień rozmiar panelu czatu",
 		"resizeInspector": "Zmień rozmiar panelu inspektora",

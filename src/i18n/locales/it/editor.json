@@ -460,6 +460,7 @@
 		"aiSettings": "Impostazioni IA",
 		"history": "Cronologia delle conversazioni",
 		"newConversation": "Nuova conversazione",
+		"fullHeight": "Altezza intera",
 		"untitledConversation": "Conversazione",
 		"clickToRename": "Clicca per rinominare",
 		"renameConversation": "Rinomina conversazione",
@@ -606,6 +607,9 @@
 		"loop": "Ripeti"
 	},
 	"shell": {
+		"dockInspector": "Trascina le impostazioni in un’altra posizione o scambia i pannelli",
+		"dockChat": "Trascina la chat in un’altra posizione o scambia i pannelli",
+		"dockPreview": "Trascina l’anteprima in un’altra posizione o scambia i pannelli",
 		"aiEditor": "Editor IA",
 		"resizeChatPanel": "Ridimensiona il pannello chat",
 		"resizeInspector": "Ridimensiona il pannello ispettore",

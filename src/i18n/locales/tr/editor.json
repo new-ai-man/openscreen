@@ -460,6 +460,7 @@
 		"aiSettings": "Yapay zeka ayarları",
 		"history": "Konuşma geçmişi",
 		"newConversation": "Yeni konuşma",
+		"fullHeight": "Tam yükseklik",
 		"untitledConversation": "Konuşma",
 		"clickToRename": "Yeniden adlandırmak için tıklayın",
 		"renameConversation": "Konuşmayı yeniden adlandır",
@@ -606,6 +607,9 @@
 		"loop": "Döngü"
 	},
 	"shell": {
+		"dockInspector": "Ayarları başka bir konuma sürükleyin veya panelleri değiştirin",
+		"dockChat": "Sohbeti başka bir konuma sürükleyin veya panelleri değiştirin",
+		"dockPreview": "Önizlemeyi başka bir konuma sürükleyin veya panelleri değiştirin",
 		"aiEditor": "Yapay zekâ düzenleyici",
 		"resizeChatPanel": "Sohbet panelini yeniden boyutlandır",
 		"resizeInspector": "Denetçi panelini yeniden boyutlandır",

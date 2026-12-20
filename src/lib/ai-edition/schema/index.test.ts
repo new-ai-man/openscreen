@@ -160,6 +160,23 @@ describe("axcut-schema v9", () => {
 		expect(region.annotationSource).toBeUndefined();
 	});
 
+	it("accepts a spotlight region and keeps its spotlight data", () => {
+		const region = annotationRegionSchema.parse({
+			id: "ann_spot",
+			startMs: 0,
+			endMs: 1500,
+			type: "spotlight",
+			content: "",
+			position: { x: 20, y: 30 },
+			size: { width: 40, height: 20 },
+			style: {},
+			zIndex: 1,
+			spotlightData: { shape: "oval", intensity: 0.7, feather: 0.2 },
+		});
+		expect(region.type).toBe("spotlight");
+		expect(region.spotlightData).toEqual({ shape: "oval", intensity: 0.7, feather: 0.2 });
+	});
+
 	it("keeps the remembered background colour through a save-path parse", () => {
 		// Le chemin d'enregistrement valide le document dans le processus principal, et zod jette
 		// tout champ non déclaré : une mémoire que l'interface écrit mais que le schéma ignore
@@ -1185,7 +1202,7 @@ describe("v7 -> v8 default ratio pin", () => {
 		}
 	});
 
-	it("leaves a current document alone, so a new project keeps reading the Auto default", () => {
+	it("leaves a current document alone, so a new project keeps using the default at read time", () => {
 		const fresh = createEmptyDocument({ projectId: "p", title: "t" });
 		expect(upgradeV7DocumentToV8(fresh)).toBe(fresh);
 		expect(fresh.legacyEditor).toBeNull();

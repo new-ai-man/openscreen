@@ -96,7 +96,11 @@
 		"blurShapeOval": "Oval",
 		"blurColorWhite": "Weiß",
 		"tipMovePlayhead": "Bewege den Abspielkopf zum überlappenden Anmerkungsabschnitt und wähle ein Element aus.",
-		"typeImage": "Bild"
+		"typeImage": "Bild",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Keiner",
 		"shadowLight": "Leicht",
 		"shadowMedium": "Mittel",
-		"shadowStrong": "Stark"
+		"shadowStrong": "Stark",
+		"moreSettings": "Weitere Einstellungen"
 	},
 	"stylePresets": {
 		"button": "Vorgaben",
@@ -357,15 +362,38 @@
 		"rise": "Aufsteigen"
 	},
 	"facets": {
+		"media": "Medien",
 		"transcript": "Transkript",
 		"captions": "Untertitel",
 		"tips": {
+			"media": "Medienbibliothek: Medien importieren oder Presets direkt nutzen",
 			"effects": "Komposition: Hintergrund, Rahmen, Schatten und Abstand",
 			"layout": "Kamera-Layout: Position, Form und Größe der Kamera",
 			"audio": "Audio: Ausgangspegel des ganzen Videos",
 			"cursor": "Cursor: Stil, Größe und Effekte",
 			"transcript": "Transkript: Wörter bearbeiten, um das Video zu schneiden"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Projektmedien",
+		"presets": "Presets",
+		"tabImport": "Importieren",
+		"tabPresets": "Integriert",
+		"tabAll": "Alle",
+		"tabVideo": "Videos",
+		"tabAudio": "Audio",
+		"tabImage": "Bilder",
+		"noResults": "Keine passenden Medien.",
+		"builtinEmpty": "In dieser Kategorie ist noch nichts integriert.",
+		"importHint": "Videos, Bilder oder Audio – auch mehrere auf einmal",
+		"empty": "Noch keine Medien – importiere oben Video, Bild oder Audio.",
+		"importedCount": "{{count}} Medien importiert",
+		"alreadyOnTimeline": "{{label}} ist bereits auf der Zeitleiste",
+		"presetImages": "Bilder",
+		"presetAudio": "Soundeffekte",
+		"wallpaper": "Hintergrund {{index}}",
+		"clickDown": "Klick · Drücken",
+		"clickUp": "Klick · Loslassen"
 	},
 	"crop": {
 		"title": "Zuschneiden",

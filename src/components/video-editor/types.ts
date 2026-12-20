@@ -332,7 +332,7 @@ export interface CameraFullscreenRegion {
 	endMs: number;
 }
 
-export type AnnotationType = "text" | "image" | "figure" | "blur";
+export type AnnotationType = "text" | "image" | "figure" | "blur" | "spotlight";
 
 export type ArrowDirection =
 	| "up"
@@ -360,6 +360,12 @@ export const DEFAULT_BLUR_INTENSITY = 12;
 export const MIN_BLUR_BLOCK_SIZE = 4;
 export const MAX_BLUR_BLOCK_SIZE = 48;
 export const DEFAULT_BLUR_BLOCK_SIZE = 12;
+
+export interface SpotlightData {
+	shape: "rectangle" | "oval";
+	intensity: number;
+	feather: number;
+}
 
 export interface BlurData {
 	type: BlurType;
@@ -420,6 +426,7 @@ export interface AnnotationRegion {
 	annotationSource?: "auto-caption";
 	figureData?: FigureData;
 	blurData?: BlurData;
+	spotlightData?: SpotlightData;
 }
 
 export const DEFAULT_ANNOTATION_POSITION: AnnotationPosition = {
@@ -461,6 +468,12 @@ export const DEFAULT_BLUR_FREEHAND_POINTS: Array<{ x: number; y: number }> = [
 	{ x: 22, y: 84 },
 	{ x: 8, y: 58 },
 ];
+
+export const DEFAULT_SPOTLIGHT_DATA: SpotlightData = {
+	shape: "rectangle",
+	intensity: 0.55,
+	feather: 0.15,
+};
 
 export const DEFAULT_BLUR_DATA: BlurData = {
 	type: "mosaic",

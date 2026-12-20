@@ -96,7 +96,11 @@
 		"blurShapeOval": "Óvalo",
 		"blurColorWhite": "Blanco",
 		"tipMovePlayhead": "Mueve el cabezal de reproducción a la sección de anotación superpuesta y selecciona un elemento.",
-		"typeImage": "Imagen"
+		"typeImage": "Imagen",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Ninguna",
 		"shadowLight": "Suave",
 		"shadowMedium": "Media",
-		"shadowStrong": "Fuerte"
+		"shadowStrong": "Fuerte",
+		"moreSettings": "Más ajustes"
 	},
 	"stylePresets": {
 		"button": "Preajustes",
@@ -357,15 +362,38 @@
 		"rise": "Ascender"
 	},
 	"facets": {
+		"media": "Medios",
 		"transcript": "Transcripción",
 		"captions": "Subtítulos",
 		"tips": {
+			"media": "Biblioteca de medios: importa medios o usa los ajustes predefinidos",
 			"effects": "Composición: fondo, marco, sombra y relleno",
 			"layout": "Disposición de cámara: posición, forma y tamaño de la cámara",
 			"audio": "Audio: nivel de salida de todo el video",
 			"cursor": "Cursor: estilo, tamaño y efectos",
 			"transcript": "Transcripción: edita las palabras para cortar el video"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Medios del proyecto",
+		"presets": "Preajustes",
+		"tabImport": "Importar",
+		"tabPresets": "Integrado",
+		"tabAll": "Todo",
+		"tabVideo": "Vídeos",
+		"tabAudio": "Audio",
+		"tabImage": "Imágenes",
+		"noResults": "No hay medios que coincidan.",
+		"builtinEmpty": "Aún no hay nada integrado en esta categoría.",
+		"importHint": "Vídeos, imágenes o audio: selecciona varios a la vez",
+		"empty": "Aún no hay medios: importa un vídeo, una imagen o audio arriba.",
+		"importedCount": "Se importaron {{count}} medios",
+		"alreadyOnTimeline": "{{label}} ya está en la línea de tiempo",
+		"presetImages": "Imágenes",
+		"presetAudio": "Efectos de sonido",
+		"wallpaper": "Fondo de pantalla {{index}}",
+		"clickDown": "Clic · pulsar",
+		"clickUp": "Clic · soltar"
 	},
 	"crop": {
 		"title": "Recortar",

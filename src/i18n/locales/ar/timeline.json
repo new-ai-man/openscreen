@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "حرّك مؤشر التشغيل داخل مقطع لقصه",
 		"addAnnotation": "إضافة نص أو سهم أو صورة أو تمويه عند الوقت الحالي",
 		"addSpeed": "إضافة تغيير في السرعة عند الوقت الحالي",
-		"addCameraFullscreen": "تغيير التخطيط هنا"
+		"addCameraFullscreen": "تغيير التخطيط هنا",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "اضغط {{key}} لإضافة تكبير",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "اضغط {{key}} لإضافة شرح",
 		"pressAudio": "اضغط {{audioKey}} لإضافة صوت، و{{voiceoverKey}} لتسجيل تعليق صوتي",
 		"pressSpeed": "اضغط {{key}} لإضافة سرعة",
-		"pressCameraFullscreen": "اضغط {{key}} لإضافة مقطع كاميرا كاملة الشاشة"
+		"pressCameraFullscreen": "اضغط {{key}} لإضافة مقطع كاميرا كاملة الشاشة",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "تحريك",
@@ -34,7 +36,8 @@
 		"emptyText": "نص فارغ",
 		"cameraFullscreen": "كاميرا كاملة الشاشة",
 		"cameraFullscreenItem": "كاميرا كاملة الشاشة {{index}}",
-		"zoomFit": "ملاءمة المخطط الزمني"
+		"zoomFit": "ملاءمة المخطط الزمني",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "التكبير التدريجي: تقترب الصورة حتى بداية التكبير",
@@ -89,7 +92,8 @@
 			"zoom": "تكبير",
 			"autoFocus": "تركيز تلقائي",
 			"layout": "تخطيط",
-			"clear": "إزالة"
+			"clear": "إزالة",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "ترتيب المقاطع",
 		"arrangeClipsHint": "اسحب المقاطع أدناه لإعادة ترتيبها أو إسقاط مقاطع جديدة",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "لم يتم اكتشاف كلام",
 		"smartCutsFailed": "فشل النسخ — أعد المحاولة من قسم الوسائط",
 		"addAudioTooltip": "إضافة صوت",
-		"addedWord": "كلمة مضافة: \"{{word}}\" — لا صوت خلفها"
+		"addedWord": "كلمة مضافة: \"{{word}}\" — لا صوت خلفها",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "إضافة تعليق صوتي",
@@ -141,7 +147,8 @@
 		"video": "مقاطع الفيديو",
 		"audio": "الصوت",
 		"effect": "المؤثرات",
-		"captionEmpty": "لا توجد ترجمات بعد — يمكنك تفعيلها من لوحة الترجمة"
+		"captionEmpty": "لا توجد ترجمات بعد — يمكنك تفعيلها من لوحة الترجمة",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "التخطيطات",

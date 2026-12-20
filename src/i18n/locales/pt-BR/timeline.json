@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Mova o cursor para dentro de um clipe para dividi-lo",
 		"addAnnotation": "Adicionar texto, seta, imagem ou desfoque no momento atual",
 		"addSpeed": "Adicionar uma mudança de velocidade no momento atual",
-		"addCameraFullscreen": "Alterar disposição aqui"
+		"addCameraFullscreen": "Alterar disposição aqui",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Pressione {{key}} para adicionar zoom",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Pressione {{key}} para adicionar anotação",
 		"pressAudio": "Pressione {{audioKey}} para adicionar áudio, {{voiceoverKey}} para gravar uma narração",
 		"pressSpeed": "Pressione {{key}} para adicionar velocidade",
-		"pressCameraFullscreen": "Pressione {{key}} para adicionar um segmento de Câmera em Tela Cheia"
+		"pressCameraFullscreen": "Pressione {{key}} para adicionar um segmento de Câmera em Tela Cheia",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Mover",
@@ -34,7 +36,8 @@
 		"emptyText": "Texto vazio",
 		"cameraFullscreen": "Câmera em Tela Cheia",
 		"cameraFullscreenItem": "Câmera em Tela Cheia {{index}}",
-		"zoomFit": "Ajustar linha do tempo"
+		"zoomFit": "Ajustar linha do tempo",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Aproximação: a visão se aproxima até o início do zoom",
@@ -89,7 +92,8 @@
 			"zoom": "Zoom",
 			"autoFocus": "Foco automático",
 			"layout": "Layout",
-			"clear": "Limpar"
+			"clear": "Limpar",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Organizar clipes",
 		"arrangeClipsHint": "Arraste os clipes abaixo para reordená-los ou solte novos",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "Nenhuma fala detectada",
 		"smartCutsFailed": "Falha na transcrição — tente de novo em Mídia",
 		"addAudioTooltip": "Adicionar áudio",
-		"addedWord": "Palavra adicionada: \"{{word}}\" — sem áudio por trás"
+		"addedWord": "Palavra adicionada: \"{{word}}\" — sem áudio por trás",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Adicionar narração",
@@ -141,7 +147,8 @@
 		"video": "Clipes de vídeo",
 		"audio": "Áudio",
 		"effect": "Efeitos",
-		"captionEmpty": "Ainda sem legendas — ative-as no painel Legendas"
+		"captionEmpty": "Ainda sem legendas — ative-as no painel Legendas",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Disposições",

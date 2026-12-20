@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "請將播放頭移到片段內部再切割",
 		"addAnnotation": "在目前時間新增文字、箭頭、圖片或模糊效果",
 		"addSpeed": "在目前時間新增變速效果",
-		"addCameraFullscreen": "在此變更版面配置"
+		"addCameraFullscreen": "在此變更版面配置",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "按 {{key}} 新增縮放",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "按 {{key}} 新增標註",
 		"pressAudio": "按 {{audioKey}} 新增音訊，按 {{voiceoverKey}} 錄製配音",
 		"pressSpeed": "按 {{key}} 新增速度",
-		"pressCameraFullscreen": "按 {{key}} 新增一個全螢幕攝影機片段"
+		"pressCameraFullscreen": "按 {{key}} 新增一個全螢幕攝影機片段",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "平移",
@@ -34,7 +36,8 @@
 		"emptyText": "空文字",
 		"cameraFullscreen": "全螢幕攝影機",
 		"cameraFullscreenItem": "全螢幕攝影機 {{index}}",
-		"zoomFit": "符合時間軸"
+		"zoomFit": "符合時間軸",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "放大過程：畫面在縮放開始前逐漸放大",
@@ -89,7 +92,8 @@
 			"zoom": "縮放",
 			"autoFocus": "自動對焦",
 			"layout": "版面配置",
-			"clear": "清除"
+			"clear": "清除",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "排列片段",
 		"arrangeClipsHint": "拖曳下方片段以重新排序，或拖曳新片段至此",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "未偵測到語音",
 		"smartCutsFailed": "轉錄失敗 — 請在「媒體」中重試",
 		"addAudioTooltip": "新增音訊",
-		"addedWord": "已加入的字詞：「{{word}}」— 背後沒有聲音"
+		"addedWord": "已加入的字詞：「{{word}}」— 背後沒有聲音",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "新增旁白",
@@ -141,7 +147,8 @@
 		"video": "影片片段",
 		"audio": "音訊",
 		"effect": "特效",
-		"captionEmpty": "尚無字幕，在右側字幕面板開啟"
+		"captionEmpty": "尚無字幕，在右側字幕面板開啟",
+		"cameraPortrait": "攝影機人像"
 	},
 	"layouts": {
 		"title": "版面配置",

@@ -96,7 +96,11 @@
 		"blurShapeOval": "Owal",
 		"blurColorWhite": "Biały",
 		"tipMovePlayhead": "Przesuń głowicę odtwarzania do miejsca z nakładającymi się adnotacjami i wybierz element.",
-		"typeImage": "Obraz"
+		"typeImage": "Obraz",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Brak",
 		"shadowLight": "Lekki",
 		"shadowMedium": "Średni",
-		"shadowStrong": "Mocny"
+		"shadowStrong": "Mocny",
+		"moreSettings": "Więcej ustawień"
 	},
 	"stylePresets": {
 		"button": "Gotowe ustawienia",
@@ -357,15 +362,38 @@
 		"rise": "Wznoszenie"
 	},
 	"facets": {
+		"media": "Media",
 		"transcript": "Transkrypcja",
 		"captions": "Napisy",
 		"tips": {
+			"media": "Biblioteka mediów: importuj media lub korzystaj z presetów",
 			"effects": "Kompozycja: tło, ramka, cień i odstęp",
 			"layout": "Układ kamery: położenie, kształt i rozmiar kamery",
 			"audio": "Dźwięk: poziom wyjściowy całego wideo",
 			"cursor": "Kursor: styl, rozmiar i efekty",
 			"transcript": "Transkrypcja: edytuj słowa, aby przyciąć wideo"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Media projektu",
+		"presets": "Presety",
+		"tabImport": "Importuj",
+		"tabPresets": "Wbudowane",
+		"tabAll": "Wszystkie",
+		"tabVideo": "Wideo",
+		"tabAudio": "Audio",
+		"tabImage": "Obrazy",
+		"noResults": "Brak pasujących mediów.",
+		"builtinEmpty": "Brak wbudowanych materiałów w tej kategorii.",
+		"importHint": "Wideo, obrazy lub audio — wybierz kilka naraz",
+		"empty": "Brak mediów — zaimportuj wideo, obraz lub audio powyżej.",
+		"importedCount": "Zaimportowano {{count}} elementów",
+		"alreadyOnTimeline": "{{label}} jest już na osi czasu",
+		"presetImages": "Obrazy",
+		"presetAudio": "Efekty dźwiękowe",
+		"wallpaper": "Tapeta {{index}}",
+		"clickDown": "Kliknięcie · w dół",
+		"clickUp": "Kliknięcie · w górę"
 	},
 	"crop": {
 		"title": "Kadrowanie",

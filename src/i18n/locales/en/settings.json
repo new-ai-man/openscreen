@@ -96,7 +96,11 @@
 		"blurShapeOval": "Oval",
 		"blurColorWhite": "White",
 		"tipMovePlayhead": "Move playhead to overlapping annotation section and select an item.",
-		"typeImage": "Image"
+		"typeImage": "Image",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "None",
 		"shadowLight": "Light",
 		"shadowMedium": "Medium",
-		"shadowStrong": "Strong"
+		"shadowStrong": "Strong",
+		"moreSettings": "More settings"
 	},
 	"stylePresets": {
 		"button": "Presets",
@@ -357,15 +362,38 @@
 		"rise": "Rise"
 	},
 	"facets": {
+		"media": "Media",
 		"transcript": "Transcript",
 		"captions": "Captions",
 		"tips": {
+			"media": "Media library: import media or use presets",
 			"effects": "Composition: background, frame, shadow and padding",
 			"layout": "Camera layout: position, shape and size of the camera",
 			"audio": "Audio: output level of the whole video",
 			"cursor": "Cursor: style, size and effects",
 			"transcript": "Transcript: edit the words to cut the video"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Project media",
+		"presets": "Presets",
+		"tabImport": "Import",
+		"tabPresets": "Built-in",
+		"tabAll": "All",
+		"tabVideo": "Videos",
+		"tabAudio": "Audio",
+		"tabImage": "Images",
+		"noResults": "No media matches here.",
+		"builtinEmpty": "Nothing built in here yet.",
+		"importHint": "Videos, images or audio — pick several at once",
+		"empty": "No media yet — import video, image or audio above.",
+		"importedCount": "Imported {{count}} media items",
+		"alreadyOnTimeline": "{{label}} is already on the timeline",
+		"presetImages": "Images",
+		"presetAudio": "Sound effects",
+		"wallpaper": "Wallpaper {{index}}",
+		"clickDown": "Click · Down",
+		"clickUp": "Click · Up"
 	},
 	"crop": {
 		"title": "Crop",

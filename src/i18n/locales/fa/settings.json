@@ -96,7 +96,11 @@
 		"blurShapeOval": "بیضی",
 		"blurColorWhite": "سفید",
 		"tipMovePlayhead": "نشانگر پخش را به بخش دارای نشانه‌های روی‌هم ببرید و یکی را انتخاب کنید.",
-		"typeImage": "تصویر"
+		"typeImage": "تصویر",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "بدون سایه",
 		"shadowLight": "ملایم",
 		"shadowMedium": "متوسط",
-		"shadowStrong": "زیاد"
+		"shadowStrong": "زیاد",
+		"moreSettings": "تنظیمات بیشتر"
 	},
 	"stylePresets": {
 		"button": "پیش‌تنظیم‌ها",
@@ -357,15 +362,38 @@
 		"rise": "حرکت رو به بالا"
 	},
 	"facets": {
+		"media": "رسانه",
 		"transcript": "متن گفتار",
 		"captions": "زیرنویس",
 		"tips": {
+			"media": "کتابخانه رسانه: رسانه وارد کنید یا از پیش‌تنظیم‌ها استفاده کنید",
 			"effects": "تنظیم پس‌زمینه، قاب، سایه و فاصلهٔ دور ویدیو",
 			"layout": "تنظیم موقعیت، شکل و اندازهٔ دوربین",
 			"audio": "تنظیم سطح صدای خروجی کل ویدیو",
 			"cursor": "تنظیم سبک، اندازه و جلوه‌های نشانگر",
 			"transcript": "ویرایش واژه‌ها برای برش ویدیو"
 		}
+	},
+	"mediaLibrary": {
+		"project": "رسانه‌های پروژه",
+		"presets": "پیش‌تنظیم‌ها",
+		"tabImport": "ورود",
+		"tabPresets": "داخلی",
+		"tabAll": "همه",
+		"tabVideo": "ویدیو",
+		"tabAudio": "صدا",
+		"tabImage": "تصاویر",
+		"noResults": "رسانه‌ای مطابق نیست.",
+		"builtinEmpty": "در این دسته هنوز محتوای داخلی نیست.",
+		"importHint": "ویدئو، تصویر یا صدا — چند مورد را هم‌زمان انتخاب کنید",
+		"empty": "هنوز رسانه‌ای نیست — ویدئو، تصویر یا صدا را از بالا وارد کنید.",
+		"importedCount": "{{count}} مورد رسانه وارد شد",
+		"alreadyOnTimeline": "{{label}} از قبل در خط زمان است",
+		"presetImages": "تصاویر",
+		"presetAudio": "جلوه‌های صوتی",
+		"wallpaper": "پس‌زمینه {{index}}",
+		"clickDown": "کلیک · فشردن",
+		"clickUp": "کلیک · رها کردن"
 	},
 	"crop": {
 		"title": "برش کادر",

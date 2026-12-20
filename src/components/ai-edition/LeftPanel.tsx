@@ -1,5 +1,5 @@
-import { ArrowLeft, Check, Loader2, Square, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronsUpDown, Loader2, Square, X } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -437,7 +437,15 @@ function ThinkingBlock({
 	);
 }
 
-export function ChatStripPanel() {
+export function ChatStripPanel({
+	dockGrip,
+	fullHeight = false,
+	onToggleFullHeight,
+}: {
+	dockGrip?: ReactNode;
+	fullHeight?: boolean;
+	onToggleFullHeight?: () => void;
+} = {}) {
 	const t = useScopedT("editor");
 	const tc = useScopedT("common");
 	// The Auto-enhance confirmation is timeline-owned copy, fired from here —
@@ -1270,22 +1278,54 @@ export function ChatStripPanel() {
 		[editingTitle, handleRename, cancelEditTitle],
 	);
 
+	const contextPercent = Math.min(100, Math.round(budget.ratio * 100));
+	const contextRingRadius = 6.5;
+	const contextRingCircumference = 2 * Math.PI * contextRingRadius;
+
 	return (
 		<aside className={styles.panel}>
 			<div className={styles.panelHeader}>
 				<div className={styles.chatStrip}>
 					<div className={styles.chatStripRow}>
+						{dockGrip}
 						<span
 							className={styles.ctxPill}
+							role="img"
+							aria-label={t("chat.contextPercent", { percent: contextPercent })}
 							title={t("chat.contextTooltip", {
 								usedTokens: budget.usedTokens,
 								budgetTokens: budget.budgetTokens,
 							})}
 						>
-							<span className={styles.d} aria-hidden />
-							{t("chat.contextPercent", { percent: Math.min(100, Math.round(budget.ratio * 100)) })}
+							<svg className={styles.ctxRing} viewBox="0 0 18 18" aria-hidden="true">
+								<circle className={styles.ctxRingTrack} cx="9" cy="9" r={contextRingRadius} />
+								{contextPercent > 0 ? (
+									<circle
+										className={styles.ctxRingFill}
+										cx="9"
+										cy="9"
+										r={contextRingRadius}
+										strokeDasharray={contextRingCircumference}
+										strokeDashoffset={contextRingCircumference * (1 - contextPercent / 100)}
+										transform="rotate(-90 9 9)"
+									/>
+								) : null}
+							</svg>
+							{t("chat.contextPercent", { percent: contextPercent })}
 						</span>
 						<span className={styles.stripActions}>
+							{onToggleFullHeight ? (
+								<Tooltip content={t("chat.fullHeight")}>
+									<button
+										type="button"
+										aria-label={t("chat.fullHeight")}
+										aria-pressed={fullHeight}
+										onClick={onToggleFullHeight}
+									>
+										<ChevronsUpDown size={14} aria-hidden="true" />
+									</button>
+								</Tooltip>
+							) : null}
 							{/* `aria-disabled`, not `disabled`, so the tooltip still opens on a greyed button. */}
 							<Tooltip content={t("chat.compactContext")}>
 								<button

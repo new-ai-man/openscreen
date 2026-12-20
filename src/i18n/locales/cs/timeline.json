@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "Přesuňte přehrávací hlavu dovnitř klipu, aby šel rozdělit",
 		"addAnnotation": "Přidat text, šipku, obrázek nebo rozmazání v aktuálním čase",
 		"addSpeed": "Přidat změnu rychlosti v aktuálním čase",
-		"addCameraFullscreen": "Změnit rozvržení zde"
+		"addCameraFullscreen": "Změnit rozvržení zde",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "Stiskněte {{key}} pro přidání přiblížení",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "Stiskněte {{key}} pro přidání anotace",
 		"pressAudio": "Stiskněte {{audioKey}} pro přidání zvuku, {{voiceoverKey}} pro nahrání komentáře",
 		"pressSpeed": "Stiskněte {{key}} pro přidání rychlosti",
-		"pressCameraFullscreen": "Stiskněte {{key}} pro přidání segmentu celé kamery"
+		"pressCameraFullscreen": "Stiskněte {{key}} pro přidání segmentu celé kamery",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Posun",
@@ -34,7 +36,8 @@
 		"emptyText": "Prázdný text",
 		"cameraFullscreen": "Celá kamera",
 		"cameraFullscreenItem": "Celá kamera {{index}}",
-		"zoomFit": "Přizpůsobit časovou osu"
+		"zoomFit": "Přizpůsobit časovou osu",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "Najetí: pohled se přibližuje až do začátku přiblížení",
@@ -89,7 +92,8 @@
 			"zoom": "Přiblížení",
 			"autoFocus": "Autofokus",
 			"layout": "Rozvržení",
-			"clear": "Vymazat"
+			"clear": "Vymazat",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "Uspořádat klipy",
 		"arrangeClipsHint": "Přetáhněte klipy níže pro změnu pořadí nebo přidejte nové",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "Řeč nebyla detekována",
 		"smartCutsFailed": "Přepisování selhalo, zkuste to znovu z Média",
 		"addAudioTooltip": "Přidat zvuk",
-		"addedWord": "Přidáno slovo: „{{word}}”, za ním není žádný zvuk"
+		"addedWord": "Přidáno slovo: „{{word}}”, za ním není žádný zvuk",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "Přidat komentář",
@@ -141,7 +147,8 @@
 		"video": "Klipy videa",
 		"audio": "Zvuk",
 		"effect": "Efekty",
-		"captionEmpty": "Zatím žádné titulky — zapněte je v panelu Titulky"
+		"captionEmpty": "Zatím žádné titulky — zapněte je v panelu Titulky",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "Rozvržení",

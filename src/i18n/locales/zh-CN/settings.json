@@ -96,7 +96,11 @@
 		"blurShapeOval": "椭圆",
 		"blurColorWhite": "白色",
 		"tipMovePlayhead": "将播放头移动到重叠的标注区域并选择一个项目。",
-		"typeImage": "图片"
+		"typeImage": "图片",
+		"typeSpotlight": "聚光灯",
+		"spotlightShape": "聚光灯形状",
+		"spotlightIntensity": "聚光灯强度",
+		"spotlightFeather": "边缘柔和度"
 	},
 	"effects": {
 		"watermark": "水印",
@@ -139,7 +143,8 @@
 		"shadowNone": "无",
 		"shadowLight": "轻",
 		"shadowMedium": "中",
-		"shadowStrong": "强"
+		"shadowStrong": "强",
+		"moreSettings": "更多设置"
 	},
 	"stylePresets": {
 		"button": "预设",
@@ -357,15 +362,38 @@
 		"rise": "上升"
 	},
 	"facets": {
+		"media": "媒体",
 		"transcript": "转录文本",
 		"captions": "字幕",
 		"tips": {
+			"media": "媒体库：导入媒体或直接使用预设媒体",
 			"effects": "画面合成：设置背景、画框、阴影和内边距",
 			"layout": "摄像头布局：调整摄像头画面的位置、形状和大小",
 			"audio": "音频：调整整个视频的输出电平",
 			"cursor": "光标：设置样式、大小和效果",
 			"transcript": "转录文本：通过编辑文字剪辑视频"
 		}
+	},
+	"mediaLibrary": {
+		"project": "项目媒体",
+		"presets": "预设媒体",
+		"tabImport": "导入",
+		"tabPresets": "内置",
+		"tabAll": "全部",
+		"tabVideo": "视频",
+		"tabAudio": "音频",
+		"tabImage": "图片",
+		"noResults": "这里没有符合条件的媒体。",
+		"builtinEmpty": "这个分类下暂时没有内置媒体。",
+		"importHint": "视频、图片或音频，可一次选择多个",
+		"empty": "还没有媒体 — 从上方导入视频、图片或音频。",
+		"importedCount": "已导入 {{count}} 个媒体",
+		"alreadyOnTimeline": "{{label}} 已在时间线上",
+		"presetImages": "图片",
+		"presetAudio": "音效",
+		"wallpaper": "壁纸 {{index}}",
+		"clickDown": "点击声 · 按下",
+		"clickUp": "点击声 · 抬起"
 	},
 	"crop": {
 		"title": "裁剪",

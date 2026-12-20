@@ -32,7 +32,7 @@ export type TimelineApi = ReturnType<typeof useTimeline>;
 
 export const ASSET_MIME = "application/x-axcut-asset";
 
-export type ToolId = "cut" | "comment" | "speed";
+export type ToolId = "cut" | "comment" | "speed" | "spotlight";
 
 // "Nice" ruler steps, from a 20th of a second up to an hour. The one that gets
 // used depends on the zoom (see rulerTicks), so the ladder has to cover both a
@@ -561,6 +561,8 @@ export interface LanePill {
 	sourceIds: string[];
 	layer?: number;
 	stackOrder?: number;
+	/** Annotation lanes split into annotations and privacy (blur/spotlight). */
+	privacy?: boolean;
 }
 
 export function LayoutChangeMenu({ tl, onClose }: { tl: TimelineApi; onClose: () => void }) {

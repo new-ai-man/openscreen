@@ -88,7 +88,9 @@
 		"audioFiles": "Tệp âm thanh",
 		"openscreenProject": "Dự án Bluer Screen",
 		"allFiles": "Tất cả các tệp",
-		"selectRecordingsFolder": "Chọn thư mục bản ghi"
+		"selectRecordingsFolder": "Chọn thư mục bản ghi",
+		"selectMedia": "Chọn tệp phương tiện",
+		"mediaFiles": "Video, hình ảnh và âm thanh"
 	},
 	"recording": {
 		"lowDiskSpace": "Không đủ dung lượng ổ đĩa để bắt đầu quay (chỉ còn {{availableMb}} MB trống). Hãy giải phóng dung lượng hoặc chọn thư mục bản ghi khác rồi thử lại.",

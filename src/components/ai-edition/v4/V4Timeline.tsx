@@ -4,6 +4,7 @@ import {
 	Clock,
 	Crosshair,
 	Eraser,
+	EyeOff,
 	Film,
 	Loader2,
 	Maximize2,
@@ -14,6 +15,7 @@ import {
 	Pencil,
 	Scissors,
 	Sparkles,
+	Sun,
 	Trash2,
 	Wand2,
 	ZoomIn,
@@ -48,6 +50,7 @@ import {
 } from "@/lib/ai-edition/document/audioTracks";
 import { createId } from "@/lib/ai-edition/document/ids";
 import { isGeneratedAssetId } from "@/lib/ai-edition/document/insertion";
+import { defaultLayoutPreset } from "@/lib/ai-edition/document/layout";
 import { setUiProbeScrubbing } from "@/lib/ai-edition/perf/uiFrameProbe";
 import type { AxcutAudioTrack, AxcutClip } from "@/lib/ai-edition/schema";
 import { audioGainScalar } from "@/lib/ai-edition/store/editorSettings";
@@ -56,7 +59,6 @@ import { useTimelineTranscriptGate } from "@/lib/ai-edition/store/transcriptionS
 import { useCaptions } from "@/lib/ai-edition/store/useCaptions";
 import { useChatPromptBus } from "@/lib/ai-edition/store/useChatPromptBus";
 import { useEditorSettings } from "@/lib/ai-edition/store/useEditorSettings";
-
 import { collectAutoZoomSuggestionsForLatestDocument } from "@/lib/ai-edition/timeline/apply-auto-zooms";
 import { formatSec } from "@/lib/ai-edition/timeline/format";
 import {
@@ -133,6 +135,7 @@ export function V4Timeline({
 	onEditClip,
 	onAddVoiceover,
 	onAnnotationRowCountChange,
+	onPrivacyRowCountChange,
 }: {
 	tl: TimelineApi;
 	setCurrentTime: (sec: number) => void;
@@ -153,6 +156,8 @@ export function V4Timeline({
 	onAddVoiceover: () => void;
 	/** Exact rendered annotation row count, including the current drag preview. */
 	onAnnotationRowCountChange?: (rowCount: number) => void;
+	/** Exact rendered spotlight/blur lane row count, including the current drag preview. */
+	onPrivacyRowCountChange?: (rowCount: number) => void;
 }) {
 	const t = useScopedT("timeline");
 	const ts = useScopedT("settings");
@@ -200,6 +205,9 @@ export function V4Timeline({
 		shiftPx: number;
 	} | null>(null);
 	const { settings, set: setSettings } = useEditorSettings();
+	const baseLayoutPreset = useProjectStore((s) =>
+		s.document ? defaultLayoutPreset(s.document) : "picture-in-picture",
+	);
 
 	const [autoEnhanceOpen, setAutoEnhanceOpen] = useState(false);
 	const [audioMenuOpen, setAudioMenuOpen] = useState(false);
@@ -261,6 +269,19 @@ export function V4Timeline({
 	const pctAt = pctOf;
 	const showLanes = variant === "edit";
 	const captionCues = captions.cues;
+	// Overlapping caption cues stack into as many rows as they need — no cap. The video
+	// track stays pinned above them, so a deep caption stack scrolls under the footage.
+	const captionRows = useMemo(
+		() =>
+			packRegionRows(
+				captionCues.map((cue) => ({
+					id: cue.id,
+					start: cue.startMs / 1000,
+					end: cue.endMs / 1000,
+				})),
+			),
+		[captionCues],
+	);
 
 	// The visible fraction of the timeline, and what one second is worth on screen
 	// at that zoom. Every screen-space rule below — ruler step, pill affordances,
@@ -301,23 +322,36 @@ export function V4Timeline({
 	// PROPERTIES are equal and whose spans touch render as ONE pill, however they came to be
 	// adjacent. Annotations can overlap on separate tracks; other modifiers repel on edit.
 	// Trims obey the same rule with an empty property set, so they always merge.
-	const annPills: LanePill[] = useMemo(
+	const allAnnPills: LanePill[] = useMemo(
 		() =>
-			annotationTrackPills(tl.annotationRegions).map((p) => ({
-				id: p.id,
-				kind: "annotation" as const,
-				start: p.start,
-				end: p.end,
-				label:
-					(p.member.type === "text" ? p.member.content || p.member.textContent : "")?.trim() ||
-					t("toolbar.newAnnotation"),
-				sourceIds: p.ids,
-				layer: p.layer,
-				stackOrder: p.stackOrder,
-			})),
+			annotationTrackPills(tl.annotationRegions).map((p) => {
+				const privacy = p.member.type === "blur" || p.member.type === "spotlight";
+				return {
+					id: p.id,
+					kind: "annotation" as const,
+					start: p.start,
+					end: p.end,
+					label:
+						p.member.type === "spotlight"
+							? t("toolbar.spotlightLabel")
+							: p.member.type === "blur"
+								? t("toolbar.blurLabel")
+								: (p.member.type === "text"
+										? p.member.content || p.member.textContent
+										: ""
+									)?.trim() || t("toolbar.newAnnotation"),
+					sourceIds: p.ids,
+					layer: p.layer,
+					stackOrder: p.stackOrder,
+					privacy,
+				};
+			}),
 		[tl.annotationRegions, t],
 	);
+	const annPills = useMemo(() => allAnnPills.filter((p) => !p.privacy), [allAnnPills]);
+	const privacyPills = useMemo(() => allAnnPills.filter((p) => p.privacy), [allAnnPills]);
 	const savedAnnotationRows = useMemo(() => packRegionRows(annPills), [annPills]);
+	const savedPrivacyRows = useMemo(() => packRegionRows(privacyPills), [privacyPills]);
 
 	const speedRuns = coalesceRegionsForRuler(tl.speedRegions);
 	const speedPills: LanePill[] = speedRuns.map((p) => {
@@ -562,7 +596,9 @@ export function V4Timeline({
 			const grabbed = selectPill(pill, e.shiftKey, ((e.clientX - r.left) / r.width) * total);
 			const startX = e.clientX;
 			const startY = e.clientY;
-			const originalRow = savedAnnotationRows.rowOf.get(pill.id) ?? 0;
+			const lanePills = pill.privacy ? privacyPills : annPills;
+			const laneRows = pill.privacy ? savedPrivacyRows : savedAnnotationRows;
+			const originalRow = laneRows.rowOf.get(pill.id) ?? 0;
 			const dur = pill.end - pill.start;
 			// A trim can span several clips; it's stored as one source-time entry per
 			// covered clip. `trimOwned` are the entry ids this drag controls — seeded
@@ -661,13 +697,7 @@ export function V4Timeline({
 						};
 				}
 				const layers = drop
-					? annotationDropLayers(
-							annPills,
-							pill.id,
-							{ start: ns, end: ne },
-							drop,
-							savedAnnotationRows,
-						)
+					? annotationDropLayers(lanePills, pill.id, { start: ns, end: ne }, drop, laneRows)
 					: undefined;
 				const nextState = { id: pill.id, kind: pill.kind, start: ns, end: ne, drop, layers };
 				activePillDragRef.current = nextState;
@@ -693,7 +723,17 @@ export function V4Timeline({
 			window.addEventListener("pointermove", move);
 			window.addEventListener("pointerup", up);
 		},
-		[tl, selectPill, total, clips, pxPerSec, annPills, savedAnnotationRows],
+		[
+			tl,
+			selectPill,
+			total,
+			clips,
+			pxPerSec,
+			annPills,
+			privacyPills,
+			savedAnnotationRows,
+			savedPrivacyRows,
+		],
 	);
 
 	// Live preview geometry for an audio track being dragged (issue #350), the
@@ -1269,6 +1309,12 @@ export function V4Timeline({
 			shortcut: formatBinding(shortcuts.addSpeed, isMac),
 			icon: <Clock size={16} />,
 		},
+		{
+			id: "spotlight",
+			label: t("buttons.addSpotlight"),
+			caption: t("toolbar.toolLabels.spotlight"),
+			icon: <Sun size={16} />,
+		},
 	];
 
 	// Auto-enhance option 1 — the deterministic cursor-telemetry auto-zoom
@@ -1388,7 +1434,9 @@ export function V4Timeline({
 				data-track-row={seg.row}
 				aria-label={
 					p.kind === "annotation"
-						? `${p.label}, ${t("tracks.annotation", { index: seg.row + 1 })}`
+						? p.privacy
+							? p.label
+							: `${p.label}, ${t("tracks.annotation", { index: seg.row + 1 })}`
 						: p.label
 				}
 				tabIndex={seg.interactive ? 0 : undefined}
@@ -1453,7 +1501,7 @@ export function V4Timeline({
 				) : null}
 				{seg.showContent && roomForLabel ? (
 					<>
-						{pillIcon(p.kind)}
+						{p.privacy ? <EyeOff size={12} /> : pillIcon(p.kind)}
 						<span className={styles.lanePillLabel}>{p.label}</span>
 					</>
 				) : null}
@@ -1468,7 +1516,8 @@ export function V4Timeline({
 		);
 	};
 
-	// Only annotations stack. Pack their live geometry once, for pills and lane height.
+	// Only annotations and privacy pills stack. Pack their live geometry once, per lane,
+	// for pills and lane height.
 	const effectiveAnnotations = useMemo(
 		() =>
 			annPills.map((p) => ({
@@ -1480,6 +1529,17 @@ export function V4Timeline({
 			})),
 		[annPills, activePillDrag],
 	);
+	const effectivePrivacy = useMemo(
+		() =>
+			privacyPills.map((p) => ({
+				...p,
+				...(activePillDrag?.id === p.id
+					? { start: activePillDrag.start, end: activePillDrag.end }
+					: {}),
+				layer: activePillDrag?.layers?.get(p.id) ?? p.layer,
+			})),
+		[privacyPills, activePillDrag],
+	);
 	const annotationRows = useMemo(
 		() =>
 			activePillDrag?.kind === "annotation"
@@ -1487,16 +1547,32 @@ export function V4Timeline({
 				: savedAnnotationRows,
 		[effectiveAnnotations, savedAnnotationRows, activePillDrag?.kind],
 	);
+	const privacyRows = useMemo(
+		() =>
+			activePillDrag?.kind === "annotation" ? packRegionRows(effectivePrivacy) : savedPrivacyRows,
+		[effectivePrivacy, savedPrivacyRows, activePillDrag?.kind],
+	);
 	useEffect(() => {
 		onAnnotationRowCountChange?.(annotationRows.rowCount);
 	}, [annotationRows.rowCount, onAnnotationRowCountChange]);
+	useEffect(() => {
+		onPrivacyRowCountChange?.(privacyRows.rowCount);
+	}, [privacyRows.rowCount, onPrivacyRowCountChange]);
 
 	const liveSpan = <T extends { start: number; end: number }>(id: string, p: T): T =>
 		activePillDrag?.id === id ? { ...p, start: activePillDrag.start, end: activePillDrag.end } : p;
 
 	const renderPills = (pills: LanePill[], emptyLabel: string) => {
-		const annotations = pills === annPills;
-		const effectivePills = annotations ? effectiveAnnotations : pills.map((p) => liveSpan(p.id, p));
+		const isAnnotationLane = pills === annPills;
+		const isPrivacyLane = pills === privacyPills;
+		const laneEffective = isAnnotationLane
+			? effectiveAnnotations
+			: isPrivacyLane
+				? effectivePrivacy
+				: null;
+		const effectivePills = laneEffective ?? pills.map((p) => liveSpan(p.id, p));
+		const laneRows = isAnnotationLane ? annotationRows : isPrivacyLane ? privacyRows : null;
+		const rowOfPill = (id: string) => (laneRows ? (laneRows.rowOf.get(id) ?? 0) : 0);
 		return (
 			<>
 				{effectivePills.length === 0 ? (
@@ -1538,7 +1614,7 @@ export function V4Timeline({
 									return [
 										renderOnePill({
 											pill: p,
-											row: annotations ? (annotationRows.rowOf.get(p.id) ?? 0) : 0,
+											row: rowOfPill(p.id),
 											key: `${p.id}__f${i}`,
 											segStart: c.timelineStartSec + f.localStartSec,
 											segEnd: c.timelineStartSec + f.localEndSec,
@@ -1558,7 +1634,7 @@ export function V4Timeline({
 					return [
 						renderOnePill({
 							pill: p,
-							row: annotations ? (annotationRows.rowOf.get(p.id) ?? 0) : 0,
+							row: rowOfPill(p.id),
 							key: p.id,
 							segStart: p.start,
 							segEnd: p.end,
@@ -1783,6 +1859,7 @@ export function V4Timeline({
 												const dur = newRegionDurationSec();
 												if (tool.id === "speed") void tl.addSpeed(dur);
 												if (tool.id === "comment") void tl.addAnnotation(dur);
+												if (tool.id === "spotlight") void tl.addAnnotation(dur, "spotlight");
 											}}
 										>
 											{tool.icon}
@@ -2051,13 +2128,22 @@ export function V4Timeline({
 						<div ref={railRef} className={styles.tlRail}>
 							{[
 								{ kind: "caption", label: t("tracks.caption"), icon: <Captions size={15} /> },
-								{ kind: "layout", label: t("tracks.camera"), icon: <PanelsTopLeft size={15} /> },
+								{
+									kind: "layout",
+									label: t("tracks.cameraPortrait"),
+									icon: <PanelsTopLeft size={15} />,
+								},
 								{ kind: "clips", label: t("tracks.video"), icon: <Film size={15} /> },
 								{ kind: "audio", label: t("tracks.audio"), icon: <AudioLines size={15} /> },
 								{
 									kind: "annotation",
 									label: t("labels.annotationItem"),
 									icon: <MessageSquare size={15} />,
+								},
+								{
+									kind: "privacy",
+									label: t("labels.privacyItem"),
+									icon: <EyeOff size={15} />,
 								},
 								{ kind: "speed", label: t("labels.speed"), icon: <Clock size={15} /> },
 								{ kind: "trim", label: t("labels.trim"), icon: <Scissors size={15} /> },
@@ -2107,6 +2193,7 @@ export function V4Timeline({
 									<div
 										className={`${styles.tlLane} ${styles.laneCaption}`}
 										data-track-kind="caption"
+										style={{ height: regionLaneHeight(captionRows.rowCount) }}
 									>
 										{captionCues.length === 0 ? (
 											<span
@@ -2125,6 +2212,9 @@ export function V4Timeline({
 														className={`${styles.lanePill} ${styles.laneCaptionPill}`}
 														style={{
 															left: `${pctOf(start)}%`,
+															top:
+																REGION_LANE_PAD_PX +
+																(captionRows.rowOf.get(cue.id) ?? 0) * REGION_ROW_STEP_PX,
 															width: `${pctOf(Math.max(0, end - start))}%`,
 														}}
 														title={cue.text}
@@ -2148,6 +2238,13 @@ export function V4Timeline({
 											}),
 										)}
 									</div>
+									<div
+										className={styles.tlLane}
+										data-track-kind="privacy"
+										style={{ height: regionLaneHeight(privacyRows.rowCount) }}
+									>
+										{renderPills(privacyPills, t("hints.privacyEmpty"))}
+									</div>
 									<div className={styles.tlLane} data-track-kind="speed">
 										{renderPills(
 											speedPills,
@@ -2168,7 +2265,13 @@ export function V4Timeline({
 											t("hints.pressZoom", { key: formatBinding(shortcuts.addZoom, isMac) }),
 										)}
 									</div>
-									<LayoutLane tl={tl} total={total} canvasRef={canvasRef} pxPerSec={pxPerSec} />
+									<LayoutLane
+										tl={tl}
+										total={total}
+										canvasRef={canvasRef}
+										pxPerSec={pxPerSec}
+										basePreset={baseLayoutPreset}
+									/>
 									{/* Agent-written shader effects: one at a time, so one row. Only when the project
 								    has one: an agent writes them, nothing in the editor adds one, so an empty
 								    row would offer nothing. The shell grows by its height

@@ -414,6 +414,14 @@ export const blurDataSchema = z
 	})
 	.optional();
 
+export const spotlightDataSchema = z
+	.object({
+		shape: z.enum(["rectangle", "oval"]).default("rectangle"),
+		intensity: z.number().min(0).max(1).default(0.55),
+		feather: z.number().min(0).max(0.5).default(0.15),
+	})
+	.optional();
+
 export const figureDataSchema = z
 	.object({
 		arrowDirection: z
@@ -467,7 +475,7 @@ export const annotationRegionSchema = endGteStart(
 		startMs: z.number().nonnegative(),
 		endMs: z.number().nonnegative(),
 		...clipAnchorShape,
-		type: z.enum(["text", "image", "figure", "blur"]),
+		type: z.enum(["text", "image", "figure", "blur", "spotlight"]),
 		content: z.string().default(""),
 		textContent: z.string().optional(),
 		imageContent: z.string().optional(),
@@ -491,6 +499,7 @@ export const annotationRegionSchema = endGteStart(
 		annotationSource: z.literal("auto-caption").optional(),
 		figureData: figureDataSchema,
 		blurData: blurDataSchema,
+		spotlightData: spotlightDataSchema,
 	}),
 	"endMs",
 	"startMs",

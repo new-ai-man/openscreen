@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { findPresetMedia } from "../../../src/lib/ai-edition/presetMedia";
 import { writeFileReplacing } from "../../atomic-rename";
 import { mainT } from "../../i18n";
 import { RECORDINGS_DIR } from "../../main";
@@ -238,6 +239,154 @@ export function registerFileHandlers(deps: {
 			return {
 				success: false,
 				message: "Failed to open audio file picker",
+				error: String(error),
+			};
+		}
+	});
+
+	// Unified media picker for the media library: videos, images (imported as a
+	// still clip) and audio in one multi-select dialog.
+	ipcMain.handle("open-media-file-picker", async (event) => {
+		try {
+			const dialogOptions: Electron.OpenDialogOptions = {
+				title: mainT("dialogs", "fileDialogs.selectMedia"),
+				defaultPath: RECORDINGS_DIR,
+				filters: [
+					{
+						name: mainT("dialogs", "fileDialogs.mediaFiles"),
+						extensions: [
+							"webm",
+							"mp4",
+							"mov",
+							"avi",
+							"mkv",
+							"m4v",
+							"wmv",
+							"flv",
+							"ts",
+							...IMAGE_EXTENSIONS.map((ext) => ext.slice(1)),
+							"mp3",
+							"wav",
+							"m4a",
+							"aac",
+							"flac",
+							"ogg",
+							"opus",
+						],
+					},
+					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
+				],
+				properties: ["openFile", "multiSelections"],
+			};
+			const result = await showOpenDialogOver(
+				BrowserWindow.fromWebContents(event.sender),
+				dialogOptions,
+			);
+
+			if (result.canceled || result.filePaths.length === 0) {
+				return { success: false, canceled: true };
+			}
+
+			const files: Array<{ kind: "video" | "audio"; path: string; name: string }> = [];
+			const errors: string[] = [];
+			for (const picked of result.filePaths) {
+				const name = path.basename(picked);
+				if (isImagePath(picked)) {
+					const still = await ensureStillClip(picked, DEFAULT_HOLD_SEC, RECORDINGS_DIR).catch(
+						(error: Error) => error,
+					);
+					if (still instanceof Error) {
+						errors.push(`${name}: ${still.message}`);
+						continue;
+					}
+					approveFilePath(still.path);
+					files.push({ kind: "video", path: still.path, name });
+					continue;
+				}
+				if (/\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(picked)) {
+					const normalizedPath = await approveReadableAudioPath(picked);
+					if (!normalizedPath) {
+						errors.push(name);
+						continue;
+					}
+					files.push({ kind: "audio", path: normalizedPath, name });
+					continue;
+				}
+				const normalizedPath = await approveReadableVideoPath(picked);
+				if (!normalizedPath) {
+					errors.push(name);
+					continue;
+				}
+				files.push({ kind: "video", path: normalizedPath, name });
+			}
+
+			if (files.length === 0) {
+				return {
+					success: false,
+					files: [],
+					errors,
+					message: "No supported media files could be imported",
+				};
+			}
+			return { success: true, files, errors: errors.length > 0 ? errors : undefined };
+		} catch (error) {
+			console.error("Failed to open media file picker:", error);
+			return {
+				success: false,
+				message: "Failed to open media file picker",
+				error: String(error),
+			};
+		}
+	});
+
+	// Import a bundled preset (wallpaper image or click sound) into the user's
+	// storage so it behaves like any other project asset. Preset ids are
+	// whitelisted — arbitrary paths are never accepted from the renderer.
+	ipcMain.handle("import-preset-media", async (_event, presetId: string) => {
+		try {
+			const preset = findPresetMedia(presetId);
+			if (!preset) {
+				return { success: false, message: "Unknown media preset" };
+			}
+			const roots = [process.env.VITE_PUBLIC, process.resourcesPath].filter((dir): dir is string =>
+				Boolean(dir),
+			);
+			let source: string | null = null;
+			for (const root of roots) {
+				const candidate = path.join(root, preset.path);
+				const readable = await fs
+					.access(candidate)
+					.then(() => true)
+					.catch(() => false);
+				if (readable) {
+					source = candidate;
+					break;
+				}
+			}
+			if (!source) {
+				return { success: false, message: "Preset file is missing" };
+			}
+
+			if (preset.kind === "image") {
+				const still = await ensureStillClip(source, DEFAULT_HOLD_SEC, RECORDINGS_DIR);
+				approveFilePath(still.path);
+				return { success: true, kind: "image", path: still.path };
+			}
+
+			const presetDir = path.join(app.getPath("userData"), "preset-media");
+			await fs.mkdir(presetDir, { recursive: true });
+			const destination = path.join(presetDir, path.basename(source));
+			await fs.copyFile(source, destination);
+			const normalizedPath = await approveReadableAudioPath(destination);
+			if (!normalizedPath) {
+				return { success: false, message: "Preset audio is not readable" };
+			}
+			return { success: true, kind: "audio", path: normalizedPath };
+		} catch (error) {
+			console.error("Failed to import preset media:", error);
+			return {
+				success: false,
+				message: "Failed to import preset media",
 				error: String(error),
 			};
 		}

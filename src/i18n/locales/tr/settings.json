@@ -96,7 +96,11 @@
 		"blurShapeOval": "Oval",
 		"blurColorWhite": "Beyaz",
 		"tipMovePlayhead": "Oynatma imlecini çakışan açıklama bölümüne taşıyın ve bir öğe seçin.",
-		"typeImage": "Görüntü"
+		"typeImage": "Görüntü",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Yok",
 		"shadowLight": "Hafif",
 		"shadowMedium": "Orta",
-		"shadowStrong": "Güçlü"
+		"shadowStrong": "Güçlü",
+		"moreSettings": "Daha fazla ayar"
 	},
 	"stylePresets": {
 		"button": "Ön ayarlar",
@@ -357,15 +362,38 @@
 		"rise": "Yükselme"
 	},
 	"facets": {
+		"media": "Medya",
 		"transcript": "Metin Dökümü",
 		"captions": "Altyazılar",
 		"tips": {
+			"media": "Medya kitaplığı: medya içe aktarın veya hazır ayarları kullanın",
 			"effects": "Kompozisyon: arka plan, çerçeve, gölge ve dolgu",
 			"layout": "Kamera düzeni: kameranın konumu, şekli ve boyutu",
 			"audio": "Ses: tüm videonun çıkış seviyesi",
 			"cursor": "İmleç: stil, boyut ve efektler",
 			"transcript": "Metin Dökümü: videoyu kesmek için kelimeleri düzenleyin"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Proje medyası",
+		"presets": "Hazır ayarlar",
+		"tabImport": "İçe Aktar",
+		"tabPresets": "Yerleşik",
+		"tabAll": "Tümü",
+		"tabVideo": "Videolar",
+		"tabAudio": "Ses",
+		"tabImage": "Görseller",
+		"noResults": "Eşleşen medya yok.",
+		"builtinEmpty": "Bu kategoride henüz yerleşik içerik yok.",
+		"importHint": "Video, görsel veya ses — birden fazla seçebilirsiniz",
+		"empty": "Henüz medya yok — yukarıdan video, görsel veya ses içe aktarın.",
+		"importedCount": "{{count}} medya öğesi içe aktarıldı",
+		"alreadyOnTimeline": "{{label}} zaten zaman çizelgesinde",
+		"presetImages": "Görseller",
+		"presetAudio": "Ses efektleri",
+		"wallpaper": "Duvar kağıdı {{index}}",
+		"clickDown": "Tık · bas",
+		"clickUp": "Tık · bırak"
 	},
 	"crop": {
 		"title": "Kırpma",

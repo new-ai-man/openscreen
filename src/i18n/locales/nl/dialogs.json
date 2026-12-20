@@ -88,7 +88,9 @@
 		"audioFiles": "Audiobestanden",
 		"openscreenProject": "Bluer Screen-project",
 		"allFiles": "Alle bestanden",
-		"selectRecordingsFolder": "Kies een map voor opnames"
+		"selectRecordingsFolder": "Kies een map voor opnames",
+		"selectMedia": "Mediabestanden kiezen",
+		"mediaFiles": "Video's, afbeeldingen en audio"
 	},
 	"recording": {
 		"lowDiskSpace": "Er is te weinig schijfruimte om de opname te starten (slechts {{availableMb}} MB vrij). Maak ruimte vrij of kies een andere map voor opnames en probeer het opnieuw.",

@@ -9,7 +9,8 @@
 		"splitClipNoTarget": "نشانگر را داخل یک کلیپ ببرید تا برش بخورد",
 		"addAnnotation": "افزودن متن، پیکان، تصویر یا محوشدگی در زمان فعلی",
 		"addSpeed": "افزودن تغییر سرعت در زمان فعلی",
-		"addCameraFullscreen": "تغییر چیدمان از این نقطه"
+		"addCameraFullscreen": "تغییر چیدمان از این نقطه",
+		"addSpotlight": "Add a spotlight at the current time"
 	},
 	"hints": {
 		"pressZoom": "⁧برای افزودن بزرگ‌نمایی، {{key}} را بزنید⁩",
@@ -17,7 +18,8 @@
 		"pressAnnotation": "⁧برای افزودن نشانه، {{key}} را بزنید⁩",
 		"pressAudio": "⁧برای افزودن صدا {{audioKey}} و برای ضبط گویندگی {{voiceoverKey}} را بزنید⁩",
 		"pressSpeed": "⁧برای افزودن تغییر سرعت، {{key}} را بزنید⁩",
-		"pressCameraFullscreen": "⁧برای افزودن بخش دوربین تمام‌صفحه، {{key}} را بزنید⁩"
+		"pressCameraFullscreen": "⁧برای افزودن بخش دوربین تمام‌صفحه، {{key}} را بزنید⁩",
+		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "پیمایش",
@@ -34,7 +36,8 @@
 		"emptyText": "متن خالی",
 		"cameraFullscreen": "دوربین تمام‌صفحه",
 		"cameraFullscreenItem": "دوربین تمام‌صفحه {{index}}",
-		"zoomFit": "جا دادن تایم‌لاین"
+		"zoomFit": "جا دادن تایم‌لاین",
+		"privacyItem": "Spotlight & Blur"
 	},
 	"trails": {
 		"zoomIn": "نما به‌تدریج نزدیک می‌شود تا بزرگ‌نمایی شروع شود",
@@ -89,7 +92,8 @@
 			"zoom": "بزرگ‌نمایی",
 			"autoFocus": "فوکوس خودکار",
 			"layout": "چیدمان",
-			"clear": "حذف"
+			"clear": "حذف",
+			"spotlight": "Spotlight"
 		},
 		"arrangeClips": "چیدن کلیپ‌ها",
 		"arrangeClipsHint": "کلیپ‌ها را در پایین بکشید تا ترتیبشان عوض شود یا کلیپ جدیدی اینجا رها کنید",
@@ -111,7 +115,9 @@
 		"smartCutsNoSpeech": "گفتاری تشخیص داده نشد",
 		"smartCutsFailed": "تبدیل گفتار به متن ناموفق بود. از بخش رسانه دوباره امتحان کنید",
 		"addAudioTooltip": "افزودن صدا",
-		"addedWord": "واژهٔ «{{word}}» اضافه شد و صدایی ندارد"
+		"addedWord": "واژهٔ «{{word}}» اضافه شد و صدایی ندارد",
+		"spotlightLabel": "Spotlight",
+		"blurLabel": "Blur"
 	},
 	"audio": {
 		"addVoiceover": "افزودن گویندگی",
@@ -141,7 +147,8 @@
 		"video": "کلیپ‌های ویدیو",
 		"audio": "صدا",
 		"effect": "جلوه‌ها",
-		"captionEmpty": "هنوز زیرنویسی نیست — آن را از پنل زیرنویس روشن کنید"
+		"captionEmpty": "هنوز زیرنویسی نیست — آن را از پنل زیرنویس روشن کنید",
+		"cameraPortrait": "Camera portrait"
 	},
 	"layouts": {
 		"title": "چیدمان‌ها",

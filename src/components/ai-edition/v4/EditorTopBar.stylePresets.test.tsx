@@ -99,8 +99,6 @@ function renderPane() {
 			<ShortcutsProvider>
 				<TooltipProvider>
 					<EditorTopBar
-						mode="edit"
-						onModeChange={noop}
 						projectTitle="Project"
 						dirty={false}
 						canExport={false}

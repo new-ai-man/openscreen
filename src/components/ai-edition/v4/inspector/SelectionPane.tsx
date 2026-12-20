@@ -8,6 +8,7 @@ import {
 	ImageIcon,
 	Layout as LayoutIcon,
 	Scissors,
+	Sun,
 	Trash2,
 	Type,
 	Undo2,
@@ -32,6 +33,7 @@ import {
 	type AnnotationTextAnimation,
 	TEXT_ANIMATION_VALUES,
 } from "@/lib/ai-edition/annotations/textAnimation";
+import { defaultLayoutPreset } from "@/lib/ai-edition/document/layout";
 import { resolveAspectRatioValue } from "@/lib/ai-edition/document/outputFormat";
 import type { AxcutAnnotationRegion } from "@/lib/ai-edition/schema";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
@@ -46,6 +48,7 @@ import shell from "../../NewEditorShell.module.css";
 import { ChoiceRow, SliderCell } from "../../RightPanes";
 import { useRecordingsHaveCursor, zoomRecordingPaths } from "../../recordedCursorTypes";
 import { TextColorField } from "../../TextColorField";
+import { LAYOUT_BASE_ID } from "../LayoutLane";
 import { LayoutPicker } from "../LayoutPicker";
 
 import {
@@ -337,6 +340,11 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 									icon: <ArrowUpRight size={16} />,
 								},
 								{ value: "blur", label: ts("annotation.typeBlur"), icon: <EyeOff size={16} /> },
+								{
+									value: "spotlight",
+									label: ts("annotation.typeSpotlight"),
+									icon: <Sun size={16} />,
+								},
 							]}
 							value={region.type}
 							onChange={(kind) => {
@@ -458,6 +466,74 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 								onCommit={() => void tl.commitAnnotationChange()}
 								// Le libellé i18n interpole déjà « : 11px » ; sans ça on lisait « 11px11 ».
 								showValue={false}
+							/>
+						</>
+					) : null}
+					{region.type === "spotlight" ? (
+						<>
+							{paneStack(
+								ts("annotation.spotlightShape"),
+								<ChoiceRow<"rectangle" | "oval">
+									label={ts("annotation.spotlightShape")}
+									options={[
+										{ value: "rectangle", label: ts("annotation.blurShapeRectangle") },
+										{ value: "oval", label: ts("annotation.blurShapeOval") },
+									]}
+									value={region.spotlightData?.shape ?? "rectangle"}
+									onChange={(shape) => {
+										tl.updateAnnotationLive(region.id, {
+											spotlightData: {
+												...(region.spotlightData ?? {
+													shape: "rectangle",
+													intensity: 0.55,
+													feather: 0.15,
+												}),
+												shape,
+											},
+										});
+										void tl.commitAnnotationChange();
+									}}
+								/>,
+							)}
+							<SliderCell
+								label={ts("annotation.spotlightIntensity")}
+								value={Math.round((region.spotlightData?.intensity ?? 0.55) * 100)}
+								min={0}
+								max={100}
+								defaultValue={55}
+								onChange={(next) =>
+									tl.updateAnnotationLive(region.id, {
+										spotlightData: {
+											...(region.spotlightData ?? {
+												shape: "rectangle",
+												intensity: 0.55,
+												feather: 0.15,
+											}),
+											intensity: next / 100,
+										},
+									})
+								}
+								onCommit={() => void tl.commitAnnotationChange()}
+							/>
+							<SliderCell
+								label={ts("annotation.spotlightFeather")}
+								value={Math.round((region.spotlightData?.feather ?? 0.15) * 100)}
+								min={0}
+								max={50}
+								defaultValue={15}
+								onChange={(next) =>
+									tl.updateAnnotationLive(region.id, {
+										spotlightData: {
+											...(region.spotlightData ?? {
+												shape: "rectangle",
+												intensity: 0.55,
+												feather: 0.15,
+											}),
+											feather: next / 100,
+										},
+									})
+								}
+								onCommit={() => void tl.commitAnnotationChange()}
 							/>
 						</>
 					) : null}
@@ -627,11 +703,16 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 	if (selection.kind === "layout") {
 		const index = tl.layoutSegments.findIndex((r) => r.ids.includes(selection.id));
 		const run = tl.layoutSegments[index];
-		if (!run) return null;
+		const isBase = !run && selection.id === LAYOUT_BASE_ID;
+		if (!run && !isBase) return null;
+		const total = tl.clips.reduce((max, clip) => Math.max(max, clip.timelineEndSec), 0);
+		const start = run ? run.start : 0;
+		const end = run ? run.end : total;
+		const preset = run ? run.member.preset : defaultLayoutPreset(doc ?? { legacyEditor: null });
 		const hasCamera = tl.clips.some(
 			(clip) =>
-				clip.timelineEndSec > run.start &&
-				clip.timelineStartSec < run.end &&
+				clip.timelineEndSec > start &&
+				clip.timelineStartSec < end &&
 				tl.assets.some(
 					(asset) =>
 						asset.id === clip.assetId && asset.cameraTrack?.visible && asset.cameraTrack.sourcePath,
@@ -643,17 +724,20 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 				<div style={bodyStyle}>
 					<div>
 						{tt("layouts.fromUntil", {
-							start: formatSeconds(run.start),
-							end: formatSeconds(run.end),
+							start: formatSeconds(start),
+							end: formatSeconds(end),
 						})}
 					</div>
 					<LayoutPicker
-						value={run.member.preset}
+						value={preset}
 						hasCamera={hasCamera}
-						onSelect={(preset) => void tl.setLayoutPreset(run.ids[0], preset)}
+						onSelect={(next) => {
+							if (run) void tl.setLayoutPreset(run.ids[0], next);
+							else void tl.addLayoutChange(next, 0);
+						}}
 					/>
-					{!hasCamera && run.member.preset !== "no-webcam" ? <p>{tt("layouts.noCamera")}</p> : null}
-					{index > 0 ? (
+					{!hasCamera && preset !== "no-webcam" ? <p>{tt("layouts.noCamera")}</p> : null}
+					{run && index > 0 ? (
 						<button type="button" onClick={deleteAndClose} className={PANE_BUTTON}>
 							<Trash2 size={14} />
 							{tt("layouts.removeChange")}

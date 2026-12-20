@@ -96,7 +96,7 @@ describe("setEditorSettings", () => {
 		const snapshot = read(document);
 		expect(snapshot.settings).toMatchObject({
 			padding: 20,
-			aspectRatio: "auto",
+			aspectRatio: "16:9",
 			recordingMuted: true,
 		});
 		expect(snapshot.settings.cursor).toMatchObject({ size: 2, theme: "glass-lens" });

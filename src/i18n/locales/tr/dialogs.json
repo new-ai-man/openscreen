@@ -88,7 +88,9 @@
 		"audioFiles": "Ses dosyaları",
 		"openscreenProject": "Bluer Screen Projesi",
 		"allFiles": "Tüm Dosyalar",
-		"selectRecordingsFolder": "Kayıt klasörünü seç"
+		"selectRecordingsFolder": "Kayıt klasörünü seç",
+		"selectMedia": "Medya dosyalarını seç",
+		"mediaFiles": "Video, görsel ve ses"
 	},
 	"recording": {
 		"lowDiskSpace": "Kaydı başlatmak için yeterli disk alanı yok (yalnızca {{availableMb}} MB boş). Alan boşaltın veya farklı bir kayıt klasörü seçip tekrar deneyin.",

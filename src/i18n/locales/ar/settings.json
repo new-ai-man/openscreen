@@ -96,7 +96,11 @@
 		"blurShapeOval": "بيضاوي",
 		"blurColorWhite": "أبيض",
 		"tipMovePlayhead": "انقل رأس التشغيل إلى قسم الشروح المتداخلة وحدد عنصرًا.",
-		"typeImage": "صورة"
+		"typeImage": "صورة",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "بلا",
 		"shadowLight": "خفيف",
 		"shadowMedium": "متوسط",
-		"shadowStrong": "قوي"
+		"shadowStrong": "قوي",
+		"moreSettings": "المزيد من الإعدادات"
 	},
 	"stylePresets": {
 		"button": "الإعدادات المسبقة",
@@ -357,15 +362,38 @@
 		"rise": "ارتفاع"
 	},
 	"facets": {
+		"media": "الوسائط",
 		"transcript": "النص",
 		"captions": "الترجمة",
 		"tips": {
+			"media": "مكتبة الوسائط: استورد الوسائط أو استخدم الإعدادات المسبقة",
 			"effects": "التركيب: الخلفية والإطار والظل والمسافة البادئة",
 			"layout": "تخطيط الكاميرا: موضع الكاميرا وشكلها وحجمها",
 			"audio": "الصوت: مستوى إخراج الفيديو كله",
 			"cursor": "المؤشر: النمط والحجم والتأثيرات",
 			"transcript": "النص: عدّل الكلمات لقص الفيديو"
 		}
+	},
+	"mediaLibrary": {
+		"project": "وسائط المشروع",
+		"presets": "الإعدادات المسبقة",
+		"tabImport": "استيراد",
+		"tabPresets": "مدمج",
+		"tabAll": "الكل",
+		"tabVideo": "فيديو",
+		"tabAudio": "صوت",
+		"tabImage": "صور",
+		"noResults": "لا توجد وسائط مطابقة.",
+		"builtinEmpty": "لا يوجد محتوى مدمج في هذه الفئة بعد.",
+		"importHint": "فيديوهات أو صور أو صوت — يمكن اختيار عدة ملفات",
+		"empty": "لا توجد وسائط بعد — استورد فيديو أو صورة أو صوتًا من الأعلى.",
+		"importedCount": "تم استيراد {{count}} من عناصر الوسائط",
+		"alreadyOnTimeline": "{{label}} موجود بالفعل على المخطط الزمني",
+		"presetImages": "الصور",
+		"presetAudio": "المؤثرات الصوتية",
+		"wallpaper": "خلفية {{index}}",
+		"clickDown": "نقرة · ضغط",
+		"clickUp": "نقرة · إفلات"
 	},
 	"crop": {
 		"title": "اقتصاص",

@@ -67,6 +67,10 @@ vi.mock("../CaptionsPane", () => ({
 	CaptionsPane: () => <div data-testid="captions-pane">CaptionsPane</div>,
 }));
 
+vi.mock("./MediaLibraryPane", () => ({
+	MediaLibraryPane: () => <div data-testid="media-pane">MediaLibraryPane</div>,
+}));
+
 import { AnnotationSizeControl, AnnotationSizeField, FloatingInspector } from "./FloatingInspector";
 
 // The rail's buttons have tooltips, and the app's root provides the provider they need.
@@ -88,6 +92,7 @@ describe("FloatingInspector", () => {
 		onToggleOpen: vi.fn(),
 		clips: [],
 		onEditClip: vi.fn(),
+		onAddToTimeline: vi.fn(async () => undefined),
 		transcriptProps: {} as unknown as React.ComponentProps<
 			typeof FloatingInspector
 		>["transcriptProps"],
@@ -148,11 +153,11 @@ describe("FloatingInspector", () => {
 			render(<FloatingInspector {...defaultProps} clips={oneClip} />);
 
 			const names: Array<[string, string]> = [
+				["settings.facets.media", "settings.facets.tips.media"],
 				["settings.effects.title", "settings.facets.tips.effects"],
 				["settings.layout.title", "settings.facets.tips.layout"],
 				["settings.audio.title", "settings.facets.tips.audio"],
 				["settings.facets.captions", "settings.facets.tips.transcript"],
-				["editor.editClipDialog.title", "editor.inspector.editClipTip"],
 			];
 			for (const [name, tip] of names) {
 				const opened = await tooltipOf(name);
@@ -168,6 +173,13 @@ describe("FloatingInspector", () => {
 			const buttons = Array.from(rail?.querySelectorAll("button") ?? []);
 			expect(buttons.length).toBeGreaterThanOrEqual(5);
 			for (const button of buttons) expect(button).not.toHaveAttribute("title");
+		});
+
+		it("does not offer the edit-clip rail button", () => {
+			render(<FloatingInspector {...defaultProps} clips={oneClip} />);
+			expect(screen.queryByRole("button", { name: "editor.editClipDialog.title" })).toBeNull();
+			const rail = screen.getByRole("button", { name: "settings.layout.title" }).parentElement;
+			expect(rail?.querySelector(".lucide-pencil")).toBeNull();
 		});
 
 		it("names a rail button on hover, and Escape closes it", async () => {
@@ -196,71 +208,6 @@ describe("FloatingInspector", () => {
 			});
 			expect(audio).toHaveFocus();
 			expect(screen.queryByRole("tooltip")).toBeNull();
-		});
-	});
-
-	// Issue #1006: drawn inside the stage, the list was clipped by the stage's edge and its last
-	// rows sat under the timeline, where no click reached them.
-	describe("clip picker", () => {
-		beforeEach(() => {
-			vi.stubGlobal("ResizeObserver", StubResizeObserver);
-		});
-		afterEach(() => {
-			vi.unstubAllGlobals();
-		});
-
-		const threeClips = [0, 1, 2].map((i) =>
-			clipSchema.parse({
-				id: `c${i}`,
-				assetId: "a1",
-				sourceStartSec: i * 10,
-				sourceEndSec: i * 10 + 10,
-				timelineStartSec: i * 10,
-				timelineEndSec: i * 10 + 10,
-				origin: "user",
-			}),
-		);
-		const editClip = () => screen.getByRole("button", { name: "editor.editClipDialog.title" });
-
-		it("opens outside the stage, and every row opens its clip", () => {
-			const onEditClip = vi.fn();
-			const { container } = render(
-				<FloatingInspector {...defaultProps} clips={threeClips} onEditClip={onEditClip} />,
-			);
-			fireEvent.click(editClip());
-			const menu = screen.getByRole("menu", { name: "editor.editClipDialog.pickClipTitle" });
-			expect(container).not.toContainElement(menu);
-			expect(editClip()).toHaveAttribute("aria-expanded", "true");
-
-			const rows = within(menu).getAllByRole("menuitem");
-			expect(rows).toHaveLength(3);
-			fireEvent.click(rows[2]);
-			expect(onEditClip).toHaveBeenCalledWith(threeClips[2]);
-			expect(screen.queryByRole("menu")).toBeNull();
-		});
-
-		it("closes on Escape without opening a clip", async () => {
-			const onEditClip = vi.fn();
-			render(<FloatingInspector {...defaultProps} clips={threeClips} onEditClip={onEditClip} />);
-			fireEvent.click(editClip());
-			fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-			await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-			expect(onEditClip).not.toHaveBeenCalled();
-		});
-
-		it("opens the only clip at once, with no menu", () => {
-			const onEditClip = vi.fn();
-			render(
-				<FloatingInspector
-					{...defaultProps}
-					clips={threeClips.slice(0, 1)}
-					onEditClip={onEditClip}
-				/>,
-			);
-			expect(editClip()).not.toHaveAttribute("aria-haspopup");
-			fireEvent.click(editClip());
-			expect(onEditClip).toHaveBeenCalledWith(threeClips[0]);
-			expect(screen.queryByRole("menu")).toBeNull();
 		});
 	});
 
@@ -729,9 +676,9 @@ describe("FloatingInspector", () => {
 			const read = openProject(0);
 			render(<FloatingInspector {...defaultProps} facet="cursor" />);
 			await readAll(read);
-			expect(screen.getByTestId("effects-pane")).toBeInTheDocument();
+			expect(screen.getByTestId("media-pane")).toBeInTheDocument();
 			expect(screen.queryByTestId("cursor-pane")).toBeNull();
-			expect(screen.getByRole("button", { name: "settings.effects.title" })).toHaveAttribute(
+			expect(screen.getByRole("button", { name: "settings.facets.media" })).toHaveAttribute(
 				"aria-pressed",
 				"true",
 			);
@@ -799,6 +746,7 @@ describe("FloatingInspector on an agent-written effect", () => {
 				onToggleOpen={vi.fn()}
 				clips={[]}
 				onEditClip={vi.fn()}
+				onAddToTimeline={vi.fn(async () => undefined)}
 				transcriptProps={
 					{} as unknown as React.ComponentProps<typeof FloatingInspector>["transcriptProps"]
 				}

@@ -2573,7 +2573,9 @@ describe("splitClip", () => {
 		const doc = makeDoc({
 			timeline: {
 				...makeDoc().timeline,
-				clips: [makeClip({ id: "clip_a", sourceStartSec: 0, sourceEndSec: 10, timelineEndSec: 10 })],
+				clips: [
+					makeClip({ id: "clip_a", sourceStartSec: 0, sourceEndSec: 10, timelineEndSec: 10 }),
+				],
 			},
 		});
 		const next = splitClip(doc, "clip_a", 4);

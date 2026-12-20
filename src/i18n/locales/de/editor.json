@@ -460,6 +460,7 @@
 		"aiSettings": "KI-Einstellungen",
 		"history": "Unterhaltungsverlauf",
 		"newConversation": "Neue Unterhaltung",
+		"fullHeight": "Volle Höhe",
 		"untitledConversation": "Unterhaltung",
 		"clickToRename": "Zum Umbenennen klicken",
 		"renameConversation": "Unterhaltung umbenennen",
@@ -606,6 +607,9 @@
 		"loop": "Wiederholen"
 	},
 	"shell": {
+		"dockInspector": "Einstellungen an eine andere Position ziehen oder Panels tauschen",
+		"dockChat": "Chat an eine andere Position ziehen oder Panels tauschen",
+		"dockPreview": "Vorschau an eine andere Position ziehen oder Panels tauschen",
 		"aiEditor": "KI-Editor",
 		"resizeChatPanel": "Größe des Chat-Panels ändern",
 		"resizeInspector": "Größe des Inspektor-Panels ändern",

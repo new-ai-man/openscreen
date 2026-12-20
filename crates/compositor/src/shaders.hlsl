@@ -3850,6 +3850,20 @@ float4 device_frame(float2 local)
 
 float4 ps_main(VSOut i) : SV_Target
 {
+    // mode 21 : projecteur — assombrit tout le cadre sauf un trou (dst_prev = x,y,w,h du trou en
+    // fractions du cadre). fx.x = 1 ovale ; fx.y = adoucissement ; color.a = intensité.
+    if (mode > 20.5)
+    {
+        float2 p = (i.pout - dst_prev.xy) / max(dst_prev.zw, float2(1e-5, 1e-5));
+        float2 q = (p - 0.5) * 2.0;
+        float d = fx.x > 0.5 ? length(q) : max(abs(q.x), abs(q.y));
+        float fw = max(fx.y * 2.0, 0.001);
+        float lit = 1.0 - smoothstep(1.0 - fw * 0.5, 1.0 + fw * 0.5, d);
+        float a = color.a * (1.0 - lit);
+        if (a <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+        return float4(0.0, 0.0, 0.0, a);
+    }
+
     // mode 20 : recopie d'un rendu 3D déjà prémultiplié en cache hors écran (curseur 3D ou
     // appareil), modulée par color.a et bornée par le rect de clip dans `dst_prev`.
     if (mode > 19.5)

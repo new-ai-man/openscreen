@@ -96,7 +96,11 @@
 		"blurShapeOval": "Bầu dục",
 		"blurColorWhite": "Trắng",
 		"tipMovePlayhead": "Di chuyển đầu phát đến phần chú thích chồng chéo và chọn một mục.",
-		"typeImage": "Hình ảnh"
+		"typeImage": "Hình ảnh",
+		"typeSpotlight": "Spotlight",
+		"spotlightShape": "Spotlight shape",
+		"spotlightIntensity": "Spotlight strength",
+		"spotlightFeather": "Edge softness"
 	},
 	"effects": {
 		"watermark": "Watermark",
@@ -139,7 +143,8 @@
 		"shadowNone": "Không",
 		"shadowLight": "Nhẹ",
 		"shadowMedium": "Vừa",
-		"shadowStrong": "Đậm"
+		"shadowStrong": "Đậm",
+		"moreSettings": "Cài đặt khác"
 	},
 	"stylePresets": {
 		"button": "Cài đặt sẵn",
@@ -357,15 +362,38 @@
 		"rise": "Trồi lên"
 	},
 	"facets": {
+		"media": "Phương tiện",
 		"transcript": "Bản ghi lời thoại",
 		"captions": "Phụ đề",
 		"tips": {
+			"media": "Thư viện phương tiện: nhập phương tiện hoặc dùng preset",
 			"effects": "Bố cục hình ảnh: nền, khung, bóng đổ và phần đệm",
 			"layout": "Bố cục camera: vị trí, hình dạng và kích thước của camera",
 			"audio": "Âm thanh: mức đầu ra của toàn bộ video",
 			"cursor": "Con trỏ: kiểu, kích thước và hiệu ứng",
 			"transcript": "Bản ghi lời thoại: chỉnh sửa từ để cắt video"
 		}
+	},
+	"mediaLibrary": {
+		"project": "Phương tiện dự án",
+		"presets": "Preset",
+		"tabImport": "Nhập",
+		"tabPresets": "Tích hợp sẵn",
+		"tabAll": "Tất cả",
+		"tabVideo": "Video",
+		"tabAudio": "Âm thanh",
+		"tabImage": "Hình ảnh",
+		"noResults": "Không có tệp phương tiện phù hợp.",
+		"builtinEmpty": "Danh mục này chưa có nội dung tích hợp sẵn.",
+		"importHint": "Video, hình ảnh hoặc âm thanh — chọn nhiều tệp cùng lúc",
+		"empty": "Chưa có phương tiện — hãy nhập video, hình ảnh hoặc âm thanh ở trên.",
+		"importedCount": "Đã nhập {{count}} phương tiện",
+		"alreadyOnTimeline": "{{label}} đã có trên dòng thời gian",
+		"presetImages": "Hình ảnh",
+		"presetAudio": "Hiệu ứng âm thanh",
+		"wallpaper": "Hình nền {{index}}",
+		"clickDown": "Tiếng nhấp · nhấn",
+		"clickUp": "Tiếng nhấp · nhả"
 	},
 	"crop": {
 		"title": "Cắt xén",

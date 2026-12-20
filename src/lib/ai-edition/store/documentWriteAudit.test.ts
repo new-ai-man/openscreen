@@ -182,6 +182,11 @@ const DECLARED: WritePath[] = [
 	w("src/components/ai-edition/NewEditorShell.tsx", "unsubSaveBeforeClose", "save", "gesture"),
 	// Changing a passage from the Layout pane is an explicit edit.
 	w("src/components/ai-edition/panes/LayoutPane.tsx", "LayoutPane", "save", "gesture"),
+	// Explicit caption cleanup, subtitle import and chapter edits made in the transcript pane.
+	w("src/components/ai-edition/panes/TranscriptPane.tsx", "writeDocument", "save", "gesture"),
+	// The camera switch in the preview header: optimistic flip, recorded save.
+	w("src/components/ai-edition/v4/PreviewHeader.tsx", "toggleCamera", "save", "gesture"),
+	w("src/components/ai-edition/v4/PreviewHeader.tsx", "toggleCamera", "set", "automatic"),
 	// Drag previews and rollbacks never record; only release commits the gesture.
 	w("src/components/ai-edition/v4/LayoutLane.tsx", "cancel", "set", "automatic"),
 	w("src/components/ai-edition/v4/LayoutLane.tsx", "finish", "save", "gesture"),
@@ -327,6 +332,8 @@ const DECLARED: WritePath[] = [
 	w("src/lib/ai-edition/store/useTimeline.ts", "saveZoomPatch", "save", "gesture"),
 	w("src/lib/ai-edition/store/useTimeline.ts", "setLayoutPreset", "save", "gesture"),
 	w("src/lib/ai-edition/store/useTimeline.ts", "setTrimEntries", "save", "gesture"),
+	// Splitting a clip at the playhead.
+	w("src/lib/ai-edition/store/useTimeline.ts", "splitClipAtPlayhead", "save", "gesture"),
 	// The live halves of the drags.
 	w("src/lib/ai-edition/store/useTimeline.ts", "updateAnnotationLive", "set", "automatic"),
 	w("src/lib/ai-edition/store/useTimeline.ts", "updateAnnotationSpan", "save", "gesture"),

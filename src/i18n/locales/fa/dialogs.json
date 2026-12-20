@@ -88,7 +88,9 @@
 		"audioFiles": "فایل‌های صوتی",
 		"openscreenProject": "پروژهٔ Bluer Screen",
 		"allFiles": "همهٔ فایل‌ها",
-		"selectRecordingsFolder": "انتخاب پوشهٔ ضبط‌ها"
+		"selectRecordingsFolder": "انتخاب پوشهٔ ضبط‌ها",
+		"selectMedia": "فایل‌های رسانه را انتخاب کنید",
+		"mediaFiles": "ویدئو، تصویر و صدا"
 	},
 	"recording": {
 		"lowDiskSpace": "فضای کافی برای شروع ضبط وجود ندارد (فقط {{availableMb}} مگابایت آزاد است). فضا خالی کنید یا پوشهٔ دیگری برای ضبط‌ها انتخاب کنید و دوباره امتحان کنید.",
