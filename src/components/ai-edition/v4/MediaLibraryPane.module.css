@@ -9,15 +9,16 @@
 	display: flex;
 	gap: 2px;
 	padding: 3px;
-	border-radius: 12px;
-	background: color-mix(in oklab, var(--fg) 6%, transparent);
+	border-radius: var(--r-sm);
+	background: var(--surface-1);
+	border: 1px solid var(--border-soft);
 }
 .tabs button {
 	flex: 1;
 	min-height: 30px;
 	padding: 0 10px;
 	border: 0;
-	border-radius: 9px;
+	border-radius: var(--r-xs);
 	background: transparent;
 	color: var(--muted);
 	font: 500 13px/1 var(--font-body);
@@ -30,10 +31,10 @@
 	color: var(--fg);
 }
 .tabs button.isActive {
-	background: var(--surface-hi);
+	background: var(--surface-3);
 	color: var(--fg-emphasis);
 	font-weight: 600;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+	box-shadow: none;
 }
 
 /* Source switch in the pane header (Import / Built-in). Compact so the header's
@@ -43,8 +44,9 @@
 	gap: 2px;
 	max-width: 132px;
 	padding: 2px;
-	border-radius: 9px;
-	background: color-mix(in oklab, var(--fg) 6%, transparent);
+	border-radius: var(--r-sm);
+	background: var(--surface-1);
+	border: 1px solid var(--border-soft);
 }
 .sourceSwitch button {
 	flex: 0 1 auto;
@@ -53,7 +55,7 @@
 	padding: 0 7px;
 	overflow: hidden;
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--r-xs);
 	background: transparent;
 	color: var(--muted);
 	font: 500 11px/1 var(--font-body);
@@ -68,10 +70,10 @@
 	color: var(--fg);
 }
 .sourceSwitch button.isActive {
-	background: var(--surface-hi);
+	background: var(--surface-3);
 	color: var(--fg-emphasis);
 	font-weight: 600;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+	box-shadow: none;
 }
 
 .importBtn {
@@ -80,8 +82,8 @@
 	gap: 10px;
 	width: 100%;
 	padding: 11px 12px;
-	border: 1px dashed var(--border-hi, var(--border));
-	border-radius: var(--r-md);
+	border: 1px solid var(--border);
+	border-radius: var(--r-sm);
 	background: var(--surface-1);
 	color: var(--fg);
 	text-align: left;
@@ -91,8 +93,8 @@
 		background var(--motion-fast) var(--ease);
 }
 .importBtn:hover:not(:disabled) {
-	border-color: var(--accent);
-	background: var(--accent-wash, var(--surface-2));
+	border-color: var(--border-hi);
+	background: var(--surface-2);
 }
 .importBtn:disabled,
 .presetTile:disabled,
@@ -106,9 +108,10 @@
 	flex-shrink: 0;
 	width: 32px;
 	height: 32px;
-	border-radius: 10px;
-	background: var(--accent-soft, var(--surface-2));
-	color: var(--accent);
+	border-radius: var(--r-sm);
+	border: 1px solid var(--border);
+	background: var(--surface-2);
+	color: var(--fg-2);
 }
 .importText {
 	display: flex;
@@ -140,7 +143,7 @@
 	height: 32px;
 	padding: 0 10px 0 30px;
 	border: 1px solid var(--border);
-	border-radius: 9px;
+	border-radius: var(--r-sm);
 	background: var(--surface-1);
 	color: var(--fg);
 	font: 400 12px/1 var(--font-body);
@@ -195,7 +198,7 @@
 	gap: 6px;
 	padding: 6px;
 	border: 1px solid var(--border);
-	border-radius: 10px;
+	border-radius: var(--r-sm);
 	background: var(--surface-1);
 	color: var(--fg);
 	text-align: left;
@@ -217,21 +220,13 @@
 	place-items: center;
 	width: 100%;
 	aspect-ratio: 16 / 10;
-	border-radius: 7px;
-	color: var(--fg-emphasis, var(--fg));
-	background: linear-gradient(
-		135deg,
-		color-mix(in srgb, var(--accent) 34%, var(--surface-2)),
-		color-mix(in srgb, var(--accent) 12%, var(--surface-2))
-	);
+	border-radius: var(--r-xs);
+	color: var(--fg-2);
+	background: linear-gradient(135deg, var(--surface-3), var(--surface-2));
 }
 .assetThumb[data-kind="audio"] {
-	background: linear-gradient(
-		135deg,
-		color-mix(in srgb, var(--accent) 18%, var(--surface-2)),
-		var(--surface-2)
-	);
-	color: var(--accent);
+	background: linear-gradient(135deg, var(--surface-3), var(--surface-2));
+	color: var(--fg-2);
 }
 .assetMeta {
 	display: flex;

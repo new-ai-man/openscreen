@@ -2186,6 +2186,7 @@ export function NewEditorShell() {
 	return (
 		<div
 			className={v4.app}
+			data-editor-theme="cinema"
 			data-chat-layout={chatIsSidebar ? "sidebar" : "inline"}
 			style={
 				{

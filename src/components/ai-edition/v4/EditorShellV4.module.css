@@ -59,7 +59,8 @@
 	padding-right: calc(
 		18px + 100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)
 	);
-	background: transparent;
+	background: var(--bg);
+	border-bottom: 1px solid var(--border-soft);
 	min-width: 0;
 	-webkit-app-region: drag;
 	app-region: drag;
@@ -437,10 +438,10 @@
 	gap: 7px;
 	height: var(--topbar-icon);
 	padding: 0 14px;
-	border-radius: 10px;
-	background: var(--fg);
+	border-radius: var(--r-sm);
+	background: var(--fg-emphasis);
 	color: var(--bg);
-	border: 1px solid transparent;
+	border: 1px solid var(--fg-emphasis);
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
@@ -653,7 +654,7 @@
 	flex-direction: column;
 	min-height: 0;
 	min-width: 0;
-	background: var(--bg);
+	background: var(--surface);
 	border-left: 1px solid var(--border-soft);
 	/* Visible so the chat resize handle can straddle this panel's edge; the inner .panel
 	   still clips its own scrolling content. */
@@ -902,7 +903,7 @@
 .timeline {
 	grid-row: 3;
 	position: relative;
-	background: var(--surface);
+	background: var(--bg);
 	border-top: 1px solid var(--border);
 	min-height: 0;
 	display: flex;
@@ -2149,7 +2150,7 @@
 	border: 0;
 	background: transparent;
 	color: var(--muted);
-	border-radius: 9px;
+	border-radius: var(--r-sm);
 	cursor: pointer;
 	transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
@@ -2163,7 +2164,7 @@
 	white-space: nowrap;
 }
 .tlToolBtn:hover {
-	background: var(--surface-3);
+	background: var(--surface-2);
 	color: var(--fg);
 }
 /* Busy (Auto-enhance while a pass runs): still hoverable, so its tooltip opens. */
@@ -2174,8 +2175,8 @@
 /* Toggle tools (Auto-Focus) read their lit state off aria-pressed, so the styling can't
    drift from what assistive tech announces. */
 .tlToolBtn[aria-pressed="true"] {
-	background: var(--accent-soft, var(--surface-3));
-	color: var(--accent, var(--fg));
+	background: var(--surface-3);
+	color: var(--fg-emphasis);
 }
 .tlZoomControls {
 	flex: 1;
@@ -2193,7 +2194,7 @@
 	height: 26px;
 	padding: 0;
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--r-sm);
 	background: transparent;
 	color: var(--fg-2);
 	cursor: pointer;
@@ -2209,8 +2210,8 @@
 }
 .tlZoomBtnActive,
 .tlZoomBtnActive:hover:not(:disabled) {
-	background: var(--accent-soft, var(--surface-3));
-	color: var(--accent, var(--fg));
+	background: var(--surface-3);
+	color: var(--fg-emphasis);
 }
 /* Custom timeline sliders: a slim filled track with an accent thumb, never the
    browser's white native range box. Every pseudo-element selector carries the
@@ -2225,8 +2226,8 @@ input.tlRange[type="range"] {
 	background: transparent;
 	cursor: pointer;
 	--tl-range-fill: 0%;
-	--tl-range-color: var(--accent);
-	--tl-range-track: color-mix(in oklab, var(--fg) 16%, transparent);
+	--tl-range-color: var(--muted);
+	--tl-range-track: color-mix(in oklab, var(--fg) 14%, transparent);
 }
 input.tlRange[type="range"]::-webkit-slider-runnable-track {
 	height: 4px;
@@ -2430,7 +2431,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	left: 0;
 	z-index: 1;
 	display: block;
-	background: var(--surface);
+	background: var(--bg);
 }
 .tlRailBtn {
 	position: absolute;
@@ -2451,7 +2452,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	height: 24px;
 	padding: 0 4px;
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--r-sm);
 	background: transparent;
 	color: var(--meta);
 	cursor: pointer;
@@ -2469,8 +2470,8 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	color: var(--fg-1);
 }
 .tlRailBtnActive {
-	background: color-mix(in srgb, var(--accent) 16%, transparent);
-	color: var(--accent);
+	background: var(--surface-2);
+	color: var(--fg-emphasis);
 }
 .tlRailLabel {
 	min-width: 0;
@@ -2656,7 +2657,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	position: relative;
 	height: calc(24px * var(--tl-track-scale, 1));
 	margin-bottom: 5px;
-	border-radius: 8px;
+	border-radius: var(--r-sm);
 	background: var(--surface);
 	box-shadow: inset 0 0 0 1px var(--border-soft);
 }
@@ -2704,10 +2705,10 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	/* Restrained dark chip: the lane's colour (--_c) only tints the border, icon and a
 	   small share of the fill, so the row stays near-black and the label keeps --fg. */
 	--_c: var(--accent);
-	border-radius: 8px;
+	border-radius: var(--r-sm);
 	/* Transparent, border painted under it: kept at 1px so sizes don't move. */
-	border: 1px solid color-mix(in oklab, var(--_c) 38%, transparent);
-	background: color-mix(in oklab, var(--_c) 16%, var(--surface-2));
+	border: 1px solid color-mix(in oklab, var(--_c) 30%, transparent);
+	background: color-mix(in oklab, var(--_c) 12%, var(--surface-2));
 	box-shadow: none;
 	color: var(--fg);
 	font-size: 12px;
@@ -2773,10 +2774,10 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	--_c: var(--zoom);
 }
 .laneCameraFullscreen {
-	--_c: #a855f7;
+	--_c: var(--update);
 }
 .laneShaderEffect {
-	--_c: #14b8a6;
+	--_c: var(--warn);
 }
 /* A zoom's camera moves (#1028): a trail on each side of the pill, fading away from it, BELOW
    it (a chained neighbour's pill stays on top). Thinner than the pill so it reads as part of
@@ -2937,8 +2938,8 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	width: 100%;
 	padding: 0;
 	border: 0;
-	border-radius: 10px;
-	background: var(--surface);
+	border-radius: var(--r-sm);
+	background: var(--surface-1);
 	box-shadow: inset 0 0 0 1px var(--border-soft);
 	text-align: left;
 	cursor: default;
@@ -2952,7 +2953,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	right: 0;
 	left: 0;
 	height: 5px;
-	background: var(--surface);
+	background: var(--bg);
 	pointer-events: none;
 }
 .tlClipsDrag::after {
@@ -2960,7 +2961,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	position: absolute;
 	inset: 0;
 	border: 2px dashed var(--accent);
-	border-radius: 11px;
+	border-radius: var(--r-md);
 	background: var(--accent-wash);
 	pointer-events: none;
 }
@@ -2980,7 +2981,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	min-width: 1px;
 	/* Restrained dark card: the footage filmstrip and waveform carry the content, so the
 	   card itself is a neutral surface with a hairline instead of a saturated fill. */
-	border-radius: 10px;
+	border-radius: var(--r-sm);
 	border: 1px solid var(--border);
 	background: var(--surface-2);
 	box-shadow: var(--elev-card-soft);
@@ -3191,9 +3192,9 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	border-radius: 999px;
-	border: 1px solid transparent;
-	background: var(--playhead);
+	border-radius: var(--r-xs);
+	border: 1px solid var(--border-hi);
+	background: var(--surface-3);
 	box-shadow: none;
 	box-sizing: border-box;
 	cursor: grab;
@@ -3204,7 +3205,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 /* Nothing zoomed: the same thumb, just toned down, so a full-width bar that does
    nothing yet is not the loudest thing on screen. */
 .tlNavWindow[data-full] {
-	filter: saturate(0.45);
+	opacity: 0.55;
 }
 /* Grips INSIDE the thumb's ends, a short notch each: they say "pull me" without the
    thumb growing handles that stick out of the bar. 10px each, so the
@@ -3225,9 +3226,9 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	content: "";
 	width: 3px;
 	height: 8px;
-	border-radius: 2px;
-	background: #fff;
-	box-shadow: 0 0 2px rgb(0 0 0 / 0.35);
+	border-radius: 1px;
+	background: var(--muted);
+	box-shadow: none;
 	transition: transform var(--motion-fast) var(--ease);
 }
 .tlNavGrip:hover::before { transform: scaleY(1.25); }
