@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CursorTelemetryPoint } from "@/components/video-editor/types";
 import {
 	documentAfterProbedDuration,
+	insertAssetClip,
 	PLACEHOLDER_DURATION_SEC,
 	replaceTimeline as replaceTimelineOp,
 } from "@/lib/ai-edition/document/timeline";
@@ -394,6 +395,11 @@ describe("what the recording import leaves on the undo stack", () => {
 		expected,
 	}) => {
 		const api = stubElectronApi(SCREEN_PATH, "system", undefined, 125_250);
+		stubRecordingPrefs({
+			camShape: "square",
+			camRoundness: 0.15,
+			camMirrored: true,
+		});
 		api.setCurrentRecordingSession.mockImplementationOnce(async () => {
 			await runLoadedMetadataWrite(metadata, "asset_1", PROJECT_ID);
 			return { success: true };
@@ -404,8 +410,115 @@ describe("what the recording import leaves on the undo stack", () => {
 		const imported = useProjectStore.getState().document;
 		expect(imported?.assets[0].durationSec).toBe(expected);
 		expect(imported?.timeline.clips).toMatchObject([
-			{ assetId: "asset_1", sourceEndSec: expected, timelineEndSec: expected },
+			{
+				assetId: "asset_1",
+				origin: "system",
+				reason: "Auto-imported recording",
+				sourceEndSec: expected,
+				timelineEndSec: expected,
+			},
 		]);
+		// The metadata write must not race ahead and leave the project at its
+		// default camera look (roundness 0.7 / unmirrored).
+		expect(imported?.legacyEditor).toMatchObject({
+			webcamMaskShape: "square",
+			webcamRoundness: 0.15,
+			webcamMirrored: true,
+			cameraFxBaked: true,
+		});
+		expect(undo()).toBe(false);
+	});
+
+	it("keeps the recording camera look when metadata arrives before a browser take is seeded", async () => {
+		const api = stubElectronApi(SCREEN_PATH, "editable-overlay");
+		stubRecordingPrefs({
+			camShape: "square",
+			camRoundness: 0.15,
+			camMirrored: true,
+		});
+		api.setCurrentRecordingSession.mockImplementationOnce(async () => {
+			await runLoadedMetadataWrite(12.5, "asset_1", PROJECT_ID);
+			return { success: true };
+		});
+
+		await importPendingRecording();
+
+		const imported = useProjectStore.getState().document;
+		expect(imported?.assets[0].durationSec).toBe(12.5);
+		expect(imported?.timeline.clips).toHaveLength(1);
+		expect(imported?.timeline.clips[0]).toMatchObject({
+			assetId: "asset_1",
+			origin: "system",
+			reason: "Auto-imported recording",
+			sourceEndSec: 12.5,
+			timelineEndSec: 12.5,
+		});
+		expect(imported?.legacyEditor).toMatchObject({
+			webcamMaskShape: "square",
+			webcamRoundness: 0.15,
+			webcamMirrored: true,
+			cameraFxBaked: true,
+		});
+		expect(undo()).toBe(false);
+	});
+
+	it("still seeds the take's full camera look when a clip already exists", async () => {
+		const api = stubElectronApi(
+			SCREEN_PATH,
+			"system",
+			undefined,
+			10_000,
+			"/recordings/camera.webm",
+			{
+				maskShape: "square",
+				roundness: 0.15,
+				mirrored: false,
+				backgroundMode: "custom",
+				blurIntensity: 0.8,
+				wallpaper: "/wallpapers/custom.jpg",
+				beautyEnabled: true,
+				beauty: { smooth: 0.2, brighten: 0.7, tone: 0.15, slim: 0.4, clarity: 0.3 },
+				avatarEnabled: true,
+				avatarSize: 1.3,
+				avatarPackId: "procedural",
+			},
+		);
+		api.setCurrentRecordingSession.mockImplementationOnce(async () => {
+			const current = useProjectStore.getState().document as AxcutDocument;
+			const withClip = insertAssetClip(current, 0, {
+				id: "clip_existing",
+				assetId: "asset_1",
+				sourceStartSec: 0,
+				sourceEndSec: 10,
+				origin: "user",
+				reason: "Existing clip",
+			});
+			await useProjectStore.getState().saveDocument(withClip, { history: false });
+			return { success: true };
+		});
+
+		await importPendingRecording();
+
+		const imported = useProjectStore.getState().document as AxcutDocument;
+		expect(imported.timeline.clips).toMatchObject([{ id: "clip_existing" }]);
+		expect(imported.legacyEditor).toMatchObject({
+			webcamMaskShape: "square",
+			webcamRoundness: 0.15,
+			webcamMirrored: false,
+			webcamBackgroundMode: "custom",
+			webcamBlurIntensity: 0.8,
+			webcamWallpaper: "/wallpapers/custom.jpg",
+			webcamBeauty: {
+				enabled: true,
+				smooth: 0.2,
+				brighten: 0.7,
+				tone: 0.15,
+				slim: 0.4,
+				clarity: 0.3,
+			},
+			webcamAvatar: { enabled: true, size: 1.3, packId: "builtin:original-amber.glb" },
+			cameraFxBaked: false,
+		});
 		expect(undo()).toBe(false);
 	});
 

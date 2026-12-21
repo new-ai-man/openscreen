@@ -136,17 +136,10 @@ export function TranscriptionSettings() {
 					<h4 className={styles.subTitle}>{te("transcriptionSettings.localEngine")}</h4>
 					{runtime ? (
 						<div className={styles.engineBlock} data-testid="stt-runtime-status">
-							<div className={styles.row}>
-								<div className={styles.info}>
+							<div className={styles.engineHeader}>
+								<div className={styles.engineTitle}>
 									<Cpu size={15} className={styles.icon} aria-hidden="true" />
-									<div className={styles.text}>
-										<span className={styles.label}>{te("transcriptionSettings.engine")}</span>
-										<span className={styles.meta}>
-											{[backendLabel(runtime.engine.backend), runtime.engine.path ?? ""]
-												.filter(Boolean)
-												.join(" · ")}
-										</span>
-									</div>
+									<span className={styles.label}>{te("transcriptionSettings.engine")}</span>
 								</div>
 								<div className={styles.actions}>
 									<span
@@ -184,6 +177,11 @@ export function TranscriptionSettings() {
 									</button>
 								</div>
 							</div>
+							<span className={styles.engineMeta}>
+								{[backendLabel(runtime.engine.backend), runtime.engine.path ?? ""]
+									.filter(Boolean)
+									.join(" · ")}
+							</span>
 							{!runtime.engine.available ? (
 								<p className={styles.hint}>{te("transcriptionSettings.engineMissingHint")}</p>
 							) : null}

@@ -22,6 +22,19 @@ describe("preview stage layout", () => {
 		expect(canvas).toMatch(/flex:\s*1 1 auto/);
 	});
 
+	// Chromium leaves the stage's children unlaid-out (0x0) after the chat returns from
+	// full-height sidebar mode when the stage is itself a size container and --inspector-w
+	// was persisted. The size container lives one level in, around the header and canvas.
+	it("keeps size containment off the stage flex container", () => {
+		const stage = rule(shellCss, "stage");
+		expect(stage).not.toMatch(/container-type/);
+		const inner = rule(shellCss, "stageInner");
+		expect(inner).toMatch(/display:\s*flex/);
+		expect(inner).toMatch(/flex-direction:\s*column/);
+		expect(inner).toMatch(/flex:\s*1 1 auto/);
+		expect(inner).toMatch(/container-type:\s*inline-size/);
+	});
+
 	it("keeps the default preview frame square", () => {
 		const frame = rule(previewCss, "previewFrame");
 		expect(frame).toMatch(/border-radius:\s*0;/);

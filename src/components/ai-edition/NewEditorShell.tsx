@@ -80,8 +80,9 @@ import {
 } from "./Modals";
 import { Preview } from "./Preview";
 import {
+	deferPendingRecordingMetadata,
 	importPendingRecording,
-	isSeedingNativeRecording,
+	isSeedingPendingRecording,
 	maybeSaveFreshRecordingAutoZooms,
 } from "./recordingImport";
 import { AddAudioLayerDialog } from "./v4/AddAudioLayerDialog";
@@ -219,9 +220,13 @@ export async function runLoadedMetadataWrite(
 	const finite = Number.isFinite(durationSec) && durationSec > 0;
 	const knownSec = finite ? durationSec : PLACEHOLDER_DURATION_SEC;
 	const state = useProjectStore.getState();
-	// The handoff can publish the asset before it saves the native duration.
-	// Let that seed finish before falling back to an unmeasured length.
-	if (!finite && isSeedingNativeRecording(state.document, assetId)) return;
+	if (isSeedingPendingRecording(state.document, assetId)) {
+		// Do not write against the pre-seed document. A finite measurement is parked
+		// for the import to fold into its seed (and replayed if it lands mid-save);
+		// provisional metadata is already covered by the native duration/placeholder.
+		if (finite) deferPendingRecordingMetadata(durationSec, assetId, originatingProjectId);
+		return;
+	}
 	// The placeholder exists so the FIRST clip is not empty, nothing more. Once a
 	// timeline is there, a length nothing measured has nothing to fold in -- and
 	// re-applying it to a clip already sitting at it means a `history: false` write on
@@ -2302,65 +2307,67 @@ export function NewEditorShell() {
 					data-dock-state={dockStateFor("preview") ?? undefined}
 					aria-label={te("shell.previewStage")}
 				>
-					<PreviewHeader
-						dockGrip={previewDockGrip}
-						onOpenComposition={() => {
-							setSelectedCaptionId(null);
-							setFacet("effects");
-							setInspectorOpen(true);
-						}}
-					/>
-					<div className={v4.stageCanvas}>
-						<Preview
-							hasProject={hasProject}
-							hasAsset={hasAsset}
-							videoSources={videoSources}
-							// While the timeline is empty the preview mounts this asset rather
-							// than whichever one sorts first, so the clip `handleLoadedMetadata`
-							// seeds comes from the video it is sized against.
-							primaryAssetId={document?.project.primaryAssetId}
-							// Imported audio tracks (issue #350). `videoSources` already
-							// resolves a URL for every asset (audio included), so it doubles as
-							// the audio source list; VirtualPreview looks each track up by assetId.
-							// Nothing already on the timeline plays while a take is being
-							// recorded. On speakers it bleeds straight into the microphone
-							// and lands in the new take; even on headphones, narrating over
-							// an earlier voiceover is not what the button offers. The video
-							// itself keeps playing — that is what the user is narrating to.
-							audioTracks={voiceoverRecording ? NO_AUDIO_TRACKS : tl.audioTracks}
-							audioSources={videoSources}
-							clips={clips}
-							zoomRegions={tl.zoomRegions}
-							speedRegions={tl.speedRegions}
-							playUneditedTimeline={voiceoverRecording}
-							cameraFullscreenRegions={tl.cameraFullscreenRegions}
-							trimRanges={tl.trimRanges}
-							selectedZoomRegionId={tl.selection?.kind === "zoom" ? tl.selection.id : null}
-							onZoomFocusChange={tl.updateZoomFocusLive}
-							onZoomFocusCommit={() => void tl.commitZoomFocus()}
-							annotationRegions={tl.annotationRegions}
-							selectedAnnotationId={tl.selection?.kind === "annotation" ? tl.selection.id : null}
-							onSelectAnnotation={(id) => tl.selectRegion("annotation", id)}
-							// Live seulement : appelé à chaque mouvement de souris pour que le
-							// compositeur natif suive le geste. L'écriture disque se fait une fois,
-							// au relâchement, via `onAnnotationCommit`.
-							onAnnotationChange={tl.updateAnnotationLive}
-							onAnnotationBlurDataChange={(id, blurData) =>
-								tl.updateAnnotationLive(id, { blurData })
-							}
-							onAnnotationCommit={() => void tl.commitAnnotationChange()}
-							captionCues={captions.cues}
-							captionSettings={captions.settings}
-							selectedCaptionId={selectedCaptionId}
-							onSelectCaption={handleSelectCaption}
-							seekTarget={seekTarget}
-							onTimeChange={handleTimeChange}
-							onSeek={handleSeek}
-							onLoadedMetadata={handleLoadedMetadata}
-							onVideoElement={setVideoElement}
-							cancelPendingPlaybackRef={cancelPendingPlaybackRef}
-							playing={playing}
+					<div className={v4.stageInner}>
+						<PreviewHeader
+							dockGrip={previewDockGrip}
+							onOpenComposition={() => {
+								setSelectedCaptionId(null);
+								setFacet("effects");
+								setInspectorOpen(true);
+							}}
 						/>
+						<div className={v4.stageCanvas}>
+							<Preview
+								hasProject={hasProject}
+								hasAsset={hasAsset}
+								videoSources={videoSources}
+								// While the timeline is empty the preview mounts this asset rather
+								// than whichever one sorts first, so the clip `handleLoadedMetadata`
+								// seeds comes from the video it is sized against.
+								primaryAssetId={document?.project.primaryAssetId}
+								// Imported audio tracks (issue #350). `videoSources` already
+								// resolves a URL for every asset (audio included), so it doubles as
+								// the audio source list; VirtualPreview looks each track up by assetId.
+								// Nothing already on the timeline plays while a take is being
+								// recorded. On speakers it bleeds straight into the microphone
+								// and lands in the new take; even on headphones, narrating over
+								// an earlier voiceover is not what the button offers. The video
+								// itself keeps playing — that is what the user is narrating to.
+								audioTracks={voiceoverRecording ? NO_AUDIO_TRACKS : tl.audioTracks}
+								audioSources={videoSources}
+								clips={clips}
+								zoomRegions={tl.zoomRegions}
+								speedRegions={tl.speedRegions}
+								playUneditedTimeline={voiceoverRecording}
+								cameraFullscreenRegions={tl.cameraFullscreenRegions}
+								trimRanges={tl.trimRanges}
+								selectedZoomRegionId={tl.selection?.kind === "zoom" ? tl.selection.id : null}
+								onZoomFocusChange={tl.updateZoomFocusLive}
+								onZoomFocusCommit={() => void tl.commitZoomFocus()}
+								annotationRegions={tl.annotationRegions}
+								selectedAnnotationId={tl.selection?.kind === "annotation" ? tl.selection.id : null}
+								onSelectAnnotation={(id) => tl.selectRegion("annotation", id)}
+								// Live seulement : appelé à chaque mouvement de souris pour que le
+								// compositeur natif suive le geste. L'écriture disque se fait une fois,
+								// au relâchement, via `onAnnotationCommit`.
+								onAnnotationChange={tl.updateAnnotationLive}
+								onAnnotationBlurDataChange={(id, blurData) =>
+									tl.updateAnnotationLive(id, { blurData })
+								}
+								onAnnotationCommit={() => void tl.commitAnnotationChange()}
+								captionCues={captions.cues}
+								captionSettings={captions.settings}
+								selectedCaptionId={selectedCaptionId}
+								onSelectCaption={handleSelectCaption}
+								seekTarget={seekTarget}
+								onTimeChange={handleTimeChange}
+								onSeek={handleSeek}
+								onLoadedMetadata={handleLoadedMetadata}
+								onVideoElement={setVideoElement}
+								cancelPendingPlaybackRef={cancelPendingPlaybackRef}
+								playing={playing}
+							/>
+						</div>
 					</div>
 				</section>
 

@@ -1560,91 +1560,94 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 							onClick={toggleTrayLayout}
 						/>
 
-						{/* No source button on Linux: `SelectSources` has no parameter
+						{!controlsLocked && (
+							<>
+								{/* No source button on Linux: `SelectSources` has no parameter
 					    naming a source, so nothing this picker returned could reach
 					    the capture. It raised a second portal dialog of its own —
 					    via `desktopCapturer.getSources()` — whose grant was then
 					    discarded, which is why picking a window here changed
 					    nothing. The compositor's picker is the only one that
 					    decides, and it appears when recording starts. */}
-						{!portalOwnsSource && (
-							<HudSourceButton
-								vertical={isVertical}
-								label={
-									hasSelectedSource ? selectedSource : (rememberedSourceName ?? selectedSource)
-								}
-								tooltip={
-									hasSelectedSource || rememberedSourceName !== null
-										? t("tooltips.changeSource")
-										: t("recording.selectSource")
-								}
-								remembered={!hasSelectedSource && rememberedSourceName !== null}
-								disabled={controlsLocked}
-								onClick={openSourceSelector}
-							/>
-						)}
+								{!portalOwnsSource && (
+									<HudSourceButton
+										vertical={isVertical}
+										label={
+											hasSelectedSource ? selectedSource : (rememberedSourceName ?? selectedSource)
+										}
+										tooltip={
+											hasSelectedSource || rememberedSourceName !== null
+												? t("tooltips.changeSource")
+												: t("recording.selectSource")
+										}
+										remembered={!hasSelectedSource && rememberedSourceName !== null}
+										disabled={controlsLocked}
+										onClick={openSourceSelector}
+									/>
+								)}
 
-						<HudDivider vertical={isVertical} />
+								<HudDivider vertical={isVertical} />
 
-						{/* System audio / mic / camera / cursor — each its own standalone
+								{/* System audio / mic / camera / cursor — each its own standalone
 					    transparent icon button (no shared group pill), matching the
 					    design exactly: rest color is muted gray, active/enabled color
 					    is the accent green. */}
-						<HudSystemAudioButton
-							enabled={systemAudioEnabled}
-							locked={controlsLocked}
-							name={t("audio.systemAudio")}
-							tooltip={t("tooltips.systemAudio")}
-							onClick={toggleSystemAudio}
-						/>
-						<div
-							className={`${styles.hudControlGroup} ${isVertical ? styles.hudControlGroupVertical : ""}`}
-						>
-							{microphoneOffered && (
-								<HudMicButton
-									enabled={microphoneEnabled}
+								<HudSystemAudioButton
+									enabled={systemAudioEnabled}
 									locked={controlsLocked}
-									name={t("audio.microphone")}
-									deviceName={micDisplayName}
-									deviceId={
-										microphoneDeviceId && microphoneDeviceId !== "default"
-											? microphoneDeviceId
-											: undefined
-									}
-									tooltip={t("tooltips.microphone")}
-									onClick={toggleMicrophone}
+									name={t("audio.systemAudio")}
+									tooltip={t("tooltips.systemAudio")}
+									onClick={toggleSystemAudio}
 								/>
-							)}
-							<HudCameraButton
-								enabled={webcamEnabled}
-								locked={controlsLocked}
-								name={t("webcam.camera")}
-								deviceName={cameraDisplayName}
-								stream={cameraCardStream}
-								tooltip={t("tooltips.camera")}
-								onClick={toggleWebcam}
-							/>
-						</div>
-						{supportsCursorModeToggle && (
-							<HudCursorButton
-								editableOverlay={cursorCaptureMode === "editable-overlay"}
-								locked={controlsLocked}
-								name={t("cursor.name")}
-								label={t("cursor.short")}
-								modeLabel={
-									cursorCaptureMode === "editable-overlay"
-										? t("cursor.editable")
-										: t("cursor.system")
-								}
-								tooltip={
-									cursorCaptureMode === "editable-overlay"
-										? t("cursor.editableTip")
-										: t("cursor.systemTip")
-								}
-								onClick={toggleCursorMode}
-							/>
+								<div
+									className={`${styles.hudControlGroup} ${isVertical ? styles.hudControlGroupVertical : ""}`}
+								>
+									{microphoneOffered && (
+										<HudMicButton
+											enabled={microphoneEnabled}
+											locked={controlsLocked}
+											name={t("audio.microphone")}
+											deviceName={micDisplayName}
+											deviceId={
+												microphoneDeviceId && microphoneDeviceId !== "default"
+													? microphoneDeviceId
+													: undefined
+											}
+											tooltip={t("tooltips.microphone")}
+											onClick={toggleMicrophone}
+										/>
+									)}
+									<HudCameraButton
+										enabled={webcamEnabled}
+										locked={controlsLocked}
+										name={t("webcam.camera")}
+										deviceName={cameraDisplayName}
+										stream={cameraCardStream}
+										tooltip={t("tooltips.camera")}
+										onClick={toggleWebcam}
+									/>
+								</div>
+								{supportsCursorModeToggle && (
+									<HudCursorButton
+										editableOverlay={cursorCaptureMode === "editable-overlay"}
+										locked={controlsLocked}
+										name={t("cursor.name")}
+										label={t("cursor.short")}
+										modeLabel={
+											cursorCaptureMode === "editable-overlay"
+												? t("cursor.editable")
+												: t("cursor.system")
+										}
+										tooltip={
+											cursorCaptureMode === "editable-overlay"
+												? t("cursor.editableTip")
+												: t("cursor.systemTip")
+										}
+										onClick={toggleCursorMode}
+									/>
+								)}
+							</>
 						)}
-
 						<HudDivider vertical={isVertical} />
 
 						<HudRecordButton
@@ -1704,13 +1707,15 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 								onClick={toggleLanguageMenu}
 							/>
 
-							<HudSettingsButton
-								buttonRef={settingsTriggerRef}
-								locked={controlsLocked}
-								expanded={isDeviceSettingsOpen}
-								label={t("deviceSettings.title")}
-								onClick={toggleDeviceSettings}
-							/>
+							{!controlsLocked && (
+								<HudSettingsButton
+									buttonRef={settingsTriggerRef}
+									locked={controlsLocked}
+									expanded={isDeviceSettingsOpen}
+									label={t("deviceSettings.title")}
+									onClick={toggleDeviceSettings}
+								/>
+							)}
 
 							<HudDivider vertical={isVertical} />
 

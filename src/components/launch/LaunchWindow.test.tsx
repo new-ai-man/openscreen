@@ -2004,57 +2004,39 @@ describe("LaunchWindow device buttons", () => {
 		});
 	});
 
-	it("does not mutate toggles or preferences while recording", async () => {
+	// Once a take is running the setup controls cannot change the recording, so they leave the
+	// bar instead of sitting there locked. Only the live controls stay.
+	it("hides locked setup controls during a take and keeps only live recording controls", async () => {
 		recorderState.value.recording = true;
+		recorderState.value.canPauseRecording = true;
+		recorderState.value.systemAudioEnabled = true;
 		renderLaunchWindow();
 
-		const systemAudioButton = await screen.findByTestId("launch-system-audio-button");
-		const microphoneButton = await screen.findByTestId("launch-microphone-button");
-		const cursorButton = await screen.findByTestId("launch-cursor-mode-button");
-
-		// Locked, not `disabled`: see the next test.
-		expect(systemAudioButton).toHaveAttribute("aria-disabled", "true");
-		expect(microphoneButton).toHaveAttribute("aria-disabled", "true");
-		expect(cursorButton).toHaveAttribute("aria-disabled", "true");
-		fireEvent.click(systemAudioButton);
-		fireEvent.click(microphoneButton);
-		fireEvent.click(cursorButton);
-
+		expect(await screen.findByTestId("launch-pause-button")).toBeInTheDocument();
+		for (const testId of [
+			"launch-source-selector-button",
+			"launch-system-audio-button",
+			"launch-microphone-button",
+			"launch-webcam-button",
+			"launch-cursor-mode-button",
+			"launch-device-settings-button",
+		]) {
+			expect(screen.queryByTestId(testId)).toBeNull();
+		}
+		expect(screen.getByTestId("launch-record-button")).toHaveAttribute(
+			"aria-label",
+			"Stop and save the recording",
+		);
+		expect(screen.getByTestId("launch-restart-button")).toBeInTheDocument();
+		expect(screen.getByTestId("launch-cancel-button")).toBeInTheDocument();
+		expect(screen.getByTestId("launch-notes-button")).toBeInTheDocument();
+		expect(screen.getByTestId("launch-language-button")).toBeInTheDocument();
+		expect(screen.getByTestId("launch-tray-layout-button")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Hide HUD" })).toBeInTheDocument();
 		expect(recorderState.value.setSystemAudioEnabled).not.toHaveBeenCalled();
 		expect(recorderState.value.setMicrophoneEnabled).not.toHaveBeenCalled();
 		expect(recorderState.value.setCursorCaptureMode).not.toHaveBeenCalled();
 		expect(window.electronAPI.setRecordingPrefs).not.toHaveBeenCalled();
-	});
-
-	// A natively disabled button takes no pointer or focus events, so its tooltip could never
-	// open. During a take the toggles show what is being recorded, so they stay reachable.
-	it("keeps the toggles reachable with their tooltip while recording", async () => {
-		recorderState.value.recording = true;
-		recorderState.value.systemAudioEnabled = true;
-		renderLaunchWindow();
-		await screen.findByTestId("launch-cursor-mode-button");
-
-		const locked = [
-			["launch-system-audio-button", "System audio: records the sound your computer plays"],
-			["launch-microphone-button", "Microphone: records your voice"],
-			[
-				"launch-webcam-button",
-				"Camera: records you as a separate layer you can move in the editor",
-			],
-			[
-				"launch-cursor-mode-button",
-				"Editable cursor: recorded separately, so you can restyle it and auto-zoom in the editor",
-			],
-			["launch-device-settings-button", "Settings"],
-		] as const;
-		for (const [testId, sentence] of locked) {
-			expect(screen.getByTestId(testId)).not.toBeDisabled();
-			expect(await tooltipOn(testId)).toBe(sentence);
-		}
-		expect(screen.getByTestId("launch-system-audio-button")).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
 	});
 
 	it("keeps a local toggle change when preference persistence fails", async () => {

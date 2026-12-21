@@ -671,6 +671,31 @@ describe("NewEditorShell side panel resizing", () => {
 			"true",
 		);
 	});
+
+	it("keeps the stage size-container wrapper across full-height toggles with a saved inspector width", () => {
+		localStorage.setItem("os-editor-inspector-width", "340");
+		const { container } = renderShell();
+		const stage = container.querySelector('[aria-label="shell.previewStage"]') as HTMLElement;
+		const toggle = container.querySelector(
+			'button[aria-label="chat.fullHeight"]',
+		) as HTMLButtonElement;
+		const expectStageShell = () => {
+			const inner = stage.firstElementChild as HTMLElement;
+			expect(inner.className).toContain("stageInner");
+			expect(inner.children).toHaveLength(2);
+			expect(inner.children[0]).toHaveAttribute("data-preview-header");
+			expect(inner.children[1].className).toContain("stageCanvas");
+		};
+		expectStageShell();
+		act(() => {
+			fireEvent.click(toggle);
+		});
+		expectStageShell();
+		act(() => {
+			fireEvent.click(toggle);
+		});
+		expectStageShell();
+	});
 });
 
 function mockBodyRect(body: HTMLElement) {

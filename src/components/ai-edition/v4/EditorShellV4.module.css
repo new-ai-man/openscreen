@@ -703,6 +703,19 @@
 	min-height: 0;
 	overflow: hidden;
 	background: var(--bg);
+}
+/* Keep the container query on an inner box, not on .stage itself. When the chat leaves
+   sidebar mode, .body goes from display:contents back to a grid; with a persisted
+   --inspector-w, Chromium then leaves a flex container that is itself a size container
+   with its children unlaid-out (0x0), which makes the preview vanish. The inner box
+   keeps the same inline size for PreviewHeader's @container query and remeasures. */
+.stageInner {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
 	container-type: inline-size;
 }
 /* The preview header owns its own height, so the canvas gets exactly the rest of the

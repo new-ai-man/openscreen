@@ -9,16 +9,13 @@ import {
 	Info,
 	Keyboard,
 	Languages,
-	LifeBuoy,
 	Moon,
-	PanelRight,
 	Redo2,
 	RefreshCw,
 	RotateCcw,
 	Save,
 	Settings,
 	Sparkles,
-	Star,
 	Sun,
 	SunMoon,
 	Undo2,
@@ -209,7 +206,7 @@ export function EditorTopBar({
 						aria-pressed={chatOpen}
 						onClick={actions.toggleChat}
 					>
-						<PanelRight size={17} />
+						<Sparkles size={17} />
 					</button>
 				</Tooltip>
 			</div>
@@ -565,37 +562,6 @@ function AppMenu({ actions }: { actions: TopBarActions }) {
 						<Info size={15} />
 						{tCommon("actions.about")}
 						{version ? <span className={styles.appMenuVersion}>{version}</span> : null}
-					</button>
-					<button
-						type="button"
-						role="menuitem"
-						className={styles.appMenuRow}
-						onClick={run(() => {
-							void window.electronAPI
-								?.saveDiagnostics?.()
-								.catch((err) => console.warn("[diagnostics] could not save:", err));
-						})}
-					>
-						<LifeBuoy size={15} />
-						{tCommon("actions.saveDiagnostics")}
-					</button>
-					{/* The permanent way to reach the repo, as opposed to the one-time ask after an
-					    export. Unconditional: unlike the update check above, a link to the repo root
-					    is safe on every channel, the Store included. Main opens the URL, so this row
-					    and the export prompt can never point at different pages. */}
-					<button
-						type="button"
-						role="menuitem"
-						className={styles.appMenuRow}
-						data-testid="app-menu-star-on-github"
-						onClick={run(() => {
-							void window.electronAPI
-								?.openRepoPage?.()
-								.catch((err) => console.warn("[star] could not open the repo page:", err));
-						})}
-					>
-						<Star size={15} />
-						{tCommon("actions.starOnGithub")}
 					</button>
 				</div>
 			) : null}

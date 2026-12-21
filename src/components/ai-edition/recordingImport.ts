@@ -18,6 +18,7 @@ import type { CursorTelemetryPoint } from "@/components/video-editor/types";
 import { createId } from "@/lib/ai-edition/document/ids";
 import {
 	clipAwaitsProbedDuration,
+	documentAfterProbedDuration,
 	insertAssetClip,
 	PLACEHOLDER_DURATION_SEC,
 } from "@/lib/ai-edition/document/timeline";
@@ -60,19 +61,60 @@ let pendingCompletion: {
 	session: RecordingSession;
 	projectId: string | null;
 	seeding: boolean;
+	deferredMetadata: Array<{
+		durationSec: number;
+		assetId: string;
+		originatingProjectId: string;
+	}>;
 } | null = null;
 
-export function isSeedingNativeRecording(document: AxcutDocument | null, assetId: string): boolean {
+export function isSeedingPendingRecording(
+	document: AxcutDocument | null,
+	assetId: string,
+): boolean {
 	const pending = pendingCompletion;
 	return (
 		pending?.seeding === true &&
-		pending.session.screenDurationMs !== undefined &&
 		document !== null &&
 		document.project.id === pending.projectId &&
 		document.assets.some(
 			(asset) => asset.id === assetId && asset.originalPath === pending.session.screenVideoPath,
 		)
 	);
+}
+
+/**
+ * A `<video>`'s `loadedmetadata` can land while `importPendingRecording` is still
+ * building the fresh project's seed. Writing it straight away races the seed: the
+ * probe save creates its own auto-clipped document and then either blocks the seed
+ * (leaving recording preferences such as camera roundness/mirroring at the
+ * project defaults) or overwrites the seeded camera look with that stale copy.
+ * Park a finite measurement on the in-flight import instead; the seed consumes it
+ * for its duration. Returns false for provisional/non-finite metadata, which the
+ * seed already covers with either the native duration or the placeholder.
+ */
+export function deferPendingRecordingMetadata(
+	durationSec: number,
+	assetId: string,
+	originatingProjectId: string | undefined,
+): boolean {
+	const pending = pendingCompletion;
+	if (
+		!pending?.seeding ||
+		!pending.projectId ||
+		!originatingProjectId ||
+		pending.projectId !== originatingProjectId ||
+		!Number.isFinite(durationSec) ||
+		durationSec <= 0
+	) {
+		return false;
+	}
+	pending.deferredMetadata.push({
+		durationSec,
+		assetId,
+		originatingProjectId,
+	});
+	return true;
 }
 
 async function reportReadyRecording(): Promise<void> {
@@ -397,7 +439,7 @@ export async function importPendingRecording(
 	const screenPath = result.success ? result.session?.screenVideoPath : undefined;
 	if (!screenPath) return false;
 	const pending: typeof pendingCompletion = result.session
-		? { session: result.session, projectId: null, seeding: true }
+		? { session: result.session, projectId: null, seeding: true, deferredMetadata: [] }
 		: null;
 	pendingCompletion = pending;
 	try {
@@ -436,65 +478,112 @@ export async function importPendingRecording(
 
 		const { document: doc, saveDocument } = useProjectStore.getState();
 		const asset = doc?.assets.find((item) => item.id === imported?.id);
-		if (doc?.project.id === created.project.id && asset && doc.timeline.clips.length === 0) {
-			const nativeDurationSec =
-				screenDurationMs === undefined ? undefined : screenDurationMs / 1000;
-			const durationSec = asset.durationSec || nativeDurationSec;
-			const withDuration =
-				durationSec === undefined || asset.durationSec === durationSec
-					? doc
-					: {
-							...doc,
-							assets: doc.assets.map((item) =>
-								item.id === asset.id ? { ...item, durationSec } : item,
-							),
-						};
-			// Insert a provisional clip even if the browser did not report a duration.
-			// Later metadata can size it without turning the automatic import into an undo step.
-			const seeded = insertAssetClip(withDuration, 0, {
-				id: createId("clip"),
-				assetId: asset.id,
-				sourceStartSec: 0,
-				sourceEndSec: durationSec ?? PLACEHOLDER_DURATION_SEC,
-				origin: "system",
-				reason: "Auto-imported recording",
-			});
-			// Camera appearance is non-destructive: the take stays raw and the editor's
-			// native compositor applies this look to the webcam on preview/export. The
-			// mapping lives in `cameraLook.ts` so recording settings and the editor's
-			// layout pane cannot describe the same camera differently.
-			// Raw macOS takes carry their own take-start look snapshot; replay that in the
-			// editor. Baked takes (or older sessions) fall back to the current prefs.
-			const storedLook = normalizeStoredCameraLook(result.session?.cameraLook);
-			let cameraLook: Record<string, unknown> | null;
-			if (storedLook) {
-				cameraLook = editorLegacyCameraSeed({}, storedLook);
-			} else {
-				const recordingPrefs = api.getRecordingPrefs
-					? await api.getRecordingPrefs().catch(() => null)
-					: null;
-				cameraLook = recordingPrefs ? editorLegacyCameraSeed(recordingPrefs) : null;
+		if (doc?.project.id === created.project.id && asset) {
+			const needsClip = doc.timeline.clips.length === 0;
+			let seeded = doc;
+			if (needsClip) {
+				const deferredForAsset =
+					pending?.deferredMetadata.filter(
+						(entry) =>
+							entry.assetId === asset.id && entry.originatingProjectId === created.project.id,
+					) ?? [];
+				const probedDurationSec = deferredForAsset.at(-1)?.durationSec;
+				if (pending && probedDurationSec !== undefined) {
+					pending.deferredMetadata = pending.deferredMetadata.filter(
+						(entry) =>
+							!(entry.assetId === asset.id && entry.originatingProjectId === created.project.id),
+					);
+				}
+				const nativeDurationSec =
+					screenDurationMs === undefined ? undefined : screenDurationMs / 1000;
+				const durationSec = probedDurationSec ?? (asset.durationSec || nativeDurationSec);
+				const withDuration =
+					durationSec === undefined || asset.durationSec === durationSec
+						? doc
+						: {
+								...doc,
+								assets: doc.assets.map((item) =>
+									item.id === asset.id ? { ...item, durationSec } : item,
+								),
+							};
+				// Insert a provisional clip even if the browser did not report a duration.
+				// Later metadata can size it without turning the automatic import into an undo step.
+				seeded = insertAssetClip(withDuration, 0, {
+					id: createId("clip"),
+					assetId: asset.id,
+					sourceStartSec: 0,
+					sourceEndSec: durationSec ?? PLACEHOLDER_DURATION_SEC,
+					origin: "system",
+					reason: "Auto-imported recording",
+				});
 			}
-			const seededWithCameraLook =
-				cameraLook === null
-					? seeded
-					: {
-							...seeded,
-							legacyEditor: {
-								...((seeded.legacyEditor as Record<string, unknown> | null) ?? {}),
-								...cameraLook,
-							},
-						};
-			const saved = await saveDocument(seededWithCameraLook, {
-				history: false,
-				protectLiveEdits: true,
-			});
-			// A save superseded by an edit or project switch also returns false.
-			if (!saved && useProjectStore.getState().document === doc) {
-				throw new Error("Failed to save the recording timeline");
+			// Seed the camera look independently of the clip: a fresh project has no
+			// `cameraFxBaked` marker yet, so even if something created a clip first the
+			// recording's camera settings still must not be dropped.
+			const legacyEditor = (seeded.legacyEditor as Record<string, unknown> | null) ?? {};
+			let seededWithCameraLook = seeded;
+			if (legacyEditor.cameraFxBaked === undefined) {
+				// Camera appearance is non-destructive: the take stays raw and the editor's
+				// native compositor applies this look to the webcam on preview/export. The
+				// mapping lives in `cameraLook.ts` so recording settings and the editor's
+				// layout pane cannot describe the same camera differently.
+				// Raw takes carry their own take-start look snapshot; replay that in the
+				// editor. Baked takes (or older sessions) fall back to the current prefs.
+				const storedLook = normalizeStoredCameraLook(result.session?.cameraLook);
+				let cameraLook: Record<string, unknown> | null;
+				if (storedLook) {
+					cameraLook = editorLegacyCameraSeed({}, storedLook);
+				} else {
+					const recordingPrefs = api.getRecordingPrefs
+						? await api.getRecordingPrefs().catch(() => null)
+						: null;
+					cameraLook = recordingPrefs ? editorLegacyCameraSeed(recordingPrefs) : null;
+				}
+				if (cameraLook !== null) {
+					seededWithCameraLook = {
+						...seeded,
+						legacyEditor: {
+							...legacyEditor,
+							...cameraLook,
+						},
+					};
+				}
+			}
+			if (seededWithCameraLook !== doc) {
+				const saved = await saveDocument(seededWithCameraLook, {
+					history: false,
+					protectLiveEdits: true,
+				});
+				// A save superseded by an edit or project switch also returns false.
+				if (!saved && useProjectStore.getState().document === doc) {
+					throw new Error("Failed to save the recording timeline");
+				}
 			}
 		}
 		if (pending) pending.seeding = false;
+		// Metadata that arrived while the seed save was in flight was not consumed
+		// for the seed duration (or the seed was skipped because the document had
+		// already moved on). Apply it now against the seeded document, never a stale
+		// pre-seed copy.
+		if (pending && pending.deferredMetadata.length > 0) {
+			const queued = pending.deferredMetadata.splice(0);
+			for (const entry of queued) {
+				if (entry.originatingProjectId !== created.project.id) continue;
+				const current = useProjectStore.getState().document;
+				const next = documentAfterProbedDuration(
+					current,
+					entry.assetId,
+					entry.durationSec,
+					entry.originatingProjectId,
+				);
+				if (next) {
+					await useProjectStore
+						.getState()
+						.saveDocument(next, { history: false })
+						.catch(() => undefined);
+				}
+			}
+		}
 		const latest = useProjectStore.getState().document;
 		if (latest) {
 			// Do not hold the editor open on click-telemetry and auto-zoom saves:

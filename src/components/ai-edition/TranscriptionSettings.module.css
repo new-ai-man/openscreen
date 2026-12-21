@@ -23,6 +23,35 @@
 	background: var(--surface-1);
 }
 
+.engineHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+}
+
+.engineTitle {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.engineTitle .label {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.engineMeta {
+	margin: -4px 0 0 25px;
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
 .row {
 	display: flex;
 	align-items: center;
