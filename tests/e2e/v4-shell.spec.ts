@@ -301,12 +301,11 @@ test.describe("v4 editor shell", () => {
 	}) => {
 		await seedAndOpen(page);
 
-		// The nav window's width mirrors the visible fraction of the timeline
+		// The toolbar's zoom percentage mirrors the visible fraction of the timeline
 		// (V4Timeline's `nav` state, which the ctrl+wheel handler drives).
-		const navWindow = page.locator('[class*="tlNavWindow"]');
-		const widthPct = () =>
-			navWindow.evaluate((el) => Number.parseFloat((el as HTMLElement).style.width));
-		expect(await widthPct()).toBe(100);
+		const zoomPct = page.locator('[class*="tlZoomPct"]');
+		const readZoomPct = () => zoomPct.evaluate((el) => Number.parseFloat(el.textContent ?? ""));
+		expect(await readZoomPct()).toBe(100);
 
 		const tracks = page.locator('[class*="tlTracks"]');
 		const box = await tracks.boundingBox();
@@ -321,12 +320,12 @@ test.describe("v4 editor shell", () => {
 		};
 
 		await zoom(3);
-		await expect.poll(widthPct).toBeLessThan(100);
+		await expect.poll(readZoomPct).toBeGreaterThan(100);
 
 		// Each notch divides the span by 1.12; the handler clamps at 0.02, which
-		// ~40 more notches overshoots comfortably.
+		// ~40 more notches overshoots comfortably (100 / 0.02 = 5000%).
 		await zoom(40);
-		await expect.poll(widthPct).toBe(2);
+		await expect.poll(readZoomPct).toBe(5000);
 	});
 
 	// The playhead reads `currentTimeSec` off the project store itself rather than

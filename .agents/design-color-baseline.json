@@ -1,17 +1,17 @@
 {
 	"note": "由 node scripts/check-design.mjs --update-baseline 生成：src/**/*.css 全部，以及非测试 src/**/*.{ts,tsx,js,jsx} 的字符串/模板/JSX 文本字面量里的硬编码 hex 颜色数上限（注释与 issue 编号不计）；新增颜色优先改用 src/styles/design-tokens.css 的 var(--token)。",
-	"total": 462,
+	"total": 460,
 	"categories": {
 		"css": {
-			"total": 281,
+			"total": 279,
 			"files": {
 				"src/App.css": 3,
 				"src/components/ai-edition/ChatMarkdown.module.css": 2,
-				"src/components/ai-edition/NewEditorShell.module.css": 19,
-				"src/components/ai-edition/v4/EditorShellV4.module.css": 25,
+				"src/components/ai-edition/NewEditorShell.module.css": 18,
+				"src/components/ai-edition/v4/EditorShellV4.module.css": 22,
 				"src/components/ai-edition/v4/RecSettingsWindow.module.css": 10,
 				"src/components/launch/FloatingCameraPreview.module.css": 8,
-				"src/components/launch/HomeWindow.module.css": 2,
+				"src/components/launch/HomeWindow.module.css": 1,
 				"src/components/launch/LaunchWindow.module.css": 21,
 				"src/components/launch/NotesWindow.css": 2,
 				"src/components/launch/SourcePickerModal.module.css": 17,
@@ -19,7 +19,7 @@
 				"src/components/permissions/PermissionsWindow.module.css": 24,
 				"src/components/settings/SystemSettingsWindow.module.css": 31,
 				"src/index.css": 13,
-				"src/styles/design-tokens.css": 91
+				"src/styles/design-tokens.css": 94
 			}
 		},
 		"code": {
@@ -36,8 +36,8 @@
 				"src/components/ai-edition/TranscriptionStatus.tsx": 2,
 				"src/components/ai-edition/cropDraft.ts": 1,
 				"src/components/ai-edition/panes/BackgroundPane.tsx": 50,
-				"src/components/ai-edition/v4/inspector/SelectionPane.tsx": 4,
 				"src/components/ai-edition/v4/MediaStage.tsx": 8,
+				"src/components/ai-edition/v4/inspector/SelectionPane.tsx": 4,
 				"src/components/launch/HudControls.tsx": 36,
 				"src/components/launch/NotesAiPanel.tsx": 1,
 				"src/components/launch/NotesSettingsPanel.tsx": 18,

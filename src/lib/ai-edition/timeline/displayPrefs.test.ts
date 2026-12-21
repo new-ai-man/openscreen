@@ -47,7 +47,7 @@ describe("timeline display preferences", () => {
 		expect(readWaveformLevel()).toBe(DEFAULT_WAVEFORM_LEVEL);
 	});
 
-	it("spaces waveform levels far apart: low 22%, medium 50%, high 92%", () => {
-		expect(WAVEFORM_HEIGHT_PCT).toEqual({ low: 22, medium: 50, high: 92 });
+	it("spaces waveform band heights evenly: low 30%, medium 50%, high 70%", () => {
+		expect(WAVEFORM_HEIGHT_PCT).toEqual({ low: 30, medium: 50, high: 70 });
 	});
 });

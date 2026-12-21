@@ -342,9 +342,9 @@
 	font: 500 13px var(--font-display);
 	outline: none;
 }
-/* The saved state, one dot beside the project name (EditorTopBar). Mint when the file on
-   disk matches the screen, amber when it does not; visibility, not display, with no project,
-   so loading one moves nothing in the bar. */
+/* The saved state, one dot beside the project name (EditorTopBar). Brand green when
+   the file on disk matches the screen, amber when it does not; visibility, not display,
+   with no project, so loading one moves nothing in the bar. */
 .saveDot {
 	/* This status span needs pointer events inside the draggable titlebar. */
 	-webkit-app-region: no-drag;
@@ -353,8 +353,8 @@
 	height: 7px;
 	border-radius: 50%;
 	flex-shrink: 0;
-	background: var(--accent);
-	box-shadow: 0 0 0 3px var(--accent-soft);
+	background: var(--brand);
+	box-shadow: 0 0 0 3px var(--brand-soft);
 }
 .saveDot[data-dirty="true"] {
 	background: var(--warn);
@@ -2101,13 +2101,6 @@
 	--playhead-head-h: 18px;
 	--playhead-head-overshoot: 4px;
 	--playhead-head-clear: calc(var(--playhead-head-h) - var(--playhead-head-overshoot));
-	/* The pan/zoom bar's band, kept here (not just on .tlNav) because the playhead
-	   layer stretches by exactly this much to run behind it, down to the panel's
-	   bottom edge. */
-	--tl-nav-h: 14px;
-	--tl-nav-gap-top: 6px;
-	--tl-nav-gap-bottom: 8px;
-	--tl-nav-band: calc(var(--tl-nav-h) + var(--tl-nav-gap-top) + var(--tl-nav-gap-bottom));
 	/* Left rail + gap are the ruler/tracks/playhead's shared left inset, so all
 	   three canvases start at the same x. */
 	/* Wide enough for a horizontal icon + label marker (longest locale label,
@@ -2326,6 +2319,16 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .tlDisplayRange {
 	flex: 1;
 	min-width: 0;
+}
+.tlDisplayValue {
+	flex-shrink: 0;
+	min-width: 32px;
+	text-align: right;
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--fg);
+	white-space: nowrap;
 }
 .tlDisplayDivider {
 	height: 1px;
@@ -2558,18 +2561,15 @@ input.tlRange[type="range"]::-moz-range-thumb {
    canvases (and the tracks scrollbar is hidden, so equal width) → its transformed
    line/head aligns exactly with ticks/clips. pointer-events pass through (except
    the head) so scrubbing still works.
-   It is deliberately LARGER than .tlBody at both ends. Up top by the head's
+   It is deliberately LARGER than .tlBody at the top by the head's
    overshoot, so the head isn't clipped where it breaks past the toolbar rule.
-   Down below by the whole pan/zoom band, so the line reaches the panel's bottom
-   edge instead of stopping at the tracks — it runs BEHIND the pan/zoom bar, which
-   lifts itself over the line with a higher z-index. No bottom padding, for the
-   same reason: any inset there leaves the line short of the clips as soon as the
-   lanes are scrolled up. */
+   No bottom padding, for the same reason: any inset there leaves the line short
+   of the clips as soon as the lanes are scrolled up. */
 .tlPlayheadLayer {
 	position: absolute;
 	top: calc(-1 * var(--playhead-head-overshoot));
 	right: 0;
-	bottom: calc(-1 * var(--tl-nav-band));
+	bottom: 0;
 	left: 0;
 	padding: var(--playhead-head-h) var(--tl-pad-right) 0 var(--tl-gutter);
 	overflow: hidden;
@@ -2579,9 +2579,8 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .tlPlayheadLayer .tlCanvas {
 	height: 100%;
 }
-/* One continuous line from the ruler down through the clips and on behind the
-   zoom/nav bar to the panel's bottom edge, with the draggable head at the top
-   (hanging above the ruler). */
+/* One continuous line from the ruler down through the clips to the panel's
+   bottom edge, with the draggable head at the top (hanging above the ruler). */
 .tlPlayhead {
 	position: absolute;
 	top: 0;
@@ -2707,8 +2706,8 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	--_c: var(--accent);
 	border-radius: var(--r-sm);
 	/* Transparent, border painted under it: kept at 1px so sizes don't move. */
-	border: 1px solid color-mix(in oklab, var(--_c) 30%, transparent);
-	background: color-mix(in oklab, var(--_c) 12%, var(--surface-2));
+	border: 1px solid color-mix(in oklab, var(--_c) 26%, transparent);
+	background: color-mix(in oklab, var(--_c) 8%, var(--surface-2));
 	box-shadow: none;
 	color: var(--fg);
 	font-size: 12px;
@@ -2727,7 +2726,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	cursor: grabbing;
 }
 .lanePillSel {
-	box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--_c);
+	box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--fg-emphasis);
 }
 /* Narrower than its own chrome (PILL_HANDLES_MIN_PX): the handles mount OUTSIDE
    the box instead of inside it, so overflow must not clip them away — there is
@@ -2757,8 +2756,9 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .laneAnnotation {
 	--_c: var(--annotation);
 }
-.laneCaption {
-	--_c: var(--annotation);
+.laneCaption,
+.laneCaptionPill {
+	--_c: var(--caption);
 }
 .laneCaptionPill {
 	cursor: pointer;
@@ -2854,8 +2854,8 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	pointer-events: none;
 }
 .laneAudio {
-	/* Pink, not teal: teal sat next to the mint zoom pills and read as the same. */
-	--_c: #f472b6;
+	/* Dusty rose sits apart from the steel-blue and copper effect hues without reading neon. */
+	--_c: #c58fa4;
 	height: 30px;
 	top: 1px;
 	cursor: pointer;
@@ -2934,7 +2934,13 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	   its true start time — measured at +2px and +6px for clips 2 and 3 of a
 	   three-clip timeline, which is 5 s and 15 s of a 30-minute recording when
 	   zoomed out, and a fraction of a second when zoomed in. See .tlClip. */
-	height: calc(66px * var(--tl-track-scale, 1));
+	/* The video lane has two stacked bands that size independently: thumbnails keep a
+	   fixed base height (two-thirds of the old 66px row), while the waveform band adds
+	   height on top from `--tl-wave-ratio`, so the thumbnails are not squashed as the
+	   waveform level changes. */
+	--_tl-thumb-h: calc(44px * var(--tl-track-scale, 1));
+	--_tl-wave-h: calc(66px * var(--tl-track-scale, 1) * var(--tl-wave-ratio, 0.5));
+	height: calc(var(--_tl-thumb-h) + var(--_tl-wave-h));
 	width: 100%;
 	padding: 0;
 	border: 0;
@@ -3052,30 +3058,46 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 	transition: box-shadow var(--motion-fast) var(--ease), opacity var(--motion-fast) var(--ease);
 }
-/* Stands on the bottom edge and takes a little over half the height: the top of the card
-   is the controls' row. Stretched to the box (`preserveAspectRatio="none"`), while the line
-   keeps its width however wide the clip is. */
 .tlWave {
 	position: absolute;
 	left: 0;
 	right: 0;
 	bottom: 0;
 	width: 100%;
-	height: var(--tl-wave-height, 58%);
+	height: var(--tl-wave-height, 50%);
 	pointer-events: none;
 }
 .tlWaveArea {
-	fill: color-mix(in oklab, var(--fg) 10%, transparent);
+	fill: color-mix(in oklab, var(--fg-emphasis) 32%, transparent);
 }
 .tlWaveLine {
 	fill: none;
-	stroke: color-mix(in oklab, var(--fg) 42%, transparent);
+	stroke: color-mix(in oklab, var(--fg-emphasis) 82%, transparent);
 	stroke-width: 1.5px;
 	stroke-linejoin: round;
 	vector-effect: non-scaling-stroke;
 }
-/* Video thumbnails behind the waveform: one strip image (useVideoFilmstrip) tiled across
-   the card at clip height, with a bottom-weighted shade so the waveform stays legible. */
+/* Video cards split into two stacked bands: thumbnails above, a dedicated dark
+   waveform strip below at the height chosen by the display menu. The wave never
+   covers the filmstrip, so a quiet take stays readable as a shape of its own. */
+.tlClip:has(> .tlWave) .tlFilmstrip {
+	bottom: var(--_tl-wave-h);
+}
+.tlClip:has(> .tlWave) .tlFilmstrip::after {
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--bg) 10%, transparent) 0%,
+		color-mix(in oklab, var(--bg) 24%, transparent) 100%
+	);
+}
+.tlClip > .tlWave {
+	height: var(--_tl-wave-h);
+	background: color-mix(in oklab, var(--bg) 70%, var(--surface-3));
+	box-shadow: inset 0 1px 0 color-mix(in oklab, var(--border-hi) 88%, transparent);
+}
+/* Video thumbnails: one strip image (useVideoFilmstrip) tiled across the clip's
+   thumbnail band. Without a waveform it fills the card; with one, the rule above
+   leaves the bottom band to `.tlWave`. */
 .tlFilmstrip {
 	position: absolute;
 	inset: 0;
@@ -3168,71 +3190,6 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	font-weight: 600;
 	pointer-events: none;
 }
-.tlNav {
-	position: relative;
-	height: var(--tl-nav-h);
-	margin: var(--tl-nav-gap-top) var(--tl-pad-right) var(--tl-nav-gap-bottom) var(--tl-gutter);
-	flex-shrink: 0;
-	/* Above .tlPlayheadLayer's z-index: the playhead line now runs the full height
-	   of the panel, and this bar is meant to sit ON TOP of it, not be crossed. */
-	z-index: 7;
-}
-/* A scrollbar and nothing more: a faint groove and one candy thumb, violet like the
-   playhead and the transport's progress bar (violet = navigation). */
-.tlNavTrack {
-	position: absolute;
-	top: 5px;
-	bottom: 5px;
-	left: 0;
-	right: 0;
-	border-radius: 999px;
-	background: color-mix(in oklab, var(--fg) 8%, transparent);
-}
-.tlNavWindow {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	border-radius: var(--r-xs);
-	border: 1px solid var(--border-hi);
-	background: var(--surface-3);
-	box-shadow: none;
-	box-sizing: border-box;
-	cursor: grab;
-}
-.tlNavWindow:active {
-	cursor: grabbing;
-}
-/* Nothing zoomed: the same thumb, just toned down, so a full-width bar that does
-   nothing yet is not the loudest thing on screen. */
-.tlNavWindow[data-full] {
-	opacity: 0.55;
-}
-/* Grips INSIDE the thumb's ends, a short notch each: they say "pull me" without the
-   thumb growing handles that stick out of the bar. 10px each, so the
-   narrowest thumb (2% of the bar) still leaves room to grab it by the middle. */
-.tlNavGrip {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	width: 10px;
-	display: grid;
-	place-items: center;
-	cursor: ew-resize;
-	z-index: 1;
-}
-.tlNavGrip[data-edge="start"] { left: 0; }
-.tlNavGrip[data-edge="end"] { right: 0; }
-.tlNavGrip::before {
-	content: "";
-	width: 3px;
-	height: 8px;
-	border-radius: 1px;
-	background: var(--muted);
-	box-shadow: none;
-	transition: transform var(--motion-fast) var(--ease);
-}
-.tlNavGrip:hover::before { transform: scaleY(1.25); }
-
 /* V4Timeline — region resize handles, toolbar aspect control */
 .lanePillHandle {
 	position: absolute;

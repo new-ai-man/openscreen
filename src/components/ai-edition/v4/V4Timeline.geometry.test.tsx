@@ -733,10 +733,12 @@ describe("V4Timeline create-from-toolbar", () => {
 		renderTimeline();
 		const ruler = document.querySelector("[class*=tlRulerRow]") as HTMLElement;
 		wheelZoomOn(ruler, 40);
-		const navWindow = document.querySelector("[class*=tlNavWindow]") as HTMLElement;
-		const before = navWindow.style.left;
+		const tracksCanvas = document.querySelector(
+			"[class*=tlTracks] > [class*=tlCanvas]",
+		) as HTMLElement;
+		const before = tracksCanvas.style.transform;
 		fireEvent.wheel(ruler, { shiftKey: true, deltaY: 100, clientX: 0 });
-		expect(navWindow.style.left).not.toBe(before);
+		expect(tracksCanvas.style.transform).not.toBe(before);
 	});
 
 	it("never asks for a slice too short to be worth creating", () => {
@@ -1699,21 +1701,17 @@ describe("timeline zoom & display controls", () => {
 		cleanup();
 	});
 
-	it("offers a custom zoom progress slider and an always-clickable reset button", () => {
+	it("offers a custom zoom progress slider without a dead reset button", () => {
 		renderTimeline();
 		const slider = screen.getByTestId("timeline-zoom-slider") as HTMLInputElement;
 		expect(slider.className).toContain("tlRange");
 		expect(slider.style.getPropertyValue("--tl-range-fill")).toBe("0%");
+		expect(screen.queryByTestId("timeline-reset-zoom")).toBeNull();
+		expect(screen.queryByRole("button", { name: "labels.zoomReset" })).toBeNull();
 
-		const reset = screen.getByRole("button", { name: "labels.zoomReset" });
-		expect(reset).toBeEnabled();
 		zoomIn(40);
 		expect(screen.queryByText("100%")).toBeNull();
 		expect(slider.style.getPropertyValue("--tl-range-fill")).not.toBe("0%");
-
-		fireEvent.click(reset);
-		expect(screen.getByText("100%")).toBeInTheDocument();
-		expect(slider.style.getPropertyValue("--tl-range-fill")).toBe("0%");
 	});
 
 	it("opens the display menu from the button right of the percentage", async () => {
@@ -1733,13 +1731,16 @@ describe("timeline zoom & display controls", () => {
 		const root = screen.getByTestId("v4-timeline");
 		expect(root.style.getPropertyValue("--tl-track-scale")).toBe("0.75");
 		expect(root.style.getPropertyValue("--tl-wave-height")).toBe("50%");
+		expect(root.style.getPropertyValue("--tl-wave-ratio")).toBe("0.5");
 		expect(
 			document.querySelector<HTMLElement>('[data-track-kind="annotation"]')?.style.height,
 		).toBe("18px");
 
 		fireEvent.click(screen.getByRole("button", { name: "tracks.displayOptions" }));
 		const heightSlider = await screen.findByTestId("timeline-track-height");
+		expect(screen.getByTestId("timeline-track-height-value")).toHaveTextContent("75%");
 		fireEvent.change(heightSlider, { target: { value: "150" } });
+		expect(screen.getByTestId("timeline-track-height-value")).toHaveTextContent("150%");
 		expect(root.style.getPropertyValue("--tl-track-scale")).toBe("1.5");
 		expect(localStorage.getItem("os-editor-track-scale-size")).toBe("1.5");
 		expect(
@@ -1751,7 +1752,8 @@ describe("timeline zoom & display controls", () => {
 		).toBe("1.5px");
 
 		fireEvent.click(screen.getByTestId("timeline-waveform-high"));
-		expect(root.style.getPropertyValue("--tl-wave-height")).toBe("92%");
+		expect(root.style.getPropertyValue("--tl-wave-height")).toBe("70%");
+		expect(root.style.getPropertyValue("--tl-wave-ratio")).toBe("0.7");
 		expect(screen.getByTestId("timeline-waveform-high")).toHaveAttribute("aria-pressed", "true");
 		expect(screen.getByTestId("timeline-waveform-medium")).toHaveAttribute("aria-pressed", "false");
 		expect(localStorage.getItem("os-editor-waveform-level")).toBe("high");
@@ -1760,6 +1762,7 @@ describe("timeline zoom & display controls", () => {
 		renderTimeline();
 		const remounted = screen.getByTestId("v4-timeline");
 		expect(remounted.style.getPropertyValue("--tl-track-scale")).toBe("1.5");
-		expect(remounted.style.getPropertyValue("--tl-wave-height")).toBe("92%");
+		expect(remounted.style.getPropertyValue("--tl-wave-height")).toBe("70%");
+		expect(remounted.style.getPropertyValue("--tl-wave-ratio")).toBe("0.7");
 	});
 });

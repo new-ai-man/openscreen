@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronsUpDown, Loader2, Square, X } from "lucide-react";
+import { Archive, ArrowLeft, Check, Loader2, Maximize2, Minimize2, Square, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -1322,7 +1322,11 @@ export function ChatStripPanel({
 										aria-pressed={fullHeight}
 										onClick={onToggleFullHeight}
 									>
-										<ChevronsUpDown size={14} aria-hidden="true" />
+										{fullHeight ? (
+											<Minimize2 size={14} aria-hidden="true" />
+										) : (
+											<Maximize2 size={14} aria-hidden="true" />
+										)}
 									</button>
 								</Tooltip>
 							) : null}
@@ -1337,21 +1341,7 @@ export function ChatStripPanel({
 									}
 									aria-disabled={!activeSessionId || compactNowPending || undefined}
 								>
-									<svg
-										width={14}
-										height={14}
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										strokeWidth="2"
-										strokeLinecap="round"
-										strokeLinejoin="round"
-										aria-hidden="true"
-									>
-										<path d="M8 4l4 4 4-4" />
-										<path d="M8 20l4-4 4 4" />
-										<path d="M6 12h12" />
-									</svg>
+									<Archive size={14} aria-hidden="true" />
 								</button>
 							</Tooltip>
 							<Tooltip content={t("chat.aiSettings")}>

@@ -341,13 +341,19 @@ export const ClipWaveform = memo(function ClipWaveform({
 	//
 	// Clamped because `finish_audio` clamps: it does `(sample * trim).clamp(-1, 1)`
 	// per sample, and a sample here is `max|sample|` over its bucket. Gain is positive
-	// and clamping is monotonic, so `clamp(max(|s|) * g)` IS the peak of the gained,
-	// clipped signal — the shape is exact at every sample, not an impression.
+	// and clamping is monotonic, so the clamp gives the true output peak before display.
 	//
+	// The display curve is a square root: speech peaks sit low against full scale
+	// (often 0.1–0.3), and a linear height leaves a quiet take looking empty. The
+	// curve is monotonic, so relative loudness and the flat top of clipping still read
+	// correctly; the clip lane shows the true shape in its dedicated waveform band.
 	// The 8% floor is deliberately NOT scaled: it exists so an empty clip still
 	// reads as a clip, and it is not amplitude.
 	const { area, line } = waveformPaths(
-		levels.map((h) => Math.max(8, Math.round(Math.min(1, h * gain) * 100))),
+		levels.map((h) => {
+			const truePeak = Math.min(1, Math.max(0, h * gain));
+			return Math.max(8, Math.round(Math.sqrt(truePeak) * 100));
+		}),
 	);
 	return (
 		<svg

@@ -84,6 +84,9 @@
 	--annotation: #eab308;
 	--annotation-soft: rgba(234, 179, 8, 0.14);
 	--annotation-wash: rgba(234, 179, 8, 0.14);
+	--caption: #eab308;
+	--caption-soft: rgba(234, 179, 8, 0.14);
+	--caption-wash: rgba(234, 179, 8, 0.14);
 	--speed: #f97316;
 	--speed-soft: rgba(249, 115, 22, 0.14);
 	--speed-wash: rgba(249, 115, 22, 0.14);
@@ -188,99 +191,108 @@
 	--font-ui: "Vazirmatn UI", "Geist";
 }
 
-/* Film-industrial dark theme — neutral graphite surfaces, warm paper ink,
-   emerald reserved for selection/focus, signal red for the playhead. The
-   editor pins this palette through [data-editor-theme="cinema"] so the
-   cutting room stays dark even when the recorder follows a light theme;
-   :root:has(...) carries the same tokens into portaled menus/dialogs. */
+/* Film-industrial dark theme — steel-blue colour console: cool graphite
+   surfaces, paper ink, a desaturated steel-blue accent for selection/focus,
+   muted grease-pencil lane hues and signal red for the playhead. The editor
+   pins this palette through [data-editor-theme="cinema"] so the cutting room
+   stays dark even when the recorder follows a light theme; :root:has(...)
+   carries the same tokens into portaled menus/dialogs. Brand green stays on
+   the logo and REC dot only. */
 :root[data-theme="dark"],
 :root:has([data-editor-theme="cinema"]),
 [data-editor-theme="cinema"] {
-	--bg: #0c0c0d;
-	--bg-grad: radial-gradient(ellipse at 50% 0%, #171718 0%, #0c0c0d 65%);
-	--surface: #121213;
-	--surface-1: #171719;
-	--surface-2: #1c1c1f;
-	--surface-3: #252529;
-	--surface-hi: #2d2d32;
-	--surface-warm: #1a1918;
+	--bg: #0c0d0f;
+	--bg-grad: radial-gradient(ellipse at 50% 0%, #16191d 0%, #0c0d0f 65%);
+	--surface: #121417;
+	--surface-1: #171a1e;
+	--surface-2: #1e2227;
+	--surface-3: #282d33;
+	--surface-hi: #30363d;
+	--surface-warm: #181b1f;
 
-	--fg-emphasis: #f6f3ec;
-	--border: #242427;
-	--border-soft: #1a1a1d;
-	--border-hi: #38383e;
-	--border-dark: #0c0c0d;
-	--shell-rule: #232326;
-	--shell-rule-soft: #19191b;
+	--fg-emphasis: #f5f8fa;
+	--fg: #e9edf1;
+	--fg-2: #f0f4f8;
+	--border: #2a3038;
+	--border-soft: #1d2229;
+	--border-hi: #3a4452;
+	--border-dark: #0a0c0e;
+	--shell-rule: #272e37;
+	--shell-rule-soft: #1a1f25;
 
-	--fg: #e8e5de;
-	--fg-2: #f2efe8;
-	--muted: #97948d;
-	--meta: #807d77;
-	--dim: #1c1c1f;
+	--muted: #98a1ab;
+	--meta: #7f8892;
+	--dim: #1e2227;
 
 	--brand: #10b981;
 	--brand-lo: #34d399;
-	--brand-glow: rgba(16, 185, 129, 0.24);
-	--brand-soft: rgba(16, 185, 129, 0.10);
-	--accent: #10b981;
-	--accent-on: #0c0c0d;
-	--accent-soft: rgba(16, 185, 129, 0.10);
-	--accent-wash: rgba(16, 185, 129, 0.05);
-	--accent-border: rgba(16, 185, 129, 0.22);
-	--accent-ring: rgba(16, 185, 129, 0.24);
-	--accent-stripe: rgba(16, 185, 129, 0.26);
+	--brand-glow: rgba(16, 185, 129, 0.22);
+	--brand-soft: rgba(16, 185, 129, 0.08);
+	--accent: #82a3bd;
+	--accent-on: #0b151d;
+	--accent-soft: rgba(130, 163, 189, 0.14);
+	--accent-wash: rgba(130, 163, 189, 0.06);
+	--accent-border: rgba(130, 163, 189, 0.28);
+	--accent-ring: rgba(130, 163, 189, 0.26);
+	--accent-stripe: rgba(130, 163, 189, 0.30);
 
-	--danger: #ff6a4d;
-	--danger-lo: #e5533a;
-	--danger-soft: rgba(255, 106, 77, 0.13);
-	--danger-wash: rgba(255, 106, 77, 0.07);
-	--danger-hatch: rgba(255, 106, 77, 0.36);
+	--playhead: #ff6b4c;
+	--playhead-glow: rgba(255, 107, 76, 0.55);
+	--playhead-shadow: rgba(255, 107, 76, 0.30);
 
-	--warn: #d6a25a;
-	--warn-soft: rgba(214, 162, 90, 0.13);
+	--danger: #cb6e63;
+	--danger-lo: #b25a50;
+	--danger-soft: rgba(203, 110, 99, 0.14);
+	--danger-wash: rgba(203, 110, 99, 0.07);
+	--danger-hatch: rgba(203, 110, 99, 0.34);
 
-	--annotation: #c9a15b;
-	--annotation-soft: rgba(201, 161, 91, 0.14);
-	--annotation-wash: rgba(201, 161, 91, 0.07);
-	--speed: #d08a5c;
-	--speed-soft: rgba(208, 138, 92, 0.14);
-	--speed-wash: rgba(208, 138, 92, 0.07);
+	--warn: #c7a268;
+	--warn-soft: rgba(199, 162, 104, 0.13);
+
+	--annotation: #c7a268;
+	--annotation-soft: rgba(199, 162, 104, 0.14);
+	--annotation-wash: rgba(199, 162, 104, 0.07);
+	--caption: #9fb3a8;
+	--caption-soft: rgba(159, 179, 168, 0.14);
+	--caption-wash: rgba(159, 179, 168, 0.07);
+	--speed: #c78460;
+	--speed-soft: rgba(199, 132, 96, 0.14);
+	--speed-wash: rgba(199, 132, 96, 0.07);
 	/* in the cutting room the clip is neutral stock, not a green candy bar */
 	--clip: var(--surface-hi);
 	--zoom: var(--update);
-	--candy-glow: 8%;
+	--candy-glow: 7%;
 
-	--success: #10b981;
-	--success-soft: rgba(16, 185, 129, 0.10);
+	--success: #6fae9a;
+	--success-soft: rgba(111, 174, 154, 0.12);
 
-	--update: #7c96a8;
-	--update-soft: rgba(124, 150, 168, 0.12);
+	--update: #84a7c4;
+	--update-soft: rgba(132, 167, 196, 0.12);
 
-	--scene-sky-hi: #343433;
-	--scene-sky-mid: #262626;
-	--scene-foliage: #171718;
-	--scene-foliage-d: #0c0c0d;
+	--scene-sky-hi: #343b44;
+	--scene-sky-mid: #252b32;
+	--scene-foliage: #171b20;
+	--scene-foliage-d: #0c0d0f;
 	--scene-overlay: rgba(0, 0, 0, 0.32);
 
-	--pip-bg-1: #171719;
-	--pip-bg-2: #0c0c0d;
-	--pip-bg-3: #252529;
-	--pip-skin-hi: #b8b4ad;
-	--pip-skin-lo: #8b8881;
-	--pip-hair: #0c0c0d;
+	--pip-bg-1: #171a1e;
+	--pip-bg-2: #0c0d0f;
+	--pip-bg-3: #282d33;
+	--pip-skin-hi: #b3b8bd;
+	--pip-skin-lo: #858b92;
+	--pip-hair: #0c0d0f;
 	--pip-shadow: rgba(0, 0, 0, 0.52);
 
-	--overlay-dark: rgba(8, 8, 9, 0.60);
-	--overlay-light: rgba(18, 18, 19, 0.86);
-	--overlay-text: rgba(232, 229, 222, 0.82);
-	--overlay-text-2: rgba(232, 229, 222, 0.70);
+	--overlay-dark: rgba(8, 9, 11, 0.60);
+	--overlay-light: rgba(18, 20, 23, 0.86);
+	--overlay-text: rgba(233, 237, 241, 0.82);
+	--overlay-text-2: rgba(233, 237, 241, 0.70);
 	--overlay-border: rgba(255, 255, 255, 0.08);
 
 	--elev-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 2px 6px rgba(0, 0, 0, 0.35);
 	--elev-card-soft: 0 1px 2px rgba(0, 0, 0, 0.28);
 	--elev-pop: 0 14px 34px -12px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
-	--focus-ring: 0 0 0 3px rgba(16, 185, 129, 0.22);
+	--focus-ring: 0 0 0 3px rgba(130, 163, 189, 0.28);
 
 	/* cinema geometry: tighter corners, flatter surfaces */
 	--r-xs: 3px;

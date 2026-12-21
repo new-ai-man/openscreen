@@ -162,22 +162,22 @@ function renderBars(atGainDb: number): string[] {
 }
 
 describe("ClipWaveform output gain", () => {
-	it("draws the source amplitude when the gain is unity", () => {
+	it("draws a visible shape when the source is quiet (square-root display curve)", () => {
+		// 0.5 and 0.1 linear peaks become 71% and 32% of the wave band, so even a quiet
+		// take reads as a waveform without auto-normalising the clip away from its gain.
 		const bars = renderBars(0);
 		expect(bars).toHaveLength(BAR_COUNT);
-		expect(bars[0]).toBe("50%");
-		expect(bars[BAR_COUNT - 1]).toBe("10%");
+		expect(bars[0]).toBe("71%");
+		expect(bars[BAR_COUNT - 1]).toBe("32%");
 	});
 
-	it("scales quiet bars and flattens loud ones when the gain is boosted", () => {
-		// +12 dB is x3.98. The loud half would reach 199% — the number the old code
-		// computed and merely hid behind the clip's `overflow` — and pins flat at 100%
-		// instead, because `finish_audio` clamps the samples it writes to +/-1. The quiet
-		// half is nowhere near full scale, so it just gets louder. That difference between
-		// the two halves IS clipping, drawn.
+	it("raises quiet bars and pins clipped ones when the gain is boosted", () => {
+		// +12 dB is x3.98. The loud half clamps at full scale (100%), while the quiet
+		// half (0.1 -> ~0.40) rises to ~63%. That difference between the two halves IS
+		// clipping, drawn.
 		const bars = renderBars(12);
 		expect(bars[0]).toBe("100%");
-		expect(bars[BAR_COUNT - 1]).toBe("40%");
+		expect(bars[BAR_COUNT - 1]).toBe("63%");
 		// Smoothed, but never past full scale or under the baseline: the curve stays inside
 		// its control points, and those are held inside the box.
 		for (const [, y] of lastWavePoints) {
@@ -186,10 +186,17 @@ describe("ClipWaveform output gain", () => {
 		}
 	});
 
-	it("shrinks the bars when the gain is cut, down to the empty-clip floor", () => {
-		// -12 dB is x0.251. The quiet half lands at 2.5%, below the 8% floor that exists so
-		// an empty clip still reads as a clip — the floor is not amplitude and is not scaled.
+	it("shrinks the bars when the gain is cut", () => {
+		// -12 dB is x0.251. The loud half drops to ~35% and the quiet half to ~16%.
 		const bars = renderBars(-12);
+		expect(bars[0]).toBe("35%");
+		expect(bars[BAR_COUNT - 1]).toBe("16%");
+	});
+
+	it("falls back to the empty-clip floor when the gained signal is nearly silent", () => {
+		// -30 dB is x0.0316: the quiet half's root would be ~6%, below the 8% floor that
+		// exists so an empty clip still reads as a clip; the floor is not amplitude.
+		const bars = renderBars(-30);
 		expect(bars[0]).toBe("13%");
 		expect(bars[BAR_COUNT - 1]).toBe("8%");
 	});

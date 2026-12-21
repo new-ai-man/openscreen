@@ -8,9 +8,9 @@ export const DEFAULT_TRACK_SCALE = 0.75;
 
 export type WaveformLevel = "low" | "medium" | "high";
 export const WAVEFORM_HEIGHT_PCT: Record<WaveformLevel, number> = {
-	low: 22,
+	low: 30,
 	medium: 50,
-	high: 92,
+	high: 70,
 };
 export const DEFAULT_WAVEFORM_LEVEL: WaveformLevel = "medium";
 

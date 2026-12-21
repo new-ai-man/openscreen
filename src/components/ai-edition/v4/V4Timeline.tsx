@@ -222,7 +222,7 @@ export function V4Timeline({
 	// The live bindings, not the defaults: these keys are remappable, and a menu
 	// that taught the wrong one would be worse than teaching none.
 	const { shortcuts, isMac } = useShortcuts();
-	// Wheel zoom/pan listens on the whole pane (toolbar down through the nav bar),
+	// Wheel zoom/pan listens on the whole pane (toolbar through the ruler and tracks),
 	// not just the lanes — a user scrolling over the ruler or the hint labels
 	// expects the same zoom/pan the lanes give, not silence.
 	const panelRef = useRef<HTMLDivElement | null>(null);
@@ -232,7 +232,6 @@ export function V4Timeline({
 	// (not the padded/scrollbar-inset tracks box), else clicks map to the wrong
 	// time and the mapping drifts as the scrollbar appears/disappears.
 	const canvasRef = useRef<HTMLDivElement | null>(null);
-	const navRef = useRef<HTMLDivElement | null>(null);
 	const railRef = useRef<HTMLDivElement | null>(null);
 	const railRafRef = useRef<number | null>(null);
 	const clipsRef = useRef<HTMLDivElement | null>(null);
@@ -379,7 +378,6 @@ export function V4Timeline({
 		},
 		[navSpan, zoomToSpan],
 	);
-	const fitTimeline = useCallback(() => setNav({ start: 0, end: 1 }), []);
 	const zoomSliderValue = Math.round((Math.log(navSpan) / Math.log(0.02)) * 100);
 	// Publish the scale so the keyboard shortcuts (NewEditorShell) size a new
 	// region exactly like the buttons below do — `nav` never leaves this
@@ -1076,38 +1074,6 @@ export function V4Timeline({
 		[tl, total, clips, pxPerSec, navSpan],
 	);
 
-	const startNavDrag = useCallback(
-		(mode: "left" | "right" | "pan", e: ReactPointerEvent) => {
-			e.preventDefault();
-			e.stopPropagation();
-			const r = navRef.current?.getBoundingClientRect();
-			if (!r) return;
-			const startX = e.clientX;
-			const s0 = nav.start;
-			const e0 = nav.end;
-			const move = (ev: PointerEvent) => {
-				const dx = (ev.clientX - startX) / r.width;
-				let start = s0;
-				let end = e0;
-				if (mode === "left") start = Math.min(e0 - 0.05, Math.max(0, s0 + dx));
-				else if (mode === "right") end = Math.max(s0 + 0.05, Math.min(1, e0 + dx));
-				else {
-					const w = e0 - s0;
-					start = Math.max(0, Math.min(1 - w, s0 + dx));
-					end = start + w;
-				}
-				setNav({ start, end });
-			};
-			const up = () => {
-				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
-			};
-			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
-		},
-		[nav],
-	);
-
 	// Plain scroll = vertical scroll (the panel can be too short to show every
 	// lane + the main track). Shift+scroll = horizontal pan. Ctrl+scroll = zoom
 	// around the cursor's timeline position. Shift is tested first, so it wins
@@ -1117,7 +1083,7 @@ export function V4Timeline({
 	// there silently no-ops and the browser/OS still intercepts Ctrl+wheel as
 	// a page-zoom gesture.
 	// Listens on the whole panel (ref below) so the ruler, the hint labels and
-	// the nav bar all zoom/pan too — only .tlTracks scrolls natively, but the
+	// the tracks all zoom/pan too — only .tlTracks scrolls natively, but the
 	// gesture shouldn't be confined to wherever that scroll happens to live.
 	// The rect stays tracksRef regardless of which descendant the wheel fired
 	// on: ruler + tracks share one horizontal padding (see the width effect
@@ -1888,6 +1854,7 @@ export function V4Timeline({
 				{
 					"--tl-track-scale": trackScale,
 					"--tl-wave-height": `${WAVEFORM_HEIGHT_PCT[waveformLevel]}%`,
+					"--tl-wave-ratio": WAVEFORM_HEIGHT_PCT[waveformLevel] / 100,
 				} as CSSProperties
 			}
 		>
@@ -2186,16 +2153,6 @@ export function V4Timeline({
 							<button
 								type="button"
 								className={styles.tlZoomBtn}
-								onClick={fitTimeline}
-								title={t("labels.zoomReset")}
-								aria-label={t("labels.zoomReset")}
-								data-testid="timeline-reset-zoom"
-							>
-								<Maximize2 size={14} />
-							</button>
-							<button
-								type="button"
-								className={styles.tlZoomBtn}
 								onClick={() => stepZoom("out")}
 								disabled={navSpan >= 0.9999}
 								title={tc("actions.zoomOut")}
@@ -2260,6 +2217,12 @@ export function V4Timeline({
 											data-testid="timeline-track-height"
 											style={{ "--tl-range-fill": `${trackSliderFillPct}%` } as CSSProperties}
 										/>
+										<span
+											className={styles.tlDisplayValue}
+											data-testid="timeline-track-height-value"
+										>
+											{Math.round(trackScale * 100)}%
+										</span>
 									</div>
 									<div className={styles.tlDisplayDivider} />
 									<div className={styles.tlDisplayRow}>
@@ -2781,39 +2744,6 @@ export function V4Timeline({
 				) : null}
 			</div>
 
-			{/* Zoom/pan window. Edit only: arranging clips needs the whole timeline
-			    on screen at once, and there is nothing to zoom INTO without lanes. */}
-			{showLanes ? (
-				<div ref={navRef} className={styles.tlNav}>
-					<div className={styles.tlNavTrack} aria-hidden />
-					<div
-						className={styles.tlNavWindow}
-						// Whole timeline in view: the thumb goes quiet (see .tlNavWindow[data-full]).
-						data-full={navSpan >= 0.999 || undefined}
-						title={t("labels.panTip")}
-						style={{
-							left: `${(nav.start * 100).toFixed(2)}%`,
-							width: `${((nav.end - nav.start) * 100).toFixed(2)}%`,
-						}}
-						onPointerDown={(e) => startNavDrag("pan", e)}
-					>
-						{/* Grips on the window's own edges: pulling one zooms, as a range slider's
-						    thumbs would. */}
-						<span
-							className={styles.tlNavGrip}
-							data-edge="start"
-							title={t("labels.zoomTip")}
-							onPointerDown={(e) => startNavDrag("left", e)}
-						/>
-						<span
-							className={styles.tlNavGrip}
-							data-edge="end"
-							title={t("labels.zoomTip")}
-							onPointerDown={(e) => startNavDrag("right", e)}
-						/>
-					</div>
-				</div>
-			) : null}
 			{/* The crop readout, at the component ROOT rather than in the lane: the lane
 			    sits inside the zoomed canvas transform, which would scale a chip placed
 			    there. `in -> out / length` — 0:00.0 and out = length are the boundary
