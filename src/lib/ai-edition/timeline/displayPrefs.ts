@@ -15,7 +15,8 @@ export const WAVEFORM_HEIGHT_PCT: Record<WaveformLevel, number> = {
 export const DEFAULT_WAVEFORM_LEVEL: WaveformLevel = "medium";
 
 const TRACK_SCALE_STORAGE_KEY = "os-editor-track-scale-size";
-const WAVEFORM_LEVEL_STORAGE_KEY = "os-editor-waveform-level";
+// Bumped from the old key so profiles that persisted "high" fall back to the medium default (50%).
+const WAVEFORM_LEVEL_STORAGE_KEY = "os-editor-waveform-level-v2";
 
 export function clampTrackScale(value: number): number {
 	if (!Number.isFinite(value)) return DEFAULT_TRACK_SCALE;

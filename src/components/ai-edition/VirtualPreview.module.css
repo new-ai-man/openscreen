@@ -92,3 +92,9 @@
 	text-align: center;
 	padding: 2rem;
 }
+
+/* Film Noir — virtual preview frame */
+:global([data-editor-theme="film-noir"]) .videoFrame { border-radius: 2px; }
+:global([data-editor-theme="film-noir"]) .controls { border-radius: 2px; border: 1px solid var(--noir-line); background: rgba(10, 10, 10, 0.86); }
+:global([data-editor-theme="film-noir"]) .iconButton { border-radius: 2px; }
+:global([data-editor-theme="film-noir"]) .placeholder { font-family: var(--font-serif); font-style: italic; }

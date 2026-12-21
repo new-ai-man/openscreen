@@ -1,7 +1,9 @@
-/* OpenScreen design system — light + dark.
- * Single source of truth for tokens used by the new editor shell.
- * Mint #10b981 is the sole chromatic accent. Red is reserved for
- * REC / cut / skip / trim / transcript-highlight only. */
+/* Bluer Screen design system — light + film-noir dark.
+ * Single source of truth for tokens used by the editor shell.
+ * The editor pins the StyleKit "film noir" palette through
+ * [data-editor-theme="film-noir"]: film black, lifted screen greys, smoke-white
+ * type, and crimson reserved for the playhead / record mark / danger only.
+ * Light mode keeps its original mint palette. */
 
 /* :root:root (doubled pseudo-class) deliberately outranks a plain `:root` —
  * src/index.css's shadcn/Tailwind base ALSO declares --accent/--border/
@@ -134,12 +136,53 @@
 	--overlay-text-2: rgba(255, 255, 255, 0.55);
 	--overlay-border: rgba(22, 23, 29, 0.06);
 
-	/* typography — Geist / Geist Mono are the brand faces, self-hosted by
-	   styles/fonts.css. The old system stacks stay on as fallback so a failed
-	   font load degrades instead of dropping to a serif default. */
+	/* Film noir (StyleKit) primitives. Chromatic colour is limited to crimson;
+	   brass is a rare warning / "precious" signal. The rest of the editor is
+	   built from smoke white, film black and four lifted greys. */
+	--noir-black: #0a0a0a;
+	--noir-grey: #1a1a1a;
+	--noir-grey-2: #262626;
+	--noir-line: #2e2e2e;
+	--noir-smoke: #f5f5f0;
+	--noir-crimson: #c41e3a;
+	--noir-brass: #d4af37;
+	--crimson: var(--noir-crimson);
+	--brass: var(--noir-brass);
+
+	/* The shaft of light: a 115deg wash from the top-left, a matching heavy
+	   diagonal shadow, and the smoke-white hairline used by noir buttons. */
+	--noir-shaft: linear-gradient(115deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%);
+	--noir-shaft-soft: linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0%, transparent 36%);
+	--noir-shaft-strong: linear-gradient(
+		115deg,
+		rgba(255, 255, 255, 0.12) 0%,
+		rgba(255, 255, 255, 0.04) 28%,
+		transparent 52%
+	);
+	--noir-shadow-wash: linear-gradient(
+		115deg,
+		transparent 32%,
+		rgba(0, 0, 0, 0.55) 48%,
+		transparent 66%
+	);
+	--noir-edge: rgba(245, 245, 240, 0.3);
+	--noir-edge-hi: rgba(245, 245, 240, 0.7);
+	--noir-veil: rgba(245, 245, 240, 0.04);
+	--noir-lift: brightness(1.08);
+	--noir-press: brightness(0.9);
+	--noir-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+	--noir-shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.5);
+	--noir-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+	--noir-motion: 400ms ease-out;
+
+	/* typography — film-noir display face. Playfair Display is not bundled:
+	   the StyleKit substitute stack (Georgia for Latin, Songti for CJK) is
+	   used, and Geist stays the dense UI/control face for legibility. */
 	--font-ui: "Geist";
 	--font-body: var(--font-ui), system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-	--font-display: var(--font-body);
+	--font-serif: "Playfair Display", Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+	--font-display: var(--font-serif);
+	--font-prose: var(--font-serif);
 	--font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 
 	/* size */
@@ -167,6 +210,7 @@
 
 	/* layout */
 	--titlebar-h: 34px;
+	--pane-head-h: 52px;
 	--rail-w: 48px;
 	--panel-w-left: 320px;
 	--panel-w-right: 320px;
@@ -191,112 +235,117 @@
 	--font-ui: "Vazirmatn UI", "Geist";
 }
 
-/* Film-industrial dark theme — steel-blue colour console: cool graphite
-   surfaces, paper ink, a desaturated steel-blue accent for selection/focus,
-   muted grease-pencil lane hues and signal red for the playhead. The editor
-   pins this palette through [data-editor-theme="cinema"] so the cutting room
-   stays dark even when the recorder follows a light theme; :root:has(...)
-   carries the same tokens into portaled menus/dialogs. Brand green stays on
-   the logo and REC dot only. */
+/* Film noir — StyleKit palette: film black (#0a0a0a), lifted screen greys
+   (#1a1a1a → #262626), smoke-white ink (#f5f5f0), one heavy diagonal light,
+   one crimson accent (#c41e3a) for playhead / REC / danger, rare brass
+   (#d4af37) for "precious" or warning signals. Everything else is monochrome.
+   The editor pins this palette through [data-editor-theme="film-noir"] so the
+   cutting room stays dark even when the recorder follows a light theme;
+   :root:has(...) carries the same tokens into portaled menus/dialogs. */
 :root[data-theme="dark"],
-:root:has([data-editor-theme="cinema"]),
-[data-editor-theme="cinema"] {
-	--bg: #0c0d0f;
-	--bg-grad: radial-gradient(ellipse at 50% 0%, #16191d 0%, #0c0d0f 65%);
-	--surface: #121417;
-	--surface-1: #171a1e;
-	--surface-2: #1e2227;
-	--surface-3: #282d33;
-	--surface-hi: #30363d;
-	--surface-warm: #181b1f;
+:root:has([data-editor-theme="film-noir"]),
+[data-editor-theme="film-noir"] {
+	--bg: #0a0a0a;
+	--bg-grad: linear-gradient(180deg, #111111 0%, #0a0a0a 42%);
+	--surface: #111111;
+	--surface-1: #1a1a1a;
+	--surface-2: #262626;
+	--surface-3: #303030;
+	--surface-hi: #262626;
+	--surface-warm: #161616;
 
-	--fg-emphasis: #f5f8fa;
-	--fg: #e9edf1;
-	--fg-2: #f0f4f8;
-	--border: #2a3038;
-	--border-soft: #1d2229;
-	--border-hi: #3a4452;
-	--border-dark: #0a0c0e;
-	--shell-rule: #272e37;
-	--shell-rule-soft: #1a1f25;
+	--fg-emphasis: #f5f5f0;
+	--fg: #e6e4de;
+	--fg-2: #d2d0c9;
+	--border: #2e2e2e;
+	--border-soft: #1d1d1d;
+	--border-hi: #5c5b57;
+	--border-dark: #000000;
+	--shell-rule: #2e2e2e;
+	--shell-rule-soft: #1c1c1c;
 
-	--muted: #98a1ab;
-	--meta: #7f8892;
-	--dim: #1e2227;
+	--muted: #93918b;
+	--meta: #706e69;
+	--dim: #222222;
 
-	--brand: #10b981;
-	--brand-lo: #34d399;
-	--brand-glow: rgba(16, 185, 129, 0.22);
-	--brand-soft: rgba(16, 185, 129, 0.08);
-	--accent: #82a3bd;
-	--accent-on: #0b151d;
-	--accent-soft: rgba(130, 163, 189, 0.14);
-	--accent-wash: rgba(130, 163, 189, 0.06);
-	--accent-border: rgba(130, 163, 189, 0.28);
-	--accent-ring: rgba(130, 163, 189, 0.26);
-	--accent-stripe: rgba(130, 163, 189, 0.30);
+	/* smoke-white is the interface accent: selection, focus, primary action */
+	--brand: #f5f5f0;
+	--brand-lo: #cfcdc6;
+	--brand-glow: rgba(245, 245, 240, 0.18);
+	--brand-soft: rgba(245, 245, 240, 0.08);
+	--accent: #f5f5f0;
+	--accent-on: #0a0a0a;
+	--accent-soft: rgba(245, 245, 240, 0.10);
+	--accent-wash: rgba(245, 245, 240, 0.05);
+	--accent-border: rgba(245, 245, 240, 0.32);
+	--accent-ring: rgba(245, 245, 240, 0.20);
+	--accent-stripe: rgba(245, 245, 240, 0.30);
 
-	--playhead: #ff6b4c;
-	--playhead-glow: rgba(255, 107, 76, 0.55);
-	--playhead-shadow: rgba(255, 107, 76, 0.30);
+	/* crimson lives only on the playhead, REC mark and destructive actions */
+	--playhead: #c41e3a;
+	--playhead-glow: rgba(196, 30, 58, 0.55);
+	--playhead-shadow: rgba(196, 30, 58, 0.30);
 
-	--danger: #cb6e63;
-	--danger-lo: #b25a50;
-	--danger-soft: rgba(203, 110, 99, 0.14);
-	--danger-wash: rgba(203, 110, 99, 0.07);
-	--danger-hatch: rgba(203, 110, 99, 0.34);
+	--danger: #c41e3a;
+	--danger-lo: #9f1730;
+	--danger-soft: rgba(196, 30, 58, 0.16);
+	--danger-wash: rgba(196, 30, 58, 0.08);
+	--danger-hatch: rgba(196, 30, 58, 0.38);
 
-	--warn: #c7a268;
-	--warn-soft: rgba(199, 162, 104, 0.13);
+	--warn: #b9a56f;
+	--warn-soft: rgba(185, 165, 111, 0.14);
 
-	--annotation: #c7a268;
-	--annotation-soft: rgba(199, 162, 104, 0.14);
-	--annotation-wash: rgba(199, 162, 104, 0.07);
-	--caption: #9fb3a8;
-	--caption-soft: rgba(159, 179, 168, 0.14);
-	--caption-wash: rgba(159, 179, 168, 0.07);
-	--speed: #c78460;
-	--speed-soft: rgba(199, 132, 96, 0.14);
-	--speed-wash: rgba(199, 132, 96, 0.07);
-	/* in the cutting room the clip is neutral stock, not a green candy bar */
-	--clip: var(--surface-hi);
+	--annotation: #d8d4ca;
+	--annotation-soft: rgba(216, 212, 202, 0.14);
+	--annotation-wash: rgba(216, 212, 202, 0.06);
+	--caption: #a7a49d;
+	--caption-soft: rgba(167, 164, 157, 0.14);
+	--caption-wash: rgba(167, 164, 157, 0.06);
+
+	--speed: #8d8a84;
+	--speed-soft: rgba(141, 138, 132, 0.16);
+	--speed-wash: rgba(141, 138, 132, 0.08);
+	/* the clip is neutral stock, never a coloured candy bar */
+	--clip: #303030;
 	--zoom: var(--update);
-	--candy-glow: 7%;
+	--candy-glow: 0%;
 
-	--success: #6fae9a;
-	--success-soft: rgba(111, 174, 154, 0.12);
+	--success: #c9c6be;
+	--success-soft: rgba(201, 198, 190, 0.10);
 
-	--update: #84a7c4;
-	--update-soft: rgba(132, 167, 196, 0.12);
+	--update: #b9b6ae;
+	--update-soft: rgba(185, 182, 174, 0.12);
 
-	--scene-sky-hi: #343b44;
-	--scene-sky-mid: #252b32;
-	--scene-foliage: #171b20;
-	--scene-foliage-d: #0c0d0f;
-	--scene-overlay: rgba(0, 0, 0, 0.32);
+	--scene-sky-hi: #343434;
+	--scene-sky-mid: #252525;
+	--scene-foliage: #171717;
+	--scene-foliage-d: #0a0a0a;
+	--scene-overlay: rgba(0, 0, 0, 0.42);
 
-	--pip-bg-1: #171a1e;
-	--pip-bg-2: #0c0d0f;
-	--pip-bg-3: #282d33;
-	--pip-skin-hi: #b3b8bd;
-	--pip-skin-lo: #858b92;
-	--pip-hair: #0c0d0f;
-	--pip-shadow: rgba(0, 0, 0, 0.52);
+	--pip-bg-1: #1a1a1a;
+	--pip-bg-2: #0a0a0a;
+	--pip-bg-3: #2e2e2e;
+	--pip-skin-hi: #b3b0aa;
+	--pip-skin-lo: #85837e;
+	--pip-hair: #0a0a0a;
+	--pip-shadow: rgba(0, 0, 0, 0.58);
 
-	--overlay-dark: rgba(8, 9, 11, 0.60);
-	--overlay-light: rgba(18, 20, 23, 0.86);
-	--overlay-text: rgba(233, 237, 241, 0.82);
-	--overlay-text-2: rgba(233, 237, 241, 0.70);
-	--overlay-border: rgba(255, 255, 255, 0.08);
+	--overlay-dark: rgba(8, 8, 8, 0.66);
+	--overlay-light: rgba(17, 17, 17, 0.90);
+	--overlay-text: rgba(245, 245, 240, 0.84);
+	--overlay-text-2: rgba(245, 245, 240, 0.70);
+	--overlay-border: rgba(245, 245, 240, 0.10);
 
-	--elev-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 2px 6px rgba(0, 0, 0, 0.35);
-	--elev-card-soft: 0 1px 2px rgba(0, 0, 0, 0.28);
-	--elev-pop: 0 14px 34px -12px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.45);
-	--focus-ring: 0 0 0 3px rgba(130, 163, 189, 0.28);
+	/* elevation — noir shadows are heavy and thrown down-right from the key light */
+	--elev-card: 0 24px 60px rgba(0, 0, 0, 0.70);
+	--elev-card-soft: 0 1px 2px rgba(0, 0, 0, 0.40);
+	--elev-pop: 0 24px 60px rgba(0, 0, 0, 0.78), 0 2px 6px rgba(0, 0, 0, 0.50);
+	--focus-ring: 0 0 0 1px #0a0a0a, 0 0 0 2px rgba(245, 245, 240, 0.55);
 
-	/* cinema geometry: tighter corners, flatter surfaces */
-	--r-xs: 3px;
-	--r-sm: 5px;
-	--r-md: 6px;
-	--r-lg: 8px;
+	/* film-noir geometry: sharp 2–4px control corners, pill → rounded rectangle */
+	--r-xs: 2px;
+	--r-sm: 2px;
+	--r-md: 4px;
+	--r-lg: 4px;
+	--r-pill: 2px;
 }

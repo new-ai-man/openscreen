@@ -6,7 +6,7 @@
 	align-items: center;
 	gap: var(--sp-2);
 	min-width: 0;
-	height: 44px;
+	height: var(--pane-head-h, 52px);
 	padding: 0 10px;
 	box-sizing: border-box;
 	background: var(--bg);
@@ -77,9 +77,9 @@
 .cameraSwitch {
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
+	gap: 5px;
 	height: 28px;
-	padding: 0 6px 0 8px;
+	padding: 0 8px;
 	border: 0;
 	border-radius: var(--r-sm);
 	background: transparent;
@@ -91,6 +91,10 @@
 	transition:
 		background var(--motion-fast) var(--ease),
 		color var(--motion-fast) var(--ease);
+}
+
+.cameraSwitch svg {
+	flex: 0 0 auto;
 }
 
 .cameraSwitch:hover {
@@ -110,36 +114,6 @@
 
 .cameraOn {
 	color: var(--fg-2);
-}
-
-.switchTrack {
-	position: relative;
-	flex: 0 0 auto;
-	width: 32px;
-	height: 18px;
-	border-radius: 9999px;
-	background: var(--border-hi);
-	transition: background 150ms ease;
-}
-
-.switchThumb {
-	position: absolute;
-	top: 2px;
-	left: 2px;
-	width: 14px;
-	height: 14px;
-	border-radius: 50%;
-	background: var(--fg-emphasis);
-	box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-	transition: transform 150ms ease;
-}
-
-.cameraOn .switchTrack {
-	background: var(--brand);
-}
-
-.cameraOn .switchThumb {
-	transform: translateX(14px);
 }
 
 .controlLabel {
@@ -294,6 +268,65 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* ═══ StyleKit · Film Noir — preview header ═════════════════════════════ */
+.previewHeader {
+	background: var(--noir-shaft-soft), var(--surface-1);
+	border-bottom: 1px solid var(--shell-rule);
+}
+.title {
+	font-family: var(--font-body);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.controlBtn,
+.cameraSwitch {
+	border-radius: 2px;
+	color: var(--muted);
+	letter-spacing: 0.03em;
+}
+.controlBtn:hover,
+.controlBtn[aria-expanded="true"],
+.cameraSwitch:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.cameraOn {
+	color: var(--noir-smoke);
+}
+.ratioText {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	letter-spacing: 0.03em;
+	color: var(--fg-2);
+}
+/* Camera is a regular header toggle (icon + label), not a settings-style track. */
+.cameraSwitch[aria-checked="true"] {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.menuHeading {
+	font-family: var(--font-body);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.menuHeadingValue {
+	font-family: var(--font-mono);
+	font-size: 10px;
+	letter-spacing: 0.03em;
+	color: var(--fg-2);
+}
+.optionRow,
+.optionBtn,
+.segmentBtn {
+	border-radius: 2px;
 }
 
 /* When the stage gets narrow, keep the buttons and drop text before anything clips. */

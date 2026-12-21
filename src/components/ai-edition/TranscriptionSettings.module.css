@@ -192,3 +192,10 @@
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
+
+/* Film Noir — transcription settings */
+:global([data-editor-theme="film-noir"]) .engineBlock { border-radius: 4px; border-color: var(--noir-line); }
+:global([data-editor-theme="film-noir"]) .badge { border-radius: 2px; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10px; }
+:global([data-editor-theme="film-noir"]) .modelChoice { border-radius: 2px; background: transparent; border-color: var(--border); }
+:global([data-editor-theme="film-noir"]) .modelChoice:hover:not(:disabled) { border-color: var(--border-hi); }
+:global([data-editor-theme="film-noir"]) .button { border-radius: 2px; }

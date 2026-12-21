@@ -15,30 +15,9 @@ export function paneHeader(
 	closeLabel: string,
 ) {
 	return (
-		<header
-			style={{
-				display: "flex",
-				alignItems: "center",
-				gap: 8,
-				padding: "14px 16px 12px",
-				borderBottom: "1px solid var(--border-soft)",
-				// Le corps défile sous l'en-tête : sans ça, l'en-tête se comprime avec lui.
-				flexShrink: 0,
-			}}
-		>
+		<header className={shell.paneHead}>
 			<span style={{ display: "grid", placeItems: "center", color: "var(--muted)" }}>{icon}</span>
-			<h2
-				style={{
-					margin: 0,
-					flex: 1,
-					fontSize: 14,
-					fontWeight: 600,
-					color: "var(--fg-emphasis)",
-					letterSpacing: "-0.01em",
-				}}
-			>
-				{title}
-			</h2>
+			<h2 style={{ margin: 0, flex: 1 }}>{title}</h2>
 			<Tooltip content={closeLabel}>
 				<button
 					type="button"

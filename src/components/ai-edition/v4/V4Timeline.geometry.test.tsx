@@ -1697,7 +1697,7 @@ describe("timeline zoom & display controls", () => {
 	});
 	afterEach(() => {
 		localStorage.removeItem("os-editor-track-scale-size");
-		localStorage.removeItem("os-editor-waveform-level");
+		localStorage.removeItem("os-editor-waveform-level-v2");
 		cleanup();
 	});
 
@@ -1756,7 +1756,7 @@ describe("timeline zoom & display controls", () => {
 		expect(root.style.getPropertyValue("--tl-wave-ratio")).toBe("0.7");
 		expect(screen.getByTestId("timeline-waveform-high")).toHaveAttribute("aria-pressed", "true");
 		expect(screen.getByTestId("timeline-waveform-medium")).toHaveAttribute("aria-pressed", "false");
-		expect(localStorage.getItem("os-editor-waveform-level")).toBe("high");
+		expect(localStorage.getItem("os-editor-waveform-level-v2")).toBe("high");
 
 		cleanup();
 		renderTimeline();

@@ -6,19 +6,18 @@ import {
 	Crosshair,
 	EllipsisVertical,
 	Eraser,
-	EyeOff,
 	Gauge,
 	Layers2,
 	Loader2,
 	Maximize2,
-	MessageSquare,
 	Mic,
 	Music,
 	PanelsTopLeft,
 	Pencil,
 	Scissors,
 	Sparkles,
-	Sun,
+	Spotlight,
+	SquarePen,
 	Trash2,
 	Wand2,
 	ZoomIn,
@@ -110,6 +109,7 @@ import { TransportBar } from "../TransportBar";
 import type { VideoSource } from "../VirtualPreview";
 import styles from "./EditorShellV4.module.css";
 import { LayoutLane } from "./LayoutLane";
+import { MosaicIcon } from "./MosaicIcon";
 
 import {
 	AI_ENHANCE_PROMPT,
@@ -417,6 +417,8 @@ export function V4Timeline({
 					layer: p.layer,
 					stackOrder: p.stackOrder,
 					privacy,
+					privacyType:
+						p.member.type === "spotlight" || p.member.type === "blur" ? p.member.type : undefined,
 				};
 			}),
 		[tl.annotationRegions, t],
@@ -1239,7 +1241,7 @@ export function V4Timeline({
 							: styles.laneZoom;
 	const pillIcon = (kind: LanePill["kind"]) =>
 		kind === "annotation" ? (
-			<MessageSquare size={12} />
+			<SquarePen size={12} />
 		) : kind === "speed" ? (
 			<Gauge size={12} />
 		) : kind === "trim" ? (
@@ -1368,7 +1370,7 @@ export function V4Timeline({
 			label: t("buttons.addAnnotation"),
 			caption: t("toolbar.toolLabels.annotation"),
 			shortcut: formatBinding(shortcuts.addAnnotation, isMac),
-			icon: <MessageSquare size={16} />,
+			icon: <SquarePen size={16} />,
 		},
 		{
 			id: "speed",
@@ -1381,7 +1383,7 @@ export function V4Timeline({
 			id: "spotlight",
 			label: t("buttons.addSpotlight"),
 			caption: t("toolbar.toolLabels.spotlight"),
-			icon: <Sun size={16} />,
+			icon: <Spotlight size={16} />,
 		},
 	];
 
@@ -1569,7 +1571,15 @@ export function V4Timeline({
 				) : null}
 				{seg.showContent && roomForLabel ? (
 					<>
-						{p.privacy ? <EyeOff size={12} /> : pillIcon(p.kind)}
+						{p.privacy ? (
+							p.privacyType === "spotlight" ? (
+								<Spotlight size={12} />
+							) : (
+								<MosaicIcon size={12} />
+							)
+						) : (
+							pillIcon(p.kind)
+						)}
 						<span className={styles.lanePillLabel}>{p.label}</span>
 					</>
 				) : null}

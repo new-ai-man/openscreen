@@ -247,18 +247,20 @@ describe("NewEditorShell side panel resizing", () => {
 		act(() => {
 			fireEvent.pointerDown(grip, { button: 0, clientX: 40, clientY: 80 });
 		});
-		expect(document.body.style.cursor).toBe("grabbing");
-		// No full-body overlay: the real source panel dims, and nothing is highlighted until hover.
-		expect(container.querySelector("[data-dock-overlay]")).toBeNull();
-		expect(inspectorWrap).toHaveAttribute("data-dock-state", "dragging");
+		// Pressing the grip alone is a click: no cursor change and no drag state yet.
+		expect(document.body.style.cursor).toBe("");
+		expect(inspectorWrap).not.toHaveAttribute("data-dock-state");
 		expect(stage).not.toHaveAttribute("data-dock-state");
 		expect(agent).not.toHaveAttribute("data-dock-state");
 
 		act(() => {
 			fireEvent.pointerMove(window, { clientX: 600, clientY: 350 });
 		});
-		// Hovering the middle slot highlights the preview directly.
+		expect(document.body.style.cursor).toBe("grabbing");
+		// No full-body overlay: the real source panel dims, and nothing is highlighted until hover.
+		expect(container.querySelector("[data-dock-overlay]")).toBeNull();
 		expect(inspectorWrap).toHaveAttribute("data-dock-state", "dragging");
+		// Hovering the middle slot highlights the preview directly.
 		expect(stage).toHaveAttribute("data-dock-state", "target");
 		expect(agent).not.toHaveAttribute("data-dock-state");
 
@@ -370,6 +372,41 @@ describe("NewEditorShell side panel resizing", () => {
 		expect(agent).not.toHaveAttribute("data-dock-state");
 		expect(inspectorWrap).not.toHaveAttribute("data-dock-state");
 		expect(localStorage.getItem("os-editor-panel-order")).toBe('["inspector","preview","chat"]');
+	});
+
+	it("treats a click or tiny pointer jitter on a dock grip as no drag", () => {
+		const { container } = renderShell();
+		const body = container.querySelector('[aria-label="shell.previewStage"]')
+			?.parentElement as HTMLElement;
+		mockBodyRect(body);
+		const grip = container.querySelector('[aria-label="shell.dockInspector"]') as HTMLElement;
+		const stage = container.querySelector('[aria-label="shell.previewStage"]') as HTMLElement;
+		const inspectorWrap = container
+			.querySelector("[data-inspector-panel]")
+			?.closest("[data-side]") as HTMLElement | null;
+
+		act(() => {
+			fireEvent.pointerDown(grip, { button: 0, clientX: 600, clientY: 350 });
+			fireEvent.pointerUp(window, { clientX: 600, clientY: 350 });
+		});
+		expect(body).toHaveAttribute("data-panel-layout", "inspector-preview-chat");
+		expect(document.body.style.cursor).toBe("");
+		expect(inspectorWrap).not.toHaveAttribute("data-dock-state");
+		expect(stage).not.toHaveAttribute("data-dock-state");
+
+		// Sub-threshold movement is still a click, even if the pointer lands on another slot.
+		act(() => {
+			fireEvent.pointerDown(grip, { button: 0, clientX: 600, clientY: 350 });
+			fireEvent.pointerMove(window, { clientX: 602, clientY: 351 });
+		});
+		expect(document.body.style.cursor).toBe("");
+		expect(inspectorWrap).not.toHaveAttribute("data-dock-state");
+		expect(stage).not.toHaveAttribute("data-dock-state");
+		act(() => {
+			fireEvent.pointerUp(window, { clientX: 602, clientY: 351 });
+		});
+		expect(body).toHaveAttribute("data-panel-layout", "inspector-preview-chat");
+		expect(localStorage.getItem("os-editor-panel-order")).toBeNull();
 	});
 
 	it("cancels a dock drag on the current slot, outside the body, or with Escape", () => {

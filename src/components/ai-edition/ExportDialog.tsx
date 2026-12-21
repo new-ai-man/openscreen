@@ -749,7 +749,7 @@ export function ExportDialog({ open, onClose, document }: ExportDialogProps) {
 						style={{
 							margin: "0 0 4px",
 							padding: "10px 12px",
-							borderRadius: 10,
+							borderRadius: "var(--r-sm)",
 							background: "var(--warn-soft)",
 							fontSize: "0.8125rem",
 							lineHeight: 1.4,
@@ -882,7 +882,7 @@ function ProgressBlock({
 				style={{
 					padding: "16px",
 					border: "1px solid var(--brand)",
-					borderRadius: 12,
+					borderRadius: "var(--r-md)",
 					background: "var(--success-soft)",
 					color: "var(--fg-2)",
 					font: "500 12px var(--font-body)",
@@ -960,7 +960,7 @@ function ProgressBlock({
 				style={{
 					padding: "16px",
 					border: "1px solid var(--danger)",
-					borderRadius: 12,
+					borderRadius: "var(--r-md)",
 					background: "var(--danger-soft)",
 					color: "var(--danger)",
 					font: "500 12px var(--font-body)",
@@ -977,7 +977,7 @@ function ProgressBlock({
 		<div
 			style={{
 				padding: "12px 14px",
-				borderRadius: 12,
+				borderRadius: "var(--r-md)",
 				background: "color-mix(in oklab, var(--fg) 5%, transparent)",
 				display: "flex",
 				flexDirection: "column",
@@ -1013,7 +1013,7 @@ function ProgressBlock({
 					position: "relative",
 					height: 8,
 					background: "var(--surface-3)",
-					borderRadius: 999,
+					borderRadius: 2,
 					overflow: "hidden",
 				}}
 			>
@@ -1048,7 +1048,7 @@ function ProgressBlock({
 function choiceStyle(active: boolean): React.CSSProperties {
 	return {
 		border: `1px solid ${active ? "var(--accent)" : "transparent"}`,
-		borderRadius: 10,
+		borderRadius: "var(--r-sm)",
 		background: active ? "var(--accent-soft)" : "color-mix(in oklab, var(--fg) 5%, transparent)",
 	};
 }

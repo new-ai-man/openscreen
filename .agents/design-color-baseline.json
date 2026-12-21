@@ -1,9 +1,9 @@
 {
 	"note": "由 node scripts/check-design.mjs --update-baseline 生成：src/**/*.css 全部，以及非测试 src/**/*.{ts,tsx,js,jsx} 的字符串/模板/JSX 文本字面量里的硬编码 hex 颜色数上限（注释与 issue 编号不计）；新增颜色优先改用 src/styles/design-tokens.css 的 var(--token)。",
-	"total": 460,
+	"total": 474,
 	"categories": {
 		"css": {
-			"total": 279,
+			"total": 293,
 			"files": {
 				"src/App.css": 3,
 				"src/components/ai-edition/ChatMarkdown.module.css": 2,
@@ -19,7 +19,7 @@
 				"src/components/permissions/PermissionsWindow.module.css": 24,
 				"src/components/settings/SystemSettingsWindow.module.css": 31,
 				"src/index.css": 13,
-				"src/styles/design-tokens.css": 94
+				"src/styles/design-tokens.css": 108
 			}
 		},
 		"code": {

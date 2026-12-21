@@ -2034,15 +2034,18 @@ export function NewEditorShell() {
 	const startDockDrag = useCallback(
 		(panel: DockPanel, e: React.PointerEvent) => {
 			if (e.button !== 0) return;
-			e.preventDefault();
 			e.stopPropagation();
 			const body = bodyRef.current;
 			if (!body || bodyPanels.length < 2) return;
 			const slotCount = bodyPanels.length;
-			const unlockCursor = lockDragCursor("grabbing");
-			const drag: { panel: DockPanel; target: number | null } = { panel, target: null };
-			dockDragRef.current = drag;
-			setDockDrag({ panel, target: null });
+			const startX = e.clientX;
+			const startY = e.clientY;
+			// A click on the grip must not start a drag. Only movement past a small
+			// threshold arms the drag; until then the cursor, panel state and layout
+			// stay completely untouched.
+			const dragThresholdPx = 4;
+			let drag: { panel: DockPanel; target: number | null } | null = null;
+			let unlockCursor: (() => void) | null = null;
 			const slotAt = (clientX: number, clientY: number): number | null => {
 				const rect = measureDockArea(body);
 				if (!rect || rect.width <= 0 || rect.height <= 0) return null;
@@ -2057,6 +2060,16 @@ export function NewEditorShell() {
 				return Math.min(slotCount - 1, Math.max(0, Math.floor(ratio * slotCount)));
 			};
 			const move = (ev: PointerEvent) => {
+				if (!drag) {
+					if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < dragThresholdPx) {
+						return;
+					}
+					ev.preventDefault();
+					drag = { panel, target: null };
+					unlockCursor = lockDragCursor("grabbing");
+					dockDragRef.current = drag;
+					setDockDrag({ panel, target: null });
+				}
 				const target = slotAt(ev.clientX, ev.clientY);
 				if (dockDragRef.current !== drag) return;
 				drag.target = target;
@@ -2070,10 +2083,12 @@ export function NewEditorShell() {
 				window.removeEventListener("pointerup", onUp);
 				window.removeEventListener("pointercancel", onCancel);
 				window.removeEventListener("keydown", onKey, true);
-				unlockCursor();
-				dockDragRef.current = null;
-				setDockDrag(null);
-				if (cancelled) return;
+				unlockCursor?.();
+				if (drag) {
+					dockDragRef.current = null;
+					setDockDrag(null);
+				}
+				if (cancelled || !drag) return;
 				const target = slotAt(clientX, clientY);
 				const currentSlot = bodyPanels.indexOf(panel);
 				if (target === null || target === currentSlot) return;
@@ -2186,7 +2201,7 @@ export function NewEditorShell() {
 	return (
 		<div
 			className={v4.app}
-			data-editor-theme="cinema"
+			data-editor-theme="film-noir"
 			data-chat-layout={chatIsSidebar ? "sidebar" : "inline"}
 			style={
 				{

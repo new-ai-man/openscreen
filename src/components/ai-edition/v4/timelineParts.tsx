@@ -574,6 +574,7 @@ export interface LanePill {
 	stackOrder?: number;
 	/** Annotation lanes split into annotations and privacy (blur/spotlight). */
 	privacy?: boolean;
+	privacyType?: "blur" | "spotlight";
 }
 
 export function LayoutChangeMenu({ tl, onClose }: { tl: TimelineApi; onClose: () => void }) {

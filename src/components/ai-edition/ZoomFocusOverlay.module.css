@@ -13,3 +13,13 @@
 	border-radius: 6px;
 	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
+
+/* Film Noir — zoom focus indicator */
+:global([data-editor-theme="film-noir"]) .indicator {
+	border-radius: 2px;
+	border: 1px solid var(--noir-edge-hi);
+	background: rgba(10, 10, 10, 0.82);
+	font-family: var(--font-mono);
+	letter-spacing: 0.02em;
+	color: var(--noir-smoke);
+}

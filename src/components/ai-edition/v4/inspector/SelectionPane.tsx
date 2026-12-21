@@ -3,12 +3,11 @@
 import {
 	ArrowUpRight,
 	Clock,
-	EyeOff,
 	FileText,
 	ImageIcon,
 	Layout as LayoutIcon,
 	Scissors,
-	Sun,
+	Spotlight,
 	Trash2,
 	Type,
 	Undo2,
@@ -50,6 +49,7 @@ import { useRecordingsHaveCursor, zoomRecordingPaths } from "../../recordedCurso
 import { TextColorField } from "../../TextColorField";
 import { LAYOUT_BASE_ID } from "../LayoutLane";
 import { LayoutPicker } from "../LayoutPicker";
+import { MosaicIcon } from "../MosaicIcon";
 
 import {
 	type AnnotationKind,
@@ -339,11 +339,15 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 									label: ts("annotation.typeArrow"),
 									icon: <ArrowUpRight size={16} />,
 								},
-								{ value: "blur", label: ts("annotation.typeBlur"), icon: <EyeOff size={16} /> },
+								{
+									value: "blur",
+									label: ts("annotation.typeBlur"),
+									icon: <MosaicIcon size={16} />,
+								},
 								{
 									value: "spotlight",
 									label: ts("annotation.typeSpotlight"),
-									icon: <Sun size={16} />,
+									icon: <Spotlight size={16} />,
 								},
 							]}
 							value={region.type}

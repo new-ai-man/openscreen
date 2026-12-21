@@ -17,6 +17,7 @@ describe("timeline display preferences", () => {
 	afterEach(() => {
 		localStorage.removeItem("os-editor-track-scale-size");
 		localStorage.removeItem("os-editor-waveform-level");
+		localStorage.removeItem("os-editor-waveform-level-v2");
 	});
 
 	it("starts compact at 75% and clamps the track scale to 60%–150%, rounded to 1%", () => {
@@ -33,6 +34,7 @@ describe("timeline display preferences", () => {
 		// The previous key stored the old taller baseline (1 = 100%); it must not
 		// keep masking the new compact default after upgrading.
 		localStorage.setItem("os-editor-track-scale", "1");
+		localStorage.setItem("os-editor-waveform-level", "high");
 		expect(readTrackScale()).toBe(DEFAULT_TRACK_SCALE);
 		expect(readWaveformLevel()).toBe(DEFAULT_WAVEFORM_LEVEL);
 
@@ -42,7 +44,7 @@ describe("timeline display preferences", () => {
 		expect(readWaveformLevel()).toBe("high");
 
 		localStorage.setItem("os-editor-track-scale-size", "not-a-number");
-		localStorage.setItem("os-editor-waveform-level", "giant");
+		localStorage.setItem("os-editor-waveform-level-v2", "giant");
 		expect(readTrackScale()).toBe(DEFAULT_TRACK_SCALE);
 		expect(readWaveformLevel()).toBe(DEFAULT_WAVEFORM_LEVEL);
 	});

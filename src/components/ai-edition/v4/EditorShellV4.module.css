@@ -3318,3 +3318,552 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	border-radius: 999px;
 	background: var(--danger);
 }
+
+/* ═══ StyleKit · Film Noir ══════════════════════════════════════════════
+   Film black + lifted greys, smoke-white ink, one 115° key light from the
+   top-left, one heavy diagonal shadow, crimson only on the playhead / REC,
+   brass only on rare "precious" warnings. Sharp 2–4px corners, editorial
+   serif display titles, uppercase micro-labels with wide tracking. */
+.app {
+	font-family: var(--font-body);
+	letter-spacing: 0.005em;
+}
+.app :focus-visible {
+	outline: 2px solid var(--noir-edge-hi);
+	outline-offset: 2px;
+}
+
+/* ── top bar ─────────────────────────────────────────────────────────── */
+.topbar {
+	background: linear-gradient(115deg, var(--surface-1) 0%, var(--surface) 26%, var(--bg) 54%);
+	border-bottom: 1px solid var(--shell-rule);
+}
+.brand .name {
+	font-family: var(--font-serif);
+	font-size: 19px;
+	font-weight: 700;
+	letter-spacing: 0.015em;
+	color: var(--noir-smoke);
+}
+.brandBtn,
+.iconBtn,
+.ghostBtn,
+.projectNameBtn,
+.projectNameInput,
+.updateBtn,
+.appMenu,
+.appMenuRow {
+	border-radius: 2px;
+}
+.brandBtn:hover,
+.brandBtn[aria-expanded="true"],
+.ghostBtn:hover,
+.iconBtn:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.iconBtn.on {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
+}
+.sep {
+	background: var(--shell-rule);
+}
+.projectNameBtn {
+	font-family: var(--font-body);
+	letter-spacing: 0.03em;
+}
+.projectNameLabel {
+	font-size: 12.5px;
+	color: var(--fg-2);
+}
+.projectNameInput {
+	background: var(--surface-1);
+	border-color: var(--border-hi);
+	color: var(--noir-smoke);
+}
+.saveDot {
+	background: var(--noir-smoke);
+	box-shadow: 0 0 0 3px rgba(245, 245, 240, 0.14);
+}
+.saveDot[data-dirty="true"] {
+	background: var(--brass);
+	box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+}
+/* smoke-white primary action: the one bright plate in the header */
+.exportBtn {
+	padding: 0 18px;
+	border: 1px solid var(--noir-smoke);
+	border-radius: 2px;
+	background: var(--noir-smoke);
+	color: var(--noir-black);
+	font-family: var(--font-body);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.7);
+	transition:
+		filter var(--motion-fast) var(--ease),
+		transform var(--motion-fast) var(--ease),
+		box-shadow var(--motion-fast) var(--ease);
+}
+.exportBtn:hover {
+	background: var(--noir-smoke);
+	color: var(--noir-black);
+	opacity: 1;
+	filter: brightness(1.08);
+	box-shadow:
+		0 12px 30px -8px rgba(0, 0, 0, 0.78),
+		0 0 0 1px var(--noir-edge);
+}
+.exportBtn:active {
+	transform: translateY(1px);
+	filter: brightness(0.9);
+}
+.updateBtn {
+	border-color: var(--noir-edge);
+	background: var(--noir-veil);
+	color: var(--fg-2);
+}
+.appMenu {
+	padding: 5px;
+	border: 1px solid var(--noir-edge);
+	background: linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 42%, var(--surface) 100%);
+	box-shadow:
+		0 24px 60px rgba(0, 0, 0, 0.78),
+		inset 0 1px 0 rgba(245, 245, 240, 0.06);
+}
+.appMenuRow {
+	font-size: 12px;
+	letter-spacing: 0.02em;
+}
+.appMenuRow:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.appMenuSep {
+	background: var(--shell-rule);
+}
+.appMenuVersion {
+	font-family: var(--font-mono);
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--meta);
+}
+
+/* ── body, inspector, facet rail, preview stage ───────────────────────── */
+.body {
+	background: var(--bg);
+}
+.inspector {
+	border-left: 1px solid var(--shell-rule-soft);
+	border-right: 1px solid var(--shell-rule-soft);
+	background: linear-gradient(155deg, var(--surface-1) 0%, var(--surface) 34%, var(--bg) 100%);
+	box-shadow: inset 1px 0 0 rgba(245, 245, 240, 0.025);
+}
+.facetRail {
+	background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+	border-right: 1px solid var(--shell-rule-soft);
+}
+.facetRail button {
+	border-radius: 2px;
+	color: var(--muted);
+}
+.facetRail button:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.facetRail button[aria-pressed="true"] {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
+}
+.dockGrip,
+.previewDockGrip {
+	border-radius: 2px;
+}
+.previewDockGrip:hover,
+.previewDockGrip:focus-visible {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+/* the shaft of light falls across the cutting room, angled 115° from the top-left */
+.stage {
+	background:
+		radial-gradient(ellipse at 46% 40%, rgba(245, 245, 240, 0.045) 0%, transparent 56%),
+		var(--noir-shaft),
+		var(--noir-shadow-wash),
+		var(--bg);
+}
+.stageCanvas {
+	padding: 22px 26px;
+}
+.agent {
+	border-left: 1px solid var(--shell-rule-soft);
+	background: linear-gradient(155deg, var(--surface-1) 0%, var(--surface) 38%, var(--bg) 100%);
+}
+.chatResizeHandle,
+.inspectorResizeHandle,
+.timelineResizeHandle {
+	background: transparent;
+}
+
+/* ── timeline ─────────────────────────────────────────────────────────── */
+.tl {
+	background: var(--bg);
+	color: var(--fg);
+}
+.tlToolbar {
+	height: 46px;
+	padding: 0 14px;
+	border-bottom: 1px solid var(--shell-rule);
+	background: var(--noir-shaft-soft), var(--bg);
+}
+.tlToolBtn {
+	min-width: 34px;
+	border-radius: 2px;
+	color: var(--muted);
+}
+.tlToolBtn:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.tlToolBtn[aria-pressed="true"] {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
+}
+.tlToolLabel {
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.tlToolSep {
+	height: 22px;
+	background: var(--shell-rule);
+}
+.tlZoomBtn,
+.tlAspect {
+	border-radius: 2px;
+	color: var(--muted);
+}
+.tlZoomBtn:hover,
+.tlAspect:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.tlZoomPct {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	color: var(--fg-2);
+}
+.tlDisplayMenu {
+	border: 1px solid var(--noir-edge);
+	border-radius: 2px;
+	background: linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 46%, var(--surface) 100%);
+	box-shadow:
+		0 24px 60px rgba(0, 0, 0, 0.8),
+		inset 0 1px 0 rgba(245, 245, 240, 0.06);
+}
+.tlDisplayLabel,
+.tlDisplayValue {
+	font-family: var(--font-body);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+}
+.tlDisplayLabel {
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	font-size: 10px;
+	font-weight: 700;
+}
+.tlDisplayDivider {
+	background: var(--shell-rule);
+}
+.tlWaveOption {
+	border-radius: 2px;
+	border-color: var(--border);
+}
+.tlWaveOption:hover {
+	border-color: var(--noir-edge);
+	background: var(--noir-veil);
+}
+.tlHint {
+	font-size: 10px;
+	letter-spacing: 0.06em;
+	color: var(--meta);
+}
+.tlRail {
+	background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+	border-right: 1px solid var(--shell-rule-soft);
+}
+.tlRailPinnedBackdrop {
+	background: var(--bg);
+}
+.tlRailBtn {
+	border-radius: 2px;
+	color: var(--muted);
+}
+.tlRailBtn:hover {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+}
+.tlRailBtnActive {
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+	box-shadow: inset -2px 0 0 var(--noir-edge-hi);
+}
+.tlRailLabel {
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+.tlTracks {
+	background: var(--bg);
+}
+.tlRuler {
+	border-bottom: 1px solid var(--shell-rule);
+}
+.tlTickLabel {
+	font-family: var(--font-mono);
+	font-size: 10px;
+	letter-spacing: 0.04em;
+	color: var(--meta);
+}
+.tlLane {
+	border-radius: 2px;
+	background: var(--surface);
+	box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+.tlLane:hover {
+	box-shadow: inset 0 0 0 1px var(--border);
+}
+.laneEmpty {
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+/* region pills: editorial grease-pencil labels printed on dark stock, never candy */
+.lanePill {
+	border-radius: 2px;
+	border-color: var(--noir-edge);
+	background: var(--noir-grey-2);
+	color: var(--noir-smoke);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	box-shadow: inset 0 1px 0 rgba(245, 245, 240, 0.06);
+}
+.lanePill svg {
+	color: var(--noir-smoke);
+}
+.laneAnnotation {
+	--_c: var(--noir-smoke);
+	border-color: rgba(245, 245, 240, 0.34);
+	background: var(--noir-grey-2);
+}
+.laneCaption,
+.laneCaptionPill {
+	--_c: var(--noir-smoke);
+	border-color: rgba(245, 245, 240, 0.22);
+	background: var(--noir-grey);
+	color: var(--fg-2);
+}
+.laneSpeed {
+	--_c: var(--noir-smoke);
+	border-color: rgba(245, 245, 240, 0.28);
+	background: var(--surface-2);
+}
+.laneZoom {
+	--_c: var(--noir-smoke);
+	border-color: rgba(245, 245, 240, 0.22);
+	background: var(--noir-grey);
+}
+.laneAudio {
+	--_c: var(--noir-smoke);
+	border-color: rgba(245, 245, 240, 0.26);
+	background: var(--surface-2);
+}
+.laneCameraFullscreen {
+	--_c: var(--update);
+	border-color: rgba(185, 182, 174, 0.3);
+	background: var(--surface-2);
+}
+/* trim is a cut: one of the few places crimson is allowed to speak */
+.laneTrim {
+	--_c: var(--danger);
+	border-color: rgba(196, 30, 58, 0.55);
+	background: var(--danger-wash);
+	color: var(--fg-emphasis);
+}
+.laneTrim svg {
+	color: var(--danger);
+}
+/* the rare brass note, kept for effects / warnings only */
+.laneShaderEffect {
+	--_c: var(--warn);
+	border-color: rgba(212, 175, 55, 0.42);
+	background: var(--warn-soft);
+}
+.laneShaderEffect svg {
+	color: var(--warn);
+}
+.lanePillSel {
+	box-shadow:
+		0 0 0 2px var(--bg),
+		0 0 0 4px var(--fg-emphasis),
+		inset 0 1px 0 rgba(245, 245, 240, 0.1);
+}
+.lanePillGhost {
+	border-radius: 2px;
+	border: 1px dashed var(--border-hi);
+	background: transparent;
+	color: var(--muted);
+}
+.zoomTrail {
+	border-radius: 2px;
+}
+.tlDragTip {
+	border-radius: 2px;
+	font-family: var(--font-mono);
+	font-size: 11px;
+	letter-spacing: 0.03em;
+}
+
+/* the main clip row: dark film stock on a studio floor with a heavy drop shadow */
+.tlClips {
+	border-radius: 2px;
+	background: var(--surface);
+	box-shadow:
+		inset 0 0 0 1px var(--border-soft),
+		0 18px 38px -22px rgba(0, 0, 0, 0.85);
+}
+.tlClips::before {
+	background: var(--bg);
+}
+.tlClip {
+	border: 1px solid var(--border-hi);
+	border-radius: 2px;
+	background: var(--noir-grey-2);
+	box-shadow:
+		0 14px 30px -18px rgba(0, 0, 0, 0.9),
+		inset 0 1px 0 rgba(245, 245, 240, 0.07);
+}
+.tlClip:hover {
+	border-color: var(--noir-edge);
+}
+.tlClipSel {
+	border-color: var(--fg-emphasis);
+	box-shadow:
+		0 0 0 2px var(--bg),
+		0 0 0 4px var(--fg-emphasis),
+		0 18px 36px -16px rgba(0, 0, 0, 0.92);
+}
+.tlFilmstrip::after {
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--bg) 18%, transparent) 0%,
+		color-mix(in oklab, var(--bg) 48%, transparent) 58%,
+		color-mix(in oklab, var(--bg) 78%, transparent) 100%
+	);
+}
+.tlClip:has(> .tlWave) .tlFilmstrip::after {
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--bg) 20%, transparent) 0%,
+		color-mix(in oklab, var(--bg) 52%, transparent) 100%
+	);
+}
+.tlClip > .tlWave {
+	background: var(--bg);
+	box-shadow: inset 0 1px 0 var(--noir-edge);
+}
+.tlWaveArea {
+	fill: rgba(245, 245, 240, 0.24);
+}
+.tlWaveLine {
+	stroke: rgba(245, 245, 240, 0.9);
+}
+.tlClipLabel {
+	left: 6px;
+	top: 6px;
+	gap: 6px;
+}
+.tlClipDuration {
+	padding: 3px 6px;
+	border: 1px solid var(--noir-edge);
+	border-radius: 2px;
+	background: rgba(10, 10, 10, 0.86);
+	color: var(--noir-smoke);
+	font-family: var(--font-mono);
+	font-size: 10px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+}
+.tlClipEdit,
+.tlClipDelete {
+	width: 28px;
+	height: 28px;
+	border: 1px solid var(--noir-edge);
+	border-radius: 2px;
+	background: rgba(10, 10, 10, 0.84);
+	color: var(--noir-smoke);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.tlClipEdit:hover {
+	border-color: var(--noir-smoke);
+	background: var(--noir-smoke);
+	color: var(--noir-black);
+}
+.tlClipDelete {
+	right: 6px;
+	top: 6px;
+}
+.tlClipDelete:hover {
+	border-color: var(--danger);
+	background: var(--danger);
+	color: var(--noir-smoke);
+}
+.tlDropHint {
+	border: 1px dashed var(--noir-edge-hi);
+	border-radius: 2px;
+	background: var(--noir-veil);
+	color: var(--noir-smoke);
+	font-size: 11px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+/* crimson playhead — the single chromatic event in the cutting room */
+.tlPlayhead {
+	width: 2px;
+	background: var(--noir-crimson);
+	box-shadow:
+		0 0 2px rgba(196, 30, 58, 0.95),
+		0 0 18px rgba(196, 30, 58, 0.65);
+}
+.tlPlayheadHead {
+	background: var(--noir-crimson);
+	filter: drop-shadow(0 2px 8px rgba(196, 30, 58, 0.5));
+}
+.tlSnapGuide {
+	background: var(--noir-smoke);
+	box-shadow: 0 0 8px rgba(245, 245, 240, 0.55);
+}
+.voiceoverBar {
+	border: 1px solid var(--noir-edge);
+	border-radius: 2px;
+	background: linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 50%, var(--surface) 100%);
+	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
+}
+.voiceoverBarBtn {
+	border-radius: 2px;
+	letter-spacing: 0.04em;
+}

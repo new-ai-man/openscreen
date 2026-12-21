@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Ratio, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, Ratio, SlidersHorizontal, Video, VideoOff } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -233,10 +233,12 @@ export function PreviewHeader({ dockGrip, onOpenComposition }: PreviewHeaderProp
 						aria-disabled={!hasCamera || undefined}
 						onClick={toggleCamera}
 					>
+						{cameraOn ? (
+							<Video size={15} aria-hidden="true" />
+						) : (
+							<VideoOff size={15} aria-hidden="true" />
+						)}
 						<span className={styles.controlLabel}>{tl("tracks.camera")}</span>
-						<span className={styles.switchTrack} aria-hidden="true">
-							<span className={styles.switchThumb} />
-						</span>
 					</button>
 				</Tooltip>
 
