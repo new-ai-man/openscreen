@@ -4652,18 +4652,16 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             float toneMask = regionMask * beauty_lip_attenuation(layer, layer.mouth, maskLocal);
 
             float3 out_rgb = c0;
-            // 3. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius.
-            //    Radius is a small fixed fraction of face width so skin texture survives and
-            //    live preview and editor PiP match. Range weight follows RGB difference and a
-            //    slider-dependent share of original detail is retained.
+            // 3. Bilateral skin smoothing: an Oil-style 9x9 lattice on a tight face-relative
+            //    radius (~4-5 px on a 1080p face). Identical kernel constants live in the
+            //    WebGL preview, HLSL, WGSL and CPU fallback paths.
             float2 kernel_h = mix(float2(0.16, 0.20), face_h, presence);
             float face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
             float smooth_strength = clamp(bs_smooth, 0.0, 1.0);
             if (smooth_strength > 0.001 && smoothMask > 0.001)
             {
-                float rad = max(face_w_px * 0.022, 1.5);
+                float rad = max(face_w_px * 0.008, 1.0);
                 float step_px = rad * 0.25;
-                float r2 = rad * rad * 0.30 + 0.5;
                 float3 sum = c0;
                 float wsum = 1.0;
                 for (int dy = -4; dy <= 4; dy++)
@@ -4674,8 +4672,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         float2 off = float2(float(dx), float(dy)) * step_px;
                         float3 s = beauty_sample_yuv(layer, bp + off, texY, texUV);
                         float3 delta = s - c0;
-                        float dist2 = float(dx * dx + dy * dy) * step_px * step_px;
-                        float w = exp(-0.5 * (dist2 / r2 + dot(delta, delta) / (0.22 * 0.22)));
+                        float spatial = float(dx * dx + dy * dy) / 16.0;
+                        float w = exp(-0.5 * (spatial + dot(delta, delta) / (0.22 * 0.22)));
                         sum += s * w;
                         wsum += w;
                     }
@@ -4792,6 +4790,16 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             {
                 alpha_mask = person;
             }
+        }
+        // 7. Overall light lift: open shadows and lower midtones of the whole frame (clothes,
+        //    furniture, shaded side of the face) while protecting highlights. Matches WebGL.
+        if (bs_bright > 0.001)
+        {
+            float liftAmount = saturate(bs_bright / 0.2) * 0.10;
+            float3 lifted = clamp(rgb, 0.0, 1.0);
+            float liftY = beauty_luma(lifted);
+            float shadowLift = liftAmount * pow(1.0 - liftY, 3.0);
+            rgb = clamp(lifted + float3(shadowLift), 0.0, 1.0);
         }
         }
     }

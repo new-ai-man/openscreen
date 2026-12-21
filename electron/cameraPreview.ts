@@ -122,8 +122,28 @@ export class CameraPreviewController {
 		const previewWindow = this.ensure(owner);
 		if (!previewWindow) return;
 		this.visible = enabled && visible;
+		if (this.shouldShow()) this.emitMetrics();
 		if (this.shouldShow() && this.ready) this.reveal(previewWindow);
 		else if (!this.shouldShow()) this.conceal(previewWindow);
+	}
+
+	/** Tell the publisher the exact physical pixels the preview paints, so it can render
+	 *  the frame at 1:1 instead of sending a larger image that the preview rescales. */
+	private emitMetrics(): void {
+		if (!this.owner || !this.window) return;
+		let pixelRatio = 1;
+		try {
+			const bounds = typeof this.window.getBounds === "function" ? this.window.getBounds() : null;
+			if (bounds) {
+				const display = screen.getDisplayMatching(bounds);
+				if (display && display.scaleFactor > 0) pixelRatio = display.scaleFactor;
+			}
+		} catch {
+			// Unit tests construct the controller without a screen; 1x keeps the publisher working.
+		}
+		// The window is sized `cssSide + 16` and the <img> is inset by 8 CSS px on each side,
+		// so the frame's CSS width is exactly `cssSide`.
+		this.owner.send("camera-preview:metrics", { cssSide: this.width, pixelRatio });
 	}
 
 	/** Linux portal monitor captures cannot exclude app windows. */
@@ -194,7 +214,10 @@ export class CameraPreviewController {
 	}
 
 	endDrag(sender: WebContents): void {
-		if (this.window && sender === this.window.webContents) this.dragOrigin = null;
+		if (!this.window || sender !== this.window.webContents) return;
+		this.dragOrigin = null;
+		// Dragging onto another display can change the backing scale factor.
+		if (this.shouldShow()) this.emitMetrics();
 	}
 
 	resize(sender: WebContents, width: unknown): void {
@@ -207,20 +230,23 @@ export class CameraPreviewController {
 		this.width = width;
 		// A parked preview takes its new width when it comes back (reveal).
 		if (!this.parked) this.resizeWindow(this.window, this.width, 1);
+		if (this.shouldShow()) this.emitMetrics();
 	}
 
-	frame(sender: WebContents, jpeg: unknown, _aspectRatio?: unknown): void {
+	frame(sender: WebContents, frame: unknown, _aspectRatio?: unknown): void {
 		if (sender !== this.owner || !this.visible || !this.captureAllowed || !this.window) return;
-		// An 800px JPEG is typically 35-45KB. Never relay arbitrary URLs or unbounded IPC data.
+		// Lossless PNG is typically 100-400KB at display resolution. Never relay arbitrary
+		// URLs or unbounded IPC data.
 		if (
-			typeof jpeg !== "string" ||
-			jpeg.length > 256_000 ||
-			!jpeg.startsWith("data:image/jpeg;base64,")
+			typeof frame !== "string" ||
+			frame.length > 1_500_000 ||
+			!/^data:image\/(png|webp|jpeg);base64,/.test(frame)
 		)
 			return;
-		// The preview is a fixed circle now: accept the frame's aspect ratio for IPC
-		// compatibility but never resize the window to match it.
-		this.window.webContents.send("camera-preview:frame", jpeg);
+		// The preview is a fixed square now: the publisher crops to the same square, so the
+		// frame arrives at the exact pixel size the <img> paints. Aspect ratio is accepted for
+		// IPC compatibility but never resizes the window.
+		this.window.webContents.send("camera-preview:frame", frame);
 	}
 
 	private detachOwner(): void {

@@ -5,7 +5,6 @@ import type { CameraDevice } from "../../hooks/useCameraDevices";
 import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
 import type { MicrophoneDevice } from "../../hooks/useMicrophoneDevices";
 import { WEBCAM_QUALITY_IDS, type WebcamQualityId } from "../../hooks/webcamCaptureTarget";
-import { beautyPreviewFilter } from "../../lib/cameraBeautyPreview";
 import { cameraLookFromRecordingPrefs } from "../../lib/cameraLook";
 import { WALLPAPER_PATHS } from "../../lib/wallpaper";
 import { isMac } from "../../utils/platformUtils";
@@ -100,11 +99,6 @@ function CameraPreview({
 	stream,
 	error,
 	unavailableLabel,
-	beautyEnabled,
-	beautySmooth,
-	beautyBrighten,
-	beautyTone,
-	beautyClarity,
 	backgroundMode,
 	backgroundBlur,
 	backgroundWallpaper,
@@ -113,11 +107,6 @@ function CameraPreview({
 	stream: MediaStream | null;
 	error: string | null;
 	unavailableLabel: string;
-	beautyEnabled: boolean;
-	beautySmooth: number;
-	beautyBrighten: number;
-	beautyTone: number;
-	beautyClarity: number;
 	backgroundMode: CameraBackgroundMode;
 	backgroundBlur: number;
 	backgroundWallpaper: string | null;
@@ -140,21 +129,6 @@ function CameraPreview({
 			wallpaper={backgroundWallpaper ?? WALLPAPER_PATHS[0]}
 			mirrored={mirrored}
 			className={styles.cameraPreview}
-			videoStyle={{
-				filter: beautyPreviewFilter(
-					cameraLookFromRecordingPrefs({
-						camBeautyEnabled: beautyEnabled,
-						camBeautySmooth: beautySmooth,
-						camBeautyBrighten: beautyBrighten,
-						camBeautyTone: beautyTone,
-						camBeautyClarity: beautyClarity,
-						camBackgroundMode: backgroundMode,
-						camBackgroundBlur: backgroundBlur,
-						camBackgroundWallpaper: backgroundWallpaper,
-						camMirrored: mirrored,
-					}),
-				),
-			}}
 		/>
 	);
 }
@@ -437,11 +411,6 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 						stream={stream}
 						error={previewError}
 						unavailableLabel={labels.previewUnavailable}
-						beautyEnabled={effects.camBeautyEnabled}
-						beautySmooth={effects.camBeautySmooth}
-						beautyBrighten={effects.camBeautyBrighten}
-						beautyTone={effects.camBeautyTone}
-						beautyClarity={effects.camBeautyClarity}
 						backgroundMode={effects.camBackgroundMode}
 						backgroundBlur={effects.camBackgroundBlur}
 						backgroundWallpaper={effects.camBackgroundWallpaper}

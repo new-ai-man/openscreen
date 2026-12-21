@@ -77,13 +77,16 @@ interface Window {
 		restoreCameraPreviewCapture?: (token: number) => Promise<void>;
 		onCameraPreviewAvailability?: (callback: (available: boolean) => void) => () => void;
 		configureCameraPreview?: (enabled: boolean, visible: boolean) => Promise<void>;
-		sendCameraPreviewFrame?: (jpeg: string, aspectRatio: number) => Promise<void>;
+		sendCameraPreviewFrame?: (frame: string, aspectRatio: number) => Promise<void>;
 		resizeCameraPreview?: (width: number) => Promise<void>;
 		hideCameraPreview?: () => Promise<void>;
 		beginCameraPreviewDrag?: () => void;
 		dragCameraPreviewTo?: (deltaX: number, deltaY: number) => void;
 		endCameraPreviewDrag?: () => void;
-		onCameraPreviewFrame?: (callback: (jpeg: string) => void) => () => void;
+		onCameraPreviewFrame?: (callback: (frame: string) => void) => () => void;
+		onCameraPreviewMetrics?: (
+			callback: (metrics: { cssSide: number; pixelRatio: number }) => void,
+		) => () => void;
 		onCameraPreviewHidden?: (callback: () => void) => () => void;
 		openNotes: () => Promise<{
 			opened: boolean;

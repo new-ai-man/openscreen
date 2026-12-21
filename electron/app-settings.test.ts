@@ -92,11 +92,11 @@ describe("app settings store", () => {
 		const dir = temp();
 		const store = new AppSettingsStore(dir);
 		expect(store.getSnapshot().recording).toMatchObject({
-			camBeautySmooth: 0.6,
-			camBeautyBrighten: 0.5,
+			camBeautySmooth: 0.35,
+			camBeautyBrighten: 0.2,
 			camBeautyTone: 0.05,
-			camBeautySlim: 0.2,
-			camBeautyClarity: 0.5,
+			camBeautySlim: 0,
+			camBeautyClarity: 0,
 		});
 		store.setRecordingPreferences({ camBeautySmooth: 0.7, camBeautySlim: 0.4 });
 		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
@@ -107,6 +107,43 @@ describe("app settings store", () => {
 		expect(() => store.setRecordingPreferences({ camBeautyClarity: "x" as never })).toThrow(
 			TypeError,
 		);
+	});
+
+	it("migrates an untouched legacy beauty preset and keeps customised values", () => {
+		const dir = temp();
+		const file = path.join(dir, "recording-settings.json");
+		const legacy = {
+			camBeautySmooth: 0.6,
+			camBeautyBrighten: 0.5,
+			camBeautyTone: 0.05,
+			camBeautySlim: 0.2,
+			camBeautyClarity: 0.5,
+		};
+		writeFileSync(file, JSON.stringify({ ...legacy, micEnabled: true }));
+		const store = new AppSettingsStore(dir);
+		expect(store.getSnapshot().recording).toMatchObject({
+			camBeautySmooth: 0.35,
+			camBeautyBrighten: 0.2,
+			camBeautyTone: 0.05,
+			camBeautySlim: 0,
+			camBeautyClarity: 0,
+			micEnabled: true,
+		});
+		store.setRecordingPreferences({ camDeviceName: "Camera A" });
+		expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({
+			camBeautySmooth: 0.35,
+			camBeautyBrighten: 0.2,
+			camBeautySlim: 0,
+			camBeautyClarity: 0,
+			cameraBeautyDefaultsVersion: 2,
+		});
+
+		writeFileSync(file, JSON.stringify({ ...legacy, camBeautySmooth: 0.8 }));
+		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
+			camBeautySmooth: 0.8,
+			camBeautyBrighten: 0.5,
+			camBeautySlim: 0.2,
+		});
 	});
 
 	it("stores the last source beside the recording preferences", () => {

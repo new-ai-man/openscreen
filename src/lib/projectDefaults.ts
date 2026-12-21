@@ -147,14 +147,18 @@ export interface WebcamBeautySettings {
 	clarity: number;
 }
 
-/** Default camera beauty preset: smooth 60%, brighten 50%, tone 5%, slim 20%, clarity 50%. */
+/**
+ * Default camera beauty preset: a light, natural touch (smooth 35%, brighten 20%, tone 5%),
+ * with slimming and clarity left off. The smoothing kernel is a tight face-relative bilateral
+ * filter so pore-level texture survives instead of the face turning plastic.
+ */
 export const DEFAULT_WEBCAM_BEAUTY: WebcamBeautySettings = {
 	enabled: true,
-	smooth: 0.6,
-	brighten: 0.5,
+	smooth: 0.35,
+	brighten: 0.2,
 	tone: 0.05,
-	slim: 0.2,
-	clarity: 0.5,
+	slim: 0,
+	clarity: 0,
 };
 
 /** What the camera draws with no beauty stored or selected. */

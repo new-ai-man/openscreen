@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvatarGlbModel } from "../lib/avatarGlbPreview";
 import {
 	DEFAULT_AVATAR_PACK,
@@ -14,6 +14,7 @@ import {
 } from "../lib/avatarPreview";
 import { cameraBackgroundBlurRadius, refineSubjectMask } from "../lib/cameraBackground";
 import { isProcessedCameraStream } from "../lib/cameraEffectsProcessor";
+import { CAMERA_PREVIEW_DEFAULT_SIZE } from "../lib/cameraPreview";
 import {
 	getLinearGradientPoints,
 	parseCssGradient,
@@ -122,6 +123,23 @@ export function useFloatingCameraPreview(
 	const [available, setAvailable] = useState(true);
 	const [background, setBackground] = useState<CameraBackgroundConfig>(NO_BACKGROUND);
 	const [avatar, setAvatar] = useState<CameraAvatarConfig>(NO_AVATAR);
+	// Physical pixels of the preview's square <img>. The main process reports it from the
+	// preview window's size and display scale, so each frame can be rendered at 1:1.
+	const frameSide = useRef(
+		Math.round(CAMERA_PREVIEW_DEFAULT_SIZE * (window.devicePixelRatio || 1)),
+	);
+	useEffect(
+		() =>
+			window.electronAPI?.onCameraPreviewMetrics?.((metrics) => {
+				if (!metrics || !Number.isFinite(metrics.cssSide) || !Number.isFinite(metrics.pixelRatio))
+					return;
+				frameSide.current = Math.min(
+					960,
+					Math.max(64, Math.round(metrics.cssSide * metrics.pixelRatio)),
+				);
+			}),
+		[],
+	);
 	useEffect(() => window.electronAPI?.onCameraPreviewAvailability?.(setAvailable), []);
 
 	useEffect(() => window.electronAPI?.onCameraPreviewHidden?.(() => setVisible(false)), []);
@@ -190,9 +208,15 @@ export function useFloatingCameraPreview(
 		video.playsInline = true;
 		video.srcObject = stream;
 		void video.play().catch(() => undefined);
+		// Frame the processed stream directly at the preview's physical pixel size. The old
+		// 1200x675 JPEG round trip downscaled 1920x1080 in the HUD, compressed it, then let
+		// the preview rescale and crop the 16:9 image to a square <img> — two resamples and a
+		// lossy encode between the camera and the screen.
+		const outputCanvas = document.createElement("canvas");
+		const outputContext = outputCanvas.getContext("2d");
+		// Legacy unprocessed path (avatar / background overlay) composites on a 16:9 work
+		// canvas first, then center-crops to the same square output.
 		const canvas = document.createElement("canvas");
-		// 800px wide gives a 450px-tall 16:9 frame, so the centre square crop covers a
-		// 224px circle at 2x DPR (448px) without upscaling; 320px was 180px tall.
 		canvas.width = 1200;
 		canvas.height = 450;
 		const context = canvas.getContext("2d");
@@ -263,85 +287,126 @@ export function useFloatingCameraPreview(
 			drawing = true;
 			lastDrawAt = performance.now();
 			try {
-				if (context && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-					canvas.height = Math.max(
-						1,
-						Math.round((canvas.width * video.videoHeight) / video.videoWidth),
-					);
-					const width = canvas.width;
-					const height = canvas.height;
+				if (
+					outputContext &&
+					video.readyState >= 2 &&
+					video.videoWidth > 0 &&
+					video.videoHeight > 0
+				) {
+					const side = Math.max(64, Math.round(frameSide.current));
+					if (outputCanvas.width !== side || outputCanvas.height !== side) {
+						outputCanvas.width = side;
+						outputCanvas.height = side;
+					}
+					outputContext.imageSmoothingEnabled = true;
+					outputContext.imageSmoothingQuality = "high";
 					if (processed) {
-						// Live-processed stream already has beauty, background and avatar baked;
-						// draw it as-is instead of re-running the old 2D pipeline.
-						context.drawImage(video, 0, 0, width, height);
-					} else if (avatar.enabled) {
-						if (background.mode === "none") {
-							drawAvatarBackdrop(context, width, height);
-						} else if (background.mode === "blur") {
-							drawBlurredFrame(context, video, width, height, background.blur);
+						// The live-processed stream already has beauty, background and avatar
+						// baked. Take the center square straight from the source frame at the
+						// preview's physical size in one high-quality resample.
+						const sourceSize = Math.min(video.videoWidth, video.videoHeight);
+						const sourceX = (video.videoWidth - sourceSize) / 2;
+						const sourceY = (video.videoHeight - sourceSize) / 2;
+						outputContext.drawImage(
+							video,
+							sourceX,
+							sourceY,
+							sourceSize,
+							sourceSize,
+							0,
+							0,
+							side,
+							side,
+						);
+					} else if (context) {
+						canvas.height = Math.max(
+							1,
+							Math.round((canvas.width * video.videoHeight) / video.videoWidth),
+						);
+						const width = canvas.width;
+						const height = canvas.height;
+						if (avatar.enabled) {
+							if (background.mode === "none") {
+								drawAvatarBackdrop(context, width, height);
+							} else if (background.mode === "blur") {
+								drawBlurredFrame(context, video, width, height, background.blur);
+							} else {
+								paintCustomBackground(width, height);
+							}
+							drawAvatarFigure(context, width, height, {
+								packId: avatar.packId,
+								model: avatarModel,
+								size: avatar.size,
+								pose: avatarPoseAt(performance.now()),
+							});
 						} else {
-							paintCustomBackground(width, height);
-						}
-						drawAvatarFigure(context, width, height, {
-							packId: avatar.packId,
-							model: avatarModel,
-							size: avatar.size,
-							pose: avatarPoseAt(performance.now()),
-						});
-					} else {
-						context.drawImage(video, 0, 0, canvas.width, canvas.height);
-						if (
-							!processed &&
-							background.mode !== "none" &&
-							maskContext &&
-							subjectContext &&
-							blurredContext
-						) {
-							maskContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
-							const pixels = maskContext.getImageData(
-								0,
-								0,
-								SEGMENTATION_WIDTH,
-								SEGMENTATION_HEIGHT,
-							).data;
-							const mask = await segmentCameraFrame(new Uint8Array(pixels.buffer)).catch(
-								() => null,
-							);
-							if (mask && !cancelled) {
-								const refined = refineSubjectMask(mask, maskSmoothing);
-								maskSmoothing = refined.state;
-								const alpha = maskContext.createImageData(SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
-								for (let i = 0; i < refined.alpha.length; i += 1) {
-									alpha.data[i * 4 + 3] = refined.alpha[i];
-								}
-								maskContext.putImageData(alpha, 0, 0);
-								if (subjectCanvas.width !== width || subjectCanvas.height !== height) {
-									subjectCanvas.width = width;
-									subjectCanvas.height = height;
-								}
-								subjectContext.clearRect(0, 0, width, height);
-								subjectContext.drawImage(video, 0, 0, width, height);
-								subjectContext.globalCompositeOperation = "destination-in";
-								subjectContext.drawImage(maskCanvas, 0, 0, width, height);
-								subjectContext.globalCompositeOperation = "source-over";
-								if (background.mode === "blur") {
-									if (blurredCanvas.width !== width || blurredCanvas.height !== height) {
-										blurredCanvas.width = width;
-										blurredCanvas.height = height;
+							context.drawImage(video, 0, 0, canvas.width, canvas.height);
+							if (background.mode !== "none" && maskContext && subjectContext && blurredContext) {
+								maskContext.drawImage(video, 0, 0, SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT);
+								const pixels = maskContext.getImageData(
+									0,
+									0,
+									SEGMENTATION_WIDTH,
+									SEGMENTATION_HEIGHT,
+								).data;
+								const mask = await segmentCameraFrame(new Uint8Array(pixels.buffer)).catch(
+									() => null,
+								);
+								if (mask && !cancelled) {
+									const refined = refineSubjectMask(mask, maskSmoothing);
+									maskSmoothing = refined.state;
+									const alpha = maskContext.createImageData(
+										SEGMENTATION_WIDTH,
+										SEGMENTATION_HEIGHT,
+									);
+									for (let i = 0; i < refined.alpha.length; i += 1) {
+										alpha.data[i * 4 + 3] = refined.alpha[i];
 									}
-									drawBlurredFrame(blurredContext, video, width, height, background.blur);
-									context.drawImage(blurredCanvas, 0, 0);
-								} else {
-									paintCustomBackground(width, height);
+									maskContext.putImageData(alpha, 0, 0);
+									if (subjectCanvas.width !== width || subjectCanvas.height !== height) {
+										subjectCanvas.width = width;
+										subjectCanvas.height = height;
+									}
+									subjectContext.clearRect(0, 0, width, height);
+									subjectContext.drawImage(video, 0, 0, width, height);
+									subjectContext.globalCompositeOperation = "destination-in";
+									subjectContext.drawImage(maskCanvas, 0, 0, width, height);
+									subjectContext.globalCompositeOperation = "source-over";
+									if (background.mode === "blur") {
+										if (blurredCanvas.width !== width || blurredCanvas.height !== height) {
+											blurredCanvas.width = width;
+											blurredCanvas.height = height;
+										}
+										drawBlurredFrame(blurredContext, video, width, height, background.blur);
+										context.drawImage(blurredCanvas, 0, 0);
+									} else {
+										paintCustomBackground(width, height);
+									}
+									context.drawImage(subjectCanvas, 0, 0);
 								}
-								context.drawImage(subjectCanvas, 0, 0);
 							}
 						}
+						const sourceSize = Math.min(canvas.width, canvas.height);
+						outputContext.drawImage(
+							canvas,
+							(canvas.width - sourceSize) / 2,
+							(canvas.height - sourceSize) / 2,
+							sourceSize,
+							sourceSize,
+							0,
+							0,
+							side,
+							side,
+						);
+					} else {
+						return;
 					}
-					// Await delivery: a slow renderer must not build a queue of stale frames.
+					// Lossless PNG at the display's physical pixel size: no JPEG chroma loss
+					// and no second resample in the preview window. Await delivery so a slow
+					// renderer never builds a queue of stale frames.
 					await window.electronAPI?.sendCameraPreviewFrame?.(
-						canvas.toDataURL("image/jpeg", 0.92),
-						video.videoWidth / video.videoHeight,
+						outputCanvas.toDataURL("image/png"),
+						1,
 					);
 				}
 			} catch (error) {

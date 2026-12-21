@@ -84,19 +84,44 @@ describe("floating camera preview lifecycle", () => {
 		expect(overlay.showInactive).not.toHaveBeenCalled();
 	});
 
-	it("ignores other renderers and rejects oversized or non-JPEG frames", () => {
+	it("ignores other renderers and rejects oversized or non-image frames", () => {
 		const { preview, sender, overlay, create } = setup();
 		const stranger = {} as WebContents;
 		preview.configure(sender, true, true);
 		preview.configure(stranger, false, false);
 		preview.hide(stranger);
-		for (const invalid of [undefined, "https://example.com/camera", jpeg + "x".repeat(256_000)]) {
+		const png = "data:image/png;base64,iVBORw0KGgo=";
+		for (const invalid of [
+			undefined,
+			"https://example.com/camera",
+			"data:image/svg+xml;base64,PHN2Zz4=",
+			png + "x".repeat(1_500_000),
+		]) {
 			preview.frame(sender, invalid);
 		}
-		preview.frame(stranger, jpeg);
+		preview.frame(stranger, png);
 		expect(overlay.webContents.send).not.toHaveBeenCalled();
 		expect(overlay.destroy).not.toHaveBeenCalled();
 		expect(create).toHaveBeenCalledOnce();
+		preview.frame(sender, png, 1);
+		expect(overlay.webContents.send).toHaveBeenCalledWith("camera-preview:frame", png);
+	});
+
+	it("tells the publisher the preview's physical pixel size", () => {
+		const bounds = { x: 0, y: 0, width: 240, height: 240 };
+		const { preview, sender, overlay, overlaySender, owner, resize } = setup();
+		Object.assign(overlay, { getBounds: () => bounds });
+		preview.configure(sender, true, true);
+		expect(owner.send).toHaveBeenCalledWith("camera-preview:metrics", {
+			cssSide: 224,
+			pixelRatio: 1,
+		});
+		preview.resize(overlaySender, 320);
+		expect(owner.send).toHaveBeenLastCalledWith("camera-preview:metrics", {
+			cssSide: 320,
+			pixelRatio: 1,
+		});
+		expect(resize).toHaveBeenCalledWith(overlay, 320, 1);
 	});
 
 	it("allows only the preview to resize to a supported width without replacing its window", () => {

@@ -2733,15 +2733,15 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             let tone_mask = region_mask * beauty_lip_attenuation(layer.mouth, mask_local);
 
             var out_rgb = c0;
-            // 3. Lissage bilateral : grille 9x9 etalee sur un rayon lie au visage. Le rayon suit
-            //    une fraction fixe de la largeur du visage (sans plafond lie a la resolution).
+            // 3. Lissage bilateral : grille 9x9 facon Oil sur un rayon serre lie au visage
+            //    (~4-5 px sur un visage 1080p). Memes constantes de noyau que GLSL, Metal,
+            //    HLSL et le repli CPU.
             let kernel_h = mix(vec2<f32>(0.16, 0.20), face_h, vec2<f32>(presence));
             let face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
             let smooth_strength = clamp(bs_smooth, 0.0, 1.0);
             if smooth_strength > 0.001 && smooth_mask > 0.001 {
-                let rad = max(face_w_px * 0.022, 1.5);
+                let rad = max(face_w_px * 0.008, 1.0);
                 let step_px = rad * 0.25;
-                let r2 = rad * rad * 0.30 + 0.5;
                 var sum = c0;
                 var wsum = 1.0;
                 for (var dy: i32 = -4; dy <= 4; dy = dy + 1) {
@@ -2752,8 +2752,8 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                         let off = vec2<f32>(f32(dx), f32(dy)) * step_px;
                         let s = beauty_sample_yuv(bp + off);
                         let delta = s - c0;
-                        let dist2 = f32(dx * dx + dy * dy) * step_px * step_px;
-                        let w = exp(-0.5 * (dist2 / r2 + dot(delta, delta) / (0.22 * 0.22)));
+                        let spatial = f32(dx * dx + dy * dy) / 16.0;
+                        let w = exp(-0.5 * (spatial + dot(delta, delta) / (0.22 * 0.22)));
                         sum = sum + s * w;
                         wsum = wsum + w;
                     }
@@ -2813,6 +2813,15 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             } else {
                 alpha_mask = person;
             }
+        }
+        // 7. Global light lift: open shadows and lower midtones of the whole frame while
+        //    protecting highlights. Matches WebGL preview and the other native backends.
+        if bs_bright > 0.001 {
+            let lift_amount = clamp(bs_bright / 0.2, 0.0, 1.0) * 0.10;
+            let lifted = clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+            let lift_y = beauty_luma(lifted);
+            let shadow_lift = lift_amount * pow(1.0 - lift_y, 3.0);
+            rgb = clamp(lifted + vec3<f32>(shadow_lift), vec3<f32>(0.0), vec3<f32>(1.0));
         }
     } else if layer.mode < 1.5 {
         // Mode 1 — couleur pleine.

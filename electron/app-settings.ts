@@ -146,6 +146,47 @@ export interface AppSettingsSnapshot {
 
 type RawSettings = Record<string, unknown>;
 
+/** Bumped when the shipped beauty preset changes so untouched installs follow the new one. */
+const BEAUTY_DEFAULTS_VERSION = 2;
+
+const LEGACY_BEAUTY_KEYS = [
+	["camBeautySmooth", "smooth"],
+	["camBeautyBrighten", "brighten"],
+	["camBeautyTone", "tone"],
+	["camBeautySlim", "slim"],
+	["camBeautyClarity", "clarity"],
+] as const;
+
+/** The old 60% smooth / 50% brighten / 20% slim / 50% clarity preset. */
+const LEGACY_BEAUTY_DEFAULTS = {
+	smooth: 0.6,
+	brighten: 0.5,
+	tone: 0.05,
+	slim: 0.2,
+	clarity: 0.5,
+} as const;
+
+/**
+ * Moves an install still on the old shipped beauty preset onto the new default. Values the
+ * user actually customised are left alone; only an exact match of all five old defaults is
+ * treated as "never touched". Runs on read and is persisted on the next write.
+ */
+function migrateBeautyDefaults(raw: RawSettings): RawSettings {
+	if (raw.cameraBeautyDefaultsVersion === BEAUTY_DEFAULTS_VERSION) return raw;
+	const untouched = LEGACY_BEAUTY_KEYS.every(
+		([preference, key]) => raw[preference] === LEGACY_BEAUTY_DEFAULTS[key],
+	);
+	if (!untouched) return { ...raw, cameraBeautyDefaultsVersion: BEAUTY_DEFAULTS_VERSION };
+	const migrated: RawSettings = {
+		...raw,
+		cameraBeautyDefaultsVersion: BEAUTY_DEFAULTS_VERSION,
+	};
+	for (const [preference] of LEGACY_BEAUTY_KEYS) {
+		migrated[preference] = DEFAULT_RECORDING_PREFERENCES[preference];
+	}
+	return migrated;
+}
+
 function readRaw(userData: string): RawSettings {
 	try {
 		const value: unknown = JSON.parse(
@@ -400,7 +441,7 @@ export class AppSettingsStore {
 	constructor(private readonly userData: string) {}
 
 	getSnapshot(): AppSettingsSnapshot {
-		const raw = readRaw(this.userData);
+		const raw = migrateBeautyDefaults(readRaw(this.userData));
 		return {
 			recording: parseRecording(raw),
 			lastSource: parseSource(raw.lastSource),
@@ -410,7 +451,7 @@ export class AppSettingsStore {
 
 	setRecordingPreferences(patch: Partial<RecordingPreferences>): AppSettingsSnapshot {
 		validateRecordingPatch(patch);
-		const raw = readRaw(this.userData);
+		const raw = migrateBeautyDefaults(readRaw(this.userData));
 		const current = parseRecording(raw);
 		const next = Object.fromEntries(
 			Object.entries(patch).filter(([, value]) => value !== undefined),

@@ -7,11 +7,12 @@ vi.mock("../utils/platformUtils", () => ({ getPlatform: () => platform }));
 let platform = "darwin";
 let hidden: (() => void) | undefined;
 let availability: ((available: boolean) => void) | undefined;
+let metrics: ((metrics: { cssSide: number; pixelRatio: number }) => void) | undefined;
 const configure = vi.fn().mockResolvedValue(undefined);
 const send = vi.fn().mockResolvedValue(undefined);
 const unsubscribe = vi.fn();
 const drawImage = vi.fn();
-const toDataURL = vi.fn().mockReturnValue("data:image/jpeg;base64,frame");
+const toDataURL = vi.fn().mockReturnValue("data:image/png;base64,frame");
 const stop = vi.fn();
 const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
 
@@ -31,6 +32,12 @@ beforeEach(() => {
 			onCameraPreviewHidden: (callback: () => void) => {
 				hidden = callback;
 				return unsubscribe;
+			},
+			onCameraPreviewMetrics: (
+				callback: (metrics: { cssSide: number; pixelRatio: number }) => void,
+			) => {
+				metrics = callback;
+				return () => undefined;
 			},
 		},
 	});
@@ -56,9 +63,21 @@ describe("floating camera publisher", () => {
 		const { unmount } = renderHook(() => useFloatingCameraPreview(stream, true));
 		expect(configure).toHaveBeenLastCalledWith(true, true);
 		expect(send).toHaveBeenCalledOnce();
-		expect(send).toHaveBeenCalledWith("data:image/jpeg;base64,frame", 1280 / 720);
+		expect(send).toHaveBeenCalledWith("data:image/png;base64,frame", 1);
+		expect(toDataURL).toHaveBeenCalledWith("image/png");
+		// Legacy path composites 16:9, then center-crops to the 224px 1x preview square.
 		expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1200, 675);
-		expect(toDataURL).toHaveBeenCalledWith("image/jpeg", 0.92);
+		expect(drawImage).toHaveBeenLastCalledWith(
+			expect.anything(),
+			262.5,
+			0,
+			675,
+			675,
+			0,
+			0,
+			224,
+			224,
+		);
 		// One preview frame per camera frame (~30 fps), instead of the old 20 fps timer
 		// that beat against the 30 fps stream and made the floating preview judder.
 		await act(() => vi.advanceTimersByTimeAsync(300));
@@ -145,5 +164,24 @@ describe("floating camera publisher", () => {
 		act(() => availability?.(true));
 		expect(result.current.available).toBe(true);
 		expect(send).toHaveBeenCalledTimes(2);
+	});
+
+	it("renders the next frame at the preview window's physical pixel size", async () => {
+		renderHook(() => useFloatingCameraPreview(stream, true));
+		expect(send).toHaveBeenCalledOnce();
+		act(() => metrics?.({ cssSide: 320, pixelRatio: 2 }));
+		await act(() => vi.advanceTimersByTimeAsync(50));
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(drawImage).toHaveBeenLastCalledWith(
+			expect.anything(),
+			262.5,
+			0,
+			675,
+			675,
+			0,
+			0,
+			640,
+			640,
+		);
 	});
 });

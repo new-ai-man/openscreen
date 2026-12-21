@@ -238,8 +238,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	},
 	configureCameraPreview: (enabled: boolean, visible: boolean): Promise<void> =>
 		ipcRenderer.invoke("camera-preview:configure", enabled, visible),
-	sendCameraPreviewFrame: (jpeg: string, aspectRatio: number): Promise<void> =>
-		ipcRenderer.invoke("camera-preview:frame", jpeg, aspectRatio),
+	sendCameraPreviewFrame: (frame: string, aspectRatio: number): Promise<void> =>
+		ipcRenderer.invoke("camera-preview:frame", frame, aspectRatio),
 	resizeCameraPreview: (width: number): Promise<void> =>
 		ipcRenderer.invoke("camera-preview:resize", width),
 	hideCameraPreview: (): Promise<void> => ipcRenderer.invoke("camera-preview:hide"),
@@ -252,10 +252,20 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	endCameraPreviewDrag: (): void => {
 		ipcRenderer.send("camera-preview:drag-end");
 	},
-	onCameraPreviewFrame: (callback: (jpeg: string) => void) => {
-		const listener = (_event: Electron.IpcRendererEvent, jpeg: string) => callback(jpeg);
+	onCameraPreviewFrame: (callback: (frame: string) => void) => {
+		const listener = (_event: Electron.IpcRendererEvent, frame: string) => callback(frame);
 		ipcRenderer.on("camera-preview:frame", listener);
 		return () => ipcRenderer.removeListener("camera-preview:frame", listener);
+	},
+	onCameraPreviewMetrics: (
+		callback: (metrics: { cssSide: number; pixelRatio: number }) => void,
+	) => {
+		const listener = (
+			_event: Electron.IpcRendererEvent,
+			metrics: { cssSide: number; pixelRatio: number },
+		) => callback(metrics);
+		ipcRenderer.on("camera-preview:metrics", listener);
+		return () => ipcRenderer.removeListener("camera-preview:metrics", listener);
 	},
 	onCameraPreviewHidden: (callback: () => void) => {
 		const listener = () => callback();

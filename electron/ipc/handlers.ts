@@ -33,6 +33,7 @@ import {
 	updateMacPresenterOverlayState,
 } from "../../src/lib/nativeMacRecording";
 import type { NativeWindowsRecordingRequest } from "../../src/lib/nativeWindowsRecording";
+import { DEFAULT_WEBCAM_BEAUTY } from "../../src/lib/projectDefaults";
 import {
 	type CursorCaptureMode,
 	normalizeCursorCaptureMode,
@@ -370,11 +371,11 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
 	camBeautyEnabled: true,
-	camBeautySmooth: 0.6,
-	camBeautyBrighten: 0.5,
-	camBeautyTone: 0.05,
-	camBeautySlim: 0.2,
-	camBeautyClarity: 0.5,
+	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
+	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
+	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
+	camBeautySlim: DEFAULT_WEBCAM_BEAUTY.slim,
+	camBeautyClarity: DEFAULT_WEBCAM_BEAUTY.clarity,
 	camShape: "square",
 	camRoundness: 0.7,
 	camMirrored: true,
@@ -1797,8 +1798,8 @@ export function registerIpcHandlers(
 			cameraPreview.restoreCapture(token);
 		}
 	});
-	ipcMain.handle("camera-preview:frame", (event, jpeg: unknown, aspectRatio: unknown) =>
-		cameraPreview.frame(event.sender, jpeg, aspectRatio),
+	ipcMain.handle("camera-preview:frame", (event, frame: unknown, aspectRatio: unknown) =>
+		cameraPreview.frame(event.sender, frame, aspectRatio),
 	);
 	ipcMain.handle("camera-preview:hide", (event) => cameraPreview.hide(event.sender));
 	ipcMain.handle("camera-preview:resize", (event, diameter: unknown) =>

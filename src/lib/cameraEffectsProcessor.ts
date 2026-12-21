@@ -491,18 +491,16 @@ void main() {
 		float toneMask = regionMask * lipAttenuation(uMouth, maskUv);
 
 		outRgb = c0;
-		// 2. Bilateral skin smoothing: an 81-tap lattice spread across a face-scaled radius.
-		//    The radius is a small fixed fraction of face width so skin texture survives and
-		//    the recording preview and editor PiP match on any render size. Range weight
-		//    follows the full RGB difference, and a slider-dependent share of the original
-		//    detail is retained so high smoothing never turns the face plastic.
+		// 2. Bilateral skin smoothing: an Oil-style 9x9 lattice on a tight face-relative
+		//    radius (~4-5 px on a 1080p face) so pore-scale texture is evened out while
+		//    eyes, lips and hair keep their edges. The same kernel constants are shared by
+		//    the native Metal/HLSL/WGSL shaders, the CPU fallback and the live preview.
 		vec2 kernelHalf = mix(vec2(0.16, 0.20), faceHalf, clamp(uFacePresence, 0.0, 1.0));
 		float faceWpx = max(kernelHalf.x * 2.0 * q.x, 24.0);
 		float smoothStrength = clamp(uLook.x, 0.0, 1.0);
 		if (smoothStrength > 0.001 && smoothMask > 0.001) {
-			float rad = max(faceWpx * 0.022, 1.5);
+			float rad = max(faceWpx * 0.008, 1.0);
 			float stepPx = rad * 0.25;
-			float r2 = rad * rad * 0.30 + 0.5;
 			vec3 sum = c0;
 			float wsum = 1.0;
 			for (int dy = -4; dy <= 4; dy++) {
@@ -511,7 +509,8 @@ void main() {
 					vec2 off = vec2(float(dx), float(dy)) * stepPx / q;
 					vec3 s = videoAt(sampleUv + off);
 					vec3 delta = s - c0;
-					float w = exp(-0.5 * ((float(dx * dx + dy * dy) * stepPx * stepPx) / r2 + dot(delta, delta) / (0.22 * 0.22)));
+					float spatial = float(dx * dx + dy * dy) / 16.0;
+					float w = exp(-0.5 * (spatial + dot(delta, delta) / (0.22 * 0.22)));
 					sum += s * w;
 					wsum += w;
 				}
@@ -620,6 +619,17 @@ void main() {
 		// pixels before compositing them over the new backdrop.
 		vec3 cleanFg = clamp((fg - (1.0 - alpha) * sourceBg) / max(alpha, 0.12), 0.0, 1.0);
 		outRgb = toGamma(mix(targetBg, cleanFg, alpha));
+	}
+
+	if (uBeautyEnabled > 0.5) {
+		// Overall light lift: open the whole camera feed's shadows and lower midtones
+		// (clothes, furniture, shaded side of the face) while leaving highlights alone, so
+		// the picture reads brighter and cleaner without washing out skin or walls. Fades in
+		// with the brighten amount; full at the default 0.2 preset.
+		float liftAmount = clamp(uLook.y / 0.2, 0.0, 1.0) * 0.10;
+		float liftY = luma(clamp(outRgb, 0.0, 1.0));
+		float shadowLift = liftAmount * pow(1.0 - liftY, 3.0);
+		outRgb = clamp(outRgb + vec3(shadowLift), 0.0, 1.0);
 	}
 
 	outColor = vec4(clamp(outRgb, 0.0, 1.0), 1.0);

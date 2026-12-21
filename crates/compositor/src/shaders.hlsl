@@ -4571,17 +4571,16 @@ float4 ps_main(VSOut i) : SV_Target
             float tone_mask = region_mask * beauty_lip_attenuation(mouth, mask_local);
 
             float3 out_rgb = c0;
-            // 3. Lissage bilatéral : grille 9x9 étalée sur un rayon lié au visage. Le rayon suit
-            //    une fraction fixe de la largeur du visage (sans plafond lié à la résolution),
-            //    pour que l'aperçu et le PiP de l'éditeur rendent la même douceur.
+            // 3. Lissage bilatéral : grille 9x9 façon Oil sur un rayon serré lié au visage
+            //    (~4-5 px sur un visage 1080p). Mêmes constantes de noyau que GLSL, Metal,
+            //    WGSL et le repli CPU.
             float2 kernel_h = lerp(float2(0.16, 0.20), face_h, presence);
             float face_w_px = max(kernel_h.x * 2.0 * qpx.x, 24.0);
             float smooth_strength = saturate(bs_smooth);
             if (smooth_strength > 0.001 && smooth_mask > 0.001)
             {
-                float rad = max(face_w_px * 0.022, 1.5);
+                float rad = max(face_w_px * 0.008, 1.0);
                 float step_px = rad * 0.25;
-                float r2 = rad * rad * 0.30 + 0.5;
                 float3 sum = c0;
                 float wsum = 1.0;
                 [loop] for (int dy = -4; dy <= 4; dy++)
@@ -4592,8 +4591,8 @@ float4 ps_main(VSOut i) : SV_Target
                         float2 off = float2((float) dx, (float) dy) * step_px;
                         float3 s = beauty_sample_yuv(bp + off);
                         float3 delta = s - c0;
-                        float dist2 = (float) (dx * dx + dy * dy) * step_px * step_px;
-                        float w = exp(-0.5 * (dist2 / r2 + dot(delta, delta) / (0.22 * 0.22)));
+                        float spatial = (float) (dx * dx + dy * dy) / 16.0;
+                        float w = exp(-0.5 * (spatial + dot(delta, delta) / (0.22 * 0.22)));
                         sum += s * w;
                         wsum += w;
                     }
@@ -4667,6 +4666,16 @@ float4 ps_main(VSOut i) : SV_Target
             {
                 alpha_mask = person;
             }
+        }
+        // 7. Global light lift: open shadows and lower midtones of the whole frame while
+        //    protecting highlights. Matches WebGL preview and the other native backends.
+        if (bs_bright > 0.001)
+        {
+            float lift_amount = saturate(bs_bright / 0.2) * 0.10;
+            float3 lifted = saturate(rgb);
+            float lift_y = beauty_luma(lifted);
+            float shadow_lift = lift_amount * pow(1.0 - lift_y, 3.0);
+            rgb = saturate(lifted + float3(shadow_lift, shadow_lift, shadow_lift));
         }
     }
     else
