@@ -350,7 +350,7 @@ export interface FigureData {
 	strokeWidth: number;
 }
 
-export type BlurShape = "rectangle" | "oval" | "freehand";
+export type BlurShape = "rectangle" | "oval" | "circle" | "freehand";
 export type BlurType = "blur" | "mosaic";
 export type BlurColor = "white" | "black";
 
@@ -362,7 +362,7 @@ export const MAX_BLUR_BLOCK_SIZE = 48;
 export const DEFAULT_BLUR_BLOCK_SIZE = 12;
 
 export interface SpotlightData {
-	shape: "rectangle" | "oval";
+	shape: "rectangle" | "oval" | "circle";
 	intensity: number;
 	feather: number;
 }
@@ -470,7 +470,7 @@ export const DEFAULT_BLUR_FREEHAND_POINTS: Array<{ x: number; y: number }> = [
 ];
 
 export const DEFAULT_SPOTLIGHT_DATA: SpotlightData = {
-	shape: "rectangle",
+	shape: "circle",
 	intensity: 0.55,
 	feather: 0.15,
 };

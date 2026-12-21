@@ -16,6 +16,7 @@ import {
 import { useId, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import {
+	DEFAULT_SPOTLIGHT_DATA,
 	FIXED_ROTATION_3D_PRESETS,
 	MAX_ZOOM_SCALE,
 	MOVING_ROTATION_3D_PRESETS,
@@ -28,6 +29,13 @@ import {
 	fitTextBox,
 	toFrameSpace,
 } from "@/lib/ai-edition/annotations/placement";
+import {
+	fitCircleBox,
+	footagePhysicalAspect,
+	type PrivacyShape,
+	redactionAmounts,
+	redactionStrengthPercent,
+} from "@/lib/ai-edition/annotations/privacyEffects";
 import {
 	type AnnotationTextAnimation,
 	TEXT_ANIMATION_VALUES,
@@ -61,6 +69,7 @@ import {
 	SpeedControl,
 	ZoomLevelControl,
 } from "./controls";
+import { PrivacyEffectControls } from "./PrivacyEffectControls";
 import { PANE_BUTTON, paneHeader, paneRow, paneStack } from "./primitives";
 import { ShaderEffectPane } from "./ShaderEffectPane";
 
@@ -124,6 +133,7 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 		const current = useProjectStore.getState().document;
 		return current ? annotationFootageRect(current, id) : null;
 	};
+	const footageAspectOf = (id: string) => footagePhysicalAspect(footageOf(id), frameAspect);
 	/**
 	 * Une édition du texte (mots, taille), la boîte retaillée sur le résultat, centre conservé.
 	 * Un texte encore rangé sur le footage passe d'abord dans le cadre, comme à son premier
@@ -308,6 +318,15 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 		const region = tl.annotationRegions.find((a) => a.id === selection.id);
 		if (!region) return null;
 		const plate = textPlateOf(region.style);
+		const spotlight = { ...DEFAULT_SPOTLIGHT_DATA, ...region.spotlightData };
+		const blur = { ...BLUR_DEFAULTS, ...region.blurData };
+		const blurType = blur.type;
+		const redactionStrength = redactionStrengthPercent(blur);
+		const redactionDefault = redactionStrengthPercent({ ...BLUR_DEFAULTS, type: blurType });
+		const shapeAspectOf = (id: string) => {
+			if (region.type === "spotlight" && region.space === "frame") return frameAspect;
+			return footageAspectOf(id);
+		};
 		return (
 			<div style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
 				{paneHeader(
@@ -474,72 +493,55 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 						</>
 					) : null}
 					{region.type === "spotlight" ? (
-						<>
-							{paneStack(
-								ts("annotation.spotlightShape"),
-								<ChoiceRow<"rectangle" | "oval">
-									label={ts("annotation.spotlightShape")}
-									options={[
-										{ value: "rectangle", label: ts("annotation.blurShapeRectangle") },
-										{ value: "oval", label: ts("annotation.blurShapeOval") },
-									]}
-									value={region.spotlightData?.shape ?? "rectangle"}
-									onChange={(shape) => {
-										tl.updateAnnotationLive(region.id, {
-											spotlightData: {
-												...(region.spotlightData ?? {
-													shape: "rectangle",
-													intensity: 0.55,
-													feather: 0.15,
-												}),
-												shape,
-											},
-										});
-										void tl.commitAnnotationChange();
-									}}
-								/>,
-							)}
-							<SliderCell
-								label={ts("annotation.spotlightIntensity")}
-								value={Math.round((region.spotlightData?.intensity ?? 0.55) * 100)}
-								min={0}
-								max={100}
-								defaultValue={55}
-								onChange={(next) =>
-									tl.updateAnnotationLive(region.id, {
-										spotlightData: {
-											...(region.spotlightData ?? {
-												shape: "rectangle",
-												intensity: 0.55,
-												feather: 0.15,
-											}),
-											intensity: next / 100,
-										},
-									})
+						<PrivacyEffectControls<PrivacyShape>
+							shapeLabel={ts("annotation.spotlightShape")}
+							shape={spotlight.shape}
+							shapeOptions={[
+								{ value: "rectangle", label: ts("annotation.blurShapeRectangle") },
+								{ value: "oval", label: ts("annotation.blurShapeOval") },
+								{ value: "circle", label: ts("annotation.blurShapeCircle") },
+							]}
+							onShapeChange={(shape) => {
+								const patch: Partial<AxcutAnnotationRegion> = {
+									spotlightData: { ...spotlight, shape },
+								};
+								if (shape === "circle") {
+									Object.assign(
+										patch,
+										fitCircleBox(
+											{ position: region.position, size: region.size },
+											shapeAspectOf(region.id),
+										),
+									);
 								}
-								onCommit={() => void tl.commitAnnotationChange()}
-							/>
+								tl.updateAnnotationLive(region.id, patch);
+								void tl.commitAnnotationChange();
+							}}
+							strengthLabel={ts("annotation.spotlightIntensity")}
+							strength={Math.round(spotlight.intensity * 100)}
+							strengthDefault={55}
+							onStrengthChange={(next) =>
+								tl.updateAnnotationLive(region.id, {
+									spotlightData: { ...spotlight, intensity: next / 100 },
+								})
+							}
+							onStrengthCommit={() => void tl.commitAnnotationChange()}
+						>
 							<SliderCell
 								label={ts("annotation.spotlightFeather")}
-								value={Math.round((region.spotlightData?.feather ?? 0.15) * 100)}
+								value={Math.round(spotlight.feather * 100)}
 								min={0}
 								max={50}
+								suffix="%"
 								defaultValue={15}
 								onChange={(next) =>
 									tl.updateAnnotationLive(region.id, {
-										spotlightData: {
-											...(region.spotlightData ?? {
-												shape: "rectangle",
-												intensity: 0.55,
-												feather: 0.15,
-											}),
-											feather: next / 100,
-										},
+										spotlightData: { ...spotlight, feather: next / 100 },
 									})
 								}
 								onCommit={() => void tl.commitAnnotationChange()}
 							/>
-						</>
+						</PrivacyEffectControls>
 					) : null}
 					{region.type === "blur" ? (
 						<>
@@ -551,47 +553,69 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 										{ value: "blur", label: ts("annotation.blurTypeBlur") },
 										{ value: "mosaic", label: ts("annotation.blurTypeMosaic") },
 									]}
-									value={region.blurData?.type ?? "mosaic"}
+									value={blurType}
 									onChange={(type) => {
 										tl.updateAnnotationLive(region.id, {
-											blurData: { ...(region.blurData ?? BLUR_DEFAULTS), type },
+											blurData: {
+												...blur,
+												...redactionAmounts(redactionStrengthPercent(blur)),
+												type,
+											},
 										});
 										void tl.commitAnnotationChange();
 									}}
 								/>,
 							)}
-							{paneStack(
-								ts("annotation.blurShape"),
-								<ChoiceRow<"rectangle" | "oval" | "freehand">
-									label={ts("annotation.blurShape")}
-									options={[
-										{ value: "rectangle", label: ts("annotation.blurShapeRectangle") },
-										{ value: "oval", label: ts("annotation.blurShapeOval") },
-										// Le tracé libre n'est plus proposé à la création : sa saisie était cassée et
-										// le rendu ne couvrait que la boîte englobante. Un outil de confidentialité
-										// à moitié fiable vaut moins que pas d'outil, parce qu'on lui fait confiance.
-										// Le choix reste visible pour une annotation qui l'utilise déjà, avec la
-										// phrase qui dit ce que le rendu en fait — plutôt que de le faire disparaître
-										// d'un projet existant.
-										...(region.blurData?.shape === "freehand"
-											? [{ value: "freehand" as const, label: ts("annotation.blurShapeFreehand") }]
-											: []),
-									]}
-									value={region.blurData?.shape ?? "rectangle"}
-									onChange={(shape) => {
-										tl.updateAnnotationLive(region.id, {
-											blurData: { ...(region.blurData ?? BLUR_DEFAULTS), shape },
-										});
-										void tl.commitAnnotationChange();
-									}}
-								/>,
-							)}
-							{region.blurData?.shape === "freehand" ? (
-								// Say it rather than let the user discover it: the compositor masks the
-								// bounding box for a freehand shape, deliberately over-covering instead
-								// of leaving anything the user marked private visible in the export.
-								<p className={shell.hint}>{te("inspector.freehandRendersAsBox")}</p>
-							) : null}
+							<PrivacyEffectControls<NonNullable<AxcutAnnotationRegion["blurData"]>["shape"]>
+								shapeLabel={ts("annotation.blurShape")}
+								shape={blur.shape}
+								shapeOptions={[
+									{ value: "rectangle", label: ts("annotation.blurShapeRectangle") },
+									{ value: "oval", label: ts("annotation.blurShapeOval") },
+									{ value: "circle", label: ts("annotation.blurShapeCircle") },
+									// Le tracé libre n'est plus proposé à la création : sa saisie était cassée et
+									// le rendu ne couvrait que la boîte englobante. Un outil de confidentialité
+									// à moitié fiable vaut moins que pas d'outil, parce qu'on lui fait confiance.
+									// Le choix reste visible pour une annotation qui l'utilise déjà, avec la
+									// phrase qui dit ce que le rendu en fait — plutôt que de le faire disparaître
+									// d'un projet existant.
+									...(blur.shape === "freehand"
+										? [{ value: "freehand" as const, label: ts("annotation.blurShapeFreehand") }]
+										: []),
+								]}
+								onShapeChange={(shape) => {
+									const patch: Partial<AxcutAnnotationRegion> = {
+										blurData: { ...blur, shape },
+									};
+									if (shape === "circle") {
+										Object.assign(
+											patch,
+											fitCircleBox(
+												{ position: region.position, size: region.size },
+												shapeAspectOf(region.id),
+											),
+										);
+									}
+									tl.updateAnnotationLive(region.id, patch);
+									void tl.commitAnnotationChange();
+								}}
+								strengthLabel={ts("annotation.blurIntensity")}
+								strength={redactionStrength}
+								strengthDefault={redactionDefault}
+								onStrengthChange={(next) =>
+									tl.updateAnnotationLive(region.id, {
+										blurData: { ...blur, ...redactionAmounts(next) },
+									})
+								}
+								onStrengthCommit={() => void tl.commitAnnotationChange()}
+							>
+								{blur.shape === "freehand" ? (
+									// Say it rather than let the user discover it: the compositor masks the
+									// bounding box for a freehand shape, deliberately over-covering instead
+									// of leaving anything the user marked private visible in the export.
+									<p className={shell.hint}>{te("inspector.freehandRendersAsBox")}</p>
+								) : null}
+							</PrivacyEffectControls>
 						</>
 					) : null}
 					{region.type === "text" ? (

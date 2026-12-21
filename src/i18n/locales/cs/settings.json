@@ -94,6 +94,7 @@
 		"blurColorBlack": "Černá",
 		"strokeWidth": "Šířka tahu: {{width}}px",
 		"blurShapeOval": "Elipsa",
+		"blurShapeCircle": "Kruh",
 		"blurColorWhite": "Bílá",
 		"tipMovePlayhead": "Přesuňte přehrávací hlavici na překrývající se sekci anotace a vyberte položku.",
 		"typeImage": "Obrázek",

@@ -94,6 +94,7 @@
 
 | 何时 | 跑什么 | 覆盖范围 |
 |---|---|---|
+| 内循环（改代码时） | `npm run typecheck` / `npm run typecheck:tests`（或 `node scripts/check-types.mjs all`）+ `npx vitest --run <相关文件...>` 或 `npm run test:changed` | 只碰本次链路：秒级类型检查 + 相关单测；不要用 `npx tsc`（可能取到全局新版），不要改一笔就跑全量 |
 | 改完代码（默认） | `node scripts/check.mjs`（= `npm run check`） | kit 入口 / 交接 / 路线图 / 文档引用 / 设计门禁（token 同步、设计文档链接与反引号路径、颜色基线含非测试 TS/TSX 字符串）+ `i18n:check` + Biome lint + TypeScript（app 与 tests），约 15s |
 | 收尾 / 提 PR 前 | `npm run check:full` | 默认门禁 + 全量 Vitest（`npm run test`）+ 插件测试（`npm run test:plugin`） |
 | 提交瞬间（husky） | `.husky/pre-commit` → lint-staged → Biome | 仅暂存区 `ts/tsx/js/jsx/mjs/cjs/mts/cts/json` |
@@ -109,6 +110,7 @@
 | 要什么 | 去哪 |
 |---|---|
 | 命令、测试、PR/release、安全 | `AGENTS.md` |
+| 任务执行 / 时间盒 / 验证节奏 | `.agents/rules/workflow.md` |
 | 架构与各子系统 | `technical-documentation/README.md` |
 | 测试写法 | `technical-documentation/testing/writing-tests.md` |
 | 手动 E2E / 校验清单 | `technical-documentation/testing/manual-e2e-checklist.md` |

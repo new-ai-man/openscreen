@@ -94,6 +94,7 @@
 		"blurColorBlack": "Siyah",
 		"strokeWidth": "Çizgi Kalınlığı: {{width}}px",
 		"blurShapeOval": "Oval",
+		"blurShapeCircle": "Daire",
 		"blurColorWhite": "Beyaz",
 		"tipMovePlayhead": "Oynatma imlecini çakışan açıklama bölümüne taşıyın ve bir öğe seçin.",
 		"typeImage": "Görüntü",

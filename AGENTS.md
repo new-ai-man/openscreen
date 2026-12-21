@@ -2,15 +2,16 @@
 
 **Bluer Screen** is a free, open-source screen recorder and video editor (Electron + React + TypeScript, with a native Rust compositor), independently maintained as an MIT-compliant fork of OpenScreen. Upstream (`getopenscreen/openscreen`) is consulted selectively for important fixes, not merged routinely; see [`NOTICE.md`](NOTICE.md) for attribution and the rename boundary.
 
-> **Local AI workflow layer:** see [`.agents/README.md`](.agents/README.md) (single source for local rules/skills/root map), the project roadmap/todo ledger at `.agents/roadmap/ROADMAP.md` (`node scripts/roadmap.mjs list`; create, start, block and complete items only through that script, and unverified work must stay open), the current handoff at `.agents/handoff/CURRENT.md` (`node scripts/handoff.mjs start`), and run `node scripts/check.mjs` after changes (docs links, i18n, Biome, TypeScript app + tests; `npm run check:full` adds unit and plugin tests). Everything below the setup facts is the inherited upstream technical guide, kept for accurate commands and architecture; where it says "OpenScreen" for product links/store identities, treat those as upstream references unless updated in `NOTICE.md`.
+> **Local AI workflow layer:** see [`.agents/README.md`](.agents/README.md) (single source for local rules/skills/root map) and [`.agents/rules/workflow.md`](.agents/rules/workflow.md) (default task flow: define scope and acceptance first, explore the affected chain, verify in proportion to risk — timing numbers there are guidance, not hard gates). The project roadmap/todo ledger is `.agents/roadmap/ROADMAP.md` (`node scripts/roadmap.mjs list`; create, start, block and complete items only through that script, and unverified work must stay open); the current handoff is `.agents/handoff/CURRENT.md` (`node scripts/handoff.mjs start`). Run `node scripts/check.mjs` after changes (docs links, i18n, Biome, TypeScript app + tests; `npm run check:full` adds unit and plugin tests). Everything below the setup facts is the inherited upstream technical guide, kept for accurate commands and architecture; where it says "OpenScreen" for product links/store identities, treat those as upstream references unless updated in `NOTICE.md`.
 
 ## Setup commands
 
 - Install deps: `npm install` (Node 22.22.1, npm 10.9.4 — see `package.json#engines`)
 - Start dev:    `npm run dev` (Vite dev server; Electron window opens via `vite-plugin-electron`)
 - Build:        `npm run build` (TypeScript check + Vite build + electron-builder)
-- Typecheck:    `npx tsc --noEmit` — app code only. CI also runs `npx tsc -p tsconfig.test.json --noEmit` in a separate job ("Typecheck (tests)"), so **run both**: test files are invisible to the root config, and a type error in a `*.test.ts` fails CI while the root check stays green.
-- Test (unit):  `npx vitest --run <path>` while you work, `npm run test` once at the end — see [Testing instructions](#testing-instructions)
+- Typecheck:    `npm run typecheck` — app code; `npm run typecheck:tests` — tests. Both use the project-local TypeScript via `scripts/check-types.mjs`; **run both** (test files are invisible to the root config). Do **not** use `npx tsc`: it can resolve a global newer TypeScript instead of the pinned 5.9.x.
+- Check:        `npm run check` (`node scripts/check.mjs`) — after code changes; runs local gates (docs, design tokens, i18n, Biome, app + tests typecheck) in ~15s.
+- Test (unit):  `npm run test:changed` or `npx vitest --run <path>` while you work; `npm run test` once at the end for high-risk/cross-module work — see [Testing instructions](#testing-instructions)
 - Test (e2e):   `npm run test:e2e` (Playwright)
 - Lint:         `npm run lint` (Biome 2.4)
 - Format:       `npm run format` (Biome, tabs, double quotes, 100-col)
@@ -49,19 +50,21 @@
 
 ### When to run what
 
-The full unit suite is ~1670 tests over 140 files and takes over a minute. Running it after
-every edit is the main way an agent turns a 5-minute task into a 30-minute one, so don't:
+The full unit suite is several thousand tests over the whole repository and takes well over a minute.
+Running it after every edit is the main way an agent turns a 5-minute task into a 30-minute one, so don't:
 
 - **While you work** — run only what you touched: `npx vitest --run src/lib/foo.test.ts`,
   or `npx vitest --run src/lib/ai-edition` for a directory. `npm run test:changed` picks
   the affected files off the working tree, `npx vitest --run --changed main` off the
-  branch diff. A single file is 1–10s against ~80s for everything.
-- **Typecheck and lint freely** — `npx tsc --noEmit` and `npm run lint` are seconds, not
-  minutes. They are the right inner-loop check, not the test suite.
-- **Once, at the end** — `npm run test` before you commit or open the PR. One full run per
-  task, not per edit. If the change is narrow and CI will run anyway, the targeted run plus
-  CI is enough; say so rather than burning the wall-clock twice.
+  branch diff. A single file is 1–10s; a focused directory is 20–40s.
+- **Typecheck and lint freely** — `npm run typecheck`, `npm run typecheck:tests` and `npm run lint` are seconds, not
+  minutes. They are the right inner-loop check, not the test suite. Never call `npx tsc` directly.
+- **Once, at the end** — run `node scripts/check.mjs` after any code change. Run the full
+  `npm run test` (or `npm run check:full`) once at the end for high-risk/cross-module work or before commit/PR;
+  for a narrow fix, the targeted run plus `check.mjs` is enough — say so rather than burning the wall-clock twice.
 - **Never** `npm run test:watch` — it does not terminate, and it will hang the session.
+
+**Workflow rule:** see [`.agents/rules/workflow.md`](.agents/rules/workflow.md) — define scope and acceptance first, explore only the affected chain, keep shared defaults/geometry in one source, verify in proportion to risk (targeted tests + `node scripts/check.mjs` for small changes; full suite for high-risk/cross-module work). Time budgets there are guidance, not hard gates.
 
 ### Layout and conventions
 

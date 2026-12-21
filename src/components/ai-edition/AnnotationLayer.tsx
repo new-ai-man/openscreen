@@ -116,7 +116,7 @@ export function AnnotationLayer({
 		const u1 = u0 + a.size.width / 100;
 		const v1 = v0 + a.size.height / 100;
 		const outline: readonly (readonly [number, number])[] =
-			a.blurData?.shape === "oval"
+			a.blurData?.shape === "oval" || a.blurData?.shape === "circle"
 				? Array.from({ length: 48 }, (_, k) => {
 						const t = (k / 48) * 2 * Math.PI;
 						return [

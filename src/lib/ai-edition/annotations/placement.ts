@@ -11,10 +11,12 @@
 // footage, comme avant. L'éditeur la passe dans le cadre la première fois qu'on touche à sa
 // géométrie (`toFrameSpace`) : c'est le seul moment où la conversion ne peut surprendre personne.
 
+import { DEFAULT_SPOTLIGHT_DATA } from "@/components/video-editor/types";
 import type { AxcutAnnotationRegion } from "@/lib/ai-edition/schema";
 import { clampToBound } from "@/lib/projectDefaults";
 import { resolveTextFontFamily } from "@/lib/textFonts";
 import { ANNOTATION_REFERENCE_HEIGHT } from "../annotationScale";
+import { fitCircleBox } from "./privacyEffects";
 
 type Region = AxcutAnnotationRegion;
 type Geometry = Pick<Region, "position" | "size">;
@@ -270,13 +272,7 @@ export function convertAnnotationKind(
 				: "";
 	const spotlight: Partial<Region> =
 		next === "spotlight"
-			? {
-					spotlightData: region.spotlightData ?? {
-						shape: "rectangle",
-						intensity: 0.55,
-						feather: 0.15,
-					},
-				}
+			? { spotlightData: region.spotlightData ?? { ...DEFAULT_SPOTLIGHT_DATA } }
 			: {};
 	const content: Partial<Region> = { ...parked, type: next, content: restored, ...spotlight };
 
@@ -288,12 +284,21 @@ export function convertAnnotationKind(
 			: usable
 				? footageToFrame(rectOf(region), usable)
 				: null;
+	const fitSpotlightCircle = (geometry: Geometry): Geometry =>
+		next === "spotlight" && content.spotlightData?.shape === "circle"
+			? fitCircleBox(geometry, context.frameAspect)
+			: geometry;
 	// Sans footage par où convertir, les nombres restent ; mais un flou ne vit jamais dans le cadre.
 	if (!onFrame || !usable) {
 		return belongsInFrame(next)
 			? {
 					...content,
-					...(next === "spotlight" ? { space: "frame" as const } : {}),
+					...(next === "spotlight"
+						? {
+								...fitSpotlightCircle({ position: region.position, size: region.size }),
+								space: "frame" as const,
+							}
+						: {}),
 					...(region.type === "spotlight" && next !== "spotlight"
 						? { spotlightData: undefined }
 						: {}),
@@ -334,13 +339,14 @@ export function convertAnnotationKind(
 			...fitTextBox(placed, context.frameAspect, context.measure),
 		};
 	}
+	const frameGeometry = fromText
+		? around(center, DEFAULT_ANNOTATION_BOX.width, DEFAULT_ANNOTATION_BOX.height)
+		: within(onFrame);
 	return {
 		...content,
 		space: "frame",
 		...(region.type === "spotlight" && next !== "spotlight" ? { spotlightData: undefined } : {}),
-		...(fromText
-			? around(center, DEFAULT_ANNOTATION_BOX.width, DEFAULT_ANNOTATION_BOX.height)
-			: within(onFrame)),
+		...fitSpotlightCircle(frameGeometry),
 	};
 }
 

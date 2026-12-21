@@ -94,6 +94,7 @@
 		"blurColorBlack": "Czarny",
 		"strokeWidth": "Grubość: {{width}} px",
 		"blurShapeOval": "Owal",
+		"blurShapeCircle": "Koło",
 		"blurColorWhite": "Biały",
 		"tipMovePlayhead": "Przesuń głowicę odtwarzania do miejsca z nakładającymi się adnotacjami i wybierz element.",
 		"typeImage": "Obraz",

@@ -1801,7 +1801,10 @@ export function buildSceneDescription(
 						...base,
 						spotlight: {
 							...spotlightHole!,
-							shape: spotlight?.shape === "oval" ? ("oval" as const) : ("rectangle" as const),
+							shape:
+								spotlight?.shape === "oval" || spotlight?.shape === "circle"
+									? ("oval" as const)
+									: ("rectangle" as const),
 							intensity: spotlight?.intensity ?? 0.55,
 							feather: spotlight?.feather ?? 0.15,
 						},
@@ -1812,7 +1815,10 @@ export function buildSceneDescription(
 					...base,
 					blur: {
 						style: blur?.type ?? "mosaic",
-						shape: blur?.shape ?? "rectangle",
+						shape:
+							blur?.shape === "circle"
+								? ("oval" as const)
+								: (blur?.shape ?? ("rectangle" as const)),
 						color: blur?.color ?? "white",
 						intensity: blur?.intensity ?? 12,
 						blockSize: blur?.blockSize ?? 12,

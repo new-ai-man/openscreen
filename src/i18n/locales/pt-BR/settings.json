@@ -94,6 +94,7 @@
 		"blurColorBlack": "Preto",
 		"strokeWidth": "Largura do Traço: {{width}}px",
 		"blurShapeOval": "Oval",
+		"blurShapeCircle": "Círculo",
 		"blurColorWhite": "Branco",
 		"tipMovePlayhead": "Mova o cursor de reprodução para a seção de anotação sobreposta e selecione um item.",
 		"typeImage": "Imagem",

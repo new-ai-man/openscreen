@@ -94,6 +94,7 @@
 		"blurColorBlack": "Zwart",
 		"strokeWidth": "Dikte: {{width}}px",
 		"blurShapeOval": "Ovaal",
+		"blurShapeCircle": "Cirkel",
 		"blurColorWhite": "Wit",
 		"tipMovePlayhead": "Verplaats de afspeelkop naar het overlappende annotatiegedeelte en selecteer een item.",
 		"typeImage": "Afbeelding",

@@ -94,6 +94,7 @@
 		"blurColorBlack": "黒",
 		"strokeWidth": "線の太さ: {{width}}px",
 		"blurShapeOval": "楕円",
+		"blurShapeCircle": "円形",
 		"blurColorWhite": "白",
 		"tipMovePlayhead": "重なっている注釈セクションに再生ヘッドを移動し、項目を選択します。",
 		"typeImage": "画像",

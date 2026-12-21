@@ -76,6 +76,9 @@ export function AnnotationOverlay({
 	isSelectedBoost,
 }: AnnotationOverlayProps) {
 	const isText = annotation.type === "text";
+	const isCircle =
+		(annotation.type === "spotlight" && annotation.spotlightData?.shape === "circle") ||
+		(annotation.type === "blur" && annotation.blurData?.shape === "circle");
 	const arrow =
 		annotation.type === "figure"
 			? {
@@ -227,8 +230,10 @@ export function AnnotationOverlay({
 			}}
 			bounds="parent"
 			// Un texte garde sa forme : sa boîte est celle de ses mots, seule la taille change. Une
-			// flèche aussi : elle ne s'étire pas, elle grandit.
-			lockAspectRatio={isText || arrow !== null}
+			// flèche aussi : elle ne s'étire pas, elle grandit. Un cercle reste un cercle physique.
+			lockAspectRatio={
+				isCircle ? containerWidth / Math.max(1, containerHeight) : isText || arrow !== null
+			}
 			className={cn(
 				isSelected && "ring-2 ring-[color:var(--accent)] ring-offset-2 ring-offset-transparent",
 			)}
@@ -239,6 +244,7 @@ export function AnnotationOverlay({
 				pointerEvents: "auto",
 				cursor: isSelected ? "move" : "pointer",
 				border: isSelected ? "2px solid var(--accent)" : "none",
+				borderRadius: isCircle ? "50%" : undefined,
 				backgroundColor: isSelected
 					? "color-mix(in srgb, var(--accent) 10%, transparent)"
 					: "transparent",
@@ -246,8 +252,9 @@ export function AnnotationOverlay({
 					? "0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent)"
 					: "none",
 			}}
-			// Un texte et une flèche ne se tirent que par leurs coins, qui les agrandissent.
-			enableResizing={isSelected ? (isText || arrow ? CORNERS_ONLY : true) : false}
+			// Un texte, une flèche et un cercle ne se tirent que par leurs coins : les deux premiers
+			// grandissent, le cercle garde son rapport largeur/hauteur.
+			enableResizing={isSelected ? (isText || arrow || isCircle ? CORNERS_ONLY : true) : false}
 			disableDragging={!isSelected}
 			resizeHandleStyles={{
 				topLeft: {
@@ -292,7 +299,13 @@ export function AnnotationOverlay({
 				},
 			}}
 		>
-			<div className={cn("w-full h-full relative rounded-lg", isSelected && "shadow-lg")} />
+			<div
+				className={cn(
+					"w-full h-full relative",
+					isCircle ? "rounded-full" : "rounded-lg",
+					isSelected && "shadow-lg",
+				)}
+			/>
 		</Rnd>
 	);
 }

@@ -194,15 +194,18 @@ describe("convertAnnotationKind", () => {
 		expect(patch.position).toBeUndefined();
 	});
 
-	it("turns another annotation into a spotlight on the frame with default data", () => {
+	it("turns another annotation into a circular spotlight on the frame with default data", () => {
 		const text = region({ space: "frame", content: "hello" });
 		const patch = convertAnnotationKind(text, "spotlight", context);
 		expect(patch).toMatchObject({
 			type: "spotlight",
 			content: "",
 			space: "frame",
-			spotlightData: { shape: "rectangle", intensity: 0.55, feather: 0.15 },
+			spotlightData: { shape: "circle", intensity: 0.55, feather: 0.15 },
 		});
+		// The default circle is a physical square in the frame, centred where it was.
+		expect(patch.size!.width * WIDE).toBeCloseTo(patch.size!.height, 6);
+		expect(center({ position: patch.position!, size: patch.size! })).toEqual({ x: 50, y: 50 });
 	});
 
 	it("drops spotlight data when leaving the spotlight kind", () => {

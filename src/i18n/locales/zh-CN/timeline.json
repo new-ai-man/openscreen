@@ -7,7 +7,7 @@
 		"addTrim": "在当前时间添加删减区间，移除这段视频",
 		"splitClip": "在当前时间切割片段",
 		"splitClipNoTarget": "请将播放头移到片段内部再切割",
-		"addAnnotation": "在当前时间添加文字、箭头、图片或模糊效果",
+		"addAnnotation": "在当前时间添加文字、箭头、图片或打码效果",
 		"addSpeed": "在当前时间添加变速效果",
 		"addCameraFullscreen": "在此更改布局",
 		"addSpotlight": "在当前时间添加聚光灯效果"

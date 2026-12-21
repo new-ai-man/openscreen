@@ -83,8 +83,8 @@ The STT workflow uploads standalone archives for binary refresh and does not cur
 | Job | Runner | Command or purpose |
 |---|---|---|
 | `lint` | Ubuntu | `npm run lint` |
-| `typecheck` | Ubuntu | `npx tsc --noEmit` |
-| `typecheck-tests` | Ubuntu | `npx tsc -p tsconfig.test.json --noEmit` |
+| `typecheck` | Ubuntu | `npm run typecheck` |
+| `typecheck-tests` | Ubuntu | `npm run typecheck:tests` |
 | `docs` | Ubuntu | `npm run docs:check` for `technical-documentation/` and `.harness/` |
 | `test` | Ubuntu | `npm run test` (Vitest unit tests; no browser-mode step) |
 | `build` | Ubuntu | `npx vite build`; this is not electron-builder packaging |

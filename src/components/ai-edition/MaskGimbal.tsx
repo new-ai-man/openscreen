@@ -11,6 +11,7 @@ import {
 	footageAt,
 	footagePoint,
 } from "@/lib/ai-edition/annotations/footageQuad";
+import { quadPhysicalAspect } from "@/lib/ai-edition/annotations/privacyEffects";
 import type { AxcutAnnotationRegion } from "@/lib/ai-edition/schema";
 
 type Region = AxcutAnnotationRegion;
@@ -73,16 +74,17 @@ export function MaskGimbal({
 		[u0, v1],
 	] as const;
 	// Un ovale se dessine en ovale, projeté ; le tracé libre, comme le masque, par sa boîte.
-	const outline =
-		annotation.blurData?.shape === "oval"
-			? Array.from({ length: 48 }, (_, k) => {
-					const t = (k / 48) * 2 * Math.PI;
-					return onFrame(
-						u0 + (u1 - u0) * (0.5 + 0.5 * Math.cos(t)),
-						v0 + (v1 - v0) * (0.5 + 0.5 * Math.sin(t)),
-					);
-				})
-			: corners.map(([u, v]) => onFrame(u, v));
+	// Un cercle est un ovale dont la boîte est carrée physiquement (cf. le redimensionnement).
+	const oval = annotation.blurData?.shape === "oval" || annotation.blurData?.shape === "circle";
+	const outline = oval
+		? Array.from({ length: 48 }, (_, k) => {
+				const t = (k / 48) * 2 * Math.PI;
+				return onFrame(
+					u0 + (u1 - u0) * (0.5 + 0.5 * Math.cos(t)),
+					v0 + (v1 - v0) * (0.5 + 0.5 * Math.sin(t)),
+				);
+			})
+		: corners.map(([u, v]) => onFrame(u, v));
 
 	/** Le point du métrage sous le pointeur, en fractions du métrage. */
 	const under = (event: ReactPointerEvent): readonly [number, number] => {
@@ -110,6 +112,32 @@ export function MaskGimbal({
 			onChange(annotation.id, { position: { x, y } });
 			return;
 		}
+		const pointerX = clamp(u * 100, 0, 100);
+		const pointerY = clamp(v * 100, 0, 100);
+		if (annotation.blurData?.shape === "circle") {
+			// Un cercle garde un côté physique égal : le coin suit la plus grande des deux
+			// extensions du pointeur, l'opposé reste fixe et rien ne sort du métrage.
+			const aspect = quadPhysicalAspect(quad, frameWidth, frameHeight);
+			const sx = pointerX >= g.fixed[0] ? 1 : -1;
+			const sy = pointerY >= g.fixed[1] ? 1 : -1;
+			const dx = Math.abs(pointerX - g.fixed[0]) * aspect;
+			const dy = Math.abs(pointerY - g.fixed[1]);
+			const availableWidth = sx > 0 ? 100 - g.fixed[0] : g.fixed[0];
+			const availableHeight = sy > 0 ? 100 - g.fixed[1] : g.fixed[1];
+			const maxHeight = Math.min(availableWidth * aspect, availableHeight);
+			const minHeight = Math.min(maxHeight, Math.max(MIN_PCT, MIN_PCT * aspect));
+			const height = clamp(Math.max(dx, dy), minHeight, maxHeight);
+			const width = aspect > 0 ? height / aspect : height;
+			g.moved = true;
+			onChange(annotation.id, {
+				position: {
+					x: sx > 0 ? g.fixed[0] : g.fixed[0] - width,
+					y: sy > 0 ? g.fixed[1] : g.fixed[1] - height,
+				},
+				size: { width, height },
+			});
+			return;
+		}
 		// Le coin opposé reste en place ; la poignée peut passer de l'autre côté, sans que le
 		// masque descende sous le minimum ni sorte du métrage.
 		const span = (c: number, fixed: number): [number, number] => {
@@ -118,8 +146,8 @@ export function MaskGimbal({
 			const top = Math.min(hi, 100);
 			return [Math.max(0, Math.min(lo, top - MIN_PCT)), top];
 		};
-		const [x0, x1] = span(clamp(u * 100, 0, 100), g.fixed[0]);
-		const [y0, y1] = span(clamp(v * 100, 0, 100), g.fixed[1]);
+		const [x0, x1] = span(pointerX, g.fixed[0]);
+		const [y0, y1] = span(pointerY, g.fixed[1]);
 		g.moved = true;
 		onChange(annotation.id, {
 			position: { x: x0, y: y0 },

@@ -2438,6 +2438,45 @@ describe("buildSceneDescription.annotations", () => {
 		});
 	});
 
+	it("maps circular spotlight and blur shapes to the native oval primitive", () => {
+		const scene = buildSceneDescription(
+			docWithAnnotations([
+				{
+					id: "ann_sp",
+					startMs: 0,
+					endMs: 1000,
+					type: "spotlight",
+					content: "",
+					position: { x: 20, y: 30 },
+					size: { width: 40, height: 20 },
+					style,
+					zIndex: 0,
+					spotlightData: { shape: "circle", intensity: 0.7, feather: 0.2 },
+				},
+				{
+					id: "ann_bl",
+					startMs: 0,
+					endMs: 1000,
+					type: "blur",
+					content: "",
+					position: { x: 0, y: 0 },
+					size: { width: 30, height: 30 },
+					style,
+					zIndex: 1,
+					blurData: {
+						type: "mosaic",
+						shape: "circle",
+						color: "black",
+						intensity: 8,
+						blockSize: 16,
+					},
+				},
+			]),
+		);
+		expect(scene.annotations[0].spotlight?.shape).toBe("oval");
+		expect(scene.annotations[1].blur?.shape).toBe("oval");
+	});
+
 	it("normalises freehand blur points into the same space as the rect", () => {
 		const scene = buildSceneDescription(
 			docWithAnnotations([

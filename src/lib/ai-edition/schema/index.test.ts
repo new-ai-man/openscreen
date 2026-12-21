@@ -177,6 +177,39 @@ describe("axcut-schema v9", () => {
 		expect(region.spotlightData).toEqual({ shape: "oval", intensity: 0.7, feather: 0.2 });
 	});
 
+	it("accepts circle shapes for spotlights and blurs, and defaults new spotlights to circle", () => {
+		const base = {
+			id: "ann_circle",
+			startMs: 0,
+			endMs: 1500,
+			content: "",
+			position: { x: 20, y: 30 },
+			size: { width: 40, height: 20 },
+			style: {},
+			zIndex: 1,
+		};
+		const spotlight = annotationRegionSchema.parse({
+			...base,
+			type: "spotlight",
+			spotlightData: { shape: "circle", intensity: 0.7, feather: 0.2 },
+		});
+		expect(spotlight.spotlightData?.shape).toBe("circle");
+		const blurred = annotationRegionSchema.parse({
+			...base,
+			id: "ann_blur_circle",
+			type: "blur",
+			blurData: { type: "mosaic", shape: "circle", color: "black", intensity: 8, blockSize: 16 },
+		});
+		expect(blurred.blurData?.shape).toBe("circle");
+		const defaults = annotationRegionSchema.parse({
+			...base,
+			id: "ann_default",
+			type: "spotlight",
+			spotlightData: {},
+		});
+		expect(defaults.spotlightData?.shape).toBe("circle");
+	});
+
 	it("keeps the remembered background colour through a save-path parse", () => {
 		// Le chemin d'enregistrement valide le document dans le processus principal, et zod jette
 		// tout champ non déclaré : une mémoire que l'interface écrit mais que le schéma ignore

@@ -94,6 +94,7 @@
 		"blurColorBlack": "سیاه",
 		"strokeWidth": "ضخامت {{width}} پیکسل",
 		"blurShapeOval": "بیضی",
+		"blurShapeCircle": "دایره",
 		"blurColorWhite": "سفید",
 		"tipMovePlayhead": "نشانگر پخش را به بخش دارای نشانه‌های روی‌هم ببرید و یکی را انتخاب کنید.",
 		"typeImage": "تصویر",

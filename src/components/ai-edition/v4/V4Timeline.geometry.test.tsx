@@ -1347,7 +1347,7 @@ describe("V4Timeline empty-lane hints", () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				"Press N to add annotation · No spotlight or blur yet — add one from the toolbar",
+				"Press N to add annotation · No spotlight or redaction yet — add one from the toolbar",
 			),
 		).toBeInTheDocument();
 		expect(

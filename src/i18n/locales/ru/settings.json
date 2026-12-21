@@ -94,6 +94,7 @@
 		"blurColorBlack": "Чёрный",
 		"strokeWidth": "Толщина линии: {{width}}px",
 		"blurShapeOval": "Овал",
+		"blurShapeCircle": "Круг",
 		"blurColorWhite": "Белый",
 		"tipMovePlayhead": "Переместите курсор воспроизведения к перекрывающейся секции аннотации и выберите элемент.",
 		"typeImage": "Изображение",

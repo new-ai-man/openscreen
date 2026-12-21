@@ -94,6 +94,7 @@
 		"blurColorBlack": "أسود",
 		"strokeWidth": "عرض الخط: {{width}}px",
 		"blurShapeOval": "بيضاوي",
+		"blurShapeCircle": "دائرة",
 		"blurColorWhite": "أبيض",
 		"tipMovePlayhead": "انقل رأس التشغيل إلى قسم الشروح المتداخلة وحدد عنصرًا.",
 		"typeImage": "صورة",

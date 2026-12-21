@@ -1469,8 +1469,15 @@ describe("useTimeline.addAnnotation", () => {
 		expect(annotations[0]).toMatchObject({
 			type: "spotlight",
 			content: "",
-			spotlightData: { shape: "rectangle", intensity: 0.55, feather: 0.15 },
+			spotlightData: { shape: "circle", intensity: 0.55, feather: 0.15 },
 		});
+		const box = annotations[0] as {
+			position: { x: number; y: number };
+			size: { width: number; height: number };
+		};
+		expect((box.size.width / 100) * (16 / 9)).toBeCloseTo(box.size.height / 100, 6);
+		expect(box.position.x + box.size.width / 2).toBeCloseTo(50, 6);
+		expect(box.position.y + box.size.height / 2).toBeCloseTo(50, 6);
 		expect(result.current.selection).toEqual({
 			kind: "annotation",
 			id: annotations[0].id,

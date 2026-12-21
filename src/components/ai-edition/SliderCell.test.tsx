@@ -80,9 +80,11 @@ describe("SliderCell", () => {
 		expect(onCommit).toHaveBeenCalledTimes(1);
 	});
 
-	it("shows a number only when it has a unit", () => {
+	it("always shows its value, unless the caller opts out", () => {
 		const props = { min: 10, max: 30, onChange: vi.fn(), onCommit: vi.fn() };
 		const { rerender } = render(<SliderCell {...props} label="Size" value={30} />);
+		expect(screen.getByText("30")).toBeInTheDocument();
+		rerender(<SliderCell {...props} label="Size" value={30} showValue={false} />);
 		expect(screen.queryByText("30")).toBeNull();
 		rerender(<SliderCell {...props} label="Size" value={30} suffix="%" />);
 		expect(screen.getByText("30%")).toBeInTheDocument();

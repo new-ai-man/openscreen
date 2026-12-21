@@ -94,6 +94,7 @@
 		"blurColorBlack": "Đen",
 		"strokeWidth": "Độ dày nét: {{width}}px",
 		"blurShapeOval": "Bầu dục",
+		"blurShapeCircle": "Hình tròn",
 		"blurColorWhite": "Trắng",
 		"tipMovePlayhead": "Di chuyển đầu phát đến phần chú thích chồng chéo và chọn một mục.",
 		"typeImage": "Hình ảnh",

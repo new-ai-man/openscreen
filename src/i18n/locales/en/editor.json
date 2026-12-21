@@ -417,7 +417,7 @@
 		"cropDescription": "Reframe the recording — pick an aspect ratio and zoom into the region you want to keep.",
 		"openCrop": "Open crop…",
 		"deleteRegion": "Delete region",
-		"freehandRendersAsBox": "In the export, the blur fills the rectangle around your freehand shape, so it may hide a little more than you drew.",
+		"freehandRendersAsBox": "In the export, the redaction fills the rectangle around your freehand shape, so it may hide a little more than you drew.",
 		"effectError": "Doesn't compile on this computer",
 		"effectTarget": "Applies to",
 		"effectTargetImage": "Image",

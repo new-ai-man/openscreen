@@ -417,7 +417,7 @@
 		"cropDescription": "重新构图录制内容 — 选择宽高比并缩放到要保留的区域。",
 		"openCrop": "打开裁剪…",
 		"deleteRegion": "删除区间",
-		"freehandRendersAsBox": "导出时，手绘形状会以其外接矩形遮挡——宁可多遮，绝不少遮。",
+		"freehandRendersAsBox": "导出时，手绘打码会以其外接矩形遮挡——宁可多遮，绝不少遮。",
 		"effectError": "无法在这台电脑上编译",
 		"effectTarget": "作用于",
 		"effectTargetImage": "画面",

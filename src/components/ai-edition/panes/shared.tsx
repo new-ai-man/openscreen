@@ -340,9 +340,9 @@ export function SliderCell({
 	disabled,
 	onChange,
 	onCommit,
-	// A number with no unit ("30.0" for a cursor size) says nothing a user can act on: the
-	// track's position already shows where the value sits.
-	showValue = suffix !== "",
+	// A number with no unit ("30.0" for a cursor size) still says something a user can act on:
+	// every slider gets its value unless a caller says the label already carries it.
+	showValue = true,
 	full = false,
 	hint,
 	defaultValue,

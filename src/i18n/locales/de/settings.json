@@ -94,6 +94,7 @@
 		"blurColorBlack": "Schwarz",
 		"strokeWidth": "Strichstärke: {{width}} px",
 		"blurShapeOval": "Oval",
+		"blurShapeCircle": "Kreis",
 		"blurColorWhite": "Weiß",
 		"tipMovePlayhead": "Bewege den Abspielkopf zum überlappenden Anmerkungsabschnitt und wähle ein Element aus.",
 		"typeImage": "Bild",

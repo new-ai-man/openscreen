@@ -7,7 +7,7 @@
 		"addTrim": "Add a trim: removes a section of the video at the current time",
 		"splitClip": "Split the clip at the current time",
 		"splitClipNoTarget": "Move the playhead inside a clip to split it",
-		"addAnnotation": "Add text, an arrow, an image or a blur at the current time",
+		"addAnnotation": "Add text, an arrow, an image or a redaction at the current time",
 		"addSpeed": "Add a speed change at the current time",
 		"addCameraFullscreen": "Change layout here",
 		"addSpotlight": "Add a spotlight at the current time"
@@ -19,7 +19,7 @@
 		"pressAudio": "Press {{audioKey}} to add audio, {{voiceoverKey}} to record a voiceover",
 		"pressSpeed": "Press {{key}} to add speed",
 		"pressCameraFullscreen": "Press {{key}} to add a Full Camera segment",
-		"privacyEmpty": "No spotlight or blur yet — add one from the toolbar"
+		"privacyEmpty": "No spotlight or redaction yet — add one from the toolbar"
 	},
 	"labels": {
 		"pan": "Pan",
@@ -118,7 +118,7 @@
 		"addAudioTooltip": "Add audio",
 		"addedWord": "Added word: \"{{word}}\" — no audio behind it",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Redaction"
 	},
 	"audio": {
 		"addVoiceover": "Add voiceover",

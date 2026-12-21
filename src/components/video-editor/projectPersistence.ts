@@ -63,7 +63,7 @@ import {
 	type ZoomRegion,
 } from "./types";
 
-const VALID_BLUR_SHAPES = new Set(["rectangle", "oval", "freehand"] as const);
+const VALID_BLUR_SHAPES = new Set(["rectangle", "oval", "circle", "freehand"] as const);
 
 // Old projects persisted machine-specific file:// URLs for bundled wallpapers.
 // Match only the known install layouts (packaged resources/[assets/]wallpapers,
@@ -448,7 +448,13 @@ export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): Pro
 						spotlightData:
 							region.type === "spotlight"
 								? {
-										shape: region.spotlightData?.shape === "oval" ? "oval" : "rectangle",
+										shape:
+											region.spotlightData?.shape === "oval" ||
+											region.spotlightData?.shape === "circle"
+												? region.spotlightData.shape
+												: region.spotlightData?.shape === "rectangle"
+													? "rectangle"
+													: DEFAULT_SPOTLIGHT_DATA.shape,
 										intensity: isFiniteNumber(region.spotlightData?.intensity)
 											? clamp(region.spotlightData.intensity, 0, 1)
 											: DEFAULT_SPOTLIGHT_DATA.intensity,

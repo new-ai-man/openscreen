@@ -16,6 +16,7 @@ import { useScopedT } from "@/contexts/I18nContext";
 import type { LayoutPreset } from "../../layoutTypes";
 import { DEFAULT_TEXT_PLATE } from "../annotations/background";
 import { fitTextBox } from "../annotations/placement";
+import { fitCircleBox } from "../annotations/privacyEffects";
 import type { ClipRotation } from "../clipRotation";
 import {
 	collapseTracksToPills,
@@ -560,6 +561,14 @@ export function useTimeline() {
 				getEditorSettings(document).aspectRatio,
 			);
 			const isSpotlight = type === "spotlight";
+			const spotlightHeight = Math.min(60, 22 * frameAspect);
+			const spotlightBox = fitCircleBox(
+				{
+					position: { x: 50 - 11, y: 50 - spotlightHeight / 2 },
+					size: { width: 22, height: spotlightHeight },
+				},
+				frameAspect,
+			);
 			const draft: AnnotationRegion = {
 				id: createId("ann"),
 				startMs: timeMs,
@@ -576,10 +585,8 @@ export function useTimeline() {
 				// On the frame, free of the footage: padding never moves it.
 				space: "frame",
 				// A point at the centre of the frame; `fitTextBox` below grows the box around it.
-				position: { x: 50, y: 50 },
-				size: isSpotlight
-					? { width: 22, height: Math.min(60, 22 / frameAspect) }
-					: { width: 0, height: 0 },
+				position: isSpotlight ? spotlightBox.position : { x: 50, y: 50 },
+				size: isSpotlight ? spotlightBox.size : { width: 0, height: 0 },
 				style: {
 					color: "#ffffff",
 					backgroundColor: DEFAULT_TEXT_PLATE,

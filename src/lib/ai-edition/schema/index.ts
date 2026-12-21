@@ -404,7 +404,7 @@ export const timelineOperationSchema = z.discriminatedUnion("type", [
 export const blurDataSchema = z
 	.object({
 		type: z.enum(["blur", "mosaic"]).default("mosaic"),
-		shape: z.enum(["rectangle", "oval", "freehand"]).default("rectangle"),
+		shape: z.enum(["rectangle", "oval", "circle", "freehand"]).default("rectangle"),
 		color: z.enum(["white", "black"]).default("white"),
 		intensity: z.number().nonnegative().default(12),
 		blockSize: z.number().nonnegative().default(12),
@@ -416,7 +416,7 @@ export const blurDataSchema = z
 
 export const spotlightDataSchema = z
 	.object({
-		shape: z.enum(["rectangle", "oval"]).default("rectangle"),
+		shape: z.enum(["rectangle", "oval", "circle"]).default("circle"),
 		intensity: z.number().min(0).max(1).default(0.55),
 		feather: z.number().min(0).max(0.5).default(0.15),
 	})
