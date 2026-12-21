@@ -128,7 +128,7 @@ function HudFloatingTooltip({
 
 // The browser's default focus outline all but disappears on the dark bar.
 const hudFocusClasses =
-	"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10b981]/70";
+	"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
 
 // Exact values from the design's renderVals() (comfortable density, rounded
 // shape, #10b981 accent) — btnSize 34 / btnRadius 10 / containerRadius 17
@@ -137,21 +137,21 @@ const hudFocusClasses =
 // reads purely from proximity + the divider spans between logical sections.
 // Hover is a white wash rather than a darker grey: #1a1e25 on the #14171c bar
 // was all but invisible.
-const hudIconBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#828c99] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#f5f7fa] active:scale-95 ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`;
+const hudIconBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--muted)] transition-all duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] active:scale-95 ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`;
 
 // The icon button in blue, spelled out: appending a second `text-*` to the class above would
 // leave the winner to the order Tailwind happens to emit the two rules in.
-const hudUpdateBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#60a5fa] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#93c5fd] active:scale-95 ${hudFocusClasses} ${styles.electronNoDrag}`;
+const hudUpdateBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--brass)] transition-all duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] active:scale-95 ${hudFocusClasses} ${styles.electronNoDrag}`;
 
-const hudAuxIconBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#9aa3ae] transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#f5f7fa] ${hudDisabledClasses} ${hudFocusClasses}`;
+const hudAuxIconBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--fg-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] ${hudDisabledClasses} ${hudFocusClasses}`;
 
 // Oil-Studio-style media cards: icon + visible label (+ device name) instead of a bare icon.
 // Vertical bars keep the compact 34px icon button so the bar stays narrow.
 const hudMediaCardClasses = `${styles.hudMediaCard} ${hudLockedClasses} ${hudFocusClasses} ${styles.electronNoDrag}`;
 
-const windowBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#828c99] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#e9edf3] ${hudDisabledClasses} ${hudFocusClasses}`;
+const windowBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--muted)] transition-all duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg)] ${hudDisabledClasses} ${hudFocusClasses}`;
 
-const closeBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[#828c99] transition-all duration-150 hover:bg-[rgba(248,113,113,0.16)] hover:text-[#f87171] ${hudDisabledClasses} ${hudFocusClasses}`;
+const closeBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--muted)] transition-all duration-150 hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] ${hudDisabledClasses} ${hudFocusClasses}`;
 
 export const HudDivider = memo(function HudDivider({ vertical }: { vertical: boolean }) {
 	return (
@@ -199,7 +199,7 @@ export const HudDragHandle = memo(function HudDragHandle({
 			onPointerUp={onPointerEnd}
 			onPointerCancel={onPointerEnd}
 		>
-			{getIcon("drag", "text-[#5c6672]")}
+			{getIcon("drag", "text-[var(--dim)]")}
 		</div>
 	);
 });
@@ -254,7 +254,7 @@ export const HudSourceButton = memo(function HudSourceButton({
 				data-remembered={remembered || undefined}
 				className={
 					vertical
-						? `${hudIconBtnClasses} ${remembered ? "text-[#828c99]" : "text-[#f5f7fa]"}`
+						? `${hudIconBtnClasses} ${remembered ? "text-[var(--muted)]" : "text-[var(--fg-emphasis)]"}`
 						: `${styles.hudSourceCard}${remembered ? ` ${styles.hudSourceCardMuted}` : ""} ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`
 				}
 				onClick={onClick}
@@ -309,7 +309,11 @@ export const HudSystemAudioButton = memo(function HudSystemAudioButton({
 				<span
 					className={`${styles.hudMediaIconWrap}${enabled ? ` ${styles.hudReactiveIconWrap}` : ""}`}
 				>
-					<VolumeIcon muted={!enabled} level={level} className={enabled ? "text-[#34d399]" : ""} />
+					<VolumeIcon
+						muted={!enabled}
+						level={level}
+						className={enabled ? "text-[var(--brass)]" : ""}
+					/>
 				</span>
 				<span className={vertical ? "sr-only" : styles.hudMediaText}>
 					<span className={styles.hudMediaTitle}>{name}</span>
@@ -364,7 +368,11 @@ export const HudMicButton = memo(function HudMicButton({
 				<span
 					className={`${styles.hudMediaIconWrap}${enabled ? ` ${styles.hudReactiveIconWrap}` : ""}`}
 				>
-					<MicIcon muted={!enabled} level={level} className={enabled ? "text-[#34d399]" : ""} />
+					<MicIcon
+						muted={!enabled}
+						level={level}
+						className={enabled ? "text-[var(--brass)]" : ""}
+					/>
 				</span>
 				<span className={vertical ? "sr-only" : styles.hudMediaText}>
 					<span className={styles.hudMediaTitle}>{name}</span>
@@ -433,7 +441,7 @@ export const HudCameraButton = memo(function HudCameraButton({
 							playsInline
 						/>
 					) : (
-						<UserRound size={17} className={enabled ? "text-[#34d399]" : ""} aria-hidden />
+						<UserRound size={17} className={enabled ? "text-[var(--brass)]" : ""} aria-hidden />
 					)}
 				</span>
 				<span className={vertical ? "sr-only" : styles.hudMediaText}>
@@ -470,7 +478,7 @@ export const HudSettingsButton = memo(function HudSettingsButton({
 				aria-disabled={locked || undefined}
 				// Dimmer at rest than the toggles it configures, so it reads as their
 				// accessory rather than a fourth peer control.
-				className={`${hudIconBtnClasses} ${hudLockedClasses} text-[#5c6672]`}
+				className={`${hudIconBtnClasses} ${hudLockedClasses} text-[var(--dim)]`}
 				onClick={locked ? undefined : onClick}
 			>
 				<Settings size={17} />
@@ -510,15 +518,18 @@ export const HudCursorButton = memo(function HudCursorButton({
 					vertical
 						? `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 cursor-pointer transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 ${hudFocusClasses} ${styles.electronNoDrag} ${
 								editableOverlay
-									? "bg-[rgba(16,185,129,0.16)] text-[#34d399] hover:bg-[rgba(16,185,129,0.24)] aria-disabled:hover:bg-[rgba(16,185,129,0.16)]"
-									: "bg-transparent text-[#828c99] hover:bg-white/[0.08] hover:text-[#f5f7fa] aria-disabled:hover:bg-transparent"
+									? "bg-[var(--accent-soft)] text-[var(--brass)] hover:bg-[var(--accent-soft)] aria-disabled:hover:bg-[var(--accent-soft)]"
+									: "bg-transparent text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] aria-disabled:hover:bg-transparent"
 							}`
 						: `${hudMediaCardClasses}${editableOverlay ? ` ${styles.hudMediaCardActive}` : ""}`
 				}
 				onClick={locked ? undefined : onClick}
 			>
 				<span className={styles.hudMediaIconWrap}>
-					<CursorIcon off={!editableOverlay} className={editableOverlay ? "text-[#34d399]" : ""} />
+					<CursorIcon
+						off={!editableOverlay}
+						className={editableOverlay ? "text-[var(--brass)]" : ""}
+					/>
 				</span>
 				<span className={vertical ? "sr-only" : styles.hudMediaText}>
 					<span className={styles.hudMediaTitle}>{label}</span>
@@ -556,10 +567,10 @@ export const HudRecordButton = memo(function HudRecordButton({
 				// The one primary action: a large red round button at rest, so it wins the eye.
 				className={`flex shrink-0 items-center justify-center rounded-full border-0 transition-all duration-150 ${recording || saving ? "h-11 min-w-[96px] px-4" : "h-11 w-11"} ${hudFocusClasses} ${styles.electronNoDrag} ${
 					saving
-						? "bg-[#f43f5e] opacity-60 cursor-not-allowed"
+						? "bg-[var(--playhead)] opacity-60 cursor-not-allowed"
 						: recording
-							? "bg-[#e11d48] hover:bg-[#f43f5e] shadow-[0_0_0_3px_rgba(244,63,94,0.28)]"
-							: "bg-[#f43f5e] hover:bg-[#fb7185] shadow-[0_0_0_3px_rgba(244,63,94,0.24)] active:scale-95"
+							? "bg-[var(--danger-lo)] hover:bg-[var(--playhead)] shadow-[0_0_0_3px_var(--playhead-shadow)]"
+							: "bg-[var(--playhead)] hover:bg-[var(--danger-lo)] shadow-[0_0_0_3px_var(--playhead-shadow)] active:scale-95"
 				}`}
 				onClick={onClick}
 				aria-label={label}
@@ -568,20 +579,22 @@ export const HudRecordButton = memo(function HudRecordButton({
 				<div className={`flex items-center justify-center ${recording || saving ? "gap-1.5" : ""}`}>
 					{saving ? (
 						<div className="animate-spin flex items-center justify-center">
-							{getIcon("spinner", "text-white")}
+							{getIcon("spinner", "text-[var(--fg-emphasis)]")}
 						</div>
 					) : (
 						<RecordGlyph
 							recording={recording}
-							className={paused ? "text-amber-200" : "text-white"}
+							className={paused ? "text-[var(--warn)]" : "text-[var(--fg-emphasis)]"}
 						/>
 					)}
 					{saving && (
-						<span className="text-white text-xs font-semibold select-none">{savingLabel}</span>
+						<span className="text-[var(--fg-emphasis)] text-xs font-semibold select-none">
+							{savingLabel}
+						</span>
 					)}
 					{recording && (
 						<span
-							className={`${paused ? "text-amber-200" : "text-white"} inline-block w-[38px] text-left text-xs font-semibold tabular-nums`}
+							className={`${paused ? "text-[var(--warn)]" : "text-[var(--fg-emphasis)]"} inline-block w-[38px] text-left text-xs font-semibold tabular-nums`}
 						>
 							{formatTimePadded(elapsedSeconds)}
 						</span>
@@ -637,13 +650,15 @@ export const HudNotesButton = memo(function HudNotesButton({
 				aria-label={label}
 				disabled={disabled}
 				onClick={onClick}
-				className={`flex h-[34px] shrink-0 items-center rounded-[10px] border-0 bg-transparent text-[#828c99] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#e9edf3] ${
+				className={`flex h-[34px] shrink-0 items-center rounded-[10px] border-0 bg-transparent text-[var(--muted)] transition-all duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg)] ${
 					vertical ? "w-[34px] justify-center px-0" : "gap-1.5 px-2.5"
 				} ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`}
 			>
 				<NotepadText size={16} className="shrink-0" />
 				{text ? (
-					<span className={`${vertical ? "sr-only" : ""} text-[12px] font-semibold text-[#f5f7fa]`}>
+					<span
+						className={`${vertical ? "sr-only" : ""} text-[12px] font-semibold text-[var(--fg-emphasis)]`}
+					>
 						{text}
 					</span>
 				) : null}
@@ -712,7 +727,7 @@ export const HudRecordingControls = memo(function HudRecordingControls({
 						onClick={onTogglePause}
 						disabled={saving}
 					>
-						{getIcon(paused ? "resume" : "pause", paused ? "text-amber-400" : undefined)}
+						{getIcon(paused ? "resume" : "pause", paused ? "text-[var(--warn)]" : undefined)}
 					</button>
 				</HudTooltip>
 			)}
@@ -770,12 +785,14 @@ export const HudLanguageButton = memo(function HudLanguageButton({
 				aria-haspopup="menu"
 				disabled={disabled}
 				onClick={onClick}
-				className={`flex h-[34px] items-center rounded-[10px] border-0 bg-transparent text-[#828c99] transition-all duration-150 hover:bg-white/[0.08] hover:text-[#e9edf3] ${
+				className={`flex h-[34px] items-center rounded-[10px] border-0 bg-transparent text-[var(--muted)] transition-all duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg)] ${
 					vertical ? "w-[34px] justify-center px-0" : "gap-1.5 px-2.5"
 				} ${hudDisabledClasses} ${hudFocusClasses} ${styles.electronNoDrag}`}
 			>
 				<Languages size={16} className="shrink-0" />
-				<span className={`${vertical ? "sr-only" : ""} text-[12px] font-semibold text-[#f5f7fa]`}>
+				<span
+					className={`${vertical ? "sr-only" : ""} text-[12px] font-semibold text-[var(--fg-emphasis)]`}
+				>
 					{code}
 				</span>
 			</button>
@@ -879,7 +896,9 @@ export const HudLanguageMenu = memo(function HudLanguageMenu({
 					className={`${styles.languageMenuItem} ${loc === activeLocale ? styles.languageMenuItemActive : ""}`}
 				>
 					<span className="truncate">{getName(loc)}</span>
-					{loc === activeLocale ? <Check size={14} className="text-white/85" /> : null}
+					{loc === activeLocale ? (
+						<Check size={14} className="text-[var(--fg-emphasis)]/85" />
+					) : null}
 				</button>
 			))}
 		</div>
@@ -922,17 +941,17 @@ export const HudNotice = memo(function HudNotice({
 		<div
 			ref={noticeRef}
 			data-hud-interactive="true"
-			className={`${styles.hudNotice} w-full p-3 text-white animate-in fade-in-0 zoom-in-95 duration-200 ${styles.electronNoDrag}`}
+			className={`${styles.hudNotice} w-full p-3 text-[var(--fg-emphasis)] animate-in fade-in-0 zoom-in-95 duration-200 ${styles.electronNoDrag}`}
 		>
-			<div className="text-[14px] font-semibold text-white">{title}</div>
-			<div className="mt-1 text-[12.5px] leading-relaxed text-white/75">{description}</div>
+			<div className="text-[14px] font-semibold text-[var(--fg-emphasis)]">{title}</div>
+			<div className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{description}</div>
 			<div className="mt-3 flex items-center justify-end gap-2">
 				<Button
 					type="button"
 					variant="ghost"
 					size="sm"
 					onClick={onDismiss}
-					className={`h-8 rounded-[9px] text-[13px] text-white/80 hover:bg-white/10 hover:text-white ${hudFocusClasses}`}
+					className={`h-8 rounded-[9px] text-[13px] text-[var(--fg-2)] hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] ${hudFocusClasses}`}
 				>
 					{dismissLabel}
 				</Button>
@@ -940,7 +959,7 @@ export const HudNotice = memo(function HudNotice({
 					type="button"
 					size="sm"
 					onClick={onConfirm}
-					className={`h-8 rounded-[9px] bg-[#10b981] text-[13px] font-semibold text-[#08090d] hover:bg-[#10b981]/85 ${hudFocusClasses}`}
+					className={`h-8 rounded-[9px] bg-[var(--accent)] text-[13px] font-semibold text-[var(--accent-on)] hover:bg-[var(--accent)]/85 ${hudFocusClasses}`}
 				>
 					{confirmLabel}
 				</Button>

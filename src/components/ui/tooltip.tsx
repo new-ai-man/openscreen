@@ -77,7 +77,7 @@ function TooltipContent({
 					// long line. 260px is about 40 characters a line at this size. `text-balance` evens the
 					// lines out, so a translation does not end on one orphan word.
 					// A narrow HUD can have less room beside its bar; wrap within Popper's available space.
-					"max-w-[min(260px,var(--radix-tooltip-content-available-width))] break-words text-balance px-2.5 py-1.5 text-xs leading-4 font-medium text-white/95 bg-black/85 border border-white/10 rounded-lg shadow-lg",
+					"max-w-[min(260px,var(--radix-tooltip-content-available-width))] break-words text-balance px-2.5 py-1.5 text-xs leading-4 font-medium text-[var(--noir-smoke)] bg-[rgb(var(--noir-black-rgb)/0.9)] border border-[rgb(var(--noir-smoke-rgb)/0.12)] rounded-[2px] shadow-[0_12px_36px_rgba(0,0,0,0.5)]",
 					// Above every layer it can open in: the dialogs reach z 10000 (`dialog.tsx`), the
 					// editor's modals 100. At z 50 the Edit-clip dialog's tips opened under it, unseen.
 					"z-[10001]",
@@ -147,7 +147,7 @@ const Tooltip = React.forwardRef<
 				{shortcut ? (
 					<kbd
 						dir="ltr"
-						className="ms-2 inline-block rounded border border-white/15 bg-white/10 px-1 font-sans text-[11px] leading-4 text-white/80"
+						className="ms-2 inline-block rounded-[2px] border border-[rgb(var(--noir-smoke-rgb)/0.2)] bg-[rgb(var(--noir-smoke-rgb)/0.08)] px-1 font-sans text-[11px] leading-4 text-[var(--noir-ash)]"
 					>
 						{shortcut}
 					</kbd>

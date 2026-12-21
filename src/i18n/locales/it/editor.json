@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Home",
+		"recordAgain": "Registra di nuovo",
+		"recordAgainTip": "Apri la barra di registrazione per avviare una nuova registrazione",
 		"toggleChatPanel": "Pannello chat",
 		"openProject": "Apri progetto",
 		"newProject": "Nuovo progetto",

@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "返回首頁",
+		"recordAgain": "重新錄製",
+		"recordAgainTip": "開啟錄製控制列，開始新的錄製",
 		"toggleChatPanel": "聊天面板",
 		"openProject": "開啟專案",
 		"newProject": "新專案",

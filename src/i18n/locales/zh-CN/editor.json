@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "返回首页",
+		"recordAgain": "重新录制",
+		"recordAgainTip": "打开录制控制条，开始新的录制",
 		"toggleChatPanel": "聊天面板",
 		"openProject": "打开项目",
 		"newProject": "新建项目",

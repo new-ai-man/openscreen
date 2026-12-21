@@ -55,6 +55,8 @@ function renderTopBar(
 	const onSave = vi.fn();
 	const onUndo = vi.fn();
 	const onRedo = vi.fn();
+	const onGoHome = vi.fn();
+	const onRecordAgain = vi.fn();
 	render(
 		<TooltipProvider>
 			<EditorTopBar
@@ -65,6 +67,8 @@ function renderTopBar(
 				canRedo={state.canRedo ?? false}
 				chatOpen={false}
 				actions={{
+					goHome: onGoHome,
+					recordAgain: onRecordAgain,
 					openProject: onOpenProject,
 					manageRecordings: onManageRecordings,
 					newProject: onNewProject,
@@ -95,6 +99,8 @@ function renderTopBar(
 		onSave,
 		onUndo,
 		onRedo,
+		onGoHome,
+		onRecordAgain,
 	};
 }
 
@@ -664,5 +670,19 @@ describe("the update button", () => {
 		} finally {
 			stub.restore();
 		}
+	});
+});
+
+describe("home and re-record navigation", () => {
+	it("exposes a home icon button that returns to the launcher", () => {
+		const { onGoHome } = renderTopBar("Demo Project");
+		fireEvent.click(screen.getByRole("button", { name: "topbar.home" }));
+		expect(onGoHome).toHaveBeenCalledTimes(1);
+	});
+
+	it("exposes a re-record action that opens the recording controls", () => {
+		const { onRecordAgain } = renderTopBar("Demo Project");
+		fireEvent.click(screen.getByRole("button", { name: "topbar.recordAgain" }));
+		expect(onRecordAgain).toHaveBeenCalledTimes(1);
 	});
 });

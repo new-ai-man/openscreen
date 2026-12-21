@@ -57,6 +57,7 @@ interface Window {
 			prompt?: string;
 		}) => Promise<void>;
 		switchToHud: () => Promise<void>;
+		switchToHome: () => Promise<void>;
 		startNewRecording: () => Promise<{ success: boolean; error?: string }>;
 		openRecSettings: () => Promise<{ success: boolean }>;
 		/** Opens the app-wide settings window (language, theme, recording, permissions, AI, updates). */

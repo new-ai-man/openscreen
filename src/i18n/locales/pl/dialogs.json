@@ -67,6 +67,7 @@
 			"closeBody": "Twój projekt ma niezapisane zmiany. Zapisz je teraz, odrzuć lub pozostań w edytorze.",
 			"newTitle": "Zapisać zmiany przed utworzeniem nowego projektu?",
 			"openTitle": "Zapisać zmiany przed otwarciem innego projektu?",
+			"homeTitle": "Zapisać zmiany przed powrotem do ekranu startowego?",
 			"recordTitle": "Zapisać zmiany przed rozpoczęciem nowego nagrania?",
 			"sharedBody": "Bieżący projekt ma niezapisane zmiany. Zapisz je, odrzuć lub anuluj.",
 			"notSavedYet": "Bieżący projekt nie został jeszcze zapisany na dysku.",

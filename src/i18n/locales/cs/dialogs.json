@@ -67,6 +67,7 @@
 			"closeBody": "Váš projekt má neuložené změny. Uložte je, zahoďte je nebo zůstaňte v editoru.",
 			"newTitle": "Uložit změny před vytvořením nového projektu?",
 			"openTitle": "Uložit změny před otevřením jiného projektu?",
+			"homeTitle": "Uložit změny před návratem na domovskou obrazovku?",
 			"recordTitle": "Uložit změny před zahájením nového nahrávání?",
 			"sharedBody": "Aktuální projekt má neuložené změny. Nejprve je uložte, zahoďte nebo zrušte.",
 			"notSavedYet": "Aktuální projekt ještě nebyl uložen na disk.",

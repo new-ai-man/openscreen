@@ -1,9 +1,14 @@
-/* Bluer Screen design system — light + film-noir dark.
- * Single source of truth for tokens used by the editor shell.
- * The editor pins the StyleKit "film noir" palette through
- * [data-editor-theme="film-noir"]: film black, lifted screen greys, smoke-white
- * type, and crimson reserved for the playhead / record mark / danger only.
- * Light mode keeps its original mint palette. */
+/* Bluer Screen design system — StyleKit "film noir", one theme in two lights.
+ * Single source of truth for tokens used across the app.
+ *
+ * Light is silver-gelatin paper: warm stock, charcoal ink, hairline rules and
+ * muted brass/crimson signals. Dark is the cutting room: film black, lifted
+ * screen greys, smoke-white type, and crimson reserved for the playhead /
+ * record mark / danger only. Both share the same geometry (sharp 2–4px
+ * corners), serif display face and monochrome hierarchy.
+ *
+ * The app no longer switches design languages: the editor follows the app's
+ * light / dark preference through :root[data-theme="dark"]. */
 
 /* :root:root (doubled pseudo-class) deliberately outranks a plain `:root` —
  * src/index.css's shadcn/Tailwind base ALSO declares --accent/--border/
@@ -13,54 +18,54 @@
  * emit last silently wins the collision — pin it here instead of
  * depending on import order. */
 :root:root {
-	/* canvas */
-	--bg: #eaeef3;
-	--bg-grad: radial-gradient(ellipse 1200px 800px at 50% -200px, #ffffff 0%, #f1f5f9 80%);
-	--surface: #ffffff;
-	--surface-1: #f1f5f9;
-	--surface-2: #e2e8f0;
-	--surface-3: #cbd5e1;
-	--surface-hi: #ffffff;
-	--surface-warm: #f1f5f9;
+	/* canvas — silver-gelatin paper */
+	--bg: #e9e4d8;
+	--bg-grad: linear-gradient(180deg, #f4f0e6 0%, #e9e4d8 48%);
+	--surface: #f7f4ec;
+	--surface-1: #f0ebe0;
+	--surface-2: #e3dccd;
+	--surface-3: #d2c9b8;
+	--surface-hi: #fcfaf4;
+	--surface-warm: #f1ece1;
 
 	/* lines */
-	--border: #e2e8f0;
-	--border-soft: #e6eaef;
-	--border-hi: #cbd5e1;
-	--border-dark: #0f172a;
-	/* the shell's rules (under the top bar, above and inside the timeline): on light the plain
-	   borders vanish against white, so they are darker than --border / --border-soft. */
-	--shell-rule: #cbd5e1;
-	--shell-rule-soft: #d3dbe4;
+	--border: #cbc3b4;
+	--border-soft: #ddd6c8;
+	--border-hi: #a39a89;
+	--border-dark: #1a1815;
+	/* the shell's rules (under the top bar, above and inside the timeline): on paper the plain
+	   borders vanish against the stock, so they are darker than --border / --border-soft. */
+	--shell-rule: #bdb4a4;
+	--shell-rule-soft: #d5cec1;
 
-	/* foreground */
-	--fg: #0f172a;
-	--fg-2: #334155;
-	--fg-emphasis: #020617;
-	--muted: #64748b;
-	--muted-soft: #94a3b8;
-	--meta: #6b7a90;
-	--dim: #b6c2d1;
+	/* foreground — charcoal ink */
+	--fg: #1f1c18;
+	--fg-2: #3d3831;
+	--fg-emphasis: #0c0b09;
+	--muted: #6b6459;
+	--muted-soft: #8f877a;
+	--meta: #7a7265;
+	--dim: #b6ae9f;
 
-	/* mint brand */
-	--brand: #10b981;
-	--brand-lo: #059669;
-	--brand-glow: rgba(16, 185, 129, 0.35);
-	--brand-soft: rgba(16, 185, 129, 0.10);
-	--accent: #10b981;
-	--accent-on: #04221a;
-	--accent-soft: rgba(16, 185, 129, 0.10);
-	--accent-wash: rgba(16, 185, 129, 0.06);
-	--accent-border: rgba(16, 185, 129, 0.26);
-	--accent-ring: rgba(16, 185, 129, 0.28);
-	--accent-stripe: rgba(16, 185, 129, 0.30);
+	/* ink is the interface accent: selection, focus, primary action */
+	--brand: #1a1815;
+	--brand-lo: #0a0a0a;
+	--brand-glow: rgba(26, 24, 21, 0.18);
+	--brand-soft: rgba(26, 24, 21, 0.07);
+	--accent: #1a1815;
+	--accent-on: #f7f4ec;
+	--accent-soft: rgba(26, 24, 21, 0.08);
+	--accent-wash: rgba(26, 24, 21, 0.04);
+	--accent-border: rgba(26, 24, 21, 0.30);
+	--accent-ring: rgba(26, 24, 21, 0.18);
+	--accent-stripe: rgba(26, 24, 21, 0.22);
 
-	/* timeline playhead — a signal red, the one warm saturated mark in the
+	/* timeline playhead — crimson, the one warm saturated mark in the
 	   monochrome cinema shell. It crosses every lane, so it needs a hue of
-	   its own; one value for both themes (the dark block doesn't override it). */
-	--playhead: #ff5a3c;
-	--playhead-glow: rgba(255, 90, 60, 0.55);
-	--playhead-shadow: rgba(255, 90, 60, 0.30);
+	   its own; one value for both themes. */
+	--playhead: #c41e3a;
+	--playhead-glow: rgba(196, 30, 58, 0.45);
+	--playhead-shadow: rgba(196, 30, 58, 0.28);
 
 	/* legacy shadcn-style aliases → canonical tokens. Referenced by the
 	   TimelinePane / TranscriptEditor / VirtualPreview / NewEditorShell module
@@ -74,67 +79,61 @@
 	--muted-foreground: var(--muted);
 
 	/* semantic */
-	--danger: #ef4444;
-	--danger-lo: #dc2626;
-	--danger-soft: rgba(239, 68, 68, 0.10);
-	--danger-wash: rgba(239, 68, 68, 0.06);
-	--danger-hatch: rgba(239, 68, 68, 0.32);
-	--warn: #f59e0b;
-	--warn-soft: rgba(245, 158, 11, 0.12);
+	--danger: #c41e3a;
+	--danger-lo: #9f1730;
+	--danger-soft: rgba(196, 30, 58, 0.10);
+	--danger-wash: rgba(196, 30, 58, 0.05);
+	--danger-hatch: rgba(196, 30, 58, 0.30);
+	--warn: #8b6f1f;
+	--warn-soft: rgba(139, 111, 31, 0.12);
 
-	/* timeline pills */
-	--annotation: #eab308;
-	--annotation-soft: rgba(234, 179, 8, 0.14);
-	--annotation-wash: rgba(234, 179, 8, 0.14);
-	--caption: #eab308;
-	--caption-soft: rgba(234, 179, 8, 0.14);
-	--caption-wash: rgba(234, 179, 8, 0.14);
-	--speed: #f97316;
-	--speed-soft: rgba(249, 115, 22, 0.14);
-	--speed-wash: rgba(249, 115, 22, 0.14);
-	/* the recording clip: the brand's green, on the main object of the timeline. A solid
-	   candy card with dark ink on it (mint cannot carry white), in both themes. */
-	--clip: var(--accent);
-	/* zoom pills: blue, so the most common effect never reads as the clip under it.
-	   Light enough to carry the pills' dark ink. */
-	--zoom: #3b82f6;
-	/* strength of the coloured glow under candy pills and clips: on a light surface
-	   a glow reads as an outline, so it is much fainter there than on dark. */
-	--candy-glow: 12%;
+	/* timeline pills — neutral stock, ink labels */
+	--annotation: #4a443b;
+	--annotation-soft: rgba(74, 68, 59, 0.10);
+	--annotation-wash: rgba(74, 68, 59, 0.05);
+	--caption: #5c554a;
+	--caption-soft: rgba(92, 85, 74, 0.10);
+	--caption-wash: rgba(92, 85, 74, 0.05);
+	--speed: #6b6358;
+	--speed-soft: rgba(107, 99, 88, 0.12);
+	--speed-wash: rgba(107, 99, 88, 0.06);
+	/* the recording clip is neutral stock, never a coloured candy bar */
+	--clip: #2b2824;
+	--zoom: var(--update);
+	/* the old coloured glows are gone: film-noir pills carry a hairline instead */
+	--candy-glow: 0%;
 
-	--success: #10b981;
-	--success-soft: rgba(16, 185, 129, 0.10);
+	--success: #5f594f;
+	--success-soft: rgba(95, 89, 79, 0.10);
 
-	/* the update button: blue, apart from the mint accent, which already means "export" in the
-	   same bar */
-	--update: #2563eb;
-	--update-soft: rgba(37, 99, 235, 0.10);
+	--update: #4e473d;
+	--update-soft: rgba(78, 71, 61, 0.12);
 
 	/* macOS traffic lights */
 	--light-red: #ff5f57;
 	--light-yellow: #febc2e;
 	--light-green: #28c840;
 
-	/* preview scene placeholders */
-	--scene-sky-hi: #eaebed;
-	--scene-sky-mid: #bcc0c6;
-	--scene-foliage: #6b7280;
-	--scene-foliage-d: #16171d;
-	--scene-overlay: rgba(22, 23, 29, 0.18);
+	/* preview scene placeholders — warm monochrome */
+	--scene-sky-hi: #f2eee5;
+	--scene-sky-mid: #cfc8ba;
+	--scene-foliage: #8f877a;
+	--scene-foliage-d: #3b362f;
+	--scene-overlay: rgba(26, 24, 21, 0.16);
 
-	--pip-bg-1: #16171d;
-	--pip-bg-2: #16171d;
-	--pip-bg-3: #16171d;
-	--pip-skin-hi: #bcc0c6;
-	--pip-skin-lo: #6b7280;
-	--pip-hair: #16171d;
-	--pip-shadow: rgba(22, 23, 29, 0.30);
+	--pip-bg-1: #3b362f;
+	--pip-bg-2: #26231e;
+	--pip-bg-3: #575046;
+	--pip-skin-hi: #cfc8ba;
+	--pip-skin-lo: #8f877a;
+	--pip-hair: #26231e;
+	--pip-shadow: rgba(26, 24, 21, 0.30);
 
-	--overlay-dark: rgba(22, 23, 29, 0.45);
-	--overlay-light: rgba(255, 255, 255, 0.85);
+	--overlay-dark: rgba(26, 24, 21, 0.50);
+	--overlay-light: rgba(255, 255, 255, 0.86);
 	--overlay-text: rgba(255, 255, 255, 0.60);
 	--overlay-text-2: rgba(255, 255, 255, 0.55);
-	--overlay-border: rgba(22, 23, 29, 0.06);
+	--overlay-border: rgba(26, 24, 21, 0.08);
 
 	/* Film noir (StyleKit) primitives. Chromatic colour is limited to crimson;
 	   brass is a rare warning / "precious" signal. The rest of the editor is
@@ -146,33 +145,60 @@
 	--noir-smoke: #f5f5f0;
 	--noir-crimson: #c41e3a;
 	--noir-brass: #d4af37;
+	--noir-smoke-rgb: 245 245 240;
+	--noir-black-rgb: 10 10 10;
+	--noir-brass-rgb: 212 175 55;
+	--noir-crimson-rgb: 196 30 58;
+	--noir-ash: #b8b6ae;
+	--noir-silver: #d8d6cf;
+	--noir-mute: #9a978f;
+	--noir-dim: #77756e;
+	--noir-faint: #5f5d57;
+	--noir-brass-hi: #e8c46a;
+	--noir-brass-pale: #e8d6a4;
+	--noir-crimson-pale: #f0cfcb;
+	--noir-warn-bg: #2c2616e6;
+	--noir-warn-bg-strong: #3a2f12e6;
+	--noir-error-bg: #4a1713e6;
 	--crimson: var(--noir-crimson);
-	--brass: var(--noir-brass);
+	/* the rare brass signal is deepened on paper so it stays legible */
+	--brass: #8b6f1f;
 
-	/* The shaft of light: a 115deg wash from the top-left, a matching heavy
-	   diagonal shadow, and the smoke-white hairline used by noir buttons. */
-	--noir-shaft: linear-gradient(115deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%);
-	--noir-shaft-soft: linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0%, transparent 36%);
+	/* Adaptive Noir — the values component overrides should read instead of the
+	   fixed dark-canvas primitives above. On dark they resolve to smoke/black;
+	   on paper they invert to charcoal ink and paper-white. */
+	--noir-ink: #1a1815;
+	--noir-ink-inverse: #f7f4ec;
+	--noir-ink-rgb: 26 24 21;
+	--noir-shadow-rgb: 26 20 14;
+	--noir-shadow-scale: 0.34;
+	--noir-signal-rgb: 139 111 31;
+
+	/* The shaft of light: a 115deg wash from the top-left, a matching diagonal
+	   shadow, and the ink hairline used by noir buttons. On paper the shaft is a
+	   paper sheen and the shadow is a soft smudge, not a black slash. */
+	--noir-shaft: linear-gradient(115deg, rgba(255, 255, 255, 0.55) 0%, transparent 45%);
+	--noir-shaft-soft: linear-gradient(115deg, rgba(255, 255, 255, 0.34) 0%, transparent 36%);
 	--noir-shaft-strong: linear-gradient(
 		115deg,
-		rgba(255, 255, 255, 0.12) 0%,
-		rgba(255, 255, 255, 0.04) 28%,
+		rgba(255, 255, 255, 0.72) 0%,
+		rgba(255, 255, 255, 0.26) 28%,
 		transparent 52%
 	);
 	--noir-shadow-wash: linear-gradient(
 		115deg,
 		transparent 32%,
-		rgba(0, 0, 0, 0.55) 48%,
+		rgb(var(--noir-shadow-rgb) / 0.16) 48%,
 		transparent 66%
 	);
-	--noir-edge: rgba(245, 245, 240, 0.3);
-	--noir-edge-hi: rgba(245, 245, 240, 0.7);
-	--noir-veil: rgba(245, 245, 240, 0.04);
+	--noir-edge: rgba(26, 24, 21, 0.26);
+	--noir-edge-hi: rgba(26, 24, 21, 0.62);
+	--noir-veil: rgba(26, 24, 21, 0.05);
 	--noir-lift: brightness(1.08);
 	--noir-press: brightness(0.9);
-	--noir-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
-	--noir-shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.5);
-	--noir-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+	--noir-shadow: 0 18px 44px rgba(26, 20, 14, 0.24);
+	--noir-shadow-soft: 0 10px 28px rgba(26, 20, 14, 0.16);
+	--noir-inset: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 	--noir-motion: 400ms ease-out;
 
 	/* typography — film-noir display face. Playfair Display is not bundled:
@@ -201,12 +227,12 @@
 	--sp-5: 20px;
 	--sp-6: 24px;
 
-	/* radius */
-	--r-xs: 4px;
-	--r-sm: 8px;
-	--r-md: 10px;
-	--r-lg: 12px;
-	--r-pill: 9999px;
+	/* radius — film-noir geometry: sharp 2–4px control corners, pill → rectangle */
+	--r-xs: 2px;
+	--r-sm: 2px;
+	--r-md: 4px;
+	--r-lg: 4px;
+	--r-pill: 2px;
 
 	/* layout */
 	--titlebar-h: 34px;
@@ -218,12 +244,11 @@
 	--handle-h: 6px;
 	--bottom-h: 224px;
 
-	/* elevation */
-	--elev-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 2px 8px -2px rgba(15, 23, 42, 0.05);
-	--elev-card-soft: 0 1px 2px rgba(15, 23, 42, 0.03);
-	--elev-pop: 0 8px 24px -8px rgba(15, 23, 42, 0.10), 0 2px 4px rgba(15, 23, 42, 0.04);
-
-	--focus-ring: 0 0 0 3px rgba(16, 185, 129, 0.18);
+	/* elevation — warm paper shadows */
+	--elev-card: 0 12px 30px rgba(26, 20, 14, 0.10), 0 1px 2px rgba(26, 20, 14, 0.08);
+	--elev-card-soft: 0 1px 2px rgba(26, 20, 14, 0.08);
+	--elev-pop: 0 18px 44px -10px rgba(26, 20, 14, 0.22), 0 2px 6px rgba(26, 20, 14, 0.08);
+	--focus-ring: 0 0 0 1px #1a1815, 0 0 0 2px rgba(26, 24, 21, 0.35);
 
 	--motion-fast: 120ms;
 	--motion-base: 180ms;
@@ -235,16 +260,11 @@
 	--font-ui: "Vazirmatn UI", "Geist";
 }
 
-/* Film noir — StyleKit palette: film black (#0a0a0a), lifted screen greys
+/* Film noir dark — the cutting room: film black (#0a0a0a), lifted screen greys
    (#1a1a1a → #262626), smoke-white ink (#f5f5f0), one heavy diagonal light,
    one crimson accent (#c41e3a) for playhead / REC / danger, rare brass
-   (#d4af37) for "precious" or warning signals. Everything else is monochrome.
-   The editor pins this palette through [data-editor-theme="film-noir"] so the
-   cutting room stays dark even when the recorder follows a light theme;
-   :root:has(...) carries the same tokens into portaled menus/dialogs. */
-:root[data-theme="dark"],
-:root:has([data-editor-theme="film-noir"]),
-[data-editor-theme="film-noir"] {
+   (#d4af37) for "precious" or warning signals. Everything else is monochrome. */
+:root[data-theme="dark"] {
 	--bg: #0a0a0a;
 	--bg-grad: linear-gradient(180deg, #111111 0%, #0a0a0a 42%);
 	--surface: #111111;
@@ -336,16 +356,40 @@
 	--overlay-text-2: rgba(245, 245, 240, 0.70);
 	--overlay-border: rgba(245, 245, 240, 0.10);
 
+	/* dark adaptive Noir — smoke ink on film black, heavy shadows at full strength */
+	--brass: var(--noir-brass);
+	--noir-ink: #f5f5f0;
+	--noir-ink-inverse: #0a0a0a;
+	--noir-ink-rgb: 245 245 240;
+	--noir-shadow-rgb: 0 0 0;
+	--noir-shadow-scale: 1;
+	--noir-signal-rgb: 212 175 55;
+	--noir-shaft: linear-gradient(115deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%);
+	--noir-shaft-soft: linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0%, transparent 36%);
+	--noir-shaft-strong: linear-gradient(
+		115deg,
+		rgba(255, 255, 255, 0.12) 0%,
+		rgba(255, 255, 255, 0.04) 28%,
+		transparent 52%
+	);
+	--noir-shadow-wash: linear-gradient(
+		115deg,
+		transparent 32%,
+		rgb(var(--noir-shadow-rgb) / 0.55) 48%,
+		transparent 66%
+	);
+	--noir-edge: rgba(245, 245, 240, 0.3);
+	--noir-edge-hi: rgba(245, 245, 240, 0.7);
+	--noir-veil: rgba(245, 245, 240, 0.04);
+	--noir-lift: brightness(1.08);
+	--noir-press: brightness(0.9);
+	--noir-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+	--noir-shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.5);
+	--noir-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
 	/* elevation — noir shadows are heavy and thrown down-right from the key light */
 	--elev-card: 0 24px 60px rgba(0, 0, 0, 0.70);
 	--elev-card-soft: 0 1px 2px rgba(0, 0, 0, 0.40);
 	--elev-pop: 0 24px 60px rgba(0, 0, 0, 0.78), 0 2px 6px rgba(0, 0, 0, 0.50);
 	--focus-ring: 0 0 0 1px #0a0a0a, 0 0 0 2px rgba(245, 245, 240, 0.55);
-
-	/* film-noir geometry: sharp 2–4px control corners, pill → rounded rectangle */
-	--r-xs: 2px;
-	--r-sm: 2px;
-	--r-md: 4px;
-	--r-lg: 4px;
-	--r-pill: 2px;
 }

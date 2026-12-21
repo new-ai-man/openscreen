@@ -5,8 +5,8 @@
 	width: 100vw;
 	height: 100vh;
 	overflow: hidden;
-	background: var(--bg, #0b0d12);
-	color: var(--fg, #f5f7fa);
+	background: var(--bg);
+	color: var(--fg);
 }
 
 .header {
@@ -17,12 +17,12 @@
 	height: 46px;
 	padding: 0 10px 0 18px;
 	flex-shrink: 0;
-	border-bottom: 1px solid var(--border-soft, #1e232b);
-	background: var(--surface, #14181f);
+	border-bottom: 1px solid var(--border-soft);
+	background: var(--surface);
 }
 
 .title {
-	color: var(--fg, #f5f7fa);
+	color: var(--fg);
 	font-size: 13px;
 	font-weight: 600;
 }
@@ -41,10 +41,10 @@
 	justify-content: center;
 	gap: 6px;
 	height: 30px;
-	border: 1px solid var(--border, #242932);
-	border-radius: 9px;
-	background: var(--surface-hi, #1a1e25);
-	color: var(--fg-2, #e9edf3);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	background: var(--surface-hi);
+	color: var(--fg-2);
 	font-size: 12px;
 	font-weight: 500;
 	cursor: pointer;
@@ -62,13 +62,13 @@
 
 .action:hover,
 .close:hover {
-	border-color: var(--border-hi, #333a45);
-	background: var(--surface-2, #232830);
+	border-color: var(--border-hi);
+	background: var(--surface-2);
 }
 
 .action:focus-visible,
 .close:focus-visible {
-	outline: 2px solid var(--accent-border, rgba(16, 185, 129, 0.5));
+	outline: 2px solid var(--accent-border);
 	outline-offset: 1px;
 }
 

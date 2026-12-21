@@ -1411,10 +1411,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 					data-testid="presenter-overlay-notice"
 					className={`${styles.hudNotice} w-full p-3 ${styles.electronNoDrag}`}
 				>
-					<div className="text-[14px] font-semibold text-amber-300">
+					<div className="text-[14px] font-semibold text-[var(--warn)]">
 						{tCommon("presenterOverlay.interruptedTitle")}
 					</div>
-					<div className="mt-1 text-[12.5px] leading-relaxed text-white/75">
+					<div className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
 						{tCommon("presenterOverlay.interruptedDescription")}
 					</div>
 				</div>

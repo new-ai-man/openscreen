@@ -202,6 +202,7 @@ function createShimElectronAPI() {
 		writeExportToPath: () => Promise.resolve({ success: false }),
 		getCurrentRecordingSession: () => Promise.resolve({ success: false, session: null }),
 		switchToHud: () => Promise.resolve({ success: true }),
+		switchToHome: () => Promise.resolve({ success: true }),
 		switchToEditor: () => Promise.resolve({ success: true }),
 		startNewRecording: () => Promise.resolve({ success: true }),
 		openSourceSelector: () => Promise.resolve({ success: true }),

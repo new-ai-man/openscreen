@@ -67,7 +67,7 @@
 .titlebar .brandMark {
 	width: 18px;
 	height: 18px;
-	border-radius: 5px;
+	border-radius: 2px;
 	background: var(--accent);
 	display: grid;
 	place-items: center;
@@ -424,20 +424,20 @@
 	align-items: center;
 	justify-content: center;
 	gap: var(--sp-2);
-	border: 2px dashed var(--primary, #34B27B);
-	background: color-mix(in srgb, var(--primary, #34B27B) 10%, transparent);
+	border: 2px dashed var(--accent);
+	background: color-mix(in srgb, var(--accent) 10%, transparent);
 	border-radius: var(--r-sm);
 	pointer-events: none;
 }
 .previewEmptyDropIcon {
 	width: 40px;
 	height: 40px;
-	color: var(--primary, #34B27B);
+	color: var(--accent);
 }
 .previewEmptyDropLabel {
 	font-size: var(--fs-app);
 	font-weight: 600;
-	color: var(--primary, #34B27B);
+	color: var(--accent);
 }
 .previewEmptyInner {
 	display: flex;
@@ -545,7 +545,7 @@
 .previewEmptyHint {
 	margin: 0;
 	font-size: 0.75rem;
-	color: var(--muted-foreground, rgba(255, 255, 255, 0.5));
+	color: var(--muted);
 }
 .previewEmptyDragHint {
 	display: flex;
@@ -553,7 +553,7 @@
 	gap: var(--sp-1);
 	margin: 0;
 	font-size: 0.75rem;
-	color: var(--muted-foreground, rgba(255, 255, 255, 0.4));
+	color: var(--muted);
 }
 .previewEmptyDragHintIcon {
 	width: 12px;
@@ -596,7 +596,7 @@
 	justify-content: center;
 	width: 40px;
 	height: 40px;
-	border-radius: 999px;
+	border-radius: 2px;
 	background: rgba(255, 255, 255, 0.05);
 	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
@@ -667,7 +667,7 @@
 	justify-content: center;
 	width: 40px;
 	height: 40px;
-	border-radius: 9999px;
+	border-radius: 2px;
 	background: var(--card);
 	border: 1px solid var(--border);
 }
@@ -857,7 +857,7 @@
 	padding: 3px;
 	margin: 12px var(--sp-4);
 	background: color-mix(in oklab, var(--fg) 6%, transparent);
-	border-radius: 12px;
+	border-radius: 4px;
 }
 .paneTabs button {
 	flex: 1;
@@ -865,7 +865,7 @@
 	padding: 0 10px;
 	border: 0;
 	background: transparent;
-	border-radius: 9px;
+	border-radius: 4px;
 	font: 500 13px/1 var(--font-body);
 	color: var(--muted);
 	cursor: pointer;
@@ -953,7 +953,7 @@
 	min-width: 216px;
 	padding: 6px;
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	background: var(--surface-1);
 	box-shadow: var(--elev-pop);
 	/* Ten presets must cost no more room than two. */
@@ -969,7 +969,7 @@
 	width: 100%;
 	padding: 7px 8px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--fg);
 	cursor: pointer;
@@ -1233,7 +1233,7 @@ textarea.control {
 	right: 8px;
 	bottom: 8px;
 	padding: 3px 8px;
-	border-radius: 999px;
+	border-radius: 2px;
 	background: rgb(0 0 0 / 0.55);
 	color: #fff;
 	font: 600 11px/1.2 var(--font-body);
@@ -1269,7 +1269,7 @@ textarea.control {
 	aspect-ratio: 1/1;
 	min-width: 0;
 	padding: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 1px solid transparent;
 	cursor: pointer;
 	transition: transform 150ms ease, border-color 150ms ease;
@@ -1299,7 +1299,7 @@ textarea.control {
 	border: 0;
 	padding: 0;
 	background: var(--border-hi);
-	border-radius: 9999px;
+	border-radius: 2px;
 	position: relative;
 	cursor: pointer;
 	transition: background 150ms ease;
@@ -1314,7 +1314,7 @@ textarea.control {
 	width: 20px;
 	height: 20px;
 	background: #fff;
-	border-radius: 50%;
+	border-radius: 2px;
 	box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 	transition: transform 150ms ease;
 }
@@ -1354,7 +1354,7 @@ textarea.control {
 	height: 20px;
 	padding: 0;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	cursor: pointer;
@@ -1372,7 +1372,7 @@ textarea.control {
 		var(--border-hi) var(--slider-pct, 0%),
 		var(--border-hi) 100%
 	);
-	border-radius: 999px;
+	border-radius: 2px;
 	outline: none;
 	-webkit-appearance: none;
 	cursor: pointer;
@@ -1380,13 +1380,13 @@ textarea.control {
 .sliderCell input[type=range]::-moz-range-progress {
 	background-color: var(--brand);
 	height: 6px;
-	border-radius: 999px;
+	border-radius: 2px;
 }
 .sliderCell input[type=range]::-webkit-slider-thumb {
 	-webkit-appearance: none;
 	width: 18px;
 	height: 18px;
-	border-radius: 50%;
+	border-radius: 2px;
 	background: #fff;
 	box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
 	cursor: pointer;
@@ -1394,7 +1394,7 @@ textarea.control {
 .sliderCell input[type=range]::-moz-range-thumb {
 	width: 18px;
 	height: 18px;
-	border-radius: 50%;
+	border-radius: 2px;
 	background: #fff;
 	border: 0;
 	box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
@@ -1841,7 +1841,7 @@ textarea.control {
 	padding: 0 8px;
 	background: var(--surface);
 	border: 1px solid var(--border-soft);
-	border-radius: 9px;
+	border-radius: 2px;
 	color: var(--fg-2);
 	font: 500 10.5px/18px var(--font-mono);
 	letter-spacing: 0.02em;
@@ -2117,7 +2117,7 @@ textarea.control {
 	margin: 6vh auto 0;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 16px;
+	border-radius: 4px;
 	box-shadow: 0 24px 60px rgba(22, 23, 29, 0.5);
 	display: flex;
 	flex-direction: column;
@@ -2326,7 +2326,7 @@ textarea.control {
   gap: 6px;
   padding: 12px 14px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 4px;
   background: color-mix(in oklab, var(--fg) 5%, transparent);
   color: var(--fg-2);
   cursor: pointer;
@@ -2362,14 +2362,14 @@ textarea.control {
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  border-radius: 9999px;
+  border-radius: 2px;
   font: 600 11px/1 var(--font-body);
   border: 1px solid transparent;
 }
 .statusPill.ready {
-  background: var(--success-soft, rgba(68, 175, 105, 0.18));
-  color: var(--success, #44af69);
-  border-color: color-mix(in srgb, var(--success, #44af69) 30%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 30%, transparent);
 }
 .statusPill.idle {
   background: var(--surface-2);
@@ -2552,7 +2552,7 @@ textarea.control {
   gap: 2px;
   margin: 0 var(--sp-4) 6px;
   padding: 3px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: color-mix(in oklab, var(--fg) 6%, transparent);
 }
 .laneSwitchBtn {
@@ -2564,7 +2564,7 @@ textarea.control {
   min-height: 30px;
   padding: 0 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 2px;
   background: transparent;
   color: var(--muted);
   font: 500 13px/1 var(--font-body);
@@ -2592,7 +2592,7 @@ textarea.control {
   gap: 2px;
   margin: 0 0 12px;
   padding: 2px;
-  border-radius: 9px;
+  border-radius: 4px;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
@@ -2600,7 +2600,7 @@ textarea.control {
   flex: 1;
   height: 28px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 2px;
   background: transparent;
   color: var(--muted);
   font: 500 12px/1 var(--font-body);
@@ -2774,29 +2774,28 @@ textarea.control {
   inset: -34px -48px;
   pointer-events: none;
   background:
-    linear-gradient(115deg, transparent 18%, rgba(245, 245, 240, 0.075) 34%, transparent 48%),
-    linear-gradient(115deg, transparent 52%, rgba(0, 0, 0, 0.5) 68%, transparent 84%);
+    linear-gradient(115deg, transparent 18%, rgb(var(--noir-ink-rgb) / 0.075) 34%, transparent 48%),
+    linear-gradient(115deg, transparent 52%, rgb(var(--noir-shadow-rgb) / calc(0.5 * var(--noir-shadow-scale))) 68%, transparent 84%);
 }
 .previewFrame {
   position: relative;
   z-index: 1;
   border-radius: 0;
   box-shadow:
-    0 38px 90px -28px rgba(0, 0, 0, 0.9),
-    0 14px 34px -10px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(245, 245, 240, 0.14);
+    0 38px 90px -28px rgb(var(--noir-shadow-rgb) / calc(0.9 * var(--noir-shadow-scale))),
+    0 14px 34px -10px rgb(var(--noir-shadow-rgb) / calc(0.65 * var(--noir-shadow-scale))),
+    0 0 0 1px rgb(var(--noir-ink-rgb) / 0.14);
 }
 .previewFrame:has(> canvas[data-painted]) {
   box-shadow:
-    0 38px 90px -28px rgba(0, 0, 0, 0.9),
-    0 14px 34px -10px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(245, 245, 240, 0.14);
+    0 38px 90px -28px rgb(var(--noir-shadow-rgb) / calc(0.9 * var(--noir-shadow-scale))),
+    0 14px 34px -10px rgb(var(--noir-shadow-rgb) / calc(0.65 * var(--noir-shadow-scale))),
+    0 0 0 1px rgb(var(--noir-ink-rgb) / 0.14);
 }
 .previewEmptyTitle,
-.previewEmptyHeading,
-.previewFailureTitle {
+.previewEmptyHeading {
   font-family: var(--font-serif);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 
 /* panels, pane headers, inspector tabs */
@@ -2815,7 +2814,7 @@ textarea.control {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 0;
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .iconBtn {
   border-radius: 2px;
@@ -2823,22 +2822,22 @@ textarea.control {
 }
 .iconBtn:hover {
   background: var(--noir-veil);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .paneTabs {
   gap: 2px;
   border: 1px solid var(--border-soft);
-  border-radius: 2px;
+  border-radius: 4px;
   background: var(--surface-1);
 }
 .paneTabs button {
-  border-radius: 2px;
+  border-radius: 4px;
   font-size: 12px;
   letter-spacing: 0.04em;
 }
 .paneTabs button.isActive {
   background: var(--surface-2);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
   box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
 }
 .sectionLabel,
@@ -2875,18 +2874,18 @@ textarea.control {
 }
 .btnPrimary,
 .chatWelcomeCta {
-  border: 1px solid var(--noir-smoke);
-  background: var(--noir-smoke);
-  color: var(--noir-black);
+  border: 1px solid var(--noir-ink);
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 10px 26px -8px rgb(var(--noir-shadow-rgb) / calc(0.7 * var(--noir-shadow-scale)));
 }
 .btnPrimary:hover:not(:disabled),
 .chatWelcomeCta:hover {
-  background: var(--noir-smoke);
-  color: var(--noir-black);
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
   filter: brightness(1.08);
 }
 .chip,
@@ -2929,7 +2928,7 @@ textarea.control {
   color: var(--fg-2);
 }
 .msgBubbleUser {
-  border-left-color: var(--noir-smoke);
+  border-left-color: var(--noir-ink);
   background: var(--surface-2);
   color: var(--fg);
 }
@@ -2945,18 +2944,18 @@ textarea.control {
 }
 .chatInput textarea:focus {
   border-color: var(--noir-edge-hi);
-  box-shadow: 0 0 0 1px rgba(245, 245, 240, 0.18);
+  box-shadow: 0 0 0 1px rgb(var(--noir-ink-rgb) / 0.18);
 }
 .sendBtn {
   width: 34px;
   height: 32px;
   border-radius: 2px;
-  background: var(--noir-smoke);
-  color: var(--noir-black);
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.7);
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
+  box-shadow: 0 8px 20px -8px rgb(var(--noir-shadow-rgb) / calc(0.7 * var(--noir-shadow-scale)));
 }
 .sendBtn:hover:not(:disabled) {
-  background: var(--noir-smoke);
+  background: var(--noir-ink);
   filter: brightness(1.08);
   transform: none;
 }
@@ -2965,7 +2964,7 @@ textarea.control {
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0;
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .chatWelcomeSubtitle {
   letter-spacing: 0.01em;
@@ -2988,16 +2987,16 @@ textarea.control {
    choices and every control inside the editor share the same 2px corner,
    smoke/edge language and 400ms ease-out response. Content previews
    (backgrounds, footage, thumbnails) are the only place colour is allowed. */
-[data-editor-theme="film-noir"] button,
-[data-editor-theme="film-noir"] [role="button"],
-[data-editor-theme="film-noir"] [role="tab"],
-[data-editor-theme="film-noir"] [role="option"],
-[data-editor-theme="film-noir"] select,
-[data-editor-theme="film-noir"] textarea,
-[data-editor-theme="film-noir"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+button,
+[role="button"],
+[role="tab"],
+[role="option"],
+select,
+textarea,
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
   border-radius: var(--r-sm) !important;
 }
-[data-editor-theme="film-noir"] button {
+button {
   transition:
     background-color var(--noir-motion),
     border-color var(--noir-motion),
@@ -3005,31 +3004,31 @@ textarea.control {
     box-shadow var(--noir-motion),
     transform var(--noir-motion);
 }
-[data-editor-theme="film-noir"] button:disabled {
+button:disabled {
   opacity: 0.38;
   cursor: not-allowed;
 }
-[data-editor-theme="film-noir"] ::selection {
-  background: var(--noir-smoke);
-  color: var(--noir-black);
+::selection {
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
 }
-[data-editor-theme="film-noir"] * {
-  scrollbar-color: var(--noir-line) var(--noir-black);
+* {
+  scrollbar-color: var(--border-hi) var(--surface);
 }
 
 /* transport: the one bright plate in the cutting room */
 .transport .tbtn.play {
   width: 34px;
   height: 34px;
-  border: 1px solid var(--noir-smoke);
+  border: 1px solid var(--noir-ink);
   border-radius: 2px;
-  background: var(--noir-smoke);
-  color: var(--noir-black);
-  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.78);
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
+  box-shadow: 0 10px 26px -8px rgb(var(--noir-shadow-rgb) / calc(0.78 * var(--noir-shadow-scale)));
 }
 .transport .tbtn.play:hover {
-  background: var(--noir-smoke);
-  color: var(--noir-black);
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
   filter: brightness(1.08);
 }
 .transport .tbtn.play:active {
@@ -3056,14 +3055,14 @@ textarea.control {
   -webkit-backdrop-filter: blur(6px);
 }
 .modalCard {
-  border: 1px solid var(--noir-line);
+  border: 1px solid var(--border);
   border-radius: 4px;
   background:
     var(--noir-shaft-soft),
     linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 24%, var(--surface) 58%, var(--bg) 100%);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(245, 245, 240, 0.07);
+    0 24px 60px rgb(var(--noir-shadow-rgb) / calc(0.78 * var(--noir-shadow-scale))),
+    inset 0 1px 0 rgb(var(--noir-ink-rgb) / 0.07);
 }
 .modalHead {
   padding: 22px 26px 16px;
@@ -3076,7 +3075,7 @@ textarea.control {
   font-style: italic;
   line-height: 1.15;
   letter-spacing: 0;
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .modalHead p {
   margin-top: 6px;
@@ -3094,7 +3093,7 @@ textarea.control {
 }
 .closeBtn:hover {
   background: var(--noir-veil);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .modalBody {
   padding: 16px 26px 26px;
@@ -3120,7 +3119,7 @@ textarea.control {
 .backBtn:hover:not(:disabled) {
   border-color: var(--noir-edge-hi);
   background: var(--noir-veil);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
   filter: none;
 }
 .btnSecondary:active:not(:disabled),
@@ -3129,17 +3128,17 @@ textarea.control {
   filter: brightness(0.9);
 }
 .previewEmptyPrimaryButton {
-  border: 1px solid var(--noir-smoke);
+  border: 1px solid var(--noir-ink);
   border-radius: 2px;
-  background: var(--noir-smoke);
-  color: var(--noir-black);
+  background: var(--noir-ink);
+  color: var(--noir-ink-inverse);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 10px 26px -8px rgb(var(--noir-shadow-rgb) / calc(0.7 * var(--noir-shadow-scale)));
 }
 .previewEmptyPrimaryButton:hover {
-  background: var(--noir-smoke);
+  background: var(--noir-ink);
   filter: brightness(1.08);
 }
 .previewEmptyPrimaryButton:active {
@@ -3155,7 +3154,7 @@ textarea.control {
 .previewEmptySecondaryButton:hover {
   border-color: var(--noir-edge-hi);
   background: var(--noir-veil);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .previewFailure {
   background: rgba(5, 5, 5, 0.68);
@@ -3168,8 +3167,11 @@ textarea.control {
   border-radius: 2px;
   background: rgba(10, 10, 10, 0.55);
   box-shadow:
-    inset 0 0 0 1px var(--noir-edge),
+    inset 0 0 0 1px rgba(245, 245, 240, 0.3),
     0 10px 24px -10px rgba(0, 0, 0, 0.8);
+}
+.previewFailureIcon {
+  color: rgba(245, 245, 240, 0.8);
 }
 .previewFailureTitle {
   font-family: var(--font-serif);
@@ -3181,17 +3183,18 @@ textarea.control {
 }
 .previewFailureDescription {
   line-height: 1.65;
+  color: rgba(245, 245, 240, 0.72);
 }
 .previewEmptyDialog {
-  border: 1px solid var(--noir-line);
+  border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--noir-shaft-soft), var(--surface-1);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 24px 60px rgb(var(--noir-shadow-rgb) / calc(0.75 * var(--noir-shadow-scale)));
 }
 .previewEmptyDialogIcon {
   border-radius: 2px;
   background: var(--surface-1);
-  border-color: var(--noir-line);
+  border-color: var(--border);
 }
 
 /* switches: hard-edged film switch, not a consumer pill */
@@ -3216,7 +3219,7 @@ textarea.control {
   left: 2px;
   width: 12px;
   height: 12px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--muted);
   box-shadow: none;
   transition:
@@ -3224,12 +3227,12 @@ textarea.control {
     background-color var(--noir-motion);
 }
 .toggle.isOn {
-  border-color: var(--noir-smoke);
-  background: var(--noir-smoke);
+  border-color: var(--noir-ink);
+  background: var(--noir-ink);
 }
 .toggle.isOn::after {
   transform: translateX(16px);
-  background: var(--noir-black);
+  background: var(--noir-ink-inverse);
 }
 .toggle:hover:not(:disabled) {
   border-color: var(--noir-edge-hi);
@@ -3244,8 +3247,8 @@ textarea.control {
   border-radius: 2px;
   background: linear-gradient(
     to right,
-    var(--noir-smoke) 0%,
-    var(--noir-smoke) var(--slider-pct, 0%),
+    var(--noir-ink) 0%,
+    var(--noir-ink) var(--slider-pct, 0%),
     var(--border-hi) var(--slider-pct, 0%),
     var(--border-hi) 100%
   );
@@ -3255,9 +3258,9 @@ textarea.control {
   width: 12px;
   height: 12px;
   border-radius: 1px;
-  border: 1px solid var(--noir-black);
-  background: var(--noir-smoke);
-  box-shadow: 0 0 0 1px rgba(245, 245, 240, 0.28);
+  border: 1px solid var(--noir-ink-inverse);
+  background: var(--noir-ink);
+  box-shadow: 0 0 0 1px rgb(var(--noir-ink-rgb) / 0.28);
   cursor: pointer;
   transition:
     transform var(--noir-motion),
@@ -3266,27 +3269,27 @@ textarea.control {
 .sliderCell input[type="range"]::-webkit-slider-thumb:hover {
   transform: scale(1.15);
   box-shadow:
-    0 0 0 1px rgba(245, 245, 240, 0.55),
-    0 0 0 4px rgba(245, 245, 240, 0.1);
+    0 0 0 1px rgb(var(--noir-ink-rgb) / 0.55),
+    0 0 0 4px rgb(var(--noir-ink-rgb) / 0.1);
 }
 .sliderCell input[type="range"]::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 1px;
-  border: 1px solid var(--noir-black);
-  background: var(--noir-smoke);
-  box-shadow: 0 0 0 1px rgba(245, 245, 240, 0.28);
+  border: 1px solid var(--noir-ink-inverse);
+  background: var(--noir-ink);
+  box-shadow: 0 0 0 1px rgb(var(--noir-ink-rgb) / 0.28);
   cursor: pointer;
 }
 .sliderCell input[type="range"]:focus-visible::-webkit-slider-thumb {
   box-shadow:
-    0 0 0 1px var(--noir-smoke),
-    0 0 0 4px rgba(245, 245, 240, 0.16);
+    0 0 0 1px var(--noir-ink),
+    0 0 0 4px rgb(var(--noir-ink-rgb) / 0.16);
 }
 .sliderCell input[type="range"]:focus-visible::-moz-range-thumb {
   box-shadow:
-    0 0 0 1px var(--noir-smoke),
-    0 0 0 4px rgba(245, 245, 240, 0.16);
+    0 0 0 1px var(--noir-ink),
+    0 0 0 4px rgb(var(--noir-ink-rgb) / 0.16);
 }
 .sliderCell input[type="range"]:disabled {
   opacity: 0.38;
@@ -3299,7 +3302,7 @@ textarea.control {
 }
 .sliderCell .sliderReset:hover {
   border-color: var(--noir-edge);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 
 /* secondary chrome still used by background, captions and inspector tabs */
@@ -3318,11 +3321,11 @@ textarea.control {
 .bgThumb[aria-pressed="true"],
 .bgThumb[data-active="true"],
 .bgThumb[aria-checked="true"] {
-  border-color: var(--noir-smoke);
-  box-shadow: inset 0 0 0 1px var(--noir-smoke);
+  border-color: var(--noir-ink);
+  box-shadow: inset 0 0 0 1px var(--noir-ink);
 }
 .paneTabs button:hover:not(.isActive) {
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
   background: var(--noir-veil);
 }
 .actionMenu,
@@ -3330,9 +3333,9 @@ textarea.control {
 .laneSwitch,
 .captionTabs {
   border-radius: 4px;
-  border: 1px solid var(--noir-line);
+  border: 1px solid var(--border);
   background: var(--noir-shaft-soft), var(--surface-1);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 60px rgb(var(--noir-shadow-rgb) / calc(0.7 * var(--noir-shadow-scale)));
 }
 .actionMenuRow,
 .laneSwitchBtn,
@@ -3343,7 +3346,7 @@ textarea.control {
 .laneSwitchBtn:hover,
 .captionTab:hover {
   background: var(--noir-veil);
-  color: var(--noir-smoke);
+  color: var(--noir-ink);
 }
 .statusPill {
   border-radius: 2px;
@@ -3356,7 +3359,7 @@ textarea.control {
 .framingZoom {
   border-radius: 2px;
   background: rgba(10, 10, 10, 0.78);
-  border: 1px solid var(--noir-edge);
+  border: 1px solid rgba(245, 245, 240, 0.3);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.02em;
@@ -3364,9 +3367,9 @@ textarea.control {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-editor-theme="film-noir"] *,
-  [data-editor-theme="film-noir"] *::before,
-  [data-editor-theme="film-noir"] *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

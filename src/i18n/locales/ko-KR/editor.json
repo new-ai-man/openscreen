@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "홈",
+		"recordAgain": "다시 녹화",
+		"recordAgainTip": "녹화 컨트롤 바를 열어 새 녹화 시작",
 		"toggleChatPanel": "채팅 패널",
 		"openProject": "프로젝트 열기",
 		"newProject": "새 프로젝트",

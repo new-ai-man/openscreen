@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Startseite",
+		"recordAgain": "Neu aufnehmen",
+		"recordAgainTip": "Aufnahmeleiste öffnen und eine neue Aufnahme starten",
 		"toggleChatPanel": "Chat-Panel",
 		"openProject": "Projekt öffnen",
 		"newProject": "Neues Projekt",

@@ -468,7 +468,7 @@ export function NewEditorShell() {
 	const [editClipTarget, setEditClipTarget] = useState<AxcutClip | null>(null);
 	const [exportOpen, setExportOpen] = useState(false);
 	const [unsavedPrompt, setUnsavedPrompt] = useState<{
-		action: "close" | "new" | "open" | "record";
+		action: "close" | "new" | "open" | "record" | "home";
 		resolve: (choice: UnsavedChoice) => void;
 	} | null>(null);
 	const unsavedPromptRef = useRef<typeof unsavedPrompt>(null);
@@ -564,7 +564,7 @@ export function NewEditorShell() {
 	});
 
 	const promptUnsaved = useCallback(
-		(action: "close" | "new" | "open" | "record"): Promise<UnsavedChoice> => {
+		(action: "close" | "new" | "open" | "record" | "home"): Promise<UnsavedChoice> => {
 			// A native close can supersede an Open/New prompt, including its pending Save.
 			// Settle that request before replacing the only dialog/resolver slot.
 			unsavedPromptRef.current?.resolve("cancel");
@@ -581,6 +581,22 @@ export function NewEditorShell() {
 		},
 		[],
 	);
+
+	const handleRecordAgain = useCallback(async () => {
+		if ((await promptUnsaved("record")) === "cancel") return;
+		void window.electronAPI?.startNewRecording?.().catch((err) => {
+			console.warn("[editor] failed to start a new recording:", err);
+		});
+	}, [promptUnsaved]);
+
+	const handleGoHome = useCallback(async () => {
+		if ((await promptUnsaved("home")) === "cancel") return;
+		try {
+			await window.electronAPI?.switchToHome?.();
+		} catch (err) {
+			console.warn("[editor] failed to switch to home:", err);
+		}
+	}, [promptUnsaved]);
 	const projectRequestPendingRef = useRef(false);
 	const requestProjectDialog = useCallback(
 		async (action: "new" | "open") => {
@@ -1267,7 +1283,7 @@ export function NewEditorShell() {
 		(choice: UnsavedChoice) => {
 			if (!unsavedPrompt) return;
 			const prompt = unsavedPrompt;
-			const { action, resolve } = unsavedPrompt;
+			const { resolve } = unsavedPrompt;
 			const settle = (result: UnsavedChoice) => {
 				if (unsavedPromptRef.current === prompt) unsavedPromptRef.current = null;
 				resolve(result);
@@ -1293,11 +1309,6 @@ export function NewEditorShell() {
 					}
 				}
 				if (unsavedPromptRef.current !== prompt) return;
-				if (action === "record") {
-					void window.electronAPI?.startNewRecording?.().catch((err) => {
-						console.warn("[editor] failed to start a new recording:", err);
-					});
-				}
 				settle(choice);
 			})();
 		},
@@ -2201,7 +2212,6 @@ export function NewEditorShell() {
 	return (
 		<div
 			className={v4.app}
-			data-editor-theme="film-noir"
 			data-chat-layout={chatIsSidebar ? "sidebar" : "inline"}
 			style={
 				{
@@ -2225,6 +2235,8 @@ export function NewEditorShell() {
 				canRedo={redoStack.length > 0}
 				chatOpen={chatOpen}
 				actions={{
+					goHome: () => void handleGoHome(),
+					recordAgain: () => void handleRecordAgain(),
 					openProject: () => void requestProjectDialog("open"),
 					manageRecordings: () => setManageRecordingsOpen(true),
 					newProject: () => void requestProjectDialog("new"),

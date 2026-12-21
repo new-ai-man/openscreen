@@ -102,12 +102,12 @@
 .preset:hover:not(:disabled) {
 	border-color: var(--border-hi);
 	background: var(--surface-2);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .preset[aria-pressed="true"] {
 	border-color: var(--noir-edge-hi);
 	background: var(--surface-2);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
 }
 .mini {
@@ -129,7 +129,7 @@
 }
 .segment:hover {
 	border-color: var(--noir-edge);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .segment[aria-pressed="true"] {
 	outline: 2px solid var(--fg-emphasis);

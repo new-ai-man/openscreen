@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "خانه",
+		"recordAgain": "ضبط دوباره",
+		"recordAgainTip": "برای شروع ضبط جدید، نوار ضبط را باز کنید",
 		"toggleChatPanel": "پنل گفت‌وگو",
 		"openProject": "باز کردن پروژه",
 		"newProject": "پروژهٔ جدید",

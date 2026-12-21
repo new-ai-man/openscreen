@@ -62,6 +62,8 @@ function TopBar() {
 			canRedo={false}
 			chatOpen={false}
 			actions={{
+				goHome: noop,
+				recordAgain: noop,
 				openProject: noop,
 				manageRecordings: noop,
 				newProject: noop,

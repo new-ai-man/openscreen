@@ -49,8 +49,8 @@ export function SourceSelector() {
 				style={{ minHeight: "100vh" }}
 			>
 				<div className="text-center">
-					<div className="animate-spin duration-500 rounded-[50%] h-6 w-6 border-2 border-b-transparent border-[#10b981] mx-auto mb-2" />
-					<p className="text-xs text-[#828c99]">{t("sourceSelector.loading")}</p>
+					<div className="animate-spin duration-500 rounded-[50%] h-6 w-6 border-2 border-b-transparent border-[var(--accent)] mx-auto mb-2" />
+					<p className="text-xs text-[var(--muted)]">{t("sourceSelector.loading")}</p>
 				</div>
 			</div>
 		);
@@ -63,15 +63,17 @@ export function SourceSelector() {
 				style={{ minHeight: "100vh" }}
 			>
 				<div className="max-w-[320px] px-6 text-center">
-					<h2 className="text-sm font-semibold text-[#ffffff]">{t("sourceSelector.emptyTitle")}</h2>
-					<p className="mt-2 text-xs leading-5 text-[#828c99]">
+					<h2 className="text-sm font-semibold text-[var(--fg-emphasis)]">
+						{t("sourceSelector.emptyTitle")}
+					</h2>
+					<p className="mt-2 text-xs leading-5 text-[var(--muted)]">
 						{loadFailed
 							? t("sourceSelector.loadFailedDescription")
 							: t("sourceSelector.emptyDescription")}
 					</p>
 					<Button
 						onClick={() => void fetchSources()}
-						className="mt-4 h-9 rounded-[9px] bg-[#10b981] px-5 text-[13px] font-semibold text-[#08090d] transition-transform duration-150 hover:bg-[#10b981]/85 active:scale-95"
+						className="mt-4 h-9 rounded-[2px] bg-[var(--accent)] px-5 text-[13px] font-semibold text-[var(--accent-on)] transition-transform duration-150 hover:bg-[var(--accent)]/85 active:scale-95"
 					>
 						{tc("actions.reload")}
 					</Button>

@@ -67,6 +67,7 @@
 			"closeBody": "Je project bevat niet-opgeslagen wijzigingen. Sla ze nu op, negeer ze of blijf in de editor.",
 			"newTitle": "Wijzigingen opslaan voordat je een nieuw project maakt?",
 			"openTitle": "Wijzigingen opslaan voordat je een ander project opent?",
+			"homeTitle": "Wijzigingen opslaan voordat je terugkeert naar Start?",
 			"recordTitle": "Wijzigingen opslaan voordat je een nieuwe opname start?",
 			"sharedBody": "Het huidige project bevat niet-opgeslagen wijzigingen. Sla ze eerst op, negeer ze of annuleer.",
 			"notSavedYet": "Het huidige project is nog niet op schijf opgeslagen.",

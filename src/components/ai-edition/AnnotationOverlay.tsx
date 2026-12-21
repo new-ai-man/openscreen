@@ -229,16 +229,22 @@ export function AnnotationOverlay({
 			// Un texte garde sa forme : sa boîte est celle de ses mots, seule la taille change. Une
 			// flèche aussi : elle ne s'étire pas, elle grandit.
 			lockAspectRatio={isText || arrow !== null}
-			className={cn(isSelected && "ring-2 ring-[#34B27B] ring-offset-2 ring-offset-transparent")}
+			className={cn(
+				isSelected && "ring-2 ring-[color:var(--accent)] ring-offset-2 ring-offset-transparent",
+			)}
 			style={{
 				zIndex: isSelectedBoost ? zIndex + 1000 : zIndex,
 				// Unselected annotations still need to take the click that selects them: the
 				// native compositor draws the pixels, so this DOM box is their only hit target.
 				pointerEvents: "auto",
 				cursor: isSelected ? "move" : "pointer",
-				border: isSelected ? "2px solid rgba(52, 178, 123, 0.8)" : "none",
-				backgroundColor: isSelected ? "rgba(52, 178, 123, 0.1)" : "transparent",
-				boxShadow: isSelected ? "0 0 0 1px rgba(52, 178, 123, 0.35)" : "none",
+				border: isSelected ? "2px solid var(--accent)" : "none",
+				backgroundColor: isSelected
+					? "color-mix(in srgb, var(--accent) 10%, transparent)"
+					: "transparent",
+				boxShadow: isSelected
+					? "0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent)"
+					: "none",
 			}}
 			// Un texte et une flèche ne se tirent que par leurs coins, qui les agrandissent.
 			enableResizing={isSelected ? (isText || arrow ? CORNERS_ONLY : true) : false}
@@ -247,8 +253,8 @@ export function AnnotationOverlay({
 				topLeft: {
 					width: "12px",
 					height: "12px",
-					backgroundColor: isSelected ? "white" : "transparent",
-					border: isSelected ? "2px solid #34B27B" : "none",
+					backgroundColor: isSelected ? "var(--surface-hi)" : "transparent",
+					border: isSelected ? "2px solid var(--accent)" : "none",
 					borderRadius: "50%",
 					left: "-6px",
 					top: "-6px",
@@ -257,8 +263,8 @@ export function AnnotationOverlay({
 				topRight: {
 					width: "12px",
 					height: "12px",
-					backgroundColor: isSelected ? "white" : "transparent",
-					border: isSelected ? "2px solid #34B27B" : "none",
+					backgroundColor: isSelected ? "var(--surface-hi)" : "transparent",
+					border: isSelected ? "2px solid var(--accent)" : "none",
 					borderRadius: "50%",
 					right: "-6px",
 					top: "-6px",
@@ -267,8 +273,8 @@ export function AnnotationOverlay({
 				bottomLeft: {
 					width: "12px",
 					height: "12px",
-					backgroundColor: isSelected ? "white" : "transparent",
-					border: isSelected ? "2px solid #34B27B" : "none",
+					backgroundColor: isSelected ? "var(--surface-hi)" : "transparent",
+					border: isSelected ? "2px solid var(--accent)" : "none",
 					borderRadius: "50%",
 					left: "-6px",
 					bottom: "-6px",
@@ -277,8 +283,8 @@ export function AnnotationOverlay({
 				bottomRight: {
 					width: "12px",
 					height: "12px",
-					backgroundColor: isSelected ? "white" : "transparent",
-					border: isSelected ? "2px solid #34B27B" : "none",
+					backgroundColor: isSelected ? "var(--surface-hi)" : "transparent",
+					border: isSelected ? "2px solid var(--accent)" : "none",
 					borderRadius: "50%",
 					right: "-6px",
 					bottom: "-6px",

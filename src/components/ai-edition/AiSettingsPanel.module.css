@@ -130,18 +130,18 @@
 }
 
 /* Film Noir — AI settings surface */
-:global([data-editor-theme="film-noir"]) .tabs { border-radius: 4px; border-color: var(--noir-line); background: var(--surface); }
-:global([data-editor-theme="film-noir"]) .tab { border-radius: 2px; }
-:global([data-editor-theme="film-noir"]) .tabActive { background: var(--surface-2); color: var(--fg); }
-:global([data-editor-theme="film-noir"]) .panel { border-radius: 4px; border-color: var(--noir-line); background: var(--surface-1); }
-:global([data-editor-theme="film-noir"]) .switch {
+.tabs { border-radius: 4px; border-color: var(--border); background: var(--surface); }
+.tab { border-radius: 2px; }
+.tabActive { background: var(--surface-2); color: var(--fg); }
+.panel { border-radius: 4px; border-color: var(--border); background: var(--surface-1); }
+.switch {
 	width: 34px;
 	height: 18px;
 	border-radius: 2px;
 	border-color: var(--noir-edge);
 	background: var(--surface);
 }
-:global([data-editor-theme="film-noir"]) .switchThumb {
+.switchThumb {
 	top: 2px;
 	left: 2px;
 	width: 12px;
@@ -149,5 +149,5 @@
 	border-radius: 1px;
 	background: var(--muted);
 }
-:global([data-editor-theme="film-noir"]) .switchOn { border-color: var(--noir-smoke); background: var(--noir-smoke); }
-:global([data-editor-theme="film-noir"]) .switchOn .switchThumb { transform: translateX(16px); background: var(--noir-black); }
+.switchOn { border-color: var(--noir-ink); background: var(--noir-ink); }
+.switchOn .switchThumb { transform: translateX(16px); background: var(--noir-ink-inverse); }

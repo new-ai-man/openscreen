@@ -293,10 +293,10 @@
 .controlBtn[aria-expanded="true"],
 .cameraSwitch:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .cameraOn {
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .ratioText {
 	font-family: var(--font-mono);
@@ -307,7 +307,7 @@
 /* Camera is a regular header toggle (icon + label), not a settings-style track. */
 .cameraSwitch[aria-checked="true"] {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .menuHeading {
 	font-family: var(--font-body);

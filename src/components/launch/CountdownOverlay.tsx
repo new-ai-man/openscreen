@@ -97,9 +97,9 @@ export function CountdownOverlay() {
 
 	return (
 		<div className="w-screen h-screen bg-transparent flex items-center justify-center pointer-events-none select-none">
-			<div className="flex items-center justify-center w-40 h-40 rounded-full bg-black/50">
+			<div className="flex items-center justify-center w-40 h-40 rounded-[4px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.85)] backdrop-blur-md">
 				<div
-					className="text-white/90 text-[80px] font-bold leading-none tabular-nums"
+					className="text-[var(--noir-smoke)] text-[80px] font-bold leading-none tabular-nums"
 					style={{ textShadow: "0 4px 24px rgba(0, 0, 0, 0.65)" }}
 				>
 					{value}

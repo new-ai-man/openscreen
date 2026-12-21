@@ -70,9 +70,9 @@ function ToolbarButton({
 				data-testid={testId}
 				onClick={onClick}
 				className={cn(
-					"inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 text-xs font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30",
+					"inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-[2px] border-0 bg-transparent px-1.5 text-xs font-medium text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--noir-brass)] disabled:cursor-not-allowed disabled:opacity-30",
 					(active || highlighted) &&
-						"bg-white text-slate-900 hover:bg-white/90 hover:text-slate-900",
+						"bg-[var(--noir-smoke)] text-[var(--noir-black)] hover:bg-[rgb(var(--noir-smoke-rgb)/0.9)] hover:text-[var(--noir-black)]",
 					className,
 				)}
 			>
@@ -169,7 +169,7 @@ export function NotesToolbar({
 				role="group"
 				aria-label={t("tooltips.notesToolbar.modeGroup")}
 				data-testid="notes-mode-controls"
-				className="notes-no-drag flex shrink-0 items-center gap-0.5 rounded-lg bg-white/[0.06] p-0.5"
+				className="notes-no-drag flex shrink-0 items-center gap-0.5 rounded-[2px] bg-[rgb(var(--noir-smoke-rgb)/0.08)] p-0.5"
 			>
 				{MODE_OPTIONS.map(({ mode: optionMode, labelKey, tipKey }) => {
 					const active = mode === optionMode;
@@ -190,7 +190,7 @@ export function NotesToolbar({
 										onClick={() =>
 											onSelectFollowDriver(followDriver === "speech" ? "volume" : "speech")
 										}
-										className="notes-no-drag inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full border-0 bg-sky-400/15 px-1.5 text-[10px] font-medium text-sky-100 transition-colors hover:bg-sky-400/25 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+										className="notes-no-drag inline-flex h-5 shrink-0 items-center gap-0.5 rounded-[2px] border border-[rgb(var(--noir-brass-rgb)/0.3)] bg-[rgb(var(--noir-brass-rgb)/0.15)] px-1.5 text-[10px] font-medium text-[var(--noir-brass-hi)] transition-colors hover:bg-[rgb(var(--noir-brass-rgb)/0.25)] hover:text-[var(--noir-smoke)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--noir-brass)]"
 									>
 										<ArrowLeftRight size={10} aria-hidden="true" />
 										<span>{t(driverShortKey)}</span>
@@ -204,8 +204,9 @@ export function NotesToolbar({
 									aria-pressed={active}
 									onClick={() => onSelectMode(optionMode)}
 									className={cn(
-										"inline-flex h-7 shrink-0 items-center rounded-md border-0 bg-transparent px-1 text-[11px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70",
-										active && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
+										"inline-flex h-7 shrink-0 items-center rounded-[2px] border-0 bg-transparent px-1 text-[11px] font-medium text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--noir-brass)]",
+										active &&
+											"bg-[var(--noir-smoke)] text-[var(--noir-black)] hover:bg-[var(--noir-smoke)] hover:text-[var(--noir-black)]",
 									)}
 								>
 									{label}
@@ -215,7 +216,10 @@ export function NotesToolbar({
 							mode === "follow" &&
 							followDriver &&
 							onSelectFollowDriver ? (
-								<span className="mx-0.5 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
+								<span
+									className="mx-0.5 h-4 w-px shrink-0 bg-[rgb(var(--noir-smoke-rgb)/0.2)]"
+									aria-hidden="true"
+								/>
 							) : null}
 						</Fragment>
 					);
@@ -245,7 +249,7 @@ export function NotesWindowActions({
 	const tCommon = useScopedT("common");
 	const editLabel = isEditing ? tCommon("actions.done") : tCommon("actions.edit");
 	const actionClass =
-		"inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70";
+		"inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] border-0 bg-transparent text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--noir-brass)]";
 
 	return (
 		<div data-testid="notes-window-actions" className="flex items-center gap-0.5">
@@ -267,7 +271,8 @@ export function NotesWindowActions({
 					onClick={onToggleEditing}
 					className={cn(
 						actionClass,
-						isEditing && "bg-white text-slate-900 hover:bg-white/90 hover:text-slate-900",
+						isEditing &&
+							"bg-[var(--noir-smoke)] text-[var(--noir-black)] hover:bg-[rgb(var(--noir-smoke-rgb)/0.9)] hover:text-[var(--noir-black)]",
 					)}
 				>
 					{isEditing ? <Check size={14} /> : <Pencil size={13} />}
@@ -281,7 +286,8 @@ export function NotesWindowActions({
 					onClick={onToggleSettings}
 					className={cn(
 						actionClass,
-						settingsOpen && "bg-white text-slate-900 hover:bg-white/90 hover:text-slate-900",
+						settingsOpen &&
+							"bg-[var(--noir-smoke)] text-[var(--noir-black)] hover:bg-[rgb(var(--noir-smoke-rgb)/0.9)] hover:text-[var(--noir-black)]",
 					)}
 				>
 					<Settings2 size={14} />
@@ -338,7 +344,7 @@ export function NotesControlDock({
 					disabled={!editor}
 					data-teleprompter-control=""
 					onClick={manualMode ? onBackToTop : onTogglePlaying}
-					className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-0 bg-white text-slate-900 transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-30"
+					className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border-0 bg-[var(--noir-smoke)] text-[var(--noir-black)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.9)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--noir-brass)] disabled:cursor-not-allowed disabled:opacity-30"
 				>
 					{manualMode ? (
 						<ArrowUpToLine size={15} />
@@ -366,7 +372,7 @@ export function NotesControlDock({
 					>
 						<Minus size={13} />
 					</ToolbarButton>
-					<output className="min-w-10 whitespace-nowrap text-center text-[11px] tabular-nums text-white/85">
+					<output className="min-w-10 whitespace-nowrap text-center text-[11px] tabular-nums text-[var(--noir-smoke)]">
 						{tCommon("units.pixelsPerSecond", { value: numberFormatter.format(speed) })}
 					</output>
 					<ToolbarButton
@@ -425,7 +431,7 @@ export function NotesFormatBar({ editor, disabled = false }: NotesFormatBarProps
 	return (
 		<div
 			data-testid="notes-formatting-controls"
-			className="pointer-events-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto no-scrollbar rounded-xl border border-white/10 bg-black/45 p-1 backdrop-blur-md"
+			className="pointer-events-auto flex w-fit max-w-full items-center gap-0.5 overflow-x-auto no-scrollbar rounded-[3px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.72)] p-1 backdrop-blur-md"
 		>
 			{formatButton(
 				"bold",
@@ -451,7 +457,10 @@ export function NotesFormatBar({ editor, disabled = false }: NotesFormatBarProps
 				() => editor?.chain().focus().toggleStrike().run(),
 				<Strikethrough size={15} />,
 			)}
-			<span className="mx-0.5 h-5 w-px shrink-0 bg-white/15" aria-hidden="true" />
+			<span
+				className="mx-0.5 h-5 w-px shrink-0 bg-[rgb(var(--noir-smoke-rgb)/0.2)]"
+				aria-hidden="true"
+			/>
 			{formatButton(
 				"bulletList",
 				"tooltips.notesToolbar.bulletList",
@@ -468,7 +477,10 @@ export function NotesFormatBar({ editor, disabled = false }: NotesFormatBarProps
 				() => editor?.chain().focus().toggleOrderedList().run(),
 				<ListOrdered size={15} />,
 			)}
-			<span className="mx-0.5 h-5 w-px shrink-0 bg-white/15" aria-hidden="true" />
+			<span
+				className="mx-0.5 h-5 w-px shrink-0 bg-[rgb(var(--noir-smoke-rgb)/0.2)]"
+				aria-hidden="true"
+			/>
 			{formatButton(
 				"blockquote",
 				"tooltips.notesToolbar.blockquote",

@@ -1269,6 +1269,8 @@ export function registerIpcHandlers(
 	/** Opens the recording-settings dialog window (the HUD's settings button). */
 	createRecSettingsWindow?: () => BrowserWindow,
 	getRecSettingsWindow?: () => BrowserWindow | null,
+	/** Returns to the launcher/home window (the editor's Home button). */
+	_switchToHome?: () => void,
 ) {
 	/** The HUD is recording a take, the user's or an MCP client's. Set by `setAppRecording` only. */
 	let appRecording = false;
@@ -1843,6 +1845,11 @@ export function registerIpcHandlers(
 
 	ipcMain.handle("switch-to-hud", () => {
 		_switchToHud?.();
+		return { success: true };
+	});
+
+	ipcMain.handle("switch-to-home", () => {
+		_switchToHome?.();
 		return { success: true };
 	});
 

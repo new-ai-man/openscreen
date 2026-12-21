@@ -90,7 +90,7 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 	return (
 		<div
 			data-testid="notes-ai-panel"
-			className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm"
+			className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-[rgb(var(--noir-black-rgb)/0.65)] p-3 backdrop-blur-sm"
 			onMouseDown={(event) => {
 				if (event.target === event.currentTarget && !generating) {
 					onClose();
@@ -101,11 +101,11 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 				role="dialog"
 				aria-modal="true"
 				aria-label={t("tooltips.notesToolbar.aiTitle")}
-				className="flex w-full max-w-[22rem] flex-col gap-3 rounded-2xl border border-white/10 bg-[#14171c] p-3.5 text-white shadow-2xl"
+				className="flex w-full max-w-[22rem] flex-col gap-3 rounded-[4px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[var(--noir-black)] p-4 text-[var(--noir-smoke)] shadow-[0_24px_70px_rgba(0,0,0,0.65)]"
 			>
 				<div className="flex items-center justify-between gap-2">
 					<div className="flex items-center gap-2">
-						<Sparkles size={16} className="text-amber-300" />
+						<Sparkles size={16} className="text-[var(--noir-brass)]" />
 						<h2 className="text-sm font-semibold">{t("tooltips.notesToolbar.aiTitle")}</h2>
 					</div>
 					<button
@@ -113,19 +113,19 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 						aria-label={tCommon("actions.close")}
 						disabled={generating}
 						onClick={onClose}
-						className="inline-flex h-7 w-7 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+						className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border-0 bg-transparent text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)] disabled:opacity-40"
 					>
 						<X size={15} />
 					</button>
 				</div>
 
 				{status === null ? (
-					<div className="flex items-center gap-2 text-xs text-white/60">
+					<div className="flex items-center gap-2 text-xs text-[var(--noir-mute)]">
 						<Loader2 size={14} className="animate-spin" />
 						<span>{t("tooltips.notesToolbar.aiChecking")}</span>
 					</div>
 				) : configured ? (
-					<div className="text-xs text-white/55">
+					<div className="text-xs text-[var(--noir-dim)]">
 						{t("tooltips.notesToolbar.aiModel", {
 							model:
 								status.providerLabel && status.model
@@ -134,13 +134,13 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 						})}
 					</div>
 				) : (
-					<div className="rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-2 text-xs leading-relaxed text-amber-100/90">
+					<div className="rounded-[2px] border border-[rgb(var(--noir-brass-rgb)/0.3)] bg-[rgb(var(--noir-brass-rgb)/0.1)] px-2.5 py-2 text-xs leading-relaxed text-[var(--noir-brass-pale)]">
 						{t("tooltips.notesToolbar.aiNotConfigured")}
 					</div>
 				)}
 
 				<div className="flex flex-col gap-1.5">
-					<label className="text-xs text-white/75" htmlFor="notes-ai-prompt">
+					<label className="text-xs text-[var(--noir-silver)]" htmlFor="notes-ai-prompt">
 						{t("tooltips.notesToolbar.aiPromptLabel")}
 					</label>
 					<textarea
@@ -150,7 +150,7 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 						placeholder={t("tooltips.notesToolbar.aiPromptPlaceholder")}
 						disabled={generating}
 						rows={3}
-						className="w-full resize-none rounded-lg border border-white/10 bg-black/30 px-2.5 py-2 text-sm text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+						className="w-full resize-none rounded-[2px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.5)] px-2.5 py-2 text-sm text-[var(--noir-smoke)] placeholder:text-[var(--noir-faint)] focus:border-[var(--noir-brass)] focus:outline-none"
 					/>
 				</div>
 
@@ -158,7 +158,7 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 					<div
 						role="group"
 						aria-label={t("tooltips.notesToolbar.aiInsertMode")}
-						className="flex items-center gap-1 rounded-lg bg-white/[0.06] p-0.5"
+						className="flex items-center gap-1 rounded-[2px] border border-[rgb(var(--noir-smoke-rgb)/0.1)] bg-[rgb(var(--noir-smoke-rgb)/0.05)] p-0.5"
 					>
 						<button
 							type="button"
@@ -166,8 +166,9 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 							onClick={() => setAppend(false)}
 							disabled={generating}
 							className={cn(
-								"flex-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white",
-								!append && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
+								"flex-1 rounded-[2px] border-0 bg-transparent px-2 py-1 text-xs font-medium text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)]",
+								!append &&
+									"bg-[var(--noir-smoke)] text-[var(--noir-black)] hover:bg-[var(--noir-smoke)] hover:text-[var(--noir-black)]",
 							)}
 						>
 							{t("tooltips.notesToolbar.aiReplace")}
@@ -178,8 +179,9 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 							onClick={() => setAppend(true)}
 							disabled={generating}
 							className={cn(
-								"flex-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white",
-								append && "bg-white text-slate-900 hover:bg-white hover:text-slate-900",
+								"flex-1 rounded-[2px] border-0 bg-transparent px-2 py-1 text-xs font-medium text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)]",
+								append &&
+									"bg-[var(--noir-smoke)] text-[var(--noir-black)] hover:bg-[var(--noir-smoke)] hover:text-[var(--noir-black)]",
 							)}
 						>
 							{t("tooltips.notesToolbar.aiAppend")}
@@ -190,7 +192,7 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 				{error && (
 					<div
 						role="alert"
-						className="rounded-lg border border-red-400/25 bg-red-400/10 px-2.5 py-2 text-xs leading-relaxed text-red-100/90"
+						className="rounded-[2px] border border-[rgb(var(--noir-crimson-rgb)/0.35)] bg-[rgb(var(--noir-crimson-rgb)/0.12)] px-2.5 py-2 text-xs leading-relaxed text-[var(--noir-crimson-pale)]"
 					>
 						{error}
 					</div>
@@ -201,7 +203,7 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 						type="button"
 						disabled={generating}
 						onClick={onClose}
-						className="rounded-md border-0 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15 disabled:opacity-40"
+						className="rounded-[2px] border-0 border border-[rgb(var(--noir-smoke-rgb)/0.2)] bg-[rgb(var(--noir-smoke-rgb)/0.08)] px-3 py-1.5 text-xs font-medium text-[var(--noir-smoke)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.16)] disabled:opacity-40"
 					>
 						{tCommon("actions.cancel")}
 					</button>
@@ -211,7 +213,7 @@ export function NotesAiPanel({ hasContent, onClose, onApply, onGenerate }: Notes
 						onClick={() => {
 							void handleGenerate();
 						}}
-						className="inline-flex items-center gap-1.5 rounded-md border-0 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
+						className="inline-flex items-center gap-1.5 rounded-[2px] border-0 bg-[var(--noir-smoke)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--noir-black)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.9)] disabled:cursor-not-allowed disabled:opacity-40"
 					>
 						{generating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
 						<span>

@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "الرئيسية",
+		"recordAgain": "إعادة التسجيل",
+		"recordAgainTip": "افتح شريط التسجيل لبدء تسجيل جديد",
 		"toggleChatPanel": "لوحة الدردشة",
 		"openProject": "فتح مشروع",
 		"newProject": "مشروع جديد",

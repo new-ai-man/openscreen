@@ -5,6 +5,7 @@ import {
 	FolderOpen,
 	FolderPlus,
 	HardDrive,
+	House,
 	Info,
 	Keyboard,
 	Languages,
@@ -13,6 +14,7 @@ import {
 	PanelRight,
 	Redo2,
 	RefreshCw,
+	RotateCcw,
 	Save,
 	Settings,
 	Sparkles,
@@ -35,6 +37,8 @@ import { StylePresetsMenu } from "../StylePresetsMenu";
 import styles from "./EditorShellV4.module.css";
 
 export interface TopBarActions {
+	goHome: () => void;
+	recordAgain: () => void;
 	openProject: () => void;
 	manageRecordings: () => void;
 	newProject: () => void;
@@ -93,6 +97,17 @@ export function EditorTopBar({
 			    frees the middle for the project name. */}
 			<div className={styles.topbarLeft}>
 				<AppMenu actions={actions} />
+				<Tooltip content={t("topbar.home")}>
+					<button
+						type="button"
+						className={styles.iconBtn}
+						aria-label={t("topbar.home")}
+						data-testid="topbar-home"
+						onClick={actions.goHome}
+					>
+						<House size={16} />
+					</button>
+				</Tooltip>
 				<span className={styles.sep} aria-hidden />
 				{/* Always mounted, disabled when there is nothing to step to: the bar keeps its width
 				    and the pair reads as the history it is. Same handlers as Ctrl+Z / Ctrl+Shift+Z. */}
@@ -161,6 +176,18 @@ export function EditorTopBar({
 						</button>
 					</Tooltip>
 				) : null}
+				<Tooltip content={t("topbar.recordAgainTip")}>
+					<button
+						type="button"
+						className={`${styles.ghostBtn} ${styles.recordAgainBtn}`}
+						aria-label={t("topbar.recordAgain")}
+						data-testid="topbar-record-again"
+						onClick={actions.recordAgain}
+					>
+						<RotateCcw size={14} />
+						<span className={styles.recordAgainLabel}>{t("topbar.recordAgain")}</span>
+					</button>
+				</Tooltip>
 				<button
 					type="button"
 					className={styles.exportBtn}

@@ -29,7 +29,7 @@
 .segButton:focus-visible,
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible {
-	outline: 2px solid var(--accent-border, rgba(16, 185, 129, 0.5));
+	outline: 2px solid var(--accent);
 	outline-offset: 1px;
 }
 
@@ -57,9 +57,9 @@
 	width: 100%;
 	padding: 8px 10px;
 	border: 1px solid transparent;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
-	color: var(--fg-2, #e9edf3);
+	color: var(--fg-2);
 	font-family: inherit;
 	font-size: 12.5px;
 	font-weight: 500;
@@ -69,13 +69,13 @@
 }
 
 .navItem:hover {
-	background: var(--surface-2, #232830);
+	background: var(--surface-2);
 }
 
 .navItemActive {
-	background: var(--accent-soft, rgba(16, 185, 129, 0.12));
-	border-color: var(--accent-border, rgba(16, 185, 129, 0.35));
-	color: var(--fg, #f5f7fa);
+	background: var(--accent-soft);
+	border-color: var(--accent-border);
+	color: var(--fg-emphasis);
 }
 
 .navIcon {
@@ -85,7 +85,7 @@
 }
 
 .navItemActive .navIcon {
-	color: var(--brand, #10b981);
+	color: var(--accent);
 }
 
 .sidebarFooter {
@@ -94,7 +94,7 @@
 }
 
 .version {
-	color: var(--muted, #8a94a6);
+	color: var(--muted);
 	font-size: 11.5px;
 }
 
@@ -104,7 +104,7 @@
 	overflow-y: auto;
 	padding: 20px 24px 28px;
 	scrollbar-width: thin;
-	scrollbar-color: var(--border-hi, #333a45) transparent;
+	scrollbar-color: var(--border-hi) transparent;
 }
 
 .mainFull {
@@ -149,13 +149,13 @@
 	align-items: center;
 	gap: 8px;
 	margin: 0 0 10px;
-	color: var(--fg, #f5f7fa);
+	color: var(--fg-emphasis);
 	font-size: 13px;
 	font-weight: 600;
 }
 
 .subSectionTitle svg {
-	color: var(--brand, #10b981);
+	color: var(--accent);
 }
 
 .switch {
@@ -165,16 +165,16 @@
 	width: 38px;
 	height: 22px;
 	padding: 0;
-	border: 1px solid var(--border, #242932);
-	border-radius: 999px;
-	background: var(--surface-2, #232830);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	background: var(--surface-2);
 	cursor: pointer;
 	transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .switchOn {
-	border-color: var(--brand, #10b981);
-	background: var(--brand, #10b981);
+	border-color: var(--accent);
+	background: var(--accent);
 }
 
 .switchThumb {
@@ -183,9 +183,9 @@
 	left: 2px;
 	width: 16px;
 	height: 16px;
-	border-radius: 50%;
-	background: #ffffff;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+	border-radius: 1px;
+	background: var(--noir-smoke);
+	box-shadow: 0 1px 2px rgb(var(--noir-shadow-rgb) / calc(0.25 * var(--noir-shadow-scale)));
 	transition: transform 140ms ease;
 }
 
@@ -199,7 +199,7 @@
 }
 
 .switch:focus-visible {
-	outline: 2px solid var(--accent-border, rgba(16, 185, 129, 0.5));
+	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
@@ -207,13 +207,13 @@
 	margin: 0 0 14px;
 	font-size: 16px;
 	font-weight: 600;
-	color: var(--fg, #f5f7fa);
+	color: var(--fg-emphasis);
 }
 
 .group {
-	border: 1px solid var(--border, #242932);
-	border-radius: 12px;
-	background: var(--surface, #14181f);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--surface);
 	margin-bottom: 12px;
 	overflow: hidden;
 }
@@ -227,7 +227,7 @@
 }
 
 .row + .row {
-	border-top: 1px solid var(--border-soft, #1e232b);
+	border-top: 1px solid var(--border-soft);
 }
 
 .rowText {
@@ -253,7 +253,7 @@
 }
 
 .rowLabel {
-	color: var(--fg, #f5f7fa);
+	color: var(--fg-emphasis);
 	font-size: 12.5px;
 	font-weight: 500;
 }
@@ -268,10 +268,10 @@
 	height: 30px;
 	min-width: 160px;
 	padding: 0 8px;
-	border: 1px solid var(--border, #242932);
-	border-radius: 8px;
-	background: var(--surface-hi, #1a1e25);
-	color: var(--fg, #f5f7fa);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	background: var(--surface-hi);
+	color: var(--fg-emphasis);
 	font-family: inherit;
 	font-size: 12.5px;
 }
@@ -280,9 +280,9 @@
 	display: inline-flex;
 	gap: 2px;
 	padding: 2px;
-	border: 1px solid var(--border, #242932);
-	border-radius: 9px;
-	background: var(--surface-1, #11151b);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	background: var(--surface-1);
 }
 
 .segButton {
@@ -292,7 +292,7 @@
 	height: 26px;
 	padding: 0 10px;
 	border: none;
-	border-radius: 7px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	font-family: inherit;
@@ -306,9 +306,9 @@
 }
 
 .segButtonActive {
-	background: var(--surface, #14181f);
-	color: var(--fg, #f5f7fa);
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+	background: var(--surface);
+	color: var(--fg-emphasis);
+	box-shadow: 0 1px 2px rgb(var(--noir-shadow-rgb) / calc(0.18 * var(--noir-shadow-scale)));
 }
 
 .primaryButton,
@@ -319,10 +319,10 @@
 	gap: 6px;
 	height: 30px;
 	padding: 0 12px;
-	border: 1px solid var(--border, #242932);
-	border-radius: 9px;
-	background: var(--surface-hi, #1a1e25);
-	color: var(--fg-2, #e9edf3);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	background: var(--surface-hi);
+	color: var(--fg-2);
 	font-family: inherit;
 	font-size: 12px;
 	font-weight: 500;
@@ -332,18 +332,28 @@
 }
 
 .primaryButton {
-	border-color: var(--accent-border, rgba(16, 185, 129, 0.4));
-	background: var(--accent-soft, rgba(16, 185, 129, 0.12));
-	color: var(--fg, #f5f7fa);
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--accent-on);
 }
 
 .primaryButton:hover,
 .secondaryButton:hover {
-	border-color: var(--border-hi, #333a45);
-	background: var(--surface-2, #232830);
+	border-color: var(--border-hi);
+	background: var(--surface-2);
 }
 
 .secondaryButton:disabled {
 	opacity: 0.55;
 	cursor: default;
+}
+
+.switchOn .switchThumb {
+	background: var(--accent-on);
+}
+
+.primaryButton:hover {
+	border-color: var(--accent);
+	background: var(--accent);
+	filter: var(--noir-lift);
 }

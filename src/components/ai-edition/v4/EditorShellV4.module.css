@@ -130,7 +130,7 @@
 	cursor: pointer;
 	padding: 4px 7px;
 	margin: 0 -7px;
-	border-radius: 9px;
+	border-radius: 2px;
 	transition: background var(--motion-fast) var(--ease);
 }
 .brandBtn:hover,
@@ -250,7 +250,7 @@
 	height: var(--topbar-icon);
 	display: grid;
 	place-items: center;
-	border-radius: 9px;
+	border-radius: 2px;
 	color: var(--muted);
 	background: transparent;
 	border: 0;
@@ -277,7 +277,7 @@
 	gap: 7px;
 	height: 30px;
 	padding: 0 8px 0 10px;
-	border-radius: 9px;
+	border-radius: 2px;
 	background: transparent;
 	border: 1px solid transparent;
 	color: var(--fg-2);
@@ -335,7 +335,7 @@
 	width: calc(100% - 11px);
 	box-sizing: border-box;
 	padding: 0 10px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--accent);
 	background: var(--surface);
 	color: var(--fg);
@@ -379,7 +379,7 @@
 	padding: 3px;
 	background: var(--surface-1);
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	flex-shrink: 0;
 	min-width: fit-content;
 }
@@ -387,7 +387,7 @@
 	padding: 5px 16px;
 	white-space: nowrap;
 	border: 0;
-	border-radius: 9px;
+	border-radius: 4px;
 	background: transparent;
 	color: var(--muted);
 	font-size: 13px;
@@ -455,6 +455,33 @@
 	opacity: 0.5;
 	cursor: not-allowed;
 }
+/* Re-record is secondary navigation: quieter than Export, still readable at a glance. */
+.recordAgainBtn {
+	height: var(--topbar-icon);
+	padding: 0 11px;
+	border: 1px solid var(--border);
+	color: var(--fg-2);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+.recordAgainBtn:hover:not(:disabled) {
+	border-color: var(--border-hi);
+	background: var(--surface-2);
+}
+.recordAgainLabel {
+	white-space: nowrap;
+}
+@media (max-width: 980px) {
+	.recordAgainBtn {
+		width: var(--topbar-icon);
+		padding: 0;
+		justify-content: center;
+	}
+	.recordAgainLabel {
+		display: none;
+	}
+}
 /* Present only while an update waits, so it is quieter than Export: a tint, not a fill. */
 .updateBtn {
 	display: inline-flex;
@@ -462,7 +489,7 @@
 	gap: 6px;
 	height: var(--topbar-icon);
 	padding: 0 12px;
-	border-radius: 10px;
+	border-radius: 2px;
 	background: var(--update-soft);
 	color: var(--update);
 	border: 1px solid transparent;
@@ -603,7 +630,7 @@
 	left: 50%;
 	width: 3px;
 	height: 32px;
-	border-radius: var(--r-pill);
+	border-radius: 1px;
 	transform: translate(-50%, -50%);
 	background: var(--border-hi);
 	opacity: 0.55;
@@ -637,7 +664,7 @@
 	left: 50%;
 	width: 32px;
 	height: 3px;
-	border-radius: var(--r-pill);
+	border-radius: 1px;
 	transform: translate(-50%, -50%);
 	background: var(--border-hi);
 	opacity: 0.55;
@@ -698,7 +725,7 @@
 	height: 24px;
 	padding: 0;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	cursor: grab;
@@ -763,7 +790,7 @@
 	left: 50%;
 	width: 3px;
 	height: 32px;
-	border-radius: var(--r-pill);
+	border-radius: 1px;
 	transform: translate(-50%, -50%);
 	background: var(--border-hi);
 	opacity: 0.55;
@@ -820,7 +847,7 @@
 	height: 36px;
 	display: grid;
 	place-items: center;
-	border-radius: 10px;
+	border-radius: 2px;
 	color: var(--muted);
 	background: transparent;
 	border: 0;
@@ -850,7 +877,7 @@
 	height: 24px;
 	padding: 0;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	cursor: grab;
@@ -888,7 +915,7 @@
 	z-index: 60;
 	pointer-events: none;
 	border: 2px solid transparent;
-	border-radius: 12px;
+	border-radius: 4px;
 	background: transparent;
 }
 .body > [data-dock-state="dragging"]::after {
@@ -939,7 +966,7 @@
 	min-width: 0;
 	padding: 10px 14px;
 	border: 1px solid var(--border);
-	border-radius: 10px;
+	border-radius: 2px;
 	background: var(--surface-1);
 	outline: none;
 	font-size: 13px;
@@ -974,7 +1001,7 @@
 	flex-direction: column;
 	padding: 0;
 	border: 1.5px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	background: var(--surface);
 	overflow: hidden;
 	cursor: grab;
@@ -1047,7 +1074,7 @@
 	margin-top: 8px;
 	padding: 13px;
 	border: 1px dashed var(--border-hi);
-	border-radius: 12px;
+	border-radius: 4px;
 	background: transparent;
 	color: var(--muted);
 	font-size: 13px;
@@ -1069,7 +1096,7 @@
 	padding: 20px 22px;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	overflow-y: auto;
 	scrollbar-width: thin;
 	scrollbar-color: var(--border-hi) transparent;
@@ -1122,7 +1149,7 @@
 	margin: 0;
 	background: var(--surface-2);
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	box-shadow: var(--elev-pop);
 	overflow: hidden;
 	display: grid;
@@ -1161,7 +1188,7 @@
 	width: 24%;
 	max-width: 170px;
 	aspect-ratio: 1 / 1;
-	border-radius: 35%;
+	border-radius: 4px;
 	overflow: hidden;
 	background: var(--bg);
 	border: 1.5px solid var(--border-hi);
@@ -1197,7 +1224,7 @@
 	align-items: center;
 	gap: 8px;
 	padding: 6px 12px 6px 8px;
-	border-radius: 9999px;
+	border-radius: 2px;
 	background: rgba(8, 10, 13, 0.5);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
@@ -1251,7 +1278,7 @@
 	align-items: center;
 	gap: 8px;
 	padding: 6px 10px;
-	border-radius: 9999px;
+	border-radius: 2px;
 	background: rgba(8, 10, 13, 0.5);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
@@ -1277,7 +1304,7 @@
 	flex-direction: column;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	overflow-y: auto;
 	scrollbar-width: thin;
 	scrollbar-color: var(--border-hi) transparent;
@@ -1323,7 +1350,7 @@
 	align-items: center;
 	height: 28px;
 	padding: 0 10px;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	color: var(--fg-2);
@@ -1361,7 +1388,7 @@
 	align-self: flex-start;
 	height: 28px;
 	padding: 0 10px;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 1px dashed var(--border);
 	background: transparent;
 	color: var(--muted);
@@ -1399,7 +1426,7 @@
 	width: 28px;
 	height: 28px;
 	padding: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 1.5px solid var(--border);
 	background-color: var(--surface-hi);
 	background-position: center;
@@ -1499,7 +1526,7 @@
 	justify-content: center;
 	height: 28px;
 	padding: 0 10px;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	color: var(--fg-2);
@@ -1535,7 +1562,7 @@
 	height: 28px;
 	padding: 0 6px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	font-size: 11.5px;
@@ -1560,7 +1587,7 @@
 	min-width: 0;
 	height: 34px;
 	padding: 0 10px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--muted);
@@ -1612,7 +1639,7 @@
 }
 .recRange::-webkit-slider-runnable-track {
 	height: 4px;
-	border-radius: 999px;
+	border-radius: 2px;
 	background: linear-gradient(
 		to right,
 		var(--accent) 0,
@@ -1627,7 +1654,7 @@
 	width: 14px;
 	height: 14px;
 	margin-top: -5px;
-	border-radius: 50%;
+	border-radius: 2px;
 	background: var(--accent);
 	border: 2px solid var(--surface-hi);
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
@@ -1661,7 +1688,7 @@
 	height: 18px;
 	padding: 0;
 	border: none;
-	border-radius: 50%;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	cursor: pointer;
@@ -1716,7 +1743,7 @@
 	gap: 6px;
 	height: 32px;
 	padding: 0 12px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	color: var(--fg);
@@ -1744,7 +1771,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	padding: 0 8px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	color: var(--fg);
@@ -1765,7 +1792,7 @@
 	flex-shrink: 0;
 	height: 32px;
 	padding: 0 12px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	color: var(--muted);
@@ -1791,7 +1818,7 @@
 	width: 42px;
 	height: 24px;
 	padding: 2px;
-	border-radius: 999px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	cursor: pointer;
@@ -1811,13 +1838,14 @@
 .recSwitchThumb {
 	width: 18px;
 	height: 18px;
-	border-radius: 50%;
-	background: #fff;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+	border-radius: 1px;
+	background: var(--noir-smoke);
+	box-shadow: 0 1px 3px rgb(var(--noir-shadow-rgb) / calc(0.35 * var(--noir-shadow-scale)));
 	transform: translateX(0);
 	transition: transform var(--motion-fast) var(--ease);
 }
 .recSwitch.on .recSwitchThumb {
+	background: var(--accent-on);
 	transform: translateX(18px);
 }
 .recActions {
@@ -1843,10 +1871,10 @@
 .recSecondaryBtn {
 	height: 46px;
 	padding: 0 20px;
-	border-radius: 12px;
-	border: 1px solid var(--border-hi, var(--border));
-	background: var(--surface-1, rgba(255, 255, 255, 0.04));
-	color: var(--fg, #f5f7fa);
+	border-radius: 2px;
+	border: 1px solid var(--border-hi);
+	background: var(--surface-1);
+	color: var(--fg-emphasis);
 	font-size: 13.5px;
 	font-weight: 500;
 	cursor: pointer;
@@ -1854,18 +1882,18 @@
 }
 .recCancelBtn {
 	background: transparent;
-	color: var(--muted, #9aa3ae);
+	color: var(--muted);
 	border-color: var(--border);
 }
 .recCancelBtn:hover,
 .recSecondaryBtn:hover {
-	background: var(--surface-2, rgba(255, 255, 255, 0.08));
-	color: var(--fg, #f5f7fa);
+	background: var(--surface-2);
+	color: var(--fg-emphasis);
 }
 .recCancelBtn:focus-visible,
 .recSecondaryBtn:focus-visible,
 .bigRecBtn:focus-visible {
-	outline: 2px solid var(--accent-border, rgba(16, 185, 129, 0.55));
+	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 .recMenu {
@@ -1874,7 +1902,7 @@
 	min-width: 210px;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	box-shadow: var(--elev-pop);
 	padding: 6px;
 	z-index: 30;
@@ -1885,7 +1913,7 @@
 	gap: 8px;
 	width: 100%;
 	padding: 8px 10px;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 0;
 	background: transparent;
 	color: var(--fg-2);
@@ -1900,7 +1928,7 @@
 	margin-left: auto;
 	flex-shrink: 0;
 	padding: 2px 6px;
-	border-radius: 5px;
+	border-radius: 2px;
 	border: 1px solid var(--border-soft);
 	background: var(--surface-2);
 	color: var(--muted);
@@ -1942,7 +1970,7 @@
 	flex-direction: column;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 16px;
+	border-radius: 4px;
 	box-shadow: var(--elev-pop);
 	overflow: hidden;
 }
@@ -1985,7 +2013,7 @@
 	text-align: left;
 	background: var(--surface);
 	border: 1.5px solid var(--border);
-	border-radius: 14px;
+	border-radius: 4px;
 	overflow: hidden;
 	cursor: pointer;
 	padding: 0;
@@ -2037,7 +2065,7 @@
 .sourceModalCancelBtn {
 	height: 36px;
 	padding: 0 16px;
-	border-radius: 9px;
+	border-radius: 2px;
 	background: transparent;
 	border: 1px solid var(--border-hi);
 	color: var(--fg-2);
@@ -2055,30 +2083,30 @@
 	gap: 10px;
 	height: 50px;
 	padding: 0 26px;
-	border-radius: 14px;
-	border: 1px solid #e11d48;
-	color: #ffffff;
-	background: #e11d48;
+		border-radius: 2px;
+	border: 1px solid var(--danger);
+	color: var(--noir-smoke);
+	background: var(--danger);
 	font-size: 14px;
 	font-weight: 600;
 	cursor: pointer;
-	box-shadow: 0 6px 18px -8px rgba(225, 29, 72, 0.65);
+	box-shadow: 0 6px 18px -8px var(--danger-hatch);
 	transition: background 150ms ease, border-color 150ms ease;
 }
 .bigRecBtn:hover {
-	background: #f43f5e;
-	border-color: #f43f5e;
+	background: var(--danger-lo);
+	border-color: var(--danger-lo);
 }
 .bigRecBtn.recording {
 	border-color: var(--danger);
 	background: var(--danger);
-	color: #fff;
+	color: var(--noir-smoke);
 }
 .bigRecDot {
 	width: 10px;
 	height: 10px;
-	border-radius: 50%;
-	background: #fff;
+	border-radius: 1px;
+	background: var(--noir-smoke);
 }
 
 /* ─── V4Timeline — from-design timeline (footer of the v4 .dc.html) ─── */
@@ -2224,7 +2252,7 @@ input.tlRange[type="range"] {
 }
 input.tlRange[type="range"]::-webkit-slider-runnable-track {
 	height: 4px;
-	border-radius: 999px;
+	border-radius: 2px;
 	background: linear-gradient(
 		to right,
 		var(--tl-range-color) 0 var(--tl-range-fill),
@@ -2238,7 +2266,7 @@ input.tlRange[type="range"]::-webkit-slider-thumb {
 	width: 12px;
 	height: 12px;
 	margin-top: -4px;
-	border-radius: 50%;
+	border-radius: 2px;
 	border: 2px solid var(--surface);
 	background: var(--tl-range-color);
 	box-shadow: 0 0 0 1px color-mix(in oklab, var(--tl-range-color) 55%, transparent), 0 1px 3px
@@ -2262,19 +2290,19 @@ input.tlRange[type="range"]:focus-visible::-webkit-slider-thumb {
 }
 input.tlRange[type="range"]::-moz-range-track {
 	height: 4px;
-	border-radius: 999px;
+	border-radius: 2px;
 	background: var(--tl-range-track);
 }
 input.tlRange[type="range"]::-moz-range-progress {
 	height: 4px;
-	border-radius: 999px;
+	border-radius: 2px;
 	background: var(--tl-range-color);
 }
 input.tlRange[type="range"]::-moz-range-thumb {
 	box-sizing: border-box;
 	width: 12px;
 	height: 12px;
-	border-radius: 50%;
+	border-radius: 2px;
 	border: 2px solid var(--surface);
 	background: var(--tl-range-color);
 	box-shadow: 0 0 0 1px color-mix(in oklab, var(--tl-range-color) 55%, transparent);
@@ -2297,7 +2325,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	width: 262px;
 	padding: 12px 14px;
 	border: 1px solid var(--border);
-	border-radius: 12px;
+	border-radius: 4px;
 	background: var(--surface-hi);
 	color: var(--fg);
 	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.12);
@@ -2348,7 +2376,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	height: 32px;
 	padding: 0;
 	border: 1px solid var(--border);
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--fg-2);
 	cursor: pointer;
@@ -2791,11 +2819,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	z-index: 1;
 }
 .zoomTrail[data-zoom-trail="in"] {
-	border-radius: 7px 0 0 7px;
+	border-radius: 2px;
 	background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--_c) 55%, transparent));
 }
 .zoomTrail[data-zoom-trail="out"] {
-	border-radius: 0 7px 7px 0;
+	border-radius: 2px;
 	background: linear-gradient(90deg, color-mix(in oklab, var(--_c) 55%, transparent), transparent);
 }
 /* The pan between chained zooms: the camera moves the whole way, so no fade. */
@@ -2826,7 +2854,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	position: absolute;
 	min-width: 1px;
 	overflow: hidden;
-	border-radius: 8px;
+	border-radius: 2px;
 	/* Faint enough to read as "not the pill". Louder than this and it draws the eye to
 	   the part you are NOT editing — and on a long file it spans the whole ruler. */
 	border: 1px dashed color-mix(in oklch, var(--accent) 18%, transparent);
@@ -2844,7 +2872,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	z-index: 1200;
 	transform: translate(-50%, calc(-100% - 18px));
 	padding: 3px 8px;
-	border-radius: 6px;
+	border-radius: 2px;
 	border: 1px solid var(--border-hi);
 	background: var(--bg);
 	color: var(--fg);
@@ -3135,7 +3163,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	display: grid;
 	place-items: center;
 	padding: 0;
-	border-radius: 999px;
+	border-radius: 2px;
 	border: 1px solid color-mix(in oklab, var(--fg) 16%, transparent);
 	background: color-mix(in oklab, var(--bg) 72%, transparent);
 	color: var(--fg);
@@ -3153,7 +3181,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	font: 500 11px/1.2 var(--font-mono);
 	font-variant-numeric: tabular-nums;
 	padding: 4px 7px;
-	border-radius: 6px;
+	border-radius: 2px;
 	background: color-mix(in oklab, var(--bg) 72%, transparent);
 	color: var(--fg);
 	white-space: nowrap;
@@ -3183,7 +3211,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	justify-content: center;
 	gap: 8px;
 	border: 2px dashed var(--accent);
-	border-radius: 11px;
+	border-radius: 4px;
 	background: var(--accent-wash);
 	color: var(--accent);
 	font-size: 12.5px;
@@ -3216,7 +3244,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	color: var(--fg-2);
 	font-size: 12px;
 	font-weight: 500;
-	border-radius: 7px;
+	border-radius: 2px;
 	cursor: pointer;
 	transition: background var(--motion-fast) var(--ease);
 }
@@ -3255,7 +3283,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	align-items: center;
 	gap: 14px;
 	padding: 12px 16px;
-	border-radius: 12px;
+	border-radius: 4px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	box-shadow: var(--elev-pop);
@@ -3282,7 +3310,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	justify-content: center;
 	gap: 7px;
 	padding: 9px 14px;
-	border-radius: 10px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--bg-2, var(--surface-2));
 	color: var(--fg-1, var(--fg));
@@ -3343,7 +3371,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	font-size: 19px;
 	font-weight: 700;
 	letter-spacing: 0.015em;
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .brandBtn,
 .iconBtn,
@@ -3360,11 +3388,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .ghostBtn:hover,
 .iconBtn:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .iconBtn.on {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
 }
 .sep {
@@ -3381,11 +3409,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .projectNameInput {
 	background: var(--surface-1);
 	border-color: var(--border-hi);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .saveDot {
-	background: var(--noir-smoke);
-	box-shadow: 0 0 0 3px rgba(245, 245, 240, 0.14);
+	background: var(--noir-ink);
+	box-shadow: 0 0 0 3px rgb(var(--noir-ink-rgb) / 0.14);
 }
 .saveDot[data-dirty="true"] {
 	background: var(--brass);
@@ -3394,33 +3422,45 @@ input.tlRange[type="range"]::-moz-range-thumb {
 /* smoke-white primary action: the one bright plate in the header */
 .exportBtn {
 	padding: 0 18px;
-	border: 1px solid var(--noir-smoke);
+	border: 1px solid var(--noir-ink);
 	border-radius: 2px;
-	background: var(--noir-smoke);
-	color: var(--noir-black);
+	background: var(--noir-ink);
+	color: var(--noir-ink-inverse);
 	font-family: var(--font-body);
 	font-size: 11px;
 	font-weight: 700;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
-	box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.7);
+	box-shadow: 0 10px 26px -8px rgb(var(--noir-shadow-rgb) / calc(0.7 * var(--noir-shadow-scale)));
 	transition:
 		filter var(--motion-fast) var(--ease),
 		transform var(--motion-fast) var(--ease),
 		box-shadow var(--motion-fast) var(--ease);
 }
 .exportBtn:hover {
-	background: var(--noir-smoke);
-	color: var(--noir-black);
+	background: var(--noir-ink);
+	color: var(--noir-ink-inverse);
 	opacity: 1;
 	filter: brightness(1.08);
 	box-shadow:
-		0 12px 30px -8px rgba(0, 0, 0, 0.78),
+		0 12px 30px -8px rgb(var(--noir-shadow-rgb) / calc(0.78 * var(--noir-shadow-scale))),
 		0 0 0 1px var(--noir-edge);
 }
 .exportBtn:active {
 	transform: translateY(1px);
 	filter: brightness(0.9);
+}
+.recordAgainBtn {
+	border-color: var(--noir-edge);
+	background: var(--noir-veil);
+	color: var(--fg-2);
+	font-family: var(--font-body);
+	letter-spacing: 0.06em;
+}
+.recordAgainBtn:hover:not(:disabled) {
+	border-color: var(--noir-edge-hi);
+	background: var(--surface-2);
+	color: var(--noir-ink);
 }
 .updateBtn {
 	border-color: var(--noir-edge);
@@ -3432,8 +3472,8 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	border: 1px solid var(--noir-edge);
 	background: linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 42%, var(--surface) 100%);
 	box-shadow:
-		0 24px 60px rgba(0, 0, 0, 0.78),
-		inset 0 1px 0 rgba(245, 245, 240, 0.06);
+		0 24px 60px rgb(var(--noir-shadow-rgb) / calc(0.78 * var(--noir-shadow-scale))),
+		inset 0 1px 0 rgb(var(--noir-ink-rgb) / 0.06);
 }
 .appMenuRow {
 	font-size: 12px;
@@ -3441,7 +3481,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .appMenuRow:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .appMenuSep {
 	background: var(--shell-rule);
@@ -3462,7 +3502,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	border-left: 1px solid var(--shell-rule-soft);
 	border-right: 1px solid var(--shell-rule-soft);
 	background: linear-gradient(155deg, var(--surface-1) 0%, var(--surface) 34%, var(--bg) 100%);
-	box-shadow: inset 1px 0 0 rgba(245, 245, 240, 0.025);
+	box-shadow: inset 1px 0 0 rgb(var(--noir-ink-rgb) / 0.025);
 }
 .facetRail {
 	background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
@@ -3474,11 +3514,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .facetRail button:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .facetRail button[aria-pressed="true"] {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
 }
 .dockGrip,
@@ -3488,12 +3528,12 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .previewDockGrip:hover,
 .previewDockGrip:focus-visible {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 /* the shaft of light falls across the cutting room, angled 115° from the top-left */
 .stage {
 	background:
-		radial-gradient(ellipse at 46% 40%, rgba(245, 245, 240, 0.045) 0%, transparent 56%),
+		radial-gradient(ellipse at 46% 40%, rgb(var(--noir-ink-rgb) / 0.045) 0%, transparent 56%),
 		var(--noir-shaft),
 		var(--noir-shadow-wash),
 		var(--bg);
@@ -3529,11 +3569,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .tlToolBtn:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .tlToolBtn[aria-pressed="true"] {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 	box-shadow: inset 0 -1px 0 var(--noir-edge-hi);
 }
 .tlToolLabel {
@@ -3554,7 +3594,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .tlZoomBtn:hover,
 .tlAspect:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .tlZoomPct {
 	font-family: var(--font-mono);
@@ -3564,11 +3604,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .tlDisplayMenu {
 	border: 1px solid var(--noir-edge);
-	border-radius: 2px;
+	border-radius: 4px;
 	background: linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 46%, var(--surface) 100%);
 	box-shadow:
-		0 24px 60px rgba(0, 0, 0, 0.8),
-		inset 0 1px 0 rgba(245, 245, 240, 0.06);
+		0 24px 60px rgb(var(--noir-shadow-rgb) / calc(0.8 * var(--noir-shadow-scale))),
+		inset 0 1px 0 rgb(var(--noir-ink-rgb) / 0.06);
 }
 .tlDisplayLabel,
 .tlDisplayValue {
@@ -3612,11 +3652,11 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .tlRailBtn:hover {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .tlRailBtnActive {
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 	box-shadow: inset -2px 0 0 var(--noir-edge-hi);
 }
 .tlRailLabel {
@@ -3651,50 +3691,50 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	text-transform: uppercase;
 	color: var(--muted);
 }
-/* region pills: editorial grease-pencil labels printed on dark stock, never candy */
+/* region pills: editorial grease-pencil labels — paper chips in light, lifted dark chips in dark */
 .lanePill {
 	border-radius: 2px;
 	border-color: var(--noir-edge);
-	background: var(--noir-grey-2);
-	color: var(--noir-smoke);
+	background: var(--surface-2);
+	color: var(--noir-ink);
 	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.02em;
-	box-shadow: inset 0 1px 0 rgba(245, 245, 240, 0.06);
+	box-shadow: inset 0 1px 0 rgb(var(--noir-ink-rgb) / 0.06);
 }
 .lanePill svg {
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 }
 .laneAnnotation {
-	--_c: var(--noir-smoke);
-	border-color: rgba(245, 245, 240, 0.34);
-	background: var(--noir-grey-2);
+	--_c: var(--noir-ink);
+	border-color: var(--noir-edge);
+	background: var(--surface-2);
 }
 .laneCaption,
 .laneCaptionPill {
-	--_c: var(--noir-smoke);
-	border-color: rgba(245, 245, 240, 0.22);
-	background: var(--noir-grey);
-	color: var(--fg-2);
+	--_c: var(--noir-ink);
+	border-color: var(--noir-edge);
+	background: var(--surface-1);
+	color: var(--noir-ink);
 }
 .laneSpeed {
-	--_c: var(--noir-smoke);
-	border-color: rgba(245, 245, 240, 0.28);
+	--_c: var(--noir-ink);
+	border-color: var(--noir-edge);
 	background: var(--surface-2);
 }
 .laneZoom {
-	--_c: var(--noir-smoke);
-	border-color: rgba(245, 245, 240, 0.22);
-	background: var(--noir-grey);
+	--_c: var(--noir-ink);
+	border-color: var(--noir-edge);
+	background: var(--surface-1);
 }
 .laneAudio {
-	--_c: var(--noir-smoke);
-	border-color: rgba(245, 245, 240, 0.26);
+	--_c: var(--noir-ink);
+	border-color: var(--noir-edge);
 	background: var(--surface-2);
 }
 .laneCameraFullscreen {
 	--_c: var(--update);
-	border-color: rgba(185, 182, 174, 0.3);
+	border-color: var(--noir-edge);
 	background: var(--surface-2);
 }
 /* trim is a cut: one of the few places crimson is allowed to speak */
@@ -3710,7 +3750,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 /* the rare brass note, kept for effects / warnings only */
 .laneShaderEffect {
 	--_c: var(--warn);
-	border-color: rgba(212, 175, 55, 0.42);
+	border-color: color-mix(in oklab, var(--brass) 50%, transparent);
 	background: var(--warn-soft);
 }
 .laneShaderEffect svg {
@@ -3720,7 +3760,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	box-shadow:
 		0 0 0 2px var(--bg),
 		0 0 0 4px var(--fg-emphasis),
-		inset 0 1px 0 rgba(245, 245, 240, 0.1);
+		inset 0 1px 0 rgb(var(--noir-ink-rgb) / 0.1);
 }
 .lanePillGhost {
 	border-radius: 2px;
@@ -3738,53 +3778,54 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	letter-spacing: 0.03em;
 }
 
-/* the main clip row: dark film stock on a studio floor with a heavy drop shadow */
+/* the main clip row: dark film stock on a studio floor with an adaptive drop shadow.
+   The clips themselves stay dark in both themes, like negatives laid on the page. */
 .tlClips {
 	border-radius: 2px;
 	background: var(--surface);
 	box-shadow:
 		inset 0 0 0 1px var(--border-soft),
-		0 18px 38px -22px rgba(0, 0, 0, 0.85);
+		0 18px 38px -22px rgb(var(--noir-shadow-rgb) / calc(0.85 * var(--noir-shadow-scale)));
 }
 .tlClips::before {
 	background: var(--bg);
 }
 .tlClip {
-	border: 1px solid var(--border-hi);
+	border: 1px solid rgba(245, 245, 240, 0.28);
 	border-radius: 2px;
 	background: var(--noir-grey-2);
 	box-shadow:
-		0 14px 30px -18px rgba(0, 0, 0, 0.9),
+		0 14px 30px -18px rgb(var(--noir-shadow-rgb) / calc(0.9 * var(--noir-shadow-scale))),
 		inset 0 1px 0 rgba(245, 245, 240, 0.07);
 }
 .tlClip:hover {
-	border-color: var(--noir-edge);
+	border-color: rgba(245, 245, 240, 0.55);
 }
 .tlClipSel {
-	border-color: var(--fg-emphasis);
+	border-color: var(--noir-smoke);
 	box-shadow:
 		0 0 0 2px var(--bg),
 		0 0 0 4px var(--fg-emphasis),
-		0 18px 36px -16px rgba(0, 0, 0, 0.92);
+		0 18px 36px -16px rgb(var(--noir-shadow-rgb) / calc(0.92 * var(--noir-shadow-scale)));
 }
 .tlFilmstrip::after {
 	background: linear-gradient(
 		180deg,
-		color-mix(in oklab, var(--bg) 18%, transparent) 0%,
-		color-mix(in oklab, var(--bg) 48%, transparent) 58%,
-		color-mix(in oklab, var(--bg) 78%, transparent) 100%
+		rgb(10 10 10 / 0.18) 0%,
+		rgb(10 10 10 / 0.48) 58%,
+		rgb(10 10 10 / 0.78) 100%
 	);
 }
 .tlClip:has(> .tlWave) .tlFilmstrip::after {
 	background: linear-gradient(
 		180deg,
-		color-mix(in oklab, var(--bg) 20%, transparent) 0%,
-		color-mix(in oklab, var(--bg) 52%, transparent) 100%
+		rgb(10 10 10 / 0.20) 0%,
+		rgb(10 10 10 / 0.52) 100%
 	);
 }
 .tlClip > .tlWave {
-	background: var(--bg);
-	box-shadow: inset 0 1px 0 var(--noir-edge);
+	background: #141414;
+	box-shadow: inset 0 1px 0 rgba(245, 245, 240, 0.08);
 }
 .tlWaveArea {
 	fill: rgba(245, 245, 240, 0.24);
@@ -3799,7 +3840,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .tlClipDuration {
 	padding: 3px 6px;
-	border: 1px solid var(--noir-edge);
+	border: 1px solid rgba(245, 245, 240, 0.3);
 	border-radius: 2px;
 	background: rgba(10, 10, 10, 0.86);
 	color: var(--noir-smoke);
@@ -3812,7 +3853,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .tlClipDelete {
 	width: 28px;
 	height: 28px;
-	border: 1px solid var(--noir-edge);
+	border: 1px solid rgba(245, 245, 240, 0.35);
 	border-radius: 2px;
 	background: rgba(10, 10, 10, 0.84);
 	color: var(--noir-smoke);
@@ -3834,9 +3875,9 @@ input.tlRange[type="range"]::-moz-range-thumb {
 }
 .tlDropHint {
 	border: 1px dashed var(--noir-edge-hi);
-	border-radius: 2px;
+	border-radius: 4px;
 	background: var(--noir-veil);
-	color: var(--noir-smoke);
+	color: var(--noir-ink);
 	font-size: 11px;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
@@ -3854,14 +3895,14 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	filter: drop-shadow(0 2px 8px rgba(196, 30, 58, 0.5));
 }
 .tlSnapGuide {
-	background: var(--noir-smoke);
-	box-shadow: 0 0 8px rgba(245, 245, 240, 0.55);
+	background: var(--noir-ink);
+	box-shadow: 0 0 8px rgb(var(--noir-ink-rgb) / 0.55);
 }
 .voiceoverBar {
 	border: 1px solid var(--noir-edge);
-	border-radius: 2px;
+	border-radius: 4px;
 	background: linear-gradient(155deg, var(--surface-2) 0%, var(--surface-1) 50%, var(--surface) 100%);
-	box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
+	box-shadow: 0 24px 60px rgb(var(--noir-shadow-rgb) / calc(0.82 * var(--noir-shadow-scale)));
 }
 .voiceoverBarBtn {
 	border-radius: 2px;

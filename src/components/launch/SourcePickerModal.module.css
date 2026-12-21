@@ -2,7 +2,7 @@
 	position: fixed;
 	inset: 0;
 	z-index: 100;
-	background: rgba(4, 5, 7, 0.6);
+	background: rgba(10, 10, 10, 0.55);
 	backdrop-filter: blur(3px);
 	-webkit-backdrop-filter: blur(3px);
 	display: grid;
@@ -16,10 +16,10 @@
 	max-height: 86vh;
 	display: flex;
 	flex-direction: column;
-	background: #14171c;
-	border: 1px solid #333a45;
-	border-radius: 20px;
-	box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.7), 0 8px 24px rgba(0, 0, 0, 0.5);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	box-shadow: var(--noir-shadow);
 	overflow: hidden;
 }
 
@@ -32,13 +32,13 @@
 	flex-direction: column;
 	gap: 10px;
 	scrollbar-width: thin;
-	scrollbar-color: #333a45 transparent;
+	scrollbar-color: var(--border-hi) transparent;
 }
 
 .sourceModalSectionLabel {
 	font-size: 12px;
 	font-weight: 600;
-	color: #828c99;
+	color: var(--muted);
 }
 
 .sourceGrid {
@@ -55,7 +55,7 @@
 	justify-content: center;
 	gap: 10px;
 	padding: 28px 16px;
-	color: #828c99;
+	color: var(--muted);
 	font-size: 12.5px;
 }
 
@@ -64,9 +64,9 @@
 	display: flex;
 	flex-direction: column;
 	text-align: left;
-	background: #0f1216;
-	border: 1.5px solid #242932;
-	border-radius: 14px;
+	background: var(--surface-1);
+	border: 1.5px solid var(--border-soft);
+	border-radius: 4px;
 	overflow: hidden;
 	cursor: pointer;
 	padding: 0;
@@ -74,13 +74,13 @@
 }
 
 .sourceCard:hover {
-	border-color: #333a45;
+	border-color: var(--border-hi);
 	transform: translateY(-2px);
 }
 
 .sourceCard.active {
-	border-color: #10b981;
-	box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .sourceCardThumb {
@@ -88,8 +88,8 @@
 	aspect-ratio: 16 / 10.5;
 	display: grid;
 	place-items: center;
-	background: #0a0c10;
-	color: #828c99;
+	background: var(--noir-black);
+	color: rgba(245, 245, 240, 0.65);
 	overflow: hidden;
 }
 
@@ -102,10 +102,10 @@
 .sourceCardName {
 	display: block;
 	padding: 9px 11px;
-	border-bottom: 1px solid #1e232b;
+	border-bottom: 1px solid var(--border-soft);
 	font-size: 12.5px;
 	font-weight: 600;
-	color: #e9edf3;
+	color: var(--fg);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -117,22 +117,22 @@
 	justify-content: flex-end;
 	gap: 10px;
 	padding: 16px 18px;
-	border-top: 1px solid #1e232b;
+	border-top: 1px solid var(--border-soft);
 	flex-shrink: 0;
 }
 
 .sourceModalCancelBtn {
 	height: 36px;
 	padding: 0 16px;
-	border-radius: 9px;
+	border-radius: 2px;
 	background: transparent;
-	border: 1px solid #333a45;
-	color: #e9edf3;
+	border: 1px solid var(--border);
+	color: var(--fg);
 	font-size: 13px;
 	font-weight: 500;
 	cursor: pointer;
 }
 
 .sourceModalCancelBtn:hover {
-	background: #1e232b;
+	background: var(--surface-2);
 }

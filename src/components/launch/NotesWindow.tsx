@@ -624,7 +624,7 @@ export function NotesWindow() {
 								? { right: `${dividerOffsetPx}px` }
 								: { left: `${dividerOffsetPx}px` }
 							: { top: `${dividerOffsetPx}px` }),
-						backgroundColor: "rgba(239, 68, 68, 0.95)",
+						backgroundColor: "var(--noir-crimson)",
 					}}
 				/>
 			) : null}
@@ -632,7 +632,7 @@ export function NotesWindow() {
 			<div
 				data-testid="notes-drag-bar"
 				title={t("tooltips.notesToolbar.dragWindow")}
-				className="notes-drag-region absolute inset-x-0 top-0 z-20 flex h-7 cursor-grab select-none items-center justify-between gap-2 border-b border-white/10 bg-black/45 px-2.5 text-[11px] font-medium tracking-wide text-white/65 backdrop-blur-md active:cursor-grabbing"
+				className="notes-drag-region absolute inset-x-0 top-0 z-20 flex h-7 cursor-grab select-none items-center justify-between gap-2 border-b border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.85)] px-2.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--noir-ash)] backdrop-blur-md active:cursor-grabbing"
 			>
 				<span className="flex min-w-0 items-center gap-1.5 truncate">
 					<GripHorizontal size={14} aria-hidden="true" className="shrink-0" />
@@ -652,7 +652,7 @@ export function NotesWindow() {
 						aria-label={tCommon("actions.close")}
 						title={tCommon("actions.close")}
 						onClick={() => window.close()}
-						className="notes-no-drag inline-flex h-6 w-6 items-center justify-center rounded-md border-0 bg-transparent text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/70"
+						className="notes-no-drag inline-flex h-6 w-6 items-center justify-center rounded-[2px] border-0 bg-transparent text-[var(--noir-ash)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.12)] hover:text-[var(--noir-smoke)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--noir-brass)]"
 					>
 						<X size={14} aria-hidden="true" />
 					</button>
@@ -671,10 +671,10 @@ export function NotesWindow() {
 					}
 					className={`notes-follow-notice pointer-events-none absolute inset-x-0 top-7 z-[25] flex h-[30px] items-center justify-center gap-1.5 px-3 text-xs font-medium backdrop-blur-md ${
 						showMicError
-							? "border-b border-red-400/40 bg-red-500/30 text-red-50"
+							? "border-b border-[rgb(var(--noir-crimson-rgb)/0.5)] bg-[var(--noir-error-bg)] text-[var(--noir-crimson-pale)]"
 							: showFallbackNotice
-								? "border-b border-amber-400/40 bg-amber-500/25 text-amber-50"
-								: "border-b border-sky-400/40 bg-sky-500/25 text-sky-50"
+								? "border-b border-[rgb(var(--noir-brass-rgb)/0.45)] bg-[var(--noir-warn-bg-strong)] text-[var(--noir-brass-pale)]"
+								: "border-b border-[rgb(var(--noir-brass-rgb)/0.35)] bg-[var(--noir-warn-bg)] text-[var(--noir-brass-pale)]"
 					}`}
 				>
 					<TriangleAlert size={13} aria-hidden="true" />
@@ -690,20 +690,22 @@ export function NotesWindow() {
 
 			{!hasContent && !isEditing && !aiOpen && (
 				<div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6">
-					<div className="pointer-events-auto flex w-full max-w-[19rem] flex-col items-center gap-3 rounded-2xl border border-white/10 bg-black/45 p-4 text-center text-white backdrop-blur-md">
-						<p className="text-sm text-white/80">{t("tooltips.notesToolbar.emptyTitle")}</p>
+					<div className="pointer-events-auto flex w-full max-w-[19rem] flex-col items-center gap-3 rounded-[4px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.85)] p-5 text-center text-[var(--noir-smoke)] shadow-[0_18px_60px_rgba(0,0,0,0.55)] backdrop-blur-md">
+						<p className="text-sm text-[var(--noir-silver)]">
+							{t("tooltips.notesToolbar.emptyTitle")}
+						</p>
 						<div className="flex items-center gap-2">
 							<button
 								type="button"
 								onClick={() => setIsEditing(true)}
-								className="rounded-md border-0 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-white/90"
+								className="rounded-[2px] border-0 bg-[var(--noir-smoke)] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--noir-black)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.9)]"
 							>
 								{t("tooltips.notesToolbar.emptyInput")}
 							</button>
 							<button
 								type="button"
 								onClick={() => setAiOpen(true)}
-								className="rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+								className="rounded-[2px] border border-[rgb(var(--noir-smoke-rgb)/0.2)] bg-[rgb(var(--noir-smoke-rgb)/0.08)] px-3 py-1.5 text-xs font-medium uppercase tracking-[0.08em] text-[var(--noir-smoke)] transition-colors hover:bg-[rgb(var(--noir-smoke-rgb)/0.16)]"
 							>
 								{t("tooltips.notesToolbar.aiGenerate")}
 							</button>
@@ -723,13 +725,13 @@ export function NotesWindow() {
 			<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1.5 px-2 pb-2">
 				{isEditing && <NotesFormatBar editor={editor} />}
 				{settings.mode === "manual" && !isEditing && (
-					<div className="rounded-full border border-white/10 bg-black/45 px-3 py-1 text-[11px] text-white/70 backdrop-blur-md">
+					<div className="rounded-[2px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.72)] px-3 py-1 text-[11px] uppercase tracking-[0.1em] text-[var(--noir-ash)] backdrop-blur-md">
 						{t("tooltips.notesToolbar.manualHint")}
 					</div>
 				)}
 				<div
 					data-testid="notes-top-bar"
-					className="pointer-events-auto flex max-w-full items-center gap-1 overflow-hidden rounded-2xl border border-white/10 bg-black/45 px-1 py-1 backdrop-blur-md"
+					className="pointer-events-auto flex max-w-full items-center gap-1 overflow-hidden rounded-[3px] border border-[rgb(var(--noir-smoke-rgb)/0.14)] bg-[rgb(var(--noir-black-rgb)/0.85)] px-1 py-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-md"
 				>
 					<NotesToolbar
 						mode={settings.mode}

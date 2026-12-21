@@ -67,6 +67,7 @@
 			"closeBody": "Projenizde kaydedilmemiş değişiklikler var. Şimdi kaydedin, atın veya düzenleyicide kalın.",
 			"newTitle": "Yeni bir proje oluşturmadan önce değişiklikler kaydedilsin mi?",
 			"openTitle": "Başka bir projeyi açmadan önce değişiklikler kaydedilsin mi?",
+			"homeTitle": "Ana sayfaya dönmeden önce değişiklikler kaydedilsin mi?",
 			"recordTitle": "Yeni bir kayıt başlatmadan önce değişiklikler kaydedilsin mi?",
 			"sharedBody": "Geçerli projede kaydedilmemiş değişiklikler var. Önce kaydedin, atın veya vazgeçin.",
 			"notSavedYet": "Geçerli proje henüz diske kaydedilmedi.",

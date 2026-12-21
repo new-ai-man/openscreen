@@ -406,17 +406,17 @@
 }
 
 /* Film Noir — captions pane */
-:global([data-editor-theme="film-noir"]) .tabs {
+.tabs {
 	border-radius: 4px;
-	border: 1px solid var(--noir-line);
+	border: 1px solid var(--border);
 	background: var(--surface);
 }
-:global([data-editor-theme="film-noir"]) .tab { border-radius: 2px; }
-:global([data-editor-theme="film-noir"]) .tabActive { background: var(--surface-2); color: var(--fg); }
-:global([data-editor-theme="film-noir"]) .searchInput,
-:global([data-editor-theme="film-noir"]) .searchBox { border-radius: 2px; }
-:global([data-editor-theme="film-noir"]) .searchInput:focus { border-color: color-mix(in oklab, var(--fg) 50%, transparent); box-shadow: 0 0 0 1px var(--fg); }
-:global([data-editor-theme="film-noir"]) .row,
-:global([data-editor-theme="film-noir"]) .cueItem,
-:global([data-editor-theme="film-noir"]) .wordChip,
-:global([data-editor-theme="film-noir"]) .suggestion { border-radius: 2px; }
+.tab { border-radius: 2px; }
+.tabActive { background: var(--surface-2); color: var(--fg); }
+.searchInput,
+.searchBox { border-radius: 2px; }
+.searchInput:focus { border-color: color-mix(in oklab, var(--fg) 50%, transparent); box-shadow: 0 0 0 1px var(--fg); }
+.row,
+.cueItem,
+.wordChip,
+.suggestion { border-radius: 2px; }

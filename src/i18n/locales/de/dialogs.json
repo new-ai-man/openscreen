@@ -67,6 +67,7 @@
 			"closeBody": "Dein Projekt hat nicht gespeicherte Änderungen. Speichere sie jetzt, verwirf sie oder bleib im Editor.",
 			"newTitle": "Änderungen speichern, bevor du ein neues Projekt anlegst?",
 			"openTitle": "Änderungen speichern, bevor du ein anderes Projekt öffnest?",
+			"homeTitle": "Änderungen vor dem Zurückkehren zur Startseite speichern?",
 			"recordTitle": "Änderungen speichern, bevor du eine neue Aufnahme startest?",
 			"sharedBody": "Das aktuelle Projekt hat nicht gespeicherte Änderungen. Speichere sie zuerst, verwirf sie oder brich ab.",
 			"notSavedYet": "Das aktuelle Projekt wurde noch nicht auf der Festplatte gespeichert.",

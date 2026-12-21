@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Start",
+		"recordAgain": "Opnieuw opnemen",
+		"recordAgainTip": "Open de opnamebalk om een nieuwe opname te starten",
 		"toggleChatPanel": "Chatpaneel",
 		"openProject": "Project openen",
 		"newProject": "Nieuw project",

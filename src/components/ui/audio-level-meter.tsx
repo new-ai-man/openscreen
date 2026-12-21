@@ -12,11 +12,11 @@ const bars = [
 ];
 
 function getBarColor(level: number, threshold: number) {
-	if (!level || level < threshold) return "bg-slate-700";
-	if (threshold > 80) return "bg-red-500";
-	if (threshold > 60) return "bg-yellow-500";
-	if (threshold > 40) return "bg-green-500";
-	return "bg-emerald-500";
+	if (!level || level < threshold) return "bg-[var(--border-hi)]";
+	if (threshold > 80) return "bg-[var(--danger)]";
+	if (threshold > 60) return "bg-[var(--warn)]";
+	if (threshold > 40) return "bg-[var(--accent)]";
+	return "bg-[var(--accent)]";
 }
 
 export function AudioLevelMeter({ level, className = "" }: AudioLevelMeterProps) {
@@ -25,7 +25,7 @@ export function AudioLevelMeter({ level, className = "" }: AudioLevelMeterProps)
 			{bars.map((bar, index) => (
 				<div
 					key={index}
-					className={`flex-1 rounded-sm transition-all duration-100 ease-out ${getBarColor(level, bar.threshold)}`}
+					className={`flex-1 rounded-[1px] transition-all duration-100 ease-out ${getBarColor(level, bar.threshold)}`}
 					style={{
 						height: level >= bar.threshold ? bar.height : "15%",
 						opacity: level >= bar.threshold ? 1 : 0.4,

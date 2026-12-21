@@ -67,6 +67,7 @@
 			"closeBody": "Votre projet contient des modifications non enregistrées. Enregistrez-les maintenant, ignorez-les ou restez dans l'éditeur.",
 			"newTitle": "Enregistrer les modifications avant de créer un nouveau projet ?",
 			"openTitle": "Enregistrer les modifications avant d'ouvrir un autre projet ?",
+			"homeTitle": "Enregistrer les modifications avant de revenir à l'accueil ?",
 			"recordTitle": "Enregistrer les modifications avant de démarrer un nouvel enregistrement ?",
 			"sharedBody": "Le projet actuel contient des modifications non enregistrées. Enregistrez-les d'abord, ignorez-les ou annulez.",
 			"notSavedYet": "Le projet actuel n'a pas encore été enregistré sur le disque.",

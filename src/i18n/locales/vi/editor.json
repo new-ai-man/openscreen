@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Trang chủ",
+		"recordAgain": "Ghi lại",
+		"recordAgainTip": "Mở thanh điều khiển ghi để bắt đầu bản ghi mới",
 		"toggleChatPanel": "Bảng trò chuyện",
 		"openProject": "Mở dự án",
 		"newProject": "Dự án mới",

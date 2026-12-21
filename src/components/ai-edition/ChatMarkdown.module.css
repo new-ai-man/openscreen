@@ -13,15 +13,15 @@
 .markdown :global(.contains-task-list) { list-style: none; }
 .markdown blockquote { margin-left: 0; padding-left: 12px; border-left: 2px solid var(--muted); }
 .markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
-.markdown th, .markdown td { padding: 5px 8px; border: 1px solid var(--border, #444); }
-.markdown a { color: var(--accent, #7cb8ff); text-decoration: underline; }
+.markdown th, .markdown td { padding: 5px 8px; border: 1px solid var(--border); }
+.markdown a { color: var(--accent); text-decoration: underline; }
 
 /* Film Noir — chat typography */
-:global([data-editor-theme="film-noir"]) .markdown pre { border-radius: 2px; border: 1px solid var(--noir-line); background: var(--noir-black); }
-:global([data-editor-theme="film-noir"]) .markdown blockquote { border-left: 2px solid var(--noir-edge-hi); }
-:global([data-editor-theme="film-noir"]) .markdown a { color: var(--noir-smoke); }
-:global([data-editor-theme="film-noir"]) .markdown th,
-:global([data-editor-theme="film-noir"]) .markdown td { border-color: var(--noir-line); }
-:global([data-editor-theme="film-noir"]) .markdown h1,
-:global([data-editor-theme="film-noir"]) .markdown h2,
-:global([data-editor-theme="film-noir"]) .markdown h3 { font-family: var(--font-serif); font-style: italic; letter-spacing: 0; }
+.markdown pre { border-radius: 2px; border: 1px solid var(--border); background: var(--noir-ink-inverse); }
+.markdown blockquote { border-left: 2px solid var(--noir-edge-hi); }
+.markdown a { color: var(--noir-ink); }
+.markdown th,
+.markdown td { border-color: var(--border); }
+.markdown h1,
+.markdown h2,
+.markdown h3 { font-family: var(--font-serif); font-style: italic; letter-spacing: 0; }

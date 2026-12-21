@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Home",
+		"recordAgain": "Record again",
+		"recordAgainTip": "Open the recording bar to start a new recording",
 		"toggleChatPanel": "Chat panel",
 		"openProject": "Open project",
 		"newProject": "New project",

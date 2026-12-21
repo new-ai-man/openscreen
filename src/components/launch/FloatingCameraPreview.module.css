@@ -10,7 +10,7 @@
 	overflow: visible;
 	border-radius: 50%;
 	background: transparent;
-	color: #a1a1aa;
+	color: var(--noir-smoke);
 	font-size: 12px;
 	cursor: grab;
 }
@@ -38,9 +38,11 @@
 	place-items: center;
 	width: 28px;
 	height: 28px;
-	border-radius: 50%;
-	background: #09090bbf;
-	color: #f4f4f5;
+	border-radius: 2px;
+	border: 1px solid rgba(245, 245, 240, 0.16);
+	background: rgba(10, 10, 10, 0.75);
+	backdrop-filter: blur(8px);
+	color: var(--noir-smoke);
 	cursor: pointer;
 	transition: opacity 0.2s ease;
 }
@@ -57,22 +59,24 @@
 	gap: 4px;
 	width: auto;
 	padding: 0 8px;
-	border-radius: 999px;
-	font-size: 10.5px;
+	border-radius: 2px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	font-size: 10px;
 	font-weight: 600;
 	line-height: 1;
 	white-space: nowrap;
 }
 
 .mirror[aria-pressed="true"] {
-	background: #f4f4f5;
-	color: #09090b;
+	background: var(--noir-smoke);
+	color: var(--noir-black);
 }
 
 .hide:focus-visible,
 .mirror:focus-visible,
 .sizeControls button:focus-visible {
-	outline: 2px solid #ffffff;
+	outline: 2px solid var(--noir-brass);
 }
 
 .sizeControls {
@@ -96,9 +100,11 @@
 	place-items: center;
 	width: 24px;
 	height: 24px;
-	border-radius: 50%;
-	background: #09090bbf;
-	color: #f4f4f5;
+	border-radius: 2px;
+	border: 1px solid rgba(245, 245, 240, 0.16);
+	background: rgba(10, 10, 10, 0.75);
+	backdrop-filter: blur(8px);
+	color: var(--noir-smoke);
 	cursor: pointer;
 }
 

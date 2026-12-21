@@ -58,7 +58,7 @@ it("renders a circular, transparent self-view with the video filling the circle"
 	expect(css).toMatch(/\.preview img\.mirrored\s*\{[^}]*transform:\s*scaleX\(-1\)/s);
 	expect(css).not.toMatch(/#10b981/i);
 	expect(css).toMatch(
-		/\.mirror\[aria-pressed="true"\]\s*\{[^}]*background:\s*#f4f4f5[^}]*color:\s*#09090b/s,
+		/\.mirror\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--noir-smoke\)[^}]*color:\s*var\(--noir-black\)/s,
 	);
-	expect(css).toMatch(/\.mirror:focus-visible[\s\S]*outline:\s*2px solid #ffffff/s);
+	expect(css).toMatch(/\.mirror:focus-visible[\s\S]*outline:\s*2px solid var\(--noir-brass\)/s);
 });

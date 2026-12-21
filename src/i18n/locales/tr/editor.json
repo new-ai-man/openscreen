@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Ana Sayfa",
+		"recordAgain": "Yeniden kaydet",
+		"recordAgainTip": "Yeni bir kayda başlamak için kayıt çubuğunu aç",
 		"toggleChatPanel": "Sohbet paneli",
 		"openProject": "Proje aç",
 		"newProject": "Yeni proje",

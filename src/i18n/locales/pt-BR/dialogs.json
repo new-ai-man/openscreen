@@ -67,6 +67,7 @@
 			"closeBody": "Seu projeto tem alterações não salvas. Salve agora, descarte ou permaneça no editor.",
 			"newTitle": "Salvar alterações antes de criar um novo projeto?",
 			"openTitle": "Salvar alterações antes de abrir outro projeto?",
+			"homeTitle": "Salvar alterações antes de voltar ao início?",
 			"recordTitle": "Salvar alterações antes de iniciar uma nova gravação?",
 			"sharedBody": "O projeto atual tem alterações não salvas. Salve primeiro, descarte ou cancele.",
 			"notSavedYet": "O projeto atual ainda não foi salvo no disco.",

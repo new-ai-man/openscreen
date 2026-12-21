@@ -46,7 +46,7 @@
 	gap: 6px;
 	height: 30px;
 	padding: 0 9px;
-	border-radius: 8px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--fg);
@@ -130,7 +130,7 @@
 	gap: 8px;
 	height: 40px;
 	padding: 0 18px;
-	border-radius: 10px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--fg);
@@ -181,7 +181,7 @@
 	align-items: center;
 	gap: 12px;
 	padding: 12px 14px;
-	border-radius: 12px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--fg);
@@ -204,7 +204,7 @@
 	width: 34px;
 	height: 34px;
 	flex-shrink: 0;
-	border-radius: 9px;
+	border-radius: 2px;
 	background: var(--surface-2);
 	color: var(--fg-2);
 }
@@ -261,7 +261,7 @@
 	font-size: 12px;
 	cursor: pointer;
 	padding: 4px 6px;
-	border-radius: 6px;
+	border-radius: 2px;
 }
 
 .recentAll:hover {
@@ -315,7 +315,7 @@ div.projectCard {
 	justify-content: center;
 	width: 26px;
 	height: 26px;
-	border-radius: 7px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--fg-2);
@@ -341,7 +341,7 @@ div.projectCard {
 	height: 26px;
 	margin: 1px 0 2px;
 	padding: 0 8px;
-	border-radius: 7px;
+	border-radius: 2px;
 	border: 1px solid var(--accent-border);
 	background: var(--surface);
 	color: var(--fg);
@@ -357,7 +357,7 @@ div.projectCard {
 	place-items: center;
 	width: 100%;
 	aspect-ratio: 16 / 10;
-	border-radius: 10px;
+	border-radius: 4px;
 	border: 1px solid var(--border);
 	background: linear-gradient(135deg, var(--surface-2), var(--surface));
 	color: var(--muted);
@@ -492,7 +492,7 @@ div.projectCard {
 	width: 100%;
 	height: 36px;
 	padding: 0 12px 0 34px;
-	border-radius: 10px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--fg);
@@ -536,7 +536,7 @@ div.projectCard {
 	width: 100%;
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 16px;
+	border-radius: 4px;
 	padding: 20px 22px;
 	display: flex;
 	flex-direction: column;
@@ -622,7 +622,7 @@ div.projectCard {
 	flex-shrink: 0;
 	height: 32px;
 	padding: 0 12px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-hi);
 	color: var(--fg-2);
@@ -639,7 +639,7 @@ div.projectCard {
 
 .aiConfigDrawer {
 	padding: 16px;
-	border-radius: 12px;
+	border-radius: 2px;
 	border: 1px solid var(--border-soft);
 	background: var(--surface-1);
 }
@@ -673,7 +673,7 @@ div.projectCard {
 	place-items: center;
 	width: 40px;
 	height: 40px;
-	border-radius: 50%;
+	border-radius: 2px;
 	border: 1px solid var(--border-hi);
 	background: var(--surface);
 	color: var(--fg);
@@ -681,7 +681,7 @@ div.projectCard {
 	font-size: 17px;
 	font-weight: 650;
 	cursor: pointer;
-	box-shadow: var(--elev-pop, 0 10px 26px rgba(0, 0, 0, 0.22));
+	box-shadow: var(--elev-pop);
 	transition: border-color var(--motion-fast, 0.12s) var(--ease, ease),
 		color var(--motion-fast, 0.12s) var(--ease, ease);
 }
@@ -695,10 +695,10 @@ div.projectCard {
 .aiHelpPanel {
 	width: 300px;
 	padding: 16px;
-	border-radius: 14px;
+	border-radius: 4px;
 	border: 1px solid var(--border);
 	background: var(--surface);
-	box-shadow: var(--elev-pop, 0 16px 40px rgba(0, 0, 0, 0.28));
+	box-shadow: var(--elev-pop);
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -732,7 +732,7 @@ div.projectCard {
 	gap: 8px;
 	width: 100%;
 	padding: 8px 10px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border-soft);
 	background: var(--surface-1);
 	color: var(--fg-2);
@@ -756,7 +756,7 @@ div.projectCard {
 	width: 18px;
 	height: 18px;
 	flex-shrink: 0;
-	border-radius: 50%;
+	border-radius: 2px;
 	background: var(--surface-2);
 	color: var(--muted);
 	font-size: 11px;
@@ -781,7 +781,7 @@ div.projectCard {
 	flex-shrink: 0;
 	height: 26px;
 	padding: 0 10px;
-	border-radius: 9999px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--muted);
@@ -809,7 +809,7 @@ div.projectCard {
 .aiCard {
 	background: var(--surface);
 	border: 1px solid var(--border);
-	border-radius: 16px;
+	border-radius: 4px;
 	padding: 18px 20px;
 }
 
@@ -818,7 +818,7 @@ div.projectCard {
 	align-self: center;
 	gap: 4px;
 	padding: 4px;
-	border-radius: 12px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 }
@@ -827,7 +827,7 @@ div.projectCard {
 	height: 30px;
 	padding: 0 14px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--muted);
 	font-family: inherit;
@@ -940,7 +940,7 @@ div.projectCard {
 	width: 38px;
 	height: 22px;
 	padding: 0;
-	border-radius: 9999px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-2);
 	cursor: pointer;
@@ -959,7 +959,7 @@ div.projectCard {
 	left: 2px;
 	width: 16px;
 	height: 16px;
-	border-radius: 50%;
+	border-radius: 1px;
 	background: var(--fg);
 	transition: transform var(--motion-fast, 0.12s) var(--ease, ease);
 }
@@ -1000,7 +1000,7 @@ div.projectCard {
 	max-width: 100%;
 	height: 30px;
 	padding: 0 11px;
-	border-radius: 9999px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface-1);
 	color: var(--fg-2);
@@ -1066,10 +1066,10 @@ div.projectCard {
 	z-index: 51;
 	min-width: 196px;
 	padding: 6px;
-	border-radius: 12px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
-	box-shadow: var(--elev-pop, 0 12px 32px rgba(0, 0, 0, 0.45));
+	box-shadow: var(--elev-pop);
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -1083,7 +1083,7 @@ div.projectCard {
 	height: 32px;
 	padding: 0 10px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: 2px;
 	background: transparent;
 	color: var(--fg);
 	font-family: inherit;
@@ -1117,7 +1117,7 @@ div.projectCard {
 	display: grid;
 	place-items: center;
 	padding: 24px;
-	background: rgba(0, 0, 0, 0.5);
+	background: var(--overlay-dark);
 }
 
 .dialogCard {
@@ -1126,10 +1126,10 @@ div.projectCard {
 	flex-direction: column;
 	gap: 14px;
 	padding: 20px;
-	border-radius: 16px;
+	border-radius: 4px;
 	border: 1px solid var(--border);
 	background: var(--surface);
-	box-shadow: var(--elev-pop, 0 16px 40px rgba(0, 0, 0, 0.5));
+	box-shadow: var(--elev-pop);
 }
 
 .dialogTitle {
@@ -1186,7 +1186,7 @@ div.projectCard {
 .dialogCancel {
 	height: 36px;
 	padding: 0 14px;
-	border-radius: 10px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: transparent;
 	color: var(--fg-2);
@@ -1203,10 +1203,10 @@ div.projectCard {
 .dialogDelete {
 	height: 36px;
 	padding: 0 14px;
-	border-radius: 10px;
+	border-radius: 2px;
 	border: 1px solid transparent;
 	background: var(--danger);
-	color: #fff;
+	color: var(--noir-smoke);
 	font-family: inherit;
 	font-size: 12.5px;
 	font-weight: 600;
@@ -1244,7 +1244,7 @@ div.projectCard {
 	gap: 6px;
 	height: 32px;
 	padding: 0 10px 0 8px;
-	border-radius: 9px;
+	border-radius: 2px;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--fg-2);
@@ -1277,7 +1277,7 @@ div.projectCard {
 	flex: 1;
 	min-height: 0;
 	overflow: hidden;
-	border-radius: 16px;
+	border-radius: 4px;
 	border: 1px solid var(--border);
 	background: radial-gradient(ellipse 68% 54% at 52% 32%, var(--surface-1) 0%, var(--bg) 66%);
 }

@@ -20,6 +20,7 @@ import { TooltipProvider } from "./components/ui/tooltip";
 import { EditorDialogsProvider } from "./contexts/EditorDialogsContext";
 import { useScopedT } from "./contexts/I18nContext";
 import { ShortcutsProvider } from "./contexts/ShortcutsContext";
+import { useTheme } from "./hooks/useTheme";
 import { loadAllCustomFonts } from "./lib/customFonts";
 import { registerTextFontFaces } from "./lib/textFonts";
 
@@ -38,6 +39,9 @@ const ShortcutsConfigDialog = lazy(() =>
 	})),
 );
 export default function App() {
+	// Every window (editor, HUD, settings, notes, permissions) shares the
+	// persisted light/dark preference, not only the ones with a theme button.
+	useTheme();
 	const [windowType, setWindowType] = useState(
 		() => new URLSearchParams(window.location.search).get("windowType") || "",
 	);

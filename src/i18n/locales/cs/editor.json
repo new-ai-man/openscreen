@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Domů",
+		"recordAgain": "Nahrát znovu",
+		"recordAgainTip": "Otevřít ovládací lištu nahrávání a spustit nové nahrávání",
 		"toggleChatPanel": "Panel chatu",
 		"openProject": "Otevřít projekt",
 		"newProject": "Nový projekt",

@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "Главная",
+		"recordAgain": "Записать заново",
+		"recordAgainTip": "Открыть панель записи, чтобы начать новую запись",
 		"toggleChatPanel": "Панель чата",
 		"openProject": "Открыть проект",
 		"newProject": "Новый проект",

@@ -89,6 +89,9 @@
 		}
 	},
 	"topbar": {
+		"home": "ホーム",
+		"recordAgain": "再録画",
+		"recordAgainTip": "録画バーを開いて新しい録画を開始",
 		"toggleChatPanel": "チャットパネル",
 		"openProject": "プロジェクトを開く",
 		"newProject": "新規プロジェクト",

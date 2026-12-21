@@ -1640,6 +1640,18 @@ appReady?.then(async () => {
 		mainWindow = createHudOverlayWindow();
 	}
 
+	function switchToHomeWrapper() {
+		if (isWindowsUpdatePending()) return;
+		if (mainWindow) {
+			isForceClosing = true;
+			mainWindow.close();
+			isForceClosing = false;
+			mainWindow = null;
+		}
+		editorHasUnsavedChanges = false;
+		mainWindow = createHomeWindow();
+	}
+
 	const { mcpController, mcpAppChannel } = registerIpcHandlers(
 		createEditorWindowWrapper,
 		createSourceSelectorWindowWrapper,
@@ -1667,6 +1679,7 @@ appReady?.then(async () => {
 		() => editorHasUnsavedChanges,
 		createRecSettingsWindowWrapper,
 		() => recSettingsWindow,
+		switchToHomeWrapper,
 	);
 
 	// Native STT (whisper.cpp + forced alignment) — single instance per app.

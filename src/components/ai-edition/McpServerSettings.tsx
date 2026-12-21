@@ -30,8 +30,8 @@ const codeStyle: React.CSSProperties = {
 	whiteSpace: "pre-wrap",
 	overflowWrap: "anywhere",
 	padding: "6px 8px",
-	borderRadius: 6,
-	background: "var(--bg-2, rgba(127,127,127,0.12))",
+	borderRadius: 2,
+	background: "var(--surface-2)",
 	font: "12px/1.5 var(--font-mono)",
 	color: "var(--fg-2)",
 	// A command is copied and typed as-is, so it has to render as-is: Geist Mono's
@@ -108,7 +108,7 @@ export function McpServerSettings({ open }: { open: boolean }) {
 			style={{
 				marginTop: 20,
 				paddingTop: 16,
-				borderTop: "1px solid var(--line, rgba(127,127,127,0.2))",
+				borderTop: "1px solid var(--border)",
 			}}
 		>
 			<div className={styles.providerForm} style={{ padding: 0 }}>

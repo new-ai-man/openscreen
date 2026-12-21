@@ -67,6 +67,7 @@
 			"closeBody": "Tu proyecto tiene cambios sin guardar. Guárdalos ahora, descártalos o permanece en el editor.",
 			"newTitle": "¿Guardar los cambios antes de crear un nuevo proyecto?",
 			"openTitle": "¿Guardar los cambios antes de abrir otro proyecto?",
+			"homeTitle": "¿Guardar los cambios antes de volver al inicio?",
 			"recordTitle": "¿Guardar los cambios antes de iniciar una nueva grabación?",
 			"sharedBody": "El proyecto actual tiene cambios sin guardar. Guárdalos primero, descártalos o cancela.",
 			"notSavedYet": "El proyecto actual aún no se ha guardado en disco.",

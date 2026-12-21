@@ -2,7 +2,7 @@
 	position: fixed;
 	inset: 0;
 	z-index: 9999;
-	background: var(--overlay-dark, rgba(0, 0, 0, 0.55));
+	background: var(--overlay-dark);
 	backdrop-filter: blur(4px);
 	-webkit-backdrop-filter: blur(4px);
 }

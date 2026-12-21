@@ -196,6 +196,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	switchToHud: () => {
 		return ipcRenderer.invoke("switch-to-hud");
 	},
+	switchToHome: () => {
+		return ipcRenderer.invoke("switch-to-home");
+	},
 	startNewRecording: () => {
 		return ipcRenderer.invoke("start-new-recording");
 	},
