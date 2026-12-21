@@ -10,7 +10,8 @@
 		"addAnnotation": "在目前時間新增文字、箭頭、圖片或打碼效果",
 		"addSpeed": "在目前時間新增變速效果",
 		"addCameraFullscreen": "在此變更版面配置",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "在目前時間新增放大鏡"
 	},
 	"hints": {
 		"pressZoom": "按 {{key}} 新增縮放",
@@ -94,7 +95,8 @@
 			"autoFocus": "自動對焦",
 			"layout": "版面配置",
 			"clear": "清除",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "放大鏡"
 		},
 		"arrangeClips": "排列片段",
 		"arrangeClipsHint": "拖曳下方片段以重新排序，或拖曳新片段至此",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "新增音訊",
 		"addedWord": "已加入的字詞：「{{word}}」— 背後沒有聲音",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "打碼"
+		"blurLabel": "打碼",
+		"magnifierLabel": "放大鏡"
 	},
 	"audio": {
 		"addVoiceover": "新增旁白",

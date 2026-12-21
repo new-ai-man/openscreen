@@ -417,8 +417,25 @@ export const blurDataSchema = z
 export const spotlightDataSchema = z
 	.object({
 		shape: z.enum(["rectangle", "oval", "circle"]).default("circle"),
-		intensity: z.number().min(0).max(1).default(0.55),
-		feather: z.number().min(0).max(0.5).default(0.15),
+		// Old projects stored 0.55 / 0.15; keep those values rather than rewriting a document on load.
+		intensity: z.number().min(0).max(1).default(0.65),
+		feather: z.number().min(0).max(0.5).default(0.3),
+		boost: z.number().min(0).max(1).optional(),
+	})
+	.optional();
+
+export const magnifierKeyframeSchema = z.object({
+	t: z.number().min(0).max(1),
+	x: z.number().min(0).max(100),
+	y: z.number().min(0).max(100),
+});
+
+export const magnifierDataSchema = z
+	.object({
+		shape: z.enum(["circle", "rectangle"]).default("circle"),
+		zoom: z.number().min(1.2).max(5).default(2.2),
+		border: z.enum(["none", "thin", "strong"]).default("thin"),
+		keyframes: z.array(magnifierKeyframeSchema).max(24).optional(),
 	})
 	.optional();
 
@@ -475,7 +492,7 @@ export const annotationRegionSchema = endGteStart(
 		startMs: z.number().nonnegative(),
 		endMs: z.number().nonnegative(),
 		...clipAnchorShape,
-		type: z.enum(["text", "image", "figure", "blur", "spotlight"]),
+		type: z.enum(["text", "image", "figure", "blur", "spotlight", "magnifier"]),
 		content: z.string().default(""),
 		textContent: z.string().optional(),
 		imageContent: z.string().optional(),
@@ -500,6 +517,7 @@ export const annotationRegionSchema = endGteStart(
 		figureData: figureDataSchema,
 		blurData: blurDataSchema,
 		spotlightData: spotlightDataSchema,
+		magnifierData: magnifierDataSchema,
 	}),
 	"endMs",
 	"startMs",

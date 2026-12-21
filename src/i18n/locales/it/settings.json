@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Lente",
+		"spotlightBoost": "Luminosità centrale",
+		"magnifierShape": "Forma della lente",
+		"magnifierZoom": "Ingrandimento",
+		"magnifierBorder": "Bordo",
+		"magnifierBorderNone": "Nessuno",
+		"magnifierBorderThin": "Sottile",
+		"magnifierBorderStrong": "Spesso",
+		"magnifierPath": "Percorso della lente",
+		"magnifierAddKeyframe": "Aggiungi fotogramma chiave",
+		"magnifierClearPath": "Cancella percorso",
+		"magnifierPathHint": "Posiziona la lente dove vuoi e aggiungi un fotogramma chiave; ripeti in un altro istante per farla spostare.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Rimuovi fotogramma chiave",
+		"magnifierSeekInside": "Sposta il cursore di riproduzione nell’intervallo della lente prima di aggiungere un fotogramma chiave."
 	},
 	"effects": {
 		"watermark": "Watermark",

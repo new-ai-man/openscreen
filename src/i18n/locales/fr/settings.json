@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Loupe",
+		"spotlightBoost": "Éclat du centre",
+		"magnifierShape": "Forme de la loupe",
+		"magnifierZoom": "Grossissement",
+		"magnifierBorder": "Bordure",
+		"magnifierBorderNone": "Aucune",
+		"magnifierBorderThin": "Fine",
+		"magnifierBorderStrong": "Épaisse",
+		"magnifierPath": "Trajet de la loupe",
+		"magnifierAddKeyframe": "Ajouter une image clé",
+		"magnifierClearPath": "Effacer le trajet",
+		"magnifierPathHint": "Placez la loupe à l’endroit voulu puis ajoutez une image clé ; répétez à un autre instant pour la déplacer.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Supprimer l’image clé",
+		"magnifierSeekInside": "Avancez la tête de lecture dans la plage de la loupe avant d’ajouter une image clé."
 	},
 	"effects": {
 		"watermark": "Watermark",

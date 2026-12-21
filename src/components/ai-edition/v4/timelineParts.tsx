@@ -32,7 +32,7 @@ export type TimelineApi = ReturnType<typeof useTimeline>;
 
 export const ASSET_MIME = "application/x-axcut-asset";
 
-export type ToolId = "cut" | "comment" | "speed" | "spotlight";
+export type ToolId = "cut" | "comment" | "speed" | "spotlight" | "magnifier";
 
 // "Nice" ruler steps, from a 20th of a second up to an hour. The one that gets
 // used depends on the zoom (see rulerTicks), so the ladder has to cover both a

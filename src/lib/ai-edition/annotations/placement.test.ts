@@ -201,7 +201,7 @@ describe("convertAnnotationKind", () => {
 			type: "spotlight",
 			content: "",
 			space: "frame",
-			spotlightData: { shape: "circle", intensity: 0.55, feather: 0.15 },
+			spotlightData: { shape: "circle", intensity: 0.65, feather: 0.3 },
 		});
 		// The default circle is a physical square in the frame, centred where it was.
 		expect(patch.size!.width * WIDE).toBeCloseTo(patch.size!.height, 6);

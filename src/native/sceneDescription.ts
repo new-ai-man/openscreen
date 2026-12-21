@@ -221,7 +221,7 @@ export interface SceneAnnotation {
 	/** See `SceneZoomRegion.underTrim`. Annotations need no extra gate — they are already
 	 *  drawn only while `startSec <= t < endSec` — so this only carries the intent. */
 	underTrim?: boolean;
-	kind: "text" | "image" | "figure" | "blur" | "spotlight";
+	kind: "text" | "image" | "figure" | "blur" | "spotlight" | "magnifier";
 	/** Which box `x`/`y`/`w`/`h` — and `text.fontSizeRel` — are fractions of. Absent means
 	 *  `"screen"`: a blur, or an annotation saved before frame placement. */
 	space?: "frame";
@@ -292,6 +292,19 @@ export interface SceneAnnotation {
 		shape: "rectangle" | "oval";
 		intensity: number;
 		feather: number;
+		boost: number;
+	};
+	/** Present for `kind: "magnifier"`: a lens that magnifies the composed frame. */
+	magnifier?: {
+		x: number;
+		y: number;
+		w: number;
+		h: number;
+		shape: "circle" | "rectangle";
+		zoom: number;
+		border: "none" | "thin" | "strong";
+		/** Keyframe centre as fractions of the frame, ordered by `t` (0..1 of the span). */
+		keyframes: Array<{ t: number; x: number; y: number }>;
 	};
 }
 
@@ -1733,6 +1746,16 @@ export function buildSceneDescription(
 								h: region.size.height / 100,
 							}
 						: null;
+				const magnifierBox =
+					region.type === "magnifier"
+						? {
+								x: region.position.x / 100,
+								y: region.position.y / 100,
+								w: region.size.width / 100,
+								h: region.size.height / 100,
+							}
+						: null;
+				const fullFrame = Boolean(spotlightHole || magnifierBox);
 				const base = {
 					id: region.id,
 					startSec: region.startMs / 1000,
@@ -1740,14 +1763,14 @@ export function buildSceneDescription(
 					clipIndex: region.clipIndex,
 					...(region.underTrim ? { underTrim: true as const } : {}),
 					kind: region.type,
-					...(spotlightHole ? { space: "frame" as const } : space ? { space } : {}),
+					...(fullFrame ? { space: "frame" as const } : space ? { space } : {}),
 					// Authored as percentages of the box named by `space` — the screen rect unless
-					// this is a caption; the native side wants fractions either way. A spotlight
-					// covers the whole frame and carries its hole inside `spotlight`.
-					x: spotlightHole ? 0 : region.position.x / 100,
-					y: spotlightHole ? 0 : region.position.y / 100,
-					w: spotlightHole ? 1 : region.size.width / 100,
-					h: spotlightHole ? 1 : region.size.height / 100,
+					// this is a caption; the native side wants fractions either way. A spotlight or
+					// magnifier covers the whole frame and carries its box inside its own object.
+					x: fullFrame ? 0 : region.position.x / 100,
+					y: fullFrame ? 0 : region.position.y / 100,
+					w: fullFrame ? 1 : region.size.width / 100,
+					h: fullFrame ? 1 : region.size.height / 100,
 					zIndex: region.zIndex,
 				} as const;
 				if (region.type === "text") {
@@ -1805,8 +1828,24 @@ export function buildSceneDescription(
 								spotlight?.shape === "oval" || spotlight?.shape === "circle"
 									? ("oval" as const)
 									: ("rectangle" as const),
-							intensity: spotlight?.intensity ?? 0.55,
-							feather: spotlight?.feather ?? 0.15,
+							intensity: spotlight?.intensity ?? 0.65,
+							feather: spotlight?.feather ?? 0.3,
+							boost: spotlight?.boost ?? 0.22,
+						},
+					};
+				}
+				if (region.type === "magnifier") {
+					const magnifier = region.magnifierData;
+					return {
+						...base,
+						magnifier: {
+							...magnifierBox!,
+							shape: magnifier?.shape ?? "circle",
+							zoom: magnifier?.zoom ?? 2.2,
+							border: magnifier?.border ?? "thin",
+							keyframes: [...(magnifier?.keyframes ?? [])]
+								.sort((a, b) => a.t - b.t)
+								.map((k) => ({ t: k.t, x: k.x / 100, y: k.y / 100 })),
 						},
 					};
 				}

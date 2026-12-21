@@ -409,10 +409,12 @@ export function V4Timeline({
 							? t("toolbar.spotlightLabel")
 							: p.member.type === "blur"
 								? t("toolbar.blurLabel")
-								: (p.member.type === "text"
-										? p.member.content || p.member.textContent
-										: ""
-									)?.trim() || t("toolbar.newAnnotation"),
+								: p.member.type === "magnifier"
+									? t("toolbar.magnifierLabel")
+									: (p.member.type === "text"
+											? p.member.content || p.member.textContent
+											: ""
+										)?.trim() || t("toolbar.newAnnotation"),
 					sourceIds: p.ids,
 					layer: p.layer,
 					stackOrder: p.stackOrder,
@@ -1385,6 +1387,12 @@ export function V4Timeline({
 			caption: t("toolbar.toolLabels.spotlight"),
 			icon: <Spotlight size={16} />,
 		},
+		{
+			id: "magnifier",
+			label: t("buttons.addMagnifier"),
+			caption: t("toolbar.toolLabels.magnifier"),
+			icon: <ZoomIn size={16} />,
+		},
 	];
 
 	// Auto-enhance option 1 — the deterministic cursor-telemetry auto-zoom
@@ -1970,6 +1978,7 @@ export function V4Timeline({
 												if (tool.id === "speed") void tl.addSpeed(dur);
 												if (tool.id === "comment") void tl.addAnnotation(dur);
 												if (tool.id === "spotlight") void tl.addAnnotation(dur, "spotlight");
+												if (tool.id === "magnifier") void tl.addAnnotation(dur, "magnifier");
 											}}
 										>
 											{tool.icon}

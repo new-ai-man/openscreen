@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Lupa",
+		"spotlightBoost": "Brillo central",
+		"magnifierShape": "Forma de la lupa",
+		"magnifierZoom": "Aumento",
+		"magnifierBorder": "Borde",
+		"magnifierBorderNone": "Ninguno",
+		"magnifierBorderThin": "Fino",
+		"magnifierBorderStrong": "Grueso",
+		"magnifierPath": "Trayecto de la lupa",
+		"magnifierAddKeyframe": "Añadir fotograma clave",
+		"magnifierClearPath": "Borrar trayecto",
+		"magnifierPathHint": "Coloca la lupa donde deba estar y añade un fotograma clave; repite en otro momento para que se desplace.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Quitar fotograma clave",
+		"magnifierSeekInside": "Mueve el cabezal dentro del intervalo de la lupa antes de añadir un fotograma clave."
 	},
 	"effects": {
 		"watermark": "Watermark",

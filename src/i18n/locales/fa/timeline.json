@@ -10,7 +10,8 @@
 		"addAnnotation": "افزودن متن، پیکان، تصویر یا محوشدگی در زمان فعلی",
 		"addSpeed": "افزودن تغییر سرعت در زمان فعلی",
 		"addCameraFullscreen": "تغییر چیدمان از این نقطه",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "افزودن ذره‌بین در زمان فعلی"
 	},
 	"hints": {
 		"pressZoom": "⁧برای افزودن بزرگ‌نمایی، {{key}} را بزنید⁩",
@@ -94,7 +95,8 @@
 			"autoFocus": "فوکوس خودکار",
 			"layout": "چیدمان",
 			"clear": "حذف",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "ذره‌بین"
 		},
 		"arrangeClips": "چیدن کلیپ‌ها",
 		"arrangeClipsHint": "کلیپ‌ها را در پایین بکشید تا ترتیبشان عوض شود یا کلیپ جدیدی اینجا رها کنید",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "افزودن صدا",
 		"addedWord": "واژهٔ «{{word}}» اضافه شد و صدایی ندارد",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "ذره‌بین"
 	},
 	"audio": {
 		"addVoiceover": "افزودن گویندگی",

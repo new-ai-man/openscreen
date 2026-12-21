@@ -14,6 +14,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Rnd } from "react-rnd";
 import { arrowBox, arrowRect } from "@/lib/ai-edition/annotations/arrowBounds";
+import {
+	magnifierCenterAt,
+	magnifierTimeFraction,
+	upsertMagnifierKeyframe,
+} from "@/lib/ai-edition/annotations/magnifier";
 import type { AxcutAnnotationRegion } from "@/lib/ai-edition/schema";
 import { clampToBound } from "@/lib/projectDefaults";
 import { cn } from "@/lib/utils";
@@ -40,6 +45,8 @@ interface AnnotationOverlayProps {
 	/** Le patch qui range l'annotation dans le cadre, appliqué avant son premier geste ; `null`
 	 *  quand elle y est déjà. */
 	toFrame: Partial<Region> | null;
+	/** Playback time, so a moving magnifier's selection box follows its keyframes. */
+	currentTimeSec?: number;
 	/** Texte seulement : la boîte taillée sur le texte, centre conservé. */
 	fitText?: (region: Region) => Pick<Region, "position" | "size">;
 	onChange: (id: string, patch: Partial<Region>) => void;
@@ -68,6 +75,7 @@ export function AnnotationOverlay({
 	containerHeight,
 	box,
 	toFrame,
+	currentTimeSec,
 	fitText,
 	onChange,
 	onCommit,
@@ -76,9 +84,12 @@ export function AnnotationOverlay({
 	isSelectedBoost,
 }: AnnotationOverlayProps) {
 	const isText = annotation.type === "text";
+	const isMagnifier = annotation.type === "magnifier";
 	const isCircle =
 		(annotation.type === "spotlight" && annotation.spotlightData?.shape === "circle") ||
-		(annotation.type === "blur" && annotation.blurData?.shape === "circle");
+		(annotation.type === "blur" && annotation.blurData?.shape === "circle") ||
+		(isMagnifier && (annotation.magnifierData?.shape ?? "circle") === "circle");
+	const hasMagnifierPath = isMagnifier && (annotation.magnifierData?.keyframes?.length ?? 0) > 0;
 	const arrow =
 		annotation.type === "figure"
 			? {
@@ -87,12 +98,29 @@ export function AnnotationOverlay({
 				}
 			: null;
 	// Le cadre du geste : la boîte rangée, ou, pour une flèche, la flèche dessinée dedans.
-	const stored: PxRect = {
+	let stored: PxRect = {
 		x: box.x + (annotation.position.x / 100) * box.width,
 		y: box.y + (annotation.position.y / 100) * box.height,
 		width: (annotation.size.width / 100) * box.width,
 		height: (annotation.size.height / 100) * box.height,
 	};
+	if (hasMagnifierPath) {
+		// A path anchors the lens at its keyframed centre in frame percentages, not at the stored
+		// top-left; during playback the selection box follows the same interpolation as native.
+		const center = magnifierCenterAt(
+			annotation.magnifierData,
+			{ position: annotation.position, size: annotation.size },
+			currentTimeSec ?? annotation.startMs / 1000,
+			annotation.startMs / 1000,
+			annotation.endMs / 1000,
+		);
+		stored = {
+			x: box.x + ((center.x - annotation.size.width / 2) / 100) * box.width,
+			y: box.y + ((center.y - annotation.size.height / 2) / 100) * box.height,
+			width: (annotation.size.width / 100) * box.width,
+			height: (annotation.size.height / 100) * box.height,
+		};
+	}
 	const {
 		x: committedX,
 		y: committedY,
@@ -140,6 +168,38 @@ export function AnnotationOverlay({
 	 *  boîte devient carrée au premier geste. */
 	const moved = (frame: PxRect): Partial<Region> =>
 		arrow ? toPct(frame) : { position: toPct(frame).position };
+	/** A keyframed magnifier stores where its centre sits at the current time; moving or resizing
+	 *  the box writes that centre as a keyframe (upsert) so the native path follows the gesture. */
+	const withMagnifierCentre = (frame: PxRect): Partial<Region> => {
+		const geometry = toPct(frame);
+		if (!hasMagnifierPath) return geometry;
+		const data = annotation.magnifierData;
+		const t = magnifierTimeFraction(
+			currentTimeSec ?? annotation.startMs / 1000,
+			annotation.startMs / 1000,
+			annotation.endMs / 1000,
+		);
+		const centreX = geometry.position.x + geometry.size.width / 2;
+		const centreY = geometry.position.y + geometry.size.height / 2;
+		return {
+			...geometry,
+			magnifierData: {
+				shape: data?.shape ?? "circle",
+				zoom: data?.zoom ?? 2.2,
+				border: data?.border ?? "thin",
+				...data,
+				keyframes: upsertMagnifierKeyframe(data, t, centreX, centreY),
+			},
+		};
+	};
+	/** A magnifier whose lens moves or grows keeps its keyframed centre when it has a path;
+	 *  otherwise it is an ordinary drag or resize. */
+	const dragPatch = (frame: PxRect): Partial<Region> =>
+		hasMagnifierPath ? withMagnifierCentre(frame) : moved(frame);
+	const resizePatch = (frame: PxRect): Partial<Region> =>
+		hasMagnifierPath
+			? withMagnifierCentre(frame)
+			: { ...toPct(frame), ...scaledText(frame.height) };
 
 	// Une annotation encore sur le footage passe dans le cadre à son premier mouvement, au pixel
 	// près : les écritures qui suivent sont des pourcentages du cadre.
@@ -181,12 +241,12 @@ export function AnnotationOverlay({
 				// Pousse la position PENDANT le geste : c'est le natif qui peint, il doit donc suivre
 				// le curseur. `onChange` ne met à jour qu'en mémoire ; l'écriture disque se fait une
 				// seule fois, au relâchement (`onCommit`).
-				onChange(annotation.id, moved({ x: d.x, y: d.y, width, height }));
+				onChange(annotation.id, dragPatch({ x: d.x, y: d.y, width, height }));
 			}}
 			onDragStop={(_e, d) => {
 				if (movedRef.current) {
 					setLiveRect((prev) => ({ ...prev, x: d.x, y: d.y }));
-					settle(moved({ x: d.x, y: d.y, width, height }));
+					settle(dragPatch({ x: d.x, y: d.y, width, height }));
 				}
 				movedRef.current = false;
 				setTimeout(() => {
@@ -208,7 +268,7 @@ export function AnnotationOverlay({
 				firstMove();
 				setLiveRect(rect);
 				// Même raison que le drag : le natif doit suivre la poignée en direct.
-				onChange(annotation.id, { ...toPct(rect), ...scaledText(rect.height) });
+				onChange(annotation.id, resizePatch(rect));
 			}}
 			onResizeStop={(_e, _direction, ref, _delta, position) => {
 				const rect = {
@@ -219,7 +279,7 @@ export function AnnotationOverlay({
 				};
 				if (movedRef.current) {
 					setLiveRect(rect);
-					settle({ ...toPct(rect), ...scaledText(rect.height) });
+					settle(resizePatch(rect));
 				}
 				movedRef.current = false;
 				resizeStartRef.current = null;
@@ -230,10 +290,10 @@ export function AnnotationOverlay({
 			}}
 			bounds="parent"
 			// Un texte garde sa forme : sa boîte est celle de ses mots, seule la taille change. Une
-			// flèche aussi : elle ne s'étire pas, elle grandit. Un cercle reste un cercle physique.
-			lockAspectRatio={
-				isCircle ? containerWidth / Math.max(1, containerHeight) : isText || arrow !== null
-			}
+			// flèche aussi : elle ne s'étire pas, elle grandit. Un cercle reste un cercle à l'écran :
+			// sa boîte en px est carrée (rapport 1), pas au rapport du cadre — les pourcentages
+			// enregistrés, eux, portent déjà le rapport largeur/hauteur du cadre.
+			lockAspectRatio={isCircle ? 1 : isText || arrow !== null}
 			className={cn(
 				isSelected && "ring-2 ring-[color:var(--accent)] ring-offset-2 ring-offset-transparent",
 			)}

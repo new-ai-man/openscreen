@@ -9,6 +9,7 @@ import { toFileUrl } from "@/components/video-editor/projectPersistence";
 import {
 	type AnnotationRegion,
 	type AnnotationType,
+	DEFAULT_MAGNIFIER_DATA,
 	DEFAULT_SPOTLIGHT_DATA,
 	type Rotation3DPreset,
 } from "@/components/video-editor/types";
@@ -553,7 +554,10 @@ export function useTimeline() {
 	);
 
 	const addAnnotation = useCallback(
-		async (durationSec = DEFAULT_NEW_REGION_SEC, type: "text" | "spotlight" = "text") => {
+		async (
+			durationSec = DEFAULT_NEW_REGION_SEC,
+			type: "text" | "spotlight" | "magnifier" = "text",
+		) => {
 			if (!document) return;
 			const timeMs = Math.round(playheadSec() * 1000);
 			const frameAspect = resolveAspectRatioValue(
@@ -561,6 +565,8 @@ export function useTimeline() {
 				getEditorSettings(document).aspectRatio,
 			);
 			const isSpotlight = type === "spotlight";
+			const isMagnifier = type === "magnifier";
+			const isBoxed = isSpotlight || isMagnifier;
 			const spotlightHeight = Math.min(60, 22 * frameAspect);
 			const spotlightBox = fitCircleBox(
 				{
@@ -569,6 +575,14 @@ export function useTimeline() {
 				},
 				frameAspect,
 			);
+			const lensBox = fitCircleBox(
+				{
+					position: { x: 38, y: 32 },
+					size: { width: 24, height: 24 },
+				},
+				frameAspect,
+			);
+			const box = isMagnifier ? lensBox : spotlightBox;
 			const draft: AnnotationRegion = {
 				id: createId("ann"),
 				startMs: timeMs,
@@ -580,13 +594,13 @@ export function useTimeline() {
 				// never reaches `content`, so it never reached the compositor either.
 				// `textContent` stays empty because the render path reads
 				// `content || textContent` and seeding both would just duplicate it.
-				content: isSpotlight ? "" : ts("annotation.defaultText"),
+				content: isBoxed ? "" : ts("annotation.defaultText"),
 				textContent: "",
 				// On the frame, free of the footage: padding never moves it.
 				space: "frame",
 				// A point at the centre of the frame; `fitTextBox` below grows the box around it.
-				position: isSpotlight ? spotlightBox.position : { x: 50, y: 50 },
-				size: isSpotlight ? spotlightBox.size : { width: 0, height: 0 },
+				position: isBoxed ? box.position : { x: 50, y: 50 },
+				size: isBoxed ? box.size : { width: 0, height: 0 },
 				style: {
 					color: "#ffffff",
 					backgroundColor: DEFAULT_TEXT_PLATE,
@@ -599,9 +613,10 @@ export function useTimeline() {
 					textAnimation: "none",
 				},
 				...(isSpotlight ? { spotlightData: { ...DEFAULT_SPOTLIGHT_DATA } } : {}),
+				...(isMagnifier ? { magnifierData: { ...DEFAULT_MAGNIFIER_DATA } } : {}),
 				zIndex: Math.max(0, ...document.annotations.map((a) => a.zIndex)) + 1,
 			};
-			const ann: AnnotationRegion = isSpotlight
+			const ann: AnnotationRegion = isBoxed
 				? draft
 				: { ...draft, ...fitTextBox(draft, frameAspect) };
 			const created = anchorRegionsWithDerivedMs([ann], document.timeline.clips, () =>

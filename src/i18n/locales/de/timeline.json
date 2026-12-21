@@ -10,7 +10,8 @@
 		"addAnnotation": "Text, Pfeil, Bild oder Weichzeichner zum aktuellen Zeitpunkt hinzufügen",
 		"addSpeed": "Tempowechsel zum aktuellen Zeitpunkt hinzufügen",
 		"addCameraFullscreen": "Layout hier ändern",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "Lupe an der aktuellen Zeit hinzufügen"
 	},
 	"hints": {
 		"pressZoom": "Drücke {{key}}, um einen Zoom hinzuzufügen",
@@ -94,7 +95,8 @@
 			"autoFocus": "Auto-Fokus",
 			"layout": "Layout",
 			"clear": "Leeren",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "Lupe"
 		},
 		"arrangeClips": "Clips anordnen",
 		"arrangeClipsHint": "Zieh die Clips unten, um sie neu zu ordnen, oder leg neue hinein",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "Audio hinzufügen",
 		"addedWord": "Wort hinzugefügt: „{{word}}“ — kein Audio dahinter",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "Lupe"
 	},
 	"audio": {
 		"addVoiceover": "Voiceover hinzufügen",

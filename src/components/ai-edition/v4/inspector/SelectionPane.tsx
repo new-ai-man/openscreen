@@ -6,6 +6,8 @@ import {
 	FileText,
 	ImageIcon,
 	Layout as LayoutIcon,
+	MapPin,
+	Plus,
 	Scissors,
 	Spotlight,
 	Trash2,
@@ -16,14 +18,23 @@ import {
 import { useId, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import {
+	DEFAULT_MAGNIFIER_DATA,
 	DEFAULT_SPOTLIGHT_DATA,
 	FIXED_ROTATION_3D_PRESETS,
+	MAX_MAGNIFIER_ZOOM,
 	MAX_ZOOM_SCALE,
+	MIN_MAGNIFIER_ZOOM,
 	MOVING_ROTATION_3D_PRESETS,
 	type Rotation3DPreset,
 } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
 import { setTextPlate, type TextPlate, textPlateOf } from "@/lib/ai-edition/annotations/background";
+import {
+	magnifierCenterAt,
+	magnifierTimeFraction,
+	removeMagnifierKeyframe,
+	upsertMagnifierKeyframe,
+} from "@/lib/ai-edition/annotations/magnifier";
 import {
 	convertAnnotationKind,
 	fitTextBox,
@@ -319,6 +330,8 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 		if (!region) return null;
 		const plate = textPlateOf(region.style);
 		const spotlight = { ...DEFAULT_SPOTLIGHT_DATA, ...region.spotlightData };
+		const magnifier = { ...DEFAULT_MAGNIFIER_DATA, ...region.magnifierData };
+		const magnifierKeyframes = magnifier.keyframes ?? [];
 		const blur = { ...BLUR_DEFAULTS, ...region.blurData };
 		const blurType = blur.type;
 		const redactionStrength = redactionStrengthPercent(blur);
@@ -367,6 +380,11 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 									value: "spotlight",
 									label: ts("annotation.typeSpotlight"),
 									icon: <Spotlight size={16} />,
+								},
+								{
+									value: "magnifier",
+									label: ts("annotation.typeMagnifier"),
+									icon: <ZoomIn size={16} />,
 								},
 							]}
 							value={region.type}
@@ -519,7 +537,7 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 							}}
 							strengthLabel={ts("annotation.spotlightIntensity")}
 							strength={Math.round(spotlight.intensity * 100)}
-							strengthDefault={55}
+							strengthDefault={65}
 							onStrengthChange={(next) =>
 								tl.updateAnnotationLive(region.id, {
 									spotlightData: { ...spotlight, intensity: next / 100 },
@@ -528,12 +546,26 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 							onStrengthCommit={() => void tl.commitAnnotationChange()}
 						>
 							<SliderCell
+								label={ts("annotation.spotlightBoost")}
+								value={Math.round((spotlight.boost ?? 0) * 100)}
+								min={0}
+								max={100}
+								suffix="%"
+								defaultValue={22}
+								onChange={(next) =>
+									tl.updateAnnotationLive(region.id, {
+										spotlightData: { ...spotlight, boost: next / 100 },
+									})
+								}
+								onCommit={() => void tl.commitAnnotationChange()}
+							/>
+							<SliderCell
 								label={ts("annotation.spotlightFeather")}
 								value={Math.round(spotlight.feather * 100)}
 								min={0}
 								max={50}
 								suffix="%"
-								defaultValue={15}
+								defaultValue={30}
 								onChange={(next) =>
 									tl.updateAnnotationLive(region.id, {
 										spotlightData: { ...spotlight, feather: next / 100 },
@@ -542,6 +574,179 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 								onCommit={() => void tl.commitAnnotationChange()}
 							/>
 						</PrivacyEffectControls>
+					) : null}
+					{region.type === "magnifier" ? (
+						<>
+							{paneStack(
+								ts("annotation.magnifierShape"),
+								<ChoiceRow<"circle" | "rectangle">
+									label={ts("annotation.magnifierShape")}
+									options={[
+										{ value: "circle", label: ts("annotation.blurShapeCircle") },
+										{ value: "rectangle", label: ts("annotation.blurShapeRectangle") },
+									]}
+									value={magnifier.shape}
+									onChange={(shape) => {
+										const patch: Partial<AxcutAnnotationRegion> = {
+											magnifierData: { ...magnifier, shape },
+										};
+										if (shape === "circle") {
+											Object.assign(
+												patch,
+												fitCircleBox(
+													{ position: region.position, size: region.size },
+													shapeAspectOf(region.id),
+												),
+											);
+										}
+										tl.updateAnnotationLive(region.id, patch);
+										void tl.commitAnnotationChange();
+									}}
+								/>,
+							)}
+							<SliderCell
+								label={ts("annotation.magnifierZoom")}
+								value={Math.round(magnifier.zoom * 100)}
+								min={Math.round(MIN_MAGNIFIER_ZOOM * 100)}
+								max={Math.round(MAX_MAGNIFIER_ZOOM * 100)}
+								step={5}
+								suffix="%"
+								defaultValue={Math.round(DEFAULT_MAGNIFIER_DATA.zoom * 100)}
+								onChange={(next) =>
+									tl.updateAnnotationLive(region.id, {
+										magnifierData: { ...magnifier, zoom: next / 100 },
+									})
+								}
+								onCommit={() => void tl.commitAnnotationChange()}
+							/>
+							{paneStack(
+								ts("annotation.magnifierBorder"),
+								<ChoiceRow<"none" | "thin" | "strong">
+									label={ts("annotation.magnifierBorder")}
+									options={[
+										{ value: "none", label: ts("annotation.magnifierBorderNone") },
+										{ value: "thin", label: ts("annotation.magnifierBorderThin") },
+										{ value: "strong", label: ts("annotation.magnifierBorderStrong") },
+									]}
+									value={magnifier.border}
+									onChange={(border) => {
+										tl.updateAnnotationLive(region.id, {
+											magnifierData: { ...magnifier, border },
+										});
+										void tl.commitAnnotationChange();
+									}}
+								/>,
+							)}
+							{paneStack(
+								ts("annotation.magnifierPath"),
+								<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+									<div style={{ display: "flex", gap: 6 }}>
+										<button
+											type="button"
+											className={PANE_BUTTON}
+											style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+											onClick={() => {
+												const now = useProjectStore.getState().currentTimeSec;
+												const start = region.startMs / 1000;
+												const end = region.endMs / 1000;
+												if (now < start - 0.001 || now > end + 0.001) {
+													toast.error(ts("annotation.magnifierSeekInside"));
+													return;
+												}
+												const center = magnifierCenterAt(
+													magnifier,
+													{ position: region.position, size: region.size },
+													now,
+													start,
+													end,
+												);
+												const keyframes = upsertMagnifierKeyframe(
+													magnifier,
+													magnifierTimeFraction(now, start, end),
+													center.x,
+													center.y,
+												);
+												tl.updateAnnotationLive(region.id, {
+													magnifierData: { ...magnifier, keyframes },
+												});
+												void tl.commitAnnotationChange();
+											}}
+										>
+											<Plus size={13} />
+											{ts("annotation.magnifierAddKeyframe")}
+										</button>
+										{magnifierKeyframes.length > 0 ? (
+											<button
+												type="button"
+												className={PANE_BUTTON}
+												onClick={() => {
+													tl.updateAnnotationLive(region.id, {
+														magnifierData: { ...magnifier, keyframes: [] },
+													});
+													void tl.commitAnnotationChange();
+												}}
+											>
+												{ts("annotation.magnifierClearPath")}
+											</button>
+										) : null}
+									</div>
+									{magnifierKeyframes.length === 0 ? (
+										<p className={shell.hint} style={{ margin: 0 }}>
+											{ts("annotation.magnifierPathHint")}
+										</p>
+									) : (
+										<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+											{magnifierKeyframes.map((keyframe, index) => {
+												const atSec =
+													region.startMs / 1000 +
+													(keyframe.t * (region.endMs - region.startMs)) / 1000;
+												return (
+													<div
+														key={`${keyframe.t}-${index}`}
+														style={{ display: "flex", alignItems: "center", gap: 4 }}
+													>
+														<button
+															type="button"
+															className={PANE_BUTTON}
+															style={{
+																flex: 1,
+																display: "inline-flex",
+																alignItems: "center",
+																gap: 6,
+																justifyContent: "flex-start",
+															}}
+															onClick={() => tl.setCurrentTime(atSec)}
+														>
+															<MapPin size={12} />
+															{ts("annotation.magnifierKeyframe", {
+																time: formatSeconds(atSec),
+																percent: Math.round(keyframe.t * 100),
+															})}
+														</button>
+														<button
+															type="button"
+															className={PANE_BUTTON}
+															aria-label={ts("annotation.magnifierRemoveKeyframe")}
+															onClick={() => {
+																tl.updateAnnotationLive(region.id, {
+																	magnifierData: {
+																		...magnifier,
+																		keyframes: removeMagnifierKeyframe(magnifier, index),
+																	},
+																});
+																void tl.commitAnnotationChange();
+															}}
+														>
+															<Trash2 size={12} />
+														</button>
+													</div>
+												);
+											})}
+										</div>
+									)}
+								</div>,
+							)}
+						</>
 					) : null}
 					{region.type === "blur" ? (
 						<>

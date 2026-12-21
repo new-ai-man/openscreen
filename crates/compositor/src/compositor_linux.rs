@@ -3122,7 +3122,11 @@ impl Compositor {
         // visible : la pyramide coute une passe par niveau.
         let needs_ann_copy = scene_ref
             .as_ref()
-            .is_some_and(|s| s.annotations.iter().any(|a| a.kind == "blur" && visible(a)));
+            .is_some_and(|s| {
+                s.annotations.iter().any(|a| {
+                    visible(a) && matches!(a.kind.as_str(), "blur" | "spotlight" | "magnifier")
+                })
+            });
         let mut ann_draws: Vec<AnnDraw> = Vec::new();
         // Les flous de confidentialite, dessines sur le metrage avant le curseur.
         let mut privacy_draws: Vec<AnnDraw> = Vec::new();
@@ -3220,7 +3224,8 @@ impl Compositor {
                     "spotlight" => {
                         let Some(spotlight) = a.spotlight.as_ref() else { continue };
                         let intensity = spotlight.intensity.clamp(0.0, 1.0);
-                        if intensity <= 0.001 {
+                        let boost = spotlight.boost.clamp(0.0, 1.0);
+                        if intensity <= 0.001 && boost <= 0.001 {
                             continue;
                         }
                         let cb = LayerCB {
@@ -3237,12 +3242,48 @@ impl Compositor {
                             fx: [
                                 if spotlight.shape == "oval" { 1.0 } else { 0.0 },
                                 spotlight.feather.clamp(0.0, 0.5),
-                                0.0,
+                                boost,
                                 0.0,
                             ],
                             ..Default::default()
                         };
-                        let layer = self.make_bind(&cb, None, &dummy);
+                        let layer = self.make_bind(
+                            &cb,
+                            Some((&self.ann_copy_view, &self.ann_copy_view, &self.ann_copy_view)),
+                            &dummy,
+                        );
+                        ann_draws.push(AnnDraw::plain(layer));
+                    }
+                    "magnifier" => {
+                        let Some(m) = a.magnifier.as_ref() else { continue };
+                        let (cx, cy) = m.center_at(g.source_t, a.start_sec, a.end_sec);
+                        let lens = [cx - m.w * 0.5, cy - m.h * 0.5, m.w, m.h];
+                        if lens[2] <= 0.0 || lens[3] <= 0.0 {
+                            continue;
+                        }
+                        let border_px = match m.border.as_str() {
+                            "thin" => 2.0,
+                            "strong" => 6.0,
+                            _ => 0.0,
+                        };
+                        let circle = if m.shape == "circle" { 1.0 } else { 0.0 };
+                        let radius_px = if circle > 0.5 {
+                            0.0
+                        } else {
+                            (lens[2] * rw * 0.06).clamp(4.0, 20.0)
+                        };
+                        let cb = LayerCB {
+                            dst: lens,
+                            quad_px: [lens[2] * rw, lens[3] * rh],
+                            mode: 22.0,
+                            fx: [m.zoom.max(1.001), border_px, circle, radius_px],
+                            ..Default::default()
+                        };
+                        let layer = self.make_bind(
+                            &cb,
+                            Some((&self.ann_copy_view, &self.ann_copy_view, &self.ann_copy_view)),
+                            &dummy,
+                        );
                         ann_draws.push(AnnDraw::plain(layer));
                     }
                     "image" => {

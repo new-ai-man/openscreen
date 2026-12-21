@@ -10,7 +10,8 @@
 		"addAnnotation": "Добавить текст, стрелку, изображение или размытие в текущий момент",
 		"addSpeed": "Добавить изменение скорости в текущий момент",
 		"addCameraFullscreen": "Изменить макет здесь",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "Добавить лупу в текущее время"
 	},
 	"hints": {
 		"pressZoom": "Нажмите {{key}} для добавления масштабирования",
@@ -94,7 +95,8 @@
 			"autoFocus": "Автофокус",
 			"layout": "Макет",
 			"clear": "Очистить",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "Лупа"
 		},
 		"arrangeClips": "Упорядочить клипы",
 		"arrangeClipsHint": "Перетащите клипы ниже, чтобы изменить порядок, или добавьте новые",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "Добавить аудио",
 		"addedWord": "Добавленное слово: «{{word}}» — за ним нет звука",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "Лупа"
 	},
 	"audio": {
 		"addVoiceover": "Добавить озвучку",

@@ -10,7 +10,8 @@
 		"addAnnotation": "إضافة نص أو سهم أو صورة أو تمويه عند الوقت الحالي",
 		"addSpeed": "إضافة تغيير في السرعة عند الوقت الحالي",
 		"addCameraFullscreen": "تغيير التخطيط هنا",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "إضافة عدسة مكبرة عند الوقت الحالي"
 	},
 	"hints": {
 		"pressZoom": "اضغط {{key}} لإضافة تكبير",
@@ -94,7 +95,8 @@
 			"autoFocus": "تركيز تلقائي",
 			"layout": "تخطيط",
 			"clear": "إزالة",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "عدسة مكبرة"
 		},
 		"arrangeClips": "ترتيب المقاطع",
 		"arrangeClipsHint": "اسحب المقاطع أدناه لإعادة ترتيبها أو إسقاط مقاطع جديدة",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "إضافة صوت",
 		"addedWord": "كلمة مضافة: \"{{word}}\" — لا صوت خلفها",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "عدسة مكبرة"
 	},
 	"audio": {
 		"addVoiceover": "إضافة تعليق صوتي",

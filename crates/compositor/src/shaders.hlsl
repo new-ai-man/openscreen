@@ -3850,6 +3850,26 @@ float4 device_frame(float2 local)
 
 float4 ps_main(VSOut i) : SV_Target
 {
+    // mode 22 : loupe — relit la copie composée (`texImg`) agrandie dans une lentille.
+    if (mode > 21.5)
+    {
+        float2 p = (i.pout - dst.xy) / max(dst.zw, float2(1e-5, 1e-5));
+        float2 lp = (p - 0.5) * quad_px;
+        float sd = fx.z > 0.5
+            ? length(lp) - min(quad_px.x, quad_px.y) * 0.5
+            : sd_round_rect(lp, quad_px * 0.5, fx.w);
+        float cov = clamp(0.5 - sd, 0.0, 1.0);
+        if (cov <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+        float2 center = dst.xy + dst.zw * 0.5;
+        float2 srcUV = clamp(center + (i.pout - center) / max(fx.x, 1.001), 0.0, 1.0);
+        float4 lens = texImg.SampleLevel(samp, srcUV, 0.0);
+        float inner = clamp(0.5 - (sd + max(fx.y, 0.0)), 0.0, 1.0);
+        float ring = max(cov - inner, 0.0);
+        float ba = (fx.y > 4.0 ? 0.95 : 0.86) * ring;
+        float la = cov - ring;
+        return float4(lens.rgb * la + float3(1.0, 1.0, 1.0) * ba, la + ba);
+    }
+
     // mode 21 : projecteur — assombrit tout le cadre sauf un trou (dst_prev = x,y,w,h du trou en
     // fractions du cadre). fx.x = 1 ovale ; fx.y = adoucissement ; color.a = intensité.
     if (mode > 20.5)
@@ -3859,9 +3879,14 @@ float4 ps_main(VSOut i) : SV_Target
         float d = fx.x > 0.5 ? length(q) : max(abs(q.x), abs(q.y));
         float fw = max(fx.y * 2.0, 0.001);
         float lit = 1.0 - smoothstep(1.0 - fw * 0.5, 1.0 + fw * 0.5, d);
-        float a = color.a * (1.0 - lit);
-        if (a <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
-        return float4(0.0, 0.0, 0.0, a);
+        // Additive, pre-multiplied lift (`rgb > 0` with `alpha = 0`) inside the hole, and the
+        // dim veil outside it. The destination keeps whatever lower annotations already drew.
+        float boost = fx.z * lit;
+        float dim = color.a * (1.0 - lit);
+        if (dim <= 0.001 && boost <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+        float4 base = texImg.SampleLevel(samp, i.pout, 0.0);
+        float3 lift = boost > 0.001 ? min(base.rgb * boost, float3(1.0, 1.0, 1.0)) : float3(0.0, 0.0, 0.0);
+        return float4(lift, dim);
     }
 
     // mode 20 : recopie d'un rendu 3D déjà prémultiplié en cache hors écran (curseur 3D ou

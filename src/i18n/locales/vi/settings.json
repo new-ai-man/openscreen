@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Kính lúp",
+		"spotlightBoost": "Độ sáng trung tâm",
+		"magnifierShape": "Hình dạng kính lúp",
+		"magnifierZoom": "Độ phóng đại",
+		"magnifierBorder": "Viền",
+		"magnifierBorderNone": "Không",
+		"magnifierBorderThin": "Mảnh",
+		"magnifierBorderStrong": "Đậm",
+		"magnifierPath": "Đường di chuyển",
+		"magnifierAddKeyframe": "Thêm khung hình khóa",
+		"magnifierClearPath": "Xóa đường đi",
+		"magnifierPathHint": "Đặt kính lúp vào vị trí mong muốn rồi thêm khung hình khóa; lặp lại ở thời điểm khác để nó di chuyển.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Xóa khung hình khóa",
+		"magnifierSeekInside": "Hãy đưa con trỏ phát vào trong khoảng của kính lúp trước khi thêm khung hình khóa."
 	},
 	"effects": {
 		"watermark": "Watermark",

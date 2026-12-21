@@ -10,7 +10,8 @@
 		"addAnnotation": "Adicionar texto, seta, imagem ou desfoque no momento atual",
 		"addSpeed": "Adicionar uma mudança de velocidade no momento atual",
 		"addCameraFullscreen": "Alterar disposição aqui",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "Adicionar uma lupa no tempo atual"
 	},
 	"hints": {
 		"pressZoom": "Pressione {{key}} para adicionar zoom",
@@ -94,7 +95,8 @@
 			"autoFocus": "Foco automático",
 			"layout": "Layout",
 			"clear": "Limpar",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "Lupa"
 		},
 		"arrangeClips": "Organizar clipes",
 		"arrangeClipsHint": "Arraste os clipes abaixo para reordená-los ou solte novos",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "Adicionar áudio",
 		"addedWord": "Palavra adicionada: \"{{word}}\" — sem áudio por trás",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "Lupa"
 	},
 	"audio": {
 		"addVoiceover": "Adicionar narração",

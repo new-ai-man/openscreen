@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "放大鏡",
+		"spotlightBoost": "中心提亮",
+		"magnifierShape": "放大鏡形狀",
+		"magnifierZoom": "放大倍數",
+		"magnifierBorder": "邊框",
+		"magnifierBorderNone": "無",
+		"magnifierBorderThin": "細",
+		"magnifierBorderStrong": "粗",
+		"magnifierPath": "鏡片路徑",
+		"magnifierAddKeyframe": "新增關鍵影格",
+		"magnifierClearPath": "清除路徑",
+		"magnifierPathHint": "將鏡片移到想要的位置並新增關鍵影格；跳到另一時間重複操作即可讓鏡片移動。",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "刪除關鍵影格",
+		"magnifierSeekInside": "新增關鍵影格前，請先將播放頭移到放大鏡的時間範圍內。"
 	},
 	"effects": {
 		"watermark": "浮水印",

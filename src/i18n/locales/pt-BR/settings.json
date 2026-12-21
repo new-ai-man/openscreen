@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Lupa",
+		"spotlightBoost": "Brilho central",
+		"magnifierShape": "Forma da lupa",
+		"magnifierZoom": "Aumento",
+		"magnifierBorder": "Borda",
+		"magnifierBorderNone": "Nenhuma",
+		"magnifierBorderThin": "Fina",
+		"magnifierBorderStrong": "Grossa",
+		"magnifierPath": "Trajeto da lupa",
+		"magnifierAddKeyframe": "Adicionar quadro-chave",
+		"magnifierClearPath": "Limpar trajeto",
+		"magnifierPathHint": "Posicione a lupa onde ela deve ficar e adicione um quadro-chave; repita em outro momento para fazê-la se mover.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Remover quadro-chave",
+		"magnifierSeekInside": "Mova o indicador de reprodução para dentro do intervalo da lupa antes de adicionar um quadro-chave."
 	},
 	"effects": {
 		"watermark": "Watermark",

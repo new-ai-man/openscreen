@@ -3875,6 +3875,28 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         // Avatar GLB rastérisé (RGBA, 192²) ; lu uniquement quand trail_a.x > 0.5.
                         texture2d<float, access::sample> texAvatar [[texture(6)]])
 {
+    // mode 22 : loupe — relit la copie composée (`texImg`) agrandie dans une lentille.
+    // dst = boîte de la lentille (fractions de sortie) ; quad_px = sa taille en px ;
+    // fx = (grossissement, épaisseur du filet px, 1 si cercle, rayon des coins px).
+    if (layer.mode > 21.5)
+    {
+        float2 p = (i.pout - layer.dst.xy) / max(layer.dst.zw, float2(1e-5));
+        float2 lp = (p - 0.5) * layer.quad_px;
+        float sd = layer.fx.z > 0.5
+            ? length(lp) - min(layer.quad_px.x, layer.quad_px.y) * 0.5
+            : sd_round_rect(lp, layer.quad_px * 0.5, layer.fx.w);
+        float cov = clamp(0.5 - sd, 0.0, 1.0);
+        if (cov <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+        float2 center = layer.dst.xy + layer.dst.zw * 0.5;
+        float2 srcUV = clamp(center + (i.pout - center) / max(layer.fx.x, 1.001), 0.0, 1.0);
+        float4 lens = texImg.sample(samp, srcUV, level(0.0));
+        float inner = clamp(0.5 - (sd + max(layer.fx.y, 0.0)), 0.0, 1.0);
+        float ring = max(cov - inner, 0.0);
+        float ba = (layer.fx.y > 4.0 ? 0.95 : 0.86) * ring;
+        float la = cov - ring;
+        return float4(lens.rgb * la + float3(1.0, 1.0, 1.0) * ba, la + ba);
+    }
+
     // mode 21 : projecteur — assombrit tout le cadre sauf un trou (dst_prev = x,y,w,h du trou en
     // fractions du cadre). fx.x = 1 ovale ; fx.y = adoucissement ; color.a = intensité.
     if (layer.mode > 20.5)
@@ -3884,9 +3906,14 @@ fragment float4 ps_main(VSOut i [[stage_in]],
         float d = layer.fx.x > 0.5 ? length(q) : max(abs(q.x), abs(q.y));
         float fw = max(layer.fx.y * 2.0, 0.001);
         float lit = 1.0 - smoothstep(1.0 - fw * 0.5, 1.0 + fw * 0.5, d);
-        float a = layer.color.a * (1.0 - lit);
-        if (a <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
-        return float4(0.0, 0.0, 0.0, a);
+        // Additive, pre-multiplied lift (`rgb > 0` with `alpha = 0`) inside the hole, and the
+        // dim veil outside it. The destination keeps whatever lower annotations already drew.
+        float boost = layer.fx.z * lit;
+        float dim = layer.color.a * (1.0 - lit);
+        if (dim <= 0.001 && boost <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+        float4 base = texImg.sample(samp, i.pout, level(0.0));
+        float3 lift = boost > 0.001 ? min(base.rgb * boost, float3(1.0)) : float3(0.0);
+        return float4(lift, dim);
     }
 
     // mode 20 : recopie d'un rendu 3D déjà prémultiplié en cache hors écran (curseur 3D ou

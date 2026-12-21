@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Büyüteç",
+		"spotlightBoost": "Merkez parlaklığı",
+		"magnifierShape": "Büyüteç şekli",
+		"magnifierZoom": "Büyütme",
+		"magnifierBorder": "Kenarlık",
+		"magnifierBorderNone": "Yok",
+		"magnifierBorderThin": "İnce",
+		"magnifierBorderStrong": "Kalın",
+		"magnifierPath": "Büyüteç yolu",
+		"magnifierAddKeyframe": "Anahtar kare ekle",
+		"magnifierClearPath": "Yolu temizle",
+		"magnifierPathHint": "Büyüteci istediği yere koyup anahtar kare ekleyin; başka bir anda tekrarlayarak hareket ettirin.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Anahtar kareyi kaldır",
+		"magnifierSeekInside": "Anahtar kare eklemeden önce oynatma başlığını büyüteç aralığına taşıyın."
 	},
 	"effects": {
 		"watermark": "Watermark",

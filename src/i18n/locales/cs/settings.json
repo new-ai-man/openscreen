@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Lupa",
+		"spotlightBoost": "Jas středu",
+		"magnifierShape": "Tvar lupy",
+		"magnifierZoom": "Zvětšení",
+		"magnifierBorder": "Okraj",
+		"magnifierBorderNone": "Žádný",
+		"magnifierBorderThin": "Tenký",
+		"magnifierBorderStrong": "Silný",
+		"magnifierPath": "Dráha lupy",
+		"magnifierAddKeyframe": "Přidat klíčový snímek",
+		"magnifierClearPath": "Vymazat dráhu",
+		"magnifierPathHint": "Umístěte lupu tam, kam patří, a přidejte klíčový snímek; zopakujte v jiném čase, aby se pohybovala.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Odebrat klíčový snímek",
+		"magnifierSeekInside": "Před přidáním klíčového snímku přesuňte přehrávací hlavu do rozsahu lupy."
 	},
 	"effects": {
 		"watermark": "Watermark",

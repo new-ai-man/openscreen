@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Lupe",
+		"spotlightBoost": "Mitte aufhellen",
+		"magnifierShape": "Lupenform",
+		"magnifierZoom": "Vergrößerung",
+		"magnifierBorder": "Rand",
+		"magnifierBorderNone": "Keiner",
+		"magnifierBorderThin": "Dünn",
+		"magnifierBorderStrong": "Kräftig",
+		"magnifierPath": "Lupenpfad",
+		"magnifierAddKeyframe": "Schlüsselbild hinzufügen",
+		"magnifierClearPath": "Pfad löschen",
+		"magnifierPathHint": "Linse an die gewünschte Stelle setzen und ein Schlüsselbild hinzufügen; an anderer Stelle wiederholen, damit sie wandert.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Schlüsselbild entfernen",
+		"magnifierSeekInside": "Bewege den Abspielkopf vor dem Hinzufügen eines Schlüsselbilds in den Bereich der Lupe."
 	},
 	"effects": {
 		"watermark": "Watermark",

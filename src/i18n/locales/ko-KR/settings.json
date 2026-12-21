@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "돋보기",
+		"spotlightBoost": "중앙 밝기",
+		"magnifierShape": "돋보기 모양",
+		"magnifierZoom": "확대 배율",
+		"magnifierBorder": "테두리",
+		"magnifierBorderNone": "없음",
+		"magnifierBorderThin": "얇게",
+		"magnifierBorderStrong": "굵게",
+		"magnifierPath": "렌즈 경로",
+		"magnifierAddKeyframe": "키프레임 추가",
+		"magnifierClearPath": "경로 지우기",
+		"magnifierPathHint": "렌즈를 원하는 위치에 놓고 키프레임을 추가한 뒤 다른 시점에서 반복하면 이동합니다.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "키프레임 삭제",
+		"magnifierSeekInside": "키프레임을 추가하기 전에 재생 헤드를 돋보기 구간 안으로 옮기세요."
 	},
 	"effects": {
 		"watermark": "Watermark",

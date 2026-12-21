@@ -29,13 +29,13 @@ const BLUR = {
 // The footage zoomed ×2 around its middle: one unit of footage is 1.6 units of frame.
 const ZOOMED = rectQuad(-0.3, -0.3, 1.6, 1.6);
 
-function gimbal() {
+function gimbal(annotation: AxcutAnnotationRegion = BLUR) {
 	const onChange = vi.fn();
 	const onCommit = vi.fn();
 	const onClick = vi.fn();
 	const { container } = render(
 		<MaskGimbal
-			annotation={BLUR}
+			annotation={annotation}
 			quad={ZOOMED}
 			frameWidth={1000}
 			frameHeight={500}
@@ -74,6 +74,24 @@ describe("MaskGimbal", () => {
 		expect(last.position).toEqual({ x: 10, y: 20 });
 		expect(last.size.width).toBeCloseTo(40, 9);
 		expect(last.size.height).toBeCloseTo(30, 9);
+	});
+
+	it("keeps a circle physically round when resizing from a corner", () => {
+		const circle = {
+			...BLUR,
+			position: { x: 10, y: 10 },
+			size: { width: 20, height: 40 },
+			blurData: { ...BLUR.blurData!, shape: "circle" },
+		} as AxcutAnnotationRegion;
+		const { container, onChange } = gimbal(circle);
+		const bottomRight = container.querySelectorAll("circle")[2];
+		fireEvent.pointerDown(bottomRight, at(0, 0));
+		fireEvent.pointerMove(bottomRight, at(500, 250));
+		const last = onChange.mock.lastCall?.[1];
+		// ZOOMED is ×2 wide vs tall: equal physical sides mean height = width * 2.
+		expect(last.size.width).toBeCloseTo(40, 9);
+		expect(last.size.height).toBeCloseTo(80, 9);
+		expect(last.size.width * 2).toBeCloseTo(last.size.height, 9);
 	});
 
 	it("selects through on a click that moves nothing", () => {

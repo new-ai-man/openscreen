@@ -95,6 +95,7 @@ export function AnnotationLayer({
 			// until its first gesture moves it into the frame.
 			box={annotation.space === "frame" ? frameBox : footage}
 			toFrame={toFrameSpace(annotation, footageInFrame)}
+			currentTimeSec={currentTimeSec}
 			fitText={annotation.type === "text" ? fitText : undefined}
 			onChange={onChange}
 			onCommit={onCommit}

@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "عدسة مكبرة",
+		"spotlightBoost": "سطوع المركز",
+		"magnifierShape": "شكل العدسة",
+		"magnifierZoom": "التكبير",
+		"magnifierBorder": "الحد",
+		"magnifierBorderNone": "بلا",
+		"magnifierBorderThin": "رفيع",
+		"magnifierBorderStrong": "سميك",
+		"magnifierPath": "مسار العدسة",
+		"magnifierAddKeyframe": "إضافة إطار مفتاحي",
+		"magnifierClearPath": "مسح المسار",
+		"magnifierPathHint": "ضع العدسة في مكانها المطلوب وأضف إطارًا مفتاحيًا؛ كرر ذلك في وقت آخر لتحريكها.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "إزالة الإطار المفتاحي",
+		"magnifierSeekInside": "انقل مؤشر التشغيل إلى داخل نطاق العدسة قبل إضافة إطار مفتاحي."
 	},
 	"effects": {
 		"watermark": "Watermark",

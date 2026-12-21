@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Loep",
+		"spotlightBoost": "Midden helderder",
+		"magnifierShape": "Vorm van de loep",
+		"magnifierZoom": "Vergroting",
+		"magnifierBorder": "Rand",
+		"magnifierBorderNone": "Geen",
+		"magnifierBorderThin": "Dun",
+		"magnifierBorderStrong": "Dik",
+		"magnifierPath": "Loepspad",
+		"magnifierAddKeyframe": "Sleutelframe toevoegen",
+		"magnifierClearPath": "Pad wissen",
+		"magnifierPathHint": "Zet de loep waar hij moet staan en voeg een sleutelframe toe; herhaal op een ander moment om hem te laten bewegen.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Sleutelframe verwijderen",
+		"magnifierSeekInside": "Zet de afspeelkop binnen het bereik van de loep voordat je een sleutelframe toevoegt."
 	},
 	"effects": {
 		"watermark": "Watermark",

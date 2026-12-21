@@ -10,7 +10,8 @@
 		"addAnnotation": "現在の再生位置にテキスト、矢印、画像、ぼかしを追加",
 		"addSpeed": "現在の再生位置に再生速度の変更を追加",
 		"addCameraFullscreen": "ここでレイアウトを変更",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "現在の時刻に拡大鏡を追加"
 	},
 	"hints": {
 		"pressZoom": "{{key}}キーを押してズームを追加",
@@ -94,7 +95,8 @@
 			"autoFocus": "オートフォーカス",
 			"layout": "レイアウト",
 			"clear": "クリア",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "拡大鏡"
 		},
 		"arrangeClips": "クリップを配置",
 		"arrangeClipsHint": "下のクリップをドラッグして並べ替えるか、新しいクリップをドロップします",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "音声を追加",
 		"addedWord": "追加した単語:「{{word}}」— 音声はありません",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "拡大鏡"
 	},
 	"audio": {
 		"addVoiceover": "ナレーションを追加",

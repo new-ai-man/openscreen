@@ -101,7 +101,22 @@
 		"typeSpotlight": "聚光灯",
 		"spotlightShape": "聚光灯形状",
 		"spotlightIntensity": "聚光灯强度",
-		"spotlightFeather": "边缘柔和度"
+		"spotlightFeather": "边缘柔和度",
+		"typeMagnifier": "放大镜",
+		"spotlightBoost": "中心提亮",
+		"magnifierShape": "放大镜形状",
+		"magnifierZoom": "放大倍数",
+		"magnifierBorder": "边框",
+		"magnifierBorderNone": "无",
+		"magnifierBorderThin": "细",
+		"magnifierBorderStrong": "粗",
+		"magnifierPath": "镜片路径",
+		"magnifierAddKeyframe": "添加关键帧",
+		"magnifierClearPath": "清除路径",
+		"magnifierPathHint": "把镜片移到想要的位置并添加关键帧；跳到另一时间重复操作即可让镜片移动。",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "删除关键帧",
+		"magnifierSeekInside": "添加关键帧前，请先把播放头移到放大镜的时间段内。"
 	},
 	"effects": {
 		"watermark": "水印",

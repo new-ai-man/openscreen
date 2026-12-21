@@ -10,7 +10,8 @@
 		"addAnnotation": "Add text, an arrow, an image or a redaction at the current time",
 		"addSpeed": "Add a speed change at the current time",
 		"addCameraFullscreen": "Change layout here",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "Add a magnifier at the current time"
 	},
 	"hints": {
 		"pressZoom": "Press {{key}} to add zoom",
@@ -94,7 +95,8 @@
 			"autoFocus": "Auto-Focus",
 			"layout": "Layout",
 			"clear": "Clear",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "Magnifier"
 		},
 		"arrangeClips": "Arrange clips",
 		"arrangeClipsHint": "Drag clips below to reorder or drop new ones in",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "Add audio",
 		"addedWord": "Added word: \"{{word}}\" — no audio behind it",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Redaction"
+		"blurLabel": "Redaction",
+		"magnifierLabel": "Magnifier"
 	},
 	"audio": {
 		"addVoiceover": "Add voiceover",

@@ -1469,7 +1469,7 @@ describe("useTimeline.addAnnotation", () => {
 		expect(annotations[0]).toMatchObject({
 			type: "spotlight",
 			content: "",
-			spotlightData: { shape: "circle", intensity: 0.55, feather: 0.15 },
+			spotlightData: { shape: "circle", intensity: 0.65, feather: 0.3 },
 		});
 		const box = annotations[0] as {
 			position: { x: number; y: number };

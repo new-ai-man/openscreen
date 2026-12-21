@@ -3166,6 +3166,27 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
         }
         // Mode 17 -- cadre d'appareil modelise (`device_frame`).
         return device_frame(i.local);
+    } else if layer.mode > 21.5 {
+        // Mode 22 -- loupe : relit la copie composee (texY porte ann_copy en RGBA).
+        let p = (i.pout - layer.dst.xy) / max(layer.dst.zw, vec2<f32>(1e-5, 1e-5));
+        let lp = (p - vec2<f32>(0.5, 0.5)) * layer.quad_px;
+        let sd = select(
+            sd_round_rect(lp, layer.quad_px * 0.5, layer.fx.w),
+            length(lp) - min(layer.quad_px.x, layer.quad_px.y) * 0.5,
+            layer.fx.z > 0.5,
+        );
+        let cov = clamp(0.5 - sd, 0.0, 1.0);
+        if cov <= 0.001 {
+            return vec4<f32>(0.0, 0.0, 0.0, 0.0);
+        }
+        let center = layer.dst.xy + layer.dst.zw * 0.5;
+        let srcUV = clamp(center + (i.pout - center) / max(layer.fx.x, 1.001), vec2<f32>(0.0), vec2<f32>(1.0));
+        let lens = textureSampleLevel(texY, samp, srcUV, 0.0);
+        let inner = clamp(0.5 - (sd + max(layer.fx.y, 0.0)), 0.0, 1.0);
+        let ring = max(cov - inner, 0.0);
+        let ba = select(0.86, 0.95, layer.fx.y > 4.0) * ring;
+        let la = cov - ring;
+        return vec4<f32>(lens.rgb * la + vec3<f32>(1.0) * ba, la + ba);
     } else if layer.mode > 20.5 {
         // Mode 21 -- projecteur : assombrit tout le cadre sauf un trou.
         let p = (i.pout - layer.dst_prev.xy) / max(layer.dst_prev.zw, vec2<f32>(1e-5, 1e-5));
@@ -3173,11 +3194,16 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
         let d = select(max(abs(q.x), abs(q.y)), length(q), layer.fx.x > 0.5);
         let fw = max(layer.fx.y * 2.0, 0.001);
         let lit = 1.0 - smoothstep(1.0 - fw * 0.5, 1.0 + fw * 0.5, d);
-        let a = layer.color.a * (1.0 - lit);
-        if a <= 0.001 {
+        // Additive, pre-multiplied lift (rgb > 0 with alpha = 0) inside the hole, and the dim
+        // veil outside it. The destination keeps whatever lower annotations already drew.
+        let boost = layer.fx.z * lit;
+        let dim = layer.color.a * (1.0 - lit);
+        if dim <= 0.001 && boost <= 0.001 {
             return vec4<f32>(0.0, 0.0, 0.0, 0.0);
         }
-        return vec4<f32>(0.0, 0.0, 0.0, a);
+        let base = textureSampleLevel(texY, samp, i.pout, 0.0);
+        let lift = select(vec3<f32>(0.0), min(base.rgb * boost, vec3<f32>(1.0)), boost > 0.001);
+        return vec4<f32>(lift, dim);
     } else if layer.mode > 19.5 {
         // Mode 20 -- recopie d'un rendu 3D deja premultiplie en cache hors ecran (curseur 3D ou
         // appareil), modulee par color.a et bornee par le rect de clip dans `dst_prev`.

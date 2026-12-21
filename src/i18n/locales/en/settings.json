@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Magnifier",
+		"spotlightBoost": "Center brightness",
+		"magnifierShape": "Magnifier shape",
+		"magnifierZoom": "Magnification",
+		"magnifierBorder": "Border",
+		"magnifierBorderNone": "None",
+		"magnifierBorderThin": "Thin",
+		"magnifierBorderStrong": "Strong",
+		"magnifierPath": "Lens path",
+		"magnifierAddKeyframe": "Add keyframe",
+		"magnifierClearPath": "Clear path",
+		"magnifierPathHint": "Move the lens where it should be, then add a keyframe; seek elsewhere and repeat to make it travel.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Remove keyframe",
+		"magnifierSeekInside": "Move the playhead inside the magnifier before adding a keyframe."
 	},
 	"effects": {
 		"watermark": "Watermark",

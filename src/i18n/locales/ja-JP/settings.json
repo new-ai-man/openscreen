@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "拡大鏡",
+		"spotlightBoost": "中心を明るく",
+		"magnifierShape": "拡大鏡の形",
+		"magnifierZoom": "倍率",
+		"magnifierBorder": "枠線",
+		"magnifierBorderNone": "なし",
+		"magnifierBorderThin": "細い",
+		"magnifierBorderStrong": "太い",
+		"magnifierPath": "レンズの動き",
+		"magnifierAddKeyframe": "キーフレームを追加",
+		"magnifierClearPath": "パスをクリア",
+		"magnifierPathHint": "レンズを置きたい位置に合わせてキーフレームを追加し、別の時刻で繰り返すと移動します。",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "キーフレームを削除",
+		"magnifierSeekInside": "キーフレームを追加する前に再生ヘッドを拡大鏡の範囲内へ移動してください。"
 	},
 	"effects": {
 		"watermark": "Watermark",

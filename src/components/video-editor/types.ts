@@ -332,7 +332,7 @@ export interface CameraFullscreenRegion {
 	endMs: number;
 }
 
-export type AnnotationType = "text" | "image" | "figure" | "blur" | "spotlight";
+export type AnnotationType = "text" | "image" | "figure" | "blur" | "spotlight" | "magnifier";
 
 export type ArrowDirection =
 	| "up"
@@ -365,6 +365,31 @@ export interface SpotlightData {
 	shape: "rectangle" | "oval" | "circle";
 	intensity: number;
 	feather: number;
+	/** Extra brightness inside the hole (0..1), on top of the untouched frame. */
+	boost?: number;
+}
+
+export type MagnifierShape = "circle" | "rectangle";
+export type MagnifierBorder = "none" | "thin" | "strong";
+
+export const MIN_MAGNIFIER_ZOOM = 1.2;
+export const MAX_MAGNIFIER_ZOOM = 5;
+export const DEFAULT_MAGNIFIER_ZOOM = 2.2;
+
+export interface MagnifierKeyframe {
+	/** Normalised position within the annotation's time span, 0..1. */
+	t: number;
+	/** Lens centre as percentages of the frame. */
+	x: number;
+	y: number;
+}
+
+export interface MagnifierData {
+	shape: MagnifierShape;
+	zoom: number;
+	border: MagnifierBorder;
+	/** Moving lens path. Empty keeps the lens at the box position. */
+	keyframes?: MagnifierKeyframe[];
 }
 
 export interface BlurData {
@@ -427,6 +452,7 @@ export interface AnnotationRegion {
 	figureData?: FigureData;
 	blurData?: BlurData;
 	spotlightData?: SpotlightData;
+	magnifierData?: MagnifierData;
 }
 
 export const DEFAULT_ANNOTATION_POSITION: AnnotationPosition = {
@@ -471,8 +497,16 @@ export const DEFAULT_BLUR_FREEHAND_POINTS: Array<{ x: number; y: number }> = [
 
 export const DEFAULT_SPOTLIGHT_DATA: SpotlightData = {
 	shape: "circle",
-	intensity: 0.55,
-	feather: 0.15,
+	intensity: 0.65,
+	feather: 0.3,
+	boost: 0.22,
+};
+
+export const DEFAULT_MAGNIFIER_DATA: MagnifierData = {
+	shape: "circle",
+	zoom: DEFAULT_MAGNIFIER_ZOOM,
+	border: "thin",
+	keyframes: [],
 };
 
 export const DEFAULT_BLUR_DATA: BlurData = {

@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "ذره‌بین",
+		"spotlightBoost": "روشنایی مرکز",
+		"magnifierShape": "شکل ذره‌بین",
+		"magnifierZoom": "بزرگ‌نمایی",
+		"magnifierBorder": "حاشیه",
+		"magnifierBorderNone": "بدون",
+		"magnifierBorderThin": "نازک",
+		"magnifierBorderStrong": "ضخیم",
+		"magnifierPath": "مسیر ذره‌بین",
+		"magnifierAddKeyframe": "افزودن کلیدفریم",
+		"magnifierClearPath": "پاک کردن مسیر",
+		"magnifierPathHint": "ذره‌بین را در جای دلخواه بگذارید و کلیدفریم اضافه کنید؛ برای حرکت آن در زمان دیگری تکرار کنید.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "حذف کلیدفریم",
+		"magnifierSeekInside": "پیش از افزودن کلیدفریم، سر پخش را داخل بازه ذره‌بین ببرید."
 	},
 	"effects": {
 		"watermark": "Watermark",

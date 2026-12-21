@@ -3353,18 +3353,21 @@ impl Compositor {
         let visible = |a: &crate::scene::SceneAnnotation| {
             t >= a.start_sec as f32 && t < a.end_sec as f32 && (a.kind == "blur") == privacy
         };
-        // Une seule recopie du render target pour TOUTES les annotations flou de la frame — leur
-        // lecture doit voir l'image composée sans les flous eux-mêmes, sinon deux zones qui se
-        // recouvrent s'échantillonneraient l'une l'autre selon l'ordre de dessin.
-        let needs_copy = scene
-            .annotations
-            .iter()
-            .any(|a| visible(a) && a.kind == "blur" && a.blur.is_some());
+        // Une seule recopie du render target pour TOUTES les annotations qui lisent l'image
+        // composée (flous, boost du projecteur, loupe), afin de ne jamais relire leurs propres
+        // sorties. Le flou a besoin des mips ; les modes 21/22 lisent le mip 0.
+        let needs_copy = scene.annotations.iter().any(|a| {
+            visible(a)
+                && (a.kind == "blur" || a.kind == "magnifier" || a.kind == "spotlight")
+        });
         if needs_copy {
+            let needs_mips = scene.annotations.iter().any(|a| visible(a) && a.kind == "blur");
             // `CopySubresourceRegion` et non `CopyResource` : les deux textures n'ont pas le même
             // nombre de niveaux, on ne remplit que le mip 0 puis on laisse le GPU dériver le reste.
             self.ctx.CopySubresourceRegion(&self.ann_copy, 0, 0, 0, 0, &self.rt, 0, None);
-            self.ctx.GenerateMips(&self.ann_copy_srv);
+            if needs_mips {
+                self.ctx.GenerateMips(&self.ann_copy_srv);
+            }
         }
         // La liste arrive déjà triée par zIndex croissant côté app, donc l'ordre d'itération EST
         // l'ordre de peinture — pas de tri par frame.
@@ -3456,9 +3459,12 @@ impl Compositor {
                 "spotlight" => {
                     let Some(spotlight) = annotation.spotlight.as_ref() else { continue };
                     let intensity = spotlight.intensity.clamp(0.0, 1.0);
-                    if intensity <= 0.001 {
+                    let boost = spotlight.boost.clamp(0.0, 1.0);
+                    if intensity <= 0.001 && boost <= 0.001 {
                         continue;
                     }
+                    self.ctx
+                        .PSSetShaderResources(2, Some(&[Some(self.ann_copy_srv.clone())]));
                     self.draw_solid(&LayerCB {
                         dst: [0.0, 0.0, 1.0, 1.0],
                         quad_px: [self.rw(), self.rh()],
@@ -3468,9 +3474,38 @@ impl Compositor {
                         fx: [
                             if spotlight.shape == "oval" { 1.0 } else { 0.0 },
                             spotlight.feather.clamp(0.0, 0.5),
-                            0.0,
+                            boost,
                             0.0,
                         ],
+                        ..Default::default()
+                    });
+                }
+                "magnifier" => {
+                    let Some(m) = annotation.magnifier.as_ref() else { continue };
+                    let (cx, cy) =
+                        m.center_at(t, annotation.start_sec as f32, annotation.end_sec as f32);
+                    let lens = [cx - m.w * 0.5, cy - m.h * 0.5, m.w, m.h];
+                    if lens[2] <= 0.0 || lens[3] <= 0.0 {
+                        continue;
+                    }
+                    let border_px = match m.border.as_str() {
+                        "thin" => 2.0,
+                        "strong" => 6.0,
+                        _ => 0.0,
+                    };
+                    let circle = if m.shape == "circle" { 1.0 } else { 0.0 };
+                    let radius_px = if circle > 0.5 {
+                        0.0
+                    } else {
+                        (lens[2] * self.rw() * 0.06).clamp(4.0, 20.0)
+                    };
+                    self.ctx
+                        .PSSetShaderResources(2, Some(&[Some(self.ann_copy_srv.clone())]));
+                    self.draw_solid(&LayerCB {
+                        dst: lens,
+                        quad_px: [lens[2] * self.rw(), lens[3] * self.rh()],
+                        mode: 22.0,
+                        fx: [m.zoom.max(1.001), border_px, circle, radius_px],
                         ..Default::default()
                     });
                 }

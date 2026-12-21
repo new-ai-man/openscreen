@@ -10,7 +10,8 @@
 		"addAnnotation": "Přidat text, šipku, obrázek nebo rozmazání v aktuálním čase",
 		"addSpeed": "Přidat změnu rychlosti v aktuálním čase",
 		"addCameraFullscreen": "Změnit rozvržení zde",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "Přidat lupu v aktuálním čase"
 	},
 	"hints": {
 		"pressZoom": "Stiskněte {{key}} pro přidání přiblížení",
@@ -94,7 +95,8 @@
 			"autoFocus": "Autofokus",
 			"layout": "Rozvržení",
 			"clear": "Vymazat",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "Lupa"
 		},
 		"arrangeClips": "Uspořádat klipy",
 		"arrangeClipsHint": "Přetáhněte klipy níže pro změnu pořadí nebo přidejte nové",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "Přidat zvuk",
 		"addedWord": "Přidáno slovo: „{{word}}”, za ním není žádný zvuk",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "Lupa"
 	},
 	"audio": {
 		"addVoiceover": "Přidat komentář",

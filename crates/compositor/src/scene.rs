@@ -451,7 +451,7 @@ pub struct SceneAnnotation {
     pub clip_index: Option<usize>,
     pub start_sec: f64,
     pub end_sec: f64,
-    /// "text" | "image" | "figure" | "blur" | "spotlight".
+    /// "text" | "image" | "figure" | "blur" | "spotlight" | "magnifier".
     pub kind: String,
     /// `Some("frame")` = coordonnées rapportées au cadre de sortie ; absent ou toute autre
     /// valeur = rect écran, le comportement historique.
@@ -479,6 +479,8 @@ pub struct SceneAnnotation {
     pub blur: Option<SceneAnnotationBlur>,
     #[serde(default)]
     pub spotlight: Option<SceneAnnotationSpotlight>,
+    #[serde(default)]
+    pub magnifier: Option<SceneAnnotationMagnifier>,
 }
 
 impl SceneAnnotation {
@@ -572,6 +574,62 @@ pub struct SceneAnnotationSpotlight {
     pub intensity: f32,
     /// 0..0.5 soft edge as a fraction of the hole size.
     pub feather: f32,
+    /// 0..1 extra brightness inside the hole on top of the untouched frame.
+    #[serde(default)]
+    pub boost: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneAnnotationMagnifier {
+    /// Lens box in the output frame, as fractions.
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    /// "circle" | "rectangle".
+    pub shape: String,
+    /// Magnification factor (1..5); 1 means no enlargement.
+    pub zoom: f32,
+    /// "none" | "thin" | "strong".
+    pub border: String,
+    /// Optional moving lens centre; `t` runs 0..1 over the annotation's span.
+    #[serde(default)]
+    pub keyframes: Vec<SceneAnnotationMagnifierKeyframe>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SceneAnnotationMagnifierKeyframe {
+    pub t: f32,
+    /// Lens centre as fractions of the output frame.
+    pub x: f32,
+    pub y: f32,
+}
+
+impl SceneAnnotationMagnifier {
+    /// Lens centre at `time`, following the sorted keyframes over the annotation span. With no
+    /// keyframes the box itself is the lens.
+    pub fn center_at(&self, time: f32, start_sec: f32, end_sec: f32) -> (f32, f32) {
+        if self.keyframes.is_empty() {
+            return (self.x + self.w * 0.5, self.y + self.h * 0.5);
+        }
+        let span = (end_sec - start_sec).max(1e-6);
+        let u = ((time - start_sec) / span).clamp(0.0, 1.0);
+        let first = &self.keyframes[0];
+        if self.keyframes.len() == 1 || u <= first.t {
+            return (first.x, first.y);
+        }
+        for pair in self.keyframes.windows(2) {
+            let (a, b) = (&pair[0], &pair[1]);
+            if u <= b.t {
+                let dt = (b.t - a.t).max(1e-6);
+                let k = ((u - a.t) / dt).clamp(0.0, 1.0);
+                return (a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
+            }
+        }
+        let last = self.keyframes.last().unwrap();
+        (last.x, last.y)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1584,6 +1642,35 @@ mod annotation_tests {
         let nulled = annotation_with_space(r#""space":null,"#);
         assert!(nulled.space.is_none());
         assert_eq!(nulled.anchor_rect(PADDED_SCREEN), PADDED_SCREEN);
+    }
+
+    #[test]
+    fn parses_spotlight_boost_and_magnifier_keyframes() {
+        let json = scene_json(
+            r##"[{"id":"sp","startSec":0.0,"endSec":1.0,"kind":"spotlight","x":0,"y":0,"w":1,"h":1,"zIndex":0,"spotlight":{"x":0.2,"y":0.3,"w":0.4,"h":0.2,"shape":"oval","intensity":0.65,"feather":0.3,"boost":0.22}},
+                 {"id":"mag","startSec":2.0,"endSec":4.0,"kind":"magnifier","x":0,"y":0,"w":1,"h":1,"zIndex":1,"magnifier":{"x":0.25,"y":0.4,"w":0.2,"h":0.3,"shape":"circle","zoom":2.5,"border":"strong","keyframes":[{"t":0.1,"x":0.3,"y":0.4},{"t":0.8,"x":0.7,"y":0.5}]}}]"##,
+        );
+        let scene = Scene::from_json(&json).expect("parse spotlight+magnifier");
+        let spotlight = scene.annotations[0].spotlight.as_ref().expect("payload spotlight");
+        assert!((spotlight.boost - 0.22).abs() < 1e-6);
+        let magnifier = scene.annotations[1].magnifier.as_ref().expect("payload magnifier");
+        assert_eq!(magnifier.shape, "circle");
+        assert_eq!(magnifier.border, "strong");
+        assert!((magnifier.zoom - 2.5).abs() < 1e-6);
+        assert_eq!(magnifier.keyframes.len(), 2);
+        // 2.0..4.0 span at t=0.5 sits 4/7 of the way from 0.1 to 0.8.
+        let (x, y) = magnifier.center_at(3.0, 2.0, 4.0);
+        assert!((x - (0.3 + 0.4 * (4.0 / 7.0))).abs() < 1e-6, "x was {x}");
+        assert!((y - (0.4 + 0.1 * (4.0 / 7.0))).abs() < 1e-6, "y was {y}");
+        // No keyframes: the lens centre is the stored box centre.
+        let static_json = scene_json(
+            r##"[{"id":"mag2","startSec":0.0,"endSec":1.0,"kind":"magnifier","x":0,"y":0,"w":1,"h":1,"magnifier":{"x":0.25,"y":0.4,"w":0.2,"h":0.3,"shape":"circle","zoom":2.0,"border":"none"}}]"##,
+        );
+        let static_scene = Scene::from_json(&static_json).expect("parse static magnifier");
+        let static_mag = static_scene.annotations[0].magnifier.as_ref().expect("static payload");
+        assert!(static_mag.keyframes.is_empty());
+        let (cx, cy) = static_mag.center_at(0.5, 0.0, 1.0);
+        assert!((cx - 0.35).abs() < 1e-6 && (cy - 0.55).abs() < 1e-6);
     }
 
     #[test]

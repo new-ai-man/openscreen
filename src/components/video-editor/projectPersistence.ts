@@ -41,6 +41,7 @@ import {
 	DEFAULT_BLUR_FREEHAND_POINTS,
 	DEFAULT_BLUR_INTENSITY,
 	DEFAULT_FIGURE_DATA,
+	DEFAULT_MAGNIFIER_DATA,
 	DEFAULT_PLAYBACK_SPEED,
 	DEFAULT_SPOTLIGHT_DATA,
 	DEFAULT_WEBCAM_MIRRORED,
@@ -50,8 +51,10 @@ import {
 	isWallpaperMotion,
 	MAX_BLUR_BLOCK_SIZE,
 	MAX_BLUR_INTENSITY,
+	MAX_MAGNIFIER_ZOOM,
 	MIN_BLUR_BLOCK_SIZE,
 	MIN_BLUR_INTENSITY,
+	MIN_MAGNIFIER_ZOOM,
 	readRotation3DPreset,
 	type SpeedRegion,
 	type TrimRegion,
@@ -393,7 +396,8 @@ export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): Pro
 							region.type === "image" ||
 							region.type === "figure" ||
 							region.type === "blur" ||
-							region.type === "spotlight"
+							region.type === "spotlight" ||
+							region.type === "magnifier"
 								? region.type
 								: "text",
 						content: typeof region.content === "string" ? region.content : "",
@@ -461,6 +465,48 @@ export function normalizeProjectEditor(editor: Partial<ProjectEditorState>): Pro
 										feather: isFiniteNumber(region.spotlightData?.feather)
 											? clamp(region.spotlightData.feather, 0, 0.5)
 											: DEFAULT_SPOTLIGHT_DATA.feather,
+										boost: isFiniteNumber(region.spotlightData?.boost)
+											? clamp(region.spotlightData.boost, 0, 1)
+											: (DEFAULT_SPOTLIGHT_DATA.boost ?? 0.22),
+									}
+								: undefined,
+						magnifierData:
+							region.type === "magnifier"
+								? {
+										shape: region.magnifierData?.shape === "rectangle" ? "rectangle" : "circle",
+										zoom: isFiniteNumber(region.magnifierData?.zoom)
+											? clamp(region.magnifierData.zoom, MIN_MAGNIFIER_ZOOM, MAX_MAGNIFIER_ZOOM)
+											: DEFAULT_MAGNIFIER_DATA.zoom,
+										border:
+											region.magnifierData?.border === "none" ||
+											region.magnifierData?.border === "strong"
+												? region.magnifierData.border
+												: "thin",
+										keyframes: Array.isArray(region.magnifierData?.keyframes)
+											? region.magnifierData.keyframes
+													.filter(
+														(
+															keyframe,
+														): keyframe is {
+															t: number;
+															x: number;
+															y: number;
+														} =>
+															Boolean(
+																keyframe &&
+																	isFiniteNumber(keyframe.t) &&
+																	isFiniteNumber(keyframe.x) &&
+																	isFiniteNumber(keyframe.y),
+															),
+													)
+													.map((keyframe) => ({
+														t: clamp(keyframe.t, 0, 1),
+														x: clamp(keyframe.x, 0, 100),
+														y: clamp(keyframe.y, 0, 100),
+													}))
+													.sort((a, b) => a.t - b.t)
+													.slice(-24)
+											: [],
 									}
 								: undefined,
 						blurData:

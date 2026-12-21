@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Lupa",
+		"spotlightBoost": "Jasność środka",
+		"magnifierShape": "Kształt lupy",
+		"magnifierZoom": "Powiększenie",
+		"magnifierBorder": "Obramowanie",
+		"magnifierBorderNone": "Brak",
+		"magnifierBorderThin": "Cienkie",
+		"magnifierBorderStrong": "Grube",
+		"magnifierPath": "Ścieżka lupy",
+		"magnifierAddKeyframe": "Dodaj klatkę kluczową",
+		"magnifierClearPath": "Wyczyść ścieżkę",
+		"magnifierPathHint": "Ustaw lupę tam, gdzie ma być, i dodaj klatkę kluczową; powtórz w innym momencie, aby się poruszała.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Usuń klatkę kluczową",
+		"magnifierSeekInside": "Przenieś głowicę odtwarzania w obręb lupy przed dodaniem klatki kluczowej."
 	},
 	"effects": {
 		"watermark": "Watermark",

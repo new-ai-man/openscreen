@@ -10,7 +10,8 @@
 		"addAnnotation": "Tekst, pijl, afbeelding of blur toevoegen op het huidige tijdstip",
 		"addSpeed": "Snelheidswijziging toevoegen op het huidige tijdstip",
 		"addCameraFullscreen": "Full Camera toevoegen: toont de camera op volledig scherm op het huidige tijdstip",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "Loep op de huidige tijd toevoegen"
 	},
 	"hints": {
 		"pressZoom": "Druk op {{key}} om zoom toe te voegen",
@@ -94,7 +95,8 @@
 			"autoFocus": "Auto-Focus",
 			"layout": "Indeling",
 			"clear": "Wissen",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "Loep"
 		},
 		"arrangeClips": "Clips ordenen",
 		"arrangeClipsHint": "Sleep clips hieronder om ze te herordenen of voeg nieuwe toe",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "Audio toevoegen",
 		"addedWord": "Woord toegevoegd: “{{word}}”. Er zit geen audio achter",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "Loep"
 	},
 	"audio": {
 		"addVoiceover": "Voice-over toevoegen",

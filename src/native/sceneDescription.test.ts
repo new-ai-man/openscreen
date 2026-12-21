@@ -2477,6 +2477,71 @@ describe("buildSceneDescription.annotations", () => {
 		expect(scene.annotations[1].blur?.shape).toBe("oval");
 	});
 
+	it("carries spotlight boost and a frame-space magnifier with sorted keyframes", () => {
+		const scene = buildSceneDescription(
+			docWithAnnotations([
+				{
+					id: "ann_sp",
+					startMs: 0,
+					endMs: 1000,
+					type: "spotlight",
+					content: "",
+					position: { x: 20, y: 30 },
+					size: { width: 40, height: 20 },
+					style,
+					zIndex: 0,
+					spotlightData: { shape: "circle", intensity: 0.65, feather: 0.3, boost: 0.22 },
+				},
+				{
+					id: "ann_zoom",
+					startMs: 0,
+					endMs: 1000,
+					type: "magnifier",
+					content: "",
+					position: { x: 25, y: 40 },
+					size: { width: 20, height: 30 },
+					style,
+					zIndex: 1,
+					magnifierData: {
+						shape: "circle",
+						zoom: 2.5,
+						border: "strong",
+						keyframes: [
+							{ t: 0.8, x: 70, y: 50 },
+							{ t: 0.1, x: 30, y: 40 },
+						],
+					},
+				},
+			]),
+		);
+		expect(scene.annotations[0].spotlight).toMatchObject({
+			intensity: 0.65,
+			feather: 0.3,
+			boost: 0.22,
+		});
+		expect(scene.annotations[1]).toMatchObject({
+			kind: "magnifier",
+			space: "frame",
+			x: 0,
+			y: 0,
+			w: 1,
+			h: 1,
+			magnifier: {
+				x: 0.25,
+				y: 0.4,
+				w: 0.2,
+				h: 0.3,
+				shape: "circle",
+				zoom: 2.5,
+				border: "strong",
+				keyframes: [
+					{ t: 0.1, x: 0.3, y: 0.4 },
+					{ t: 0.8, x: 0.7, y: 0.5 },
+				],
+			},
+		});
+	});
+
 	it("normalises freehand blur points into the same space as the rect", () => {
 		const scene = buildSceneDescription(
 			docWithAnnotations([

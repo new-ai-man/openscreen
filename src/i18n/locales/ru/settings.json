@@ -101,7 +101,22 @@
 		"typeSpotlight": "Spotlight",
 		"spotlightShape": "Spotlight shape",
 		"spotlightIntensity": "Spotlight strength",
-		"spotlightFeather": "Edge softness"
+		"spotlightFeather": "Edge softness",
+		"typeMagnifier": "Лупа",
+		"spotlightBoost": "Яркость в центре",
+		"magnifierShape": "Форма лупы",
+		"magnifierZoom": "Увеличение",
+		"magnifierBorder": "Рамка",
+		"magnifierBorderNone": "Нет",
+		"magnifierBorderThin": "Тонкая",
+		"magnifierBorderStrong": "Толстая",
+		"magnifierPath": "Траектория лупы",
+		"magnifierAddKeyframe": "Добавить ключевой кадр",
+		"magnifierClearPath": "Очистить траекторию",
+		"magnifierPathHint": "Поставьте лупу в нужное место и добавьте ключевой кадр; повторите в другой момент, чтобы она двигалась.",
+		"magnifierKeyframe": "{{time}} · {{percent}}%",
+		"magnifierRemoveKeyframe": "Удалить ключевой кадр",
+		"magnifierSeekInside": "Переведите указатель воспроизведения внутрь лупы, прежде чем добавлять ключевой кадр."
 	},
 	"effects": {
 		"watermark": "Watermark",

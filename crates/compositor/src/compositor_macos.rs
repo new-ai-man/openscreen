@@ -2948,9 +2948,14 @@ impl Compositor {
         }
         // UNE seule recopie pour toutes les annotations flou de la frame : leur lecture doit
         // voir l'image composée SANS les flous eux-mêmes, sinon deux zones qui se recouvrent
-        // s'échantillonneraient l'une l'autre selon l'ordre de dessin.
-        if privacy {
-            self.snapshot_rt(cmd, true);
+        // s'échantillonneraient l'une l'autre selon l'ordre de dessin. Les modes 21 (boost) et
+        // 22 (loupe) lisent aussi la copie : ils prennent le mip 0 seulement, sans flous.
+        let needs_copy = scene.annotations.iter().any(|a| {
+            visible(a)
+                && (a.kind == "blur" || a.kind == "magnifier" || a.kind == "spotlight")
+        });
+        if privacy || needs_copy {
+            self.snapshot_rt(cmd, privacy);
         }
 
         let enc = self.begin_pass(cmd, target, None, &self.pipeline_main)?;
@@ -3028,9 +3033,12 @@ impl Compositor {
                 "spotlight" => {
                     let Some(spotlight) = a.spotlight.as_ref() else { continue };
                     let intensity = spotlight.intensity.clamp(0.0, 1.0);
-                    if intensity <= 0.001 {
+                    let boost = spotlight.boost.clamp(0.0, 1.0);
+                    if intensity <= 0.001 && boost <= 0.001 {
                         continue;
                     }
+                    enc.set_fragment_texture(2, Some(&self.ann_copy));
+                    let halo = spotlight.feather.clamp(0.0, 0.5);
                     self.draw_solid(enc, &LayerCB {
                         dst: [0.0, 0.0, 1.0, 1.0],
                         quad_px: [rw, rh],
@@ -3039,10 +3047,37 @@ impl Compositor {
                         dst_prev: [spotlight.x, spotlight.y, spotlight.w, spotlight.h],
                         fx: [
                             if spotlight.shape == "oval" { 1.0 } else { 0.0 },
-                            spotlight.feather.clamp(0.0, 0.5),
-                            0.0,
+                            halo,
+                            boost,
                             0.0,
                         ],
+                        ..Default::default()
+                    });
+                }
+                "magnifier" => {
+                    let Some(m) = a.magnifier.as_ref() else { continue };
+                    let (cx, cy) = m.center_at(t, a.start_sec as f32, a.end_sec as f32);
+                    let lens = [cx - m.w * 0.5, cy - m.h * 0.5, m.w, m.h];
+                    if lens[2] <= 0.0 || lens[3] <= 0.0 {
+                        continue;
+                    }
+                    let border_px = match m.border.as_str() {
+                        "thin" => 2.0,
+                        "strong" => 6.0,
+                        _ => 0.0,
+                    };
+                    let circle = if m.shape == "circle" { 1.0 } else { 0.0 };
+                    let radius_px = if circle > 0.5 {
+                        0.0
+                    } else {
+                        (lens[2] * rw * 0.06).clamp(4.0, 20.0)
+                    };
+                    enc.set_fragment_texture(2, Some(&self.ann_copy));
+                    self.draw_solid(enc, &LayerCB {
+                        dst: lens,
+                        quad_px: [lens[2] * rw, lens[3] * rh],
+                        mode: 22.0,
+                        fx: [m.zoom.max(1.001), border_px, circle, radius_px],
                         ..Default::default()
                     });
                 }

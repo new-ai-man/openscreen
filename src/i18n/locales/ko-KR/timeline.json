@@ -10,7 +10,8 @@
 		"addAnnotation": "현재 시점에 텍스트, 화살표, 이미지 또는 블러 추가",
 		"addSpeed": "현재 시점에 속도 변경 추가",
 		"addCameraFullscreen": "여기서 레이아웃 변경",
-		"addSpotlight": "Add a spotlight at the current time"
+		"addSpotlight": "Add a spotlight at the current time",
+		"addMagnifier": "현재 시점에 돋보기 추가"
 	},
 	"hints": {
 		"pressZoom": "{{key}}를 눌러 줌 추가",
@@ -94,7 +95,8 @@
 			"autoFocus": "자동 초점",
 			"layout": "레이아웃",
 			"clear": "지우기",
-			"spotlight": "Spotlight"
+			"spotlight": "Spotlight",
+			"magnifier": "돋보기"
 		},
 		"arrangeClips": "클립 정리",
 		"arrangeClipsHint": "아래 클립을 드래그하여 순서를 바꾸거나 새 클립을 놓으세요",
@@ -118,7 +120,8 @@
 		"addAudioTooltip": "오디오 추가",
 		"addedWord": "추가한 단어: \"{{word}}\" — 뒤에 오디오가 없습니다",
 		"spotlightLabel": "Spotlight",
-		"blurLabel": "Blur"
+		"blurLabel": "Blur",
+		"magnifierLabel": "돋보기"
 	},
 	"audio": {
 		"addVoiceover": "내레이션 추가",
