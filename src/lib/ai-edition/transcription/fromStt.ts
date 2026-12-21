@@ -10,19 +10,47 @@ import type { AxcutTranscript, AxcutTranscriptSegment, AxcutWord } from "../sche
 /**
  * The engine's words as timed segments, one per word. When whisper dropped every word
  * (OOV-heavy speech), its phrase spans instead, so there is still something to edit.
+ *
+ * Whisper's token-to-word split assumes spaces between words. Chinese/Japanese/Korean
+ * has none, so one whole phrase can arrive as a single "word" whose last-token time
+ * ends well before the phrase does (seen: a 4.15 s sentence reported as 0.7 s). Such a
+ * word spans several caption tokens and is the only word over its phrase — take the
+ * phrase's own span instead, or every character would be squeezed into those 0.7 s.
  */
 export function segmentsFromStt(
 	response: Pick<SttTranscribeResponse, "segments" | "wordSegments">,
 ): { segments: CaptionSegment[]; granularity: CaptionTimestampGranularity } {
 	const words = response.wordSegments ?? [];
+	const phrases = response.segments ?? [];
 	if (words.length > 0) {
+		const replacements = new Map<number, CaptionSegment>();
+		for (const phrase of phrases) {
+			const inside = words
+				.map((word, index) => ({ word, index }))
+				.filter(({ word }) => {
+					const mid = (word.startSec + word.endSec) / 2;
+					return mid >= phrase.startSec - 0.05 && mid <= phrase.endSec + 0.05;
+				});
+			if (inside.length !== 1) continue;
+			const { word, index } = inside[0];
+			if (tokenizeCaptionText(word.word).length <= 1) continue;
+			if (phrase.endSec - phrase.startSec <= word.endSec - word.startSec + 0.05) continue;
+			replacements.set(index, {
+				startSec: phrase.startSec,
+				endSec: phrase.endSec,
+				text: phrase.text,
+			});
+		}
 		return {
-			segments: words.map((w) => ({ startSec: w.startSec, endSec: w.endSec, text: w.word })),
-			granularity: "word",
+			segments: words.map(
+				(w, index) =>
+					replacements.get(index) ?? { startSec: w.startSec, endSec: w.endSec, text: w.word },
+			),
+			granularity: replacements.size === words.length ? "phrase" : "word",
 		};
 	}
 	return {
-		segments: (response.segments ?? []).map((s) => ({
+		segments: phrases.map((s) => ({
 			startSec: s.startSec,
 			endSec: s.endSec,
 			text: s.text,

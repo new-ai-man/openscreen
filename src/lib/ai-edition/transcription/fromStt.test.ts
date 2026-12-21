@@ -14,6 +14,17 @@ describe("segmentsFromStt", () => {
 		expect(segments.map((s) => s.text)).toEqual(["Hi", "you"]);
 	});
 
+	it("uses the phrase span when a CJK phrase collapsed into one word", () => {
+		const { segments, granularity } = segmentsFromStt({
+			segments: [{ text: "好,重新,我重新录制,看看效果怎么样", startSec: 1.76, endSec: 5.91 }],
+			wordSegments: [{ word: "好,重新,我重新录制,看看效果怎么样", startSec: 1.76, endSec: 2.46 }],
+		});
+		expect(granularity).toBe("phrase");
+		expect(segments).toEqual([
+			{ text: "好,重新,我重新录制,看看效果怎么样", startSec: 1.76, endSec: 5.91 },
+		]);
+	});
+
 	it("falls back to the phrases when whisper kept no word", () => {
 		const { segments, granularity } = segmentsFromStt({
 			segments: [{ text: "Hi you", startSec: 0, endSec: 1 }],
