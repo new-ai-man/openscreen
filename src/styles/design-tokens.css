@@ -274,9 +274,9 @@
 	--surface-hi: #262626;
 	--surface-warm: #161616;
 
-	--fg-emphasis: #f5f5f0;
-	--fg: #e6e4de;
-	--fg-2: #d2d0c9;
+	--fg-emphasis: #ffffff;
+	--fg: #f2f1ed;
+	--fg-2: #e2e0da;
 	--border: #2e2e2e;
 	--border-soft: #1d1d1d;
 	--border-hi: #5c5b57;
@@ -284,8 +284,8 @@
 	--shell-rule: #2e2e2e;
 	--shell-rule-soft: #1c1c1c;
 
-	--muted: #93918b;
-	--meta: #706e69;
+	--muted: #bcbab4;
+	--meta: #9b9993;
 	--dim: #222222;
 
 	/* smoke-white is the interface accent: selection, focus, primary action */
@@ -318,11 +318,11 @@
 	--annotation: #d8d4ca;
 	--annotation-soft: rgba(216, 212, 202, 0.14);
 	--annotation-wash: rgba(216, 212, 202, 0.06);
-	--caption: #a7a49d;
+	--caption: #c4c1ba;
 	--caption-soft: rgba(167, 164, 157, 0.14);
 	--caption-wash: rgba(167, 164, 157, 0.06);
 
-	--speed: #8d8a84;
+	--speed: #b6b3ad;
 	--speed-soft: rgba(141, 138, 132, 0.16);
 	--speed-wash: rgba(141, 138, 132, 0.08);
 	/* the clip is neutral stock, never a coloured candy bar */
@@ -352,8 +352,8 @@
 
 	--overlay-dark: rgba(8, 8, 8, 0.66);
 	--overlay-light: rgba(17, 17, 17, 0.90);
-	--overlay-text: rgba(245, 245, 240, 0.84);
-	--overlay-text-2: rgba(245, 245, 240, 0.70);
+	--overlay-text: rgba(245, 245, 240, 0.94);
+	--overlay-text-2: rgba(245, 245, 240, 0.82);
 	--overlay-border: rgba(245, 245, 240, 0.10);
 
 	/* dark adaptive Noir — smoke ink on film black, heavy shadows at full strength */
