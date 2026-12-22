@@ -331,6 +331,13 @@ export function NewEditorShell() {
 
 	const [seekTarget, setSeekTarget] = useState<SeekTarget | null>(null);
 	const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null);
+	// Electron opens the editor while the just-finished take is still being imported (or the
+	// last project loaded). Hold a loading screen until that work settles so the shell never
+	// flashes an empty workspace and fills in late. Browser/test mocks without the bridge
+	// session IPC skip the gate.
+	const [booting, setBooting] = useState(
+		() => typeof window.electronAPI?.getCurrentRecordingSession === "function",
+	);
 	const voiceoverPausedRef = useRef(false);
 	const voiceoverSeekEpochRef = useRef(0);
 	const voiceoverActiveRef = useRef(false);
@@ -652,57 +659,64 @@ export function NewEditorShell() {
 		if (initRef.current) return;
 		initRef.current = true;
 		void (async () => {
-			if (!window.electronAPI) return;
-			try {
-				if (await importPendingRecording((warning) => toast.warning(warning))) {
-					toast.success("Recording added to a new project");
-					return;
-				}
-			} catch (err) {
-				toast.error("Could not auto-create project from recording", {
-					description: err instanceof Error ? err.message : String(err),
-				});
+			if (!window.electronAPI) {
+				setBooting(false);
 				return;
 			}
-			// The launch panel can ask for a particular recent project to be opened.
-			const requestedProjectId = new URLSearchParams(window.location.search).get("projectId");
-			const requestedPrompt = new URLSearchParams(window.location.search).get("prompt");
-			// ponytail: no recording waiting — restore the user's most recent
-			// project. The browser-shim's listProjects returns the seeded
-			// `browser-shim-projects` entries, so e2e tests can land directly in a
-			// populated editor; for real Electron users this is the expected "open
-			// last project on launch" UX — and, now that the recording hand-off is
-			// consumed on import, it is also what reopening the editor after a
-			// recording lands on: the project that recording went into, settings and
-			// all, instead of a second project on the same file.
 			try {
-				// A projectId in the URL already names the project (the launch panel card or
-				// "Open project" passed it): load it directly instead of round-tripping through
-				// the full project list first, which made the editor wait on an extra IPC and
-				// a directory scan before anything could render.
-				let targetId = requestedProjectId ?? undefined;
-				if (!targetId) {
-					const projects = await nativeBridgeClient.aiEdition.listProjects();
-					targetId = projects[0]?.id;
-				}
-				if (targetId) {
-					console.info("[editor] auto-loading project", targetId);
-					await loadProject(targetId);
-					if (requestedPrompt) {
-						useChatPromptBus.getState().submit(requestedPrompt, targetId);
+				try {
+					if (await importPendingRecording((warning) => toast.warning(warning))) {
+						toast.success("Recording added to a new project");
+						return;
 					}
-					const state = useProjectStore.getState();
-					console.info(
-						"[editor] post-loadProject status=",
-						state.status,
-						"error=",
-						JSON.stringify(state.error),
-						"doc=",
-						state.document ? "loaded" : "null",
-					);
+				} catch (err) {
+					toast.error("Could not auto-create project from recording", {
+						description: err instanceof Error ? err.message : String(err),
+					});
+					return;
 				}
-			} catch (e) {
-				console.warn("[editor] auto-load failed", e);
+				// The launch panel can ask for a particular recent project to be opened.
+				const requestedProjectId = new URLSearchParams(window.location.search).get("projectId");
+				const requestedPrompt = new URLSearchParams(window.location.search).get("prompt");
+				// ponytail: no recording waiting — restore the user's most recent
+				// project. The browser-shim's listProjects returns the seeded
+				// `browser-shim-projects` entries, so e2e tests can land directly in a
+				// populated editor; for real Electron users this is the expected "open
+				// last project on launch" UX — and, now that the recording hand-off is
+				// consumed on import, it is also what reopening the editor after a
+				// recording lands on: the project that recording went into, settings and
+				// all, instead of a second project on the same file.
+				try {
+					// A projectId in the URL already names the project (the launch panel card or
+					// "Open project" passed it): load it directly instead of round-tripping through
+					// the full project list first, which made the editor wait on an extra IPC and
+					// a directory scan before anything could render.
+					let targetId = requestedProjectId ?? undefined;
+					if (!targetId) {
+						const projects = await nativeBridgeClient.aiEdition.listProjects();
+						targetId = projects[0]?.id;
+					}
+					if (targetId) {
+						console.info("[editor] auto-loading project", targetId);
+						await loadProject(targetId);
+						if (requestedPrompt) {
+							useChatPromptBus.getState().submit(requestedPrompt, targetId);
+						}
+						const state = useProjectStore.getState();
+						console.info(
+							"[editor] post-loadProject status=",
+							state.status,
+							"error=",
+							JSON.stringify(state.error),
+							"doc=",
+							state.document ? "loaded" : "null",
+						);
+					}
+				} catch (e) {
+					console.warn("[editor] auto-load failed", e);
+				}
+			} finally {
+				setBooting(false);
 			}
 		})();
 	}, [loadProject]);
@@ -2213,6 +2227,39 @@ export function NewEditorShell() {
 			</button>
 		</Tooltip>
 	);
+
+	if (booting) {
+		return (
+			<div
+				className="flex flex-col items-center justify-center gap-3 h-screen bg-[var(--bg)]"
+				data-testid="editor-booting"
+			>
+				<svg
+					className="animate-spin text-[var(--brand)]"
+					xmlns="http://www.w3.org/2000/svg"
+					fill="none"
+					viewBox="0 0 24 24"
+					width={28}
+					height={28}
+				>
+					<circle
+						className="opacity-25"
+						cx="12"
+						cy="12"
+						r="10"
+						stroke="currentColor"
+						strokeWidth="4"
+					/>
+					<path
+						className="opacity-75"
+						fill="currentColor"
+						d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+					/>
+				</svg>
+				<span className="text-[var(--muted)] text-sm">{te("loadingEditor")}</span>
+			</div>
+		);
+	}
 
 	return (
 		<div
