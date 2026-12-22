@@ -47,6 +47,9 @@ const defaults: RecordingPrefs = {
 	countdownSeconds: 3,
 	countdownSoundEnabled: true,
 	countdownSoundVolume: 0.65,
+	hudAutoCollapse: true,
+	hudAutoCollapseDelaySec: 3,
+	hudCollapsedSide: "right",
 };
 let dir: string;
 beforeEach(() => {

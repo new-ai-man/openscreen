@@ -8,9 +8,10 @@
 		"mirror": "Mirror"
 	},
 	"tooltips": {
-		"hideHUD": "Hide recording bar",
-		"hideHUDTip": "Hide the recording bar. Show it again from the tray icon.",
+		"hideHUD": "Minimize recording bar",
+		"hideHUDTip": "Shrink the recording bar into a floating ball. Click the ball to bring the controls back.",
 		"closeApp": "Quit Bluer Screen",
+		"backHome": "Back to home",
 		"restartRecording": "Delete this recording and start a new one",
 		"cancelRecording": "Stop and delete this recording",
 		"pauseRecording": "Pause recording",
@@ -240,5 +241,8 @@
 			"screenRequired": "Screen recording is needed to record.",
 			"ready": "You're all set."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

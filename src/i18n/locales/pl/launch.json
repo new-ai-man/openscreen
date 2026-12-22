@@ -11,6 +11,7 @@
 		"hideHUD": "Ukryj pasek nagrywania",
 		"hideHUDTip": "Ukryj pasek nagrywania. Pokaż go ponownie z ikony w zasobniku.",
 		"closeApp": "Zakończ Bluer Screen",
+		"backHome": "Back to home",
 		"restartRecording": "Usuń to nagranie i rozpocznij nowe",
 		"cancelRecording": "Zatrzymaj i usuń to nagranie",
 		"pauseRecording": "Wstrzymaj nagrywanie",
@@ -240,5 +241,8 @@
 			"screenRequired": "Nagrywanie ekranu jest potrzebne do nagrywania.",
 			"ready": "Wszystko gotowe."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

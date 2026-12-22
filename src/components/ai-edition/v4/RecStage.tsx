@@ -115,6 +115,9 @@ interface RecordingPrefsState {
 	countdownSeconds: number;
 	countdownSoundEnabled: boolean;
 	countdownSoundVolume: number;
+	hudAutoCollapse: boolean;
+	hudAutoCollapseDelaySec: number;
+	hudCollapsedSide: "left" | "right";
 }
 
 type ConfigSection = "source" | "systemAudio" | "microphone" | "camera";
@@ -154,6 +157,9 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	countdownSeconds: 3,
 	countdownSoundEnabled: true,
 	countdownSoundVolume: 0.65,
+	hudAutoCollapse: true,
+	hudAutoCollapseDelaySec: 3,
+	hudCollapsedSide: "right",
 };
 
 /** Solid paints offered for a custom camera background. */
@@ -301,6 +307,11 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 		countdownSoundVolume: Number.isFinite(next.countdownSoundVolume)
 			? Math.min(1, Math.max(0, next.countdownSoundVolume))
 			: DEFAULT_PREFS.countdownSoundVolume,
+		hudAutoCollapse: next.hudAutoCollapse !== false,
+		hudAutoCollapseDelaySec: Number.isFinite(next.hudAutoCollapseDelaySec)
+			? Math.min(10, Math.max(1, Math.round(next.hudAutoCollapseDelaySec)))
+			: DEFAULT_PREFS.hudAutoCollapseDelaySec,
+		hudCollapsedSide: next.hudCollapsedSide === "left" ? "left" : "right",
 	};
 }
 

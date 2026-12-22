@@ -11,6 +11,7 @@
 		"hideHUD": "HUDを隠す",
 		"hideHUDTip": "録画バーを隠します。通知領域のアイコンから再表示できます。",
 		"closeApp": "アプリを閉じる",
+		"backHome": "Back to home",
 		"restartRecording": "この録画を削除して新しく録画を開始",
 		"cancelRecording": "停止してこの録画を削除",
 		"pauseRecording": "録画を一時停止",
@@ -240,5 +241,8 @@
 			"screenRequired": "録画には画面収録が必要です。",
 			"ready": "準備が整いました。"
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

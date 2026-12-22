@@ -79,6 +79,12 @@ export interface RecordingPreferences {
 	countdownSoundEnabled: boolean;
 	/** Loudness of the countdown cues, 0 silent to 1 loudest. */
 	countdownSoundVolume: number;
+	/** Shrink the HUD recording bar into an edge ball after the pointer leaves. */
+	hudAutoCollapse?: boolean;
+	/** Seconds the pointer must stay away before the HUD collapses. */
+	hudAutoCollapseDelaySec?: number;
+	/** Screen edge the collapsed recording ball is parked on. */
+	hudCollapsedSide?: "left" | "right";
 }
 
 export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
@@ -116,6 +122,9 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	countdownSeconds: 3,
 	countdownSoundEnabled: true,
 	countdownSoundVolume: 0.65,
+	hudAutoCollapse: true,
+	hudAutoCollapseDelaySec: 3,
+	hudCollapsedSide: "right",
 };
 
 export interface RecordingSourceDescriptor {
@@ -266,6 +275,14 @@ const countdownSoundVolume = (value: unknown): number =>
 	typeof value === "number" && Number.isFinite(value)
 		? Math.min(1, Math.max(0, value))
 		: DEFAULT_RECORDING_PREFERENCES.countdownSoundVolume;
+const hudCollapseDelay = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.min(10, Math.max(1, Math.round(value)))
+		: (DEFAULT_RECORDING_PREFERENCES.hudAutoCollapseDelaySec ?? 3);
+const hudCollapsedSide = (value: unknown): "left" | "right" =>
+	value === "left" || value === "right"
+		? value
+		: (DEFAULT_RECORDING_PREFERENCES.hudCollapsedSide ?? "right");
 
 function parseRecording(raw: RawSettings): RecordingPreferences {
 	return {
@@ -347,6 +364,12 @@ function parseRecording(raw: RawSettings): RecordingPreferences {
 			DEFAULT_RECORDING_PREFERENCES.countdownSoundEnabled,
 		),
 		countdownSoundVolume: countdownSoundVolume(raw.countdownSoundVolume),
+		hudAutoCollapse: bool(
+			raw.hudAutoCollapse,
+			DEFAULT_RECORDING_PREFERENCES.hudAutoCollapse ?? true,
+		),
+		hudAutoCollapseDelaySec: hudCollapseDelay(raw.hudAutoCollapseDelaySec),
+		hudCollapsedSide: hudCollapsedSide(raw.hudCollapsedSide),
 	};
 }
 
@@ -392,10 +415,22 @@ function validateRecordingPatch(patch: Partial<RecordingPreferences>): void {
 		if (!allowed.has(key)) throw new TypeError(`unknown recording preference: ${key}`);
 		if (value === undefined) continue;
 		if (
-			(key.endsWith("Enabled") || key === "hideDesktopIcons" || key === "autoStartRecording") &&
+			(key.endsWith("Enabled") ||
+				key === "hideDesktopIcons" ||
+				key === "autoStartRecording" ||
+				key === "hudAutoCollapse") &&
 			typeof value !== "boolean"
 		) {
 			throw new TypeError(`${key} must be a boolean`);
+		}
+		if (
+			key === "hudAutoCollapseDelaySec" &&
+			(typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 10)
+		) {
+			throw new TypeError("hudAutoCollapseDelaySec must be an integer between 1 and 10");
+		}
+		if (key === "hudCollapsedSide" && value !== "left" && value !== "right") {
+			throw new TypeError("hudCollapsedSide is invalid");
 		}
 		if (
 			key === "countdownSeconds" &&

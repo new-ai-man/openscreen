@@ -11,6 +11,7 @@
 		"hideHUD": "پنهان کردن نوار ضبط",
 		"hideHUDTip": "نوار ضبط را پنهان کنید. برای نمایش دوباره، از آیکون برنامه در ناحیهٔ اعلان‌ها استفاده کنید.",
 		"closeApp": "خروج از Bluer Screen",
+		"backHome": "Back to home",
 		"restartRecording": "این ضبط را حذف کنید و دوباره شروع کنید",
 		"cancelRecording": "این ضبط را متوقف و حذف کنید",
 		"pauseRecording": "مکث ضبط",
@@ -240,5 +241,8 @@
 			"screenRequired": "برای ضبط، مجوز ضبط صفحه لازم است.",
 			"ready": "همه‌چیز آماده است."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

@@ -11,6 +11,7 @@
 		"hideHUD": "Kayıt çubuğunu gizle",
 		"hideHUDTip": "Kayıt çubuğunu gizle. Menü çubuğundaki ya da bildirim alanındaki simgeden yeniden açabilirsiniz.",
 		"closeApp": "Bluer Screen'den çık",
+		"backHome": "Back to home",
 		"restartRecording": "Bu kaydı sil ve yeniden başla",
 		"cancelRecording": "Bu kaydı durdur ve sil",
 		"pauseRecording": "Kaydı duraklat",
@@ -240,5 +241,8 @@
 			"screenRequired": "Kayıt için ekran kaydı gereklidir.",
 			"ready": "Her şey hazır."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

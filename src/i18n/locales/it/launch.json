@@ -11,6 +11,7 @@
 		"hideHUD": "Nascondi",
 		"hideHUDTip": "Nascondi la barra. Puoi mostrarla di nuovo dall'icona nell'area di notifica.",
 		"closeApp": "Chiudi app",
+		"backHome": "Back to home",
 		"restartRecording": "Elimina questa registrazione e iniziane una nuova",
 		"cancelRecording": "Interrompi ed elimina questa registrazione",
 		"pauseRecording": "Metti in pausa registrazione",
@@ -240,5 +241,8 @@
 			"screenRequired": "Per registrare serve la registrazione dello schermo.",
 			"ready": "È tutto pronto."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

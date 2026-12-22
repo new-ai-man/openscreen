@@ -50,6 +50,21 @@ export function notesWindowHeight(wayland: boolean): number {
 /** The HUD's own floor, matching `minWidth`/`minHeight` at construction. */
 export const HUD_WINDOW_MIN = { width: HUD_MIN_WINDOW_WIDTH, height: 80 };
 
+/** A collapsed floating ball, kept fully inside the work area at the position chosen. */
+export function clampHudBallToWorkArea(
+	x: number,
+	y: number,
+	size: number,
+	workArea: DisplayWorkArea,
+): EditorWindowRect {
+	return {
+		x: Math.min(Math.max(Math.round(x), workArea.x), workArea.x + workArea.width - size),
+		y: Math.min(Math.max(Math.round(y), workArea.y), workArea.y + workArea.height - size),
+		width: size,
+		height: size,
+	};
+}
+
 /**
  * The visible stack's rect relative to the window, as measured by the renderer:
  * the bar plus any popover or notice open above it, which is just as visible as

@@ -11,6 +11,7 @@
 		"hideHUD": "Opnamebalk verbergen",
 		"hideHUDTip": "Verberg de opnamebalk. Toon hem opnieuw via het tray-pictogram.",
 		"closeApp": "Bluer Screen afsluiten",
+		"backHome": "Back to home",
 		"restartRecording": "Deze opname verwijderen en een nieuwe starten",
 		"cancelRecording": "Deze opname stoppen en verwijderen",
 		"pauseRecording": "Opname pauzeren",
@@ -240,5 +241,8 @@
 			"screenRequired": "Schermopname is nodig om op te nemen.",
 			"ready": "Je bent klaar."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

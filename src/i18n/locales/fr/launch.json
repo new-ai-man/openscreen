@@ -11,6 +11,7 @@
 		"hideHUD": "Masquer le HUD",
 		"hideHUDTip": "Masquer la barre. Réaffichez-la depuis l'icône de la zone de notification.",
 		"closeApp": "Fermer l'application",
+		"backHome": "Back to home",
 		"restartRecording": "Supprimer cet enregistrement et en démarrer un nouveau",
 		"cancelRecording": "Arrêter et supprimer cet enregistrement",
 		"pauseRecording": "Mettre en pause l'enregistrement",
@@ -240,5 +241,8 @@
 			"screenRequired": "L'enregistrement de l'écran est nécessaire pour enregistrer.",
 			"ready": "Tout est prêt."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

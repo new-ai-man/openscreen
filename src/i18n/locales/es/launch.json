@@ -11,6 +11,7 @@
 		"hideHUD": "Ocultar HUD",
 		"hideHUDTip": "Ocultar la barra. Vuelve a mostrarla desde el icono de la bandeja del sistema.",
 		"closeApp": "Cerrar aplicación",
+		"backHome": "Back to home",
 		"restartRecording": "Eliminar esta grabación y empezar una nueva",
 		"cancelRecording": "Detener y eliminar esta grabación",
 		"pauseRecording": "Pausar grabación",
@@ -240,5 +241,8 @@
 			"screenRequired": "Se necesita la grabación de pantalla para grabar.",
 			"ready": "Todo listo."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

@@ -11,6 +11,7 @@
 		"hideHUD": "HUD 숨기기",
 		"hideHUDTip": "녹화 바를 숨깁니다. 알림 영역 아이콘에서 다시 표시할 수 있습니다.",
 		"closeApp": "앱 닫기",
+		"backHome": "Back to home",
 		"restartRecording": "이 녹화를 삭제하고 새로 시작",
 		"cancelRecording": "중지하고 이 녹화 삭제",
 		"pauseRecording": "녹화 일시정지",
@@ -240,5 +241,8 @@
 			"screenRequired": "녹화하려면 화면 기록 권한이 필요합니다.",
 			"ready": "모든 준비가 끝났습니다."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

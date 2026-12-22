@@ -11,6 +11,7 @@
 		"hideHUD": "HUD ausblenden",
 		"hideHUDTip": "Aufnahmeleiste ausblenden. Über das Symbol im Infobereich wieder einblenden.",
 		"closeApp": "App schließen",
+		"backHome": "Back to home",
 		"restartRecording": "Diese Aufnahme löschen und eine neue starten",
 		"cancelRecording": "Stoppen und diese Aufnahme löschen",
 		"pauseRecording": "Aufnahme pausieren",
@@ -240,5 +241,8 @@
 			"screenRequired": "Zum Aufnehmen ist die Bildschirmaufnahme erforderlich.",
 			"ready": "Alles bereit."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

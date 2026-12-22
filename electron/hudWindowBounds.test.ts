@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	clampHudBallToWorkArea,
 	clampHudBoundsToWorkArea,
 	clampHudContentToWorkArea,
 	hudBarAnchor,
@@ -302,6 +303,42 @@ describe("hud content rect parsing", () => {
 		expect(parseHudContentRect({ x: 0, y: 0, width: Number.NaN, height: 64 })).toBeNull();
 		expect(parseHudContentRect({ x: 0, y: 0, width: 0, height: 64 })).toBeNull();
 		expect(parseHudContentRect({ x: 0, y: 0, width: 560 })).toBeNull();
+	});
+});
+
+describe("collapsed floating ball bounds", () => {
+	it("stays exactly where the user dropped it, without snapping to an edge", () => {
+		expect(clampHudBallToWorkArea(700, 300, 56, WORK_AREA)).toEqual({
+			x: 700,
+			y: 300,
+			width: 56,
+			height: 56,
+		});
+	});
+
+	it("clamps only when the drop would leave the work area", () => {
+		expect(clampHudBallToWorkArea(4000, 4000, 56, WORK_AREA)).toEqual({
+			x: WORK_AREA.x + WORK_AREA.width - 56,
+			y: WORK_AREA.y + WORK_AREA.height - 56,
+			width: 56,
+			height: 56,
+		});
+		expect(clampHudBallToWorkArea(-200, -50, 56, WORK_AREA)).toEqual({
+			x: WORK_AREA.x,
+			y: WORK_AREA.y,
+			width: 56,
+			height: 56,
+		});
+	});
+
+	it("works on a display whose work area starts at negative coordinates", () => {
+		const leftDisplay = { x: -1440, y: -120, width: 1440, height: 900 };
+		expect(clampHudBallToWorkArea(-800, 100, 56, leftDisplay)).toEqual({
+			x: -800,
+			y: 100,
+			width: 56,
+			height: 56,
+		});
 	});
 });
 

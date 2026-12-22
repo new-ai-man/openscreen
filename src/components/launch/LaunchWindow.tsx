@@ -19,6 +19,7 @@ import {
 } from "@/lib/userPreferences";
 import { nativeBridgeClient } from "@/native";
 import { canRecordMicrophone, getPlatform } from "@/utils/platformUtils";
+import { formatTimePadded } from "@/utils/timeUtils";
 import { type CameraDevice } from "../../hooks/useCameraDevices";
 import { useCameraHudSync } from "../../hooks/useCameraHudSync";
 import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
@@ -188,6 +189,9 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	// settings panel. Overloading one button with both jobs is what made turning a
 	// camera on take two clicks.
 	const [deviceSettingsHost, setDeviceSettingsHost] = useState<Window | "inline" | null>(null);
+	const [isHudCollapsed, setIsHudCollapsed] = useState(false);
+	const isHudCollapsedRef = useRef(false);
+	isHudCollapsedRef.current = isHudCollapsed;
 	const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
 	const [languageMenuOffset, setLanguageMenuOffset] = useState(0);
 	const [nativeLanguageMenuOpen, setNativeLanguageMenuOpen] = useState(false);
@@ -526,7 +530,7 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		// While the user is dragging, a resize would re-anchor the window from its
 		// own bounds and fight the position the drag is applying frame by frame.
 		// Content is re-measured once the drag ends instead.
-		if (isDraggingHudRef.current) return;
+		if (isDraggingHudRef.current || isHudCollapsedRef.current) return;
 
 		const availableHeight = getAvailableScreenHeight();
 		const barRect = barEl.getBoundingClientRect();
@@ -762,6 +766,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		(el: HTMLDivElement | null) => observeHudElement(el, hudNoticesRef),
 		[observeHudElement],
 	);
+	const setHudAnchorEl = useCallback(
+		(el: HTMLDivElement | null) => observeHudElement(el, hudAnchorRef),
+		[observeHudElement],
+	);
 	const setPopoverEl = useCallback((el: HTMLDivElement | null) => {
 		popoverRef.current = el;
 	}, []);
@@ -813,7 +821,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	// and they are reliable by then — the window is receiving real input again.
 	useEffect(() => {
 		return window.electronAPI?.onHudOverlayCursor?.((x, y) => {
-			if (document.elementFromPoint(x, y)?.closest("[data-hud-interactive='true']")) {
+			const target = document
+				.elementFromPoint(x, y)
+				?.closest<HTMLElement>("[data-hud-interactive='true']");
+			if (target) {
 				setHudMouseEventsEnabled(true);
 			}
 		});
@@ -822,6 +833,12 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	const defaultSourceName = t("sourceSelector.defaultSourceName");
 	const [selectedSource, setSelectedSource] = useState(defaultSourceName);
 	const [hasSelectedSource, setHasSelectedSource] = useState(false);
+	useEffect(() => {
+		window.electronAPI?.setHudOverlayCollapsed?.(isHudCollapsed);
+		if (isHudCollapsed) return;
+		const frame = window.requestAnimationFrame(() => measureHudSize());
+		return () => window.cancelAnimationFrame(frame);
+	}, [isHudCollapsed, measureHudSize]);
 	// Names the last pick in Apple's picker until a new one is made. It is only a name:
 	// `hasSelectedSource` stays false, so Record still opens the picker first.
 	const rememberedSourceName = useRememberedSourceName(hasSelectedSource);
@@ -970,11 +987,10 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	const openSourceSelector = useCallback(async () => {
 		// A missing macOS permission is handled on the main side: it opens the permissions
 		// window and answers `screen-access-required`, so there is nothing to retry here.
-		if (window.electronAPI) {
-			return await window.electronAPI.openSourceSelector();
+		if (!window.electronAPI) {
+			return { opened: false, reason: "electron-api-unavailable" };
 		}
-
-		return { opened: false, reason: "electron-api-unavailable" };
+		return window.electronAPI.openSourceSelector();
 	}, []);
 
 	const handleRecordButtonClick = useCallback(
@@ -1056,8 +1072,8 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		});
 	}, [applySelectedSource]);
 
-	const sendHudOverlayHide = useCallback(() => {
-		window.electronAPI?.hudOverlayHide?.();
+	const minimizeHud = useCallback(() => {
+		setIsHudCollapsed(true);
 	}, []);
 	const sendHudOverlayClose = useCallback(() => {
 		window.electronAPI?.hudOverlayClose?.();
@@ -1066,7 +1082,8 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		if (!saving) window.electronAPI.switchToEditor();
 	}, [saving]);
 	const openNotes = useCallback(() => {
-		if (!saving) window.electronAPI.openNotes();
+		if (saving) return;
+		window.electronAPI.openNotes();
 	}, [saving]);
 
 	/** Switches the HUD between horizontal and vertical tray layouts. */
@@ -1322,9 +1339,9 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			// The pointer is captured by the drag handle anyway; skip the DOM walk.
 			if (isDraggingHudRef.current) return;
 			const target = event.target as HTMLElement | null;
-			setHudMouseEventsEnabled(
-				isPopoverOpen || Boolean(target?.closest("[data-hud-interactive='true']")),
-			);
+			const interactive =
+				isPopoverOpen || Boolean(target?.closest("[data-hud-interactive='true']"));
+			setHudMouseEventsEnabled(interactive);
 		},
 		[isPopoverOpen, setHudMouseEventsEnabled],
 	);
@@ -1334,6 +1351,53 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			setHudMouseEventsEnabled(false);
 		}
 	}, [isPopoverOpen, setHudMouseEventsEnabled]);
+
+	const ballDragOriginRef = useRef<{ x: number; y: number } | null>(null);
+	const ballDraggingRef = useRef(false);
+	const handleBallPointerEnter = useCallback(() => {
+		setHudMouseEventsEnabled(true);
+	}, [setHudMouseEventsEnabled]);
+	const handleBallPointerLeave = useCallback(() => {}, []);
+	const handleBallPointerDown = useCallback(
+		(event: React.PointerEvent<HTMLDivElement>) => {
+			event.preventDefault();
+			event.stopPropagation();
+			setHudMouseEventsEnabled(true);
+			event.currentTarget.setPointerCapture(event.pointerId);
+			ballDragOriginRef.current = { x: event.screenX, y: event.screenY };
+			ballDraggingRef.current = false;
+		},
+		[setHudMouseEventsEnabled],
+	);
+	const handleBallPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+		const origin = ballDragOriginRef.current;
+		if (!origin) return;
+		const deltaX = event.screenX - origin.x;
+		const deltaY = event.screenY - origin.y;
+		if (!ballDraggingRef.current && Math.hypot(deltaX, deltaY) >= 4) {
+			ballDraggingRef.current = true;
+			isDraggingHudRef.current = true;
+			window.electronAPI?.beginHudOverlayDrag?.();
+		}
+		if (ballDraggingRef.current) {
+			window.electronAPI?.dragHudOverlayTo?.(deltaX, deltaY);
+		}
+	}, []);
+	const handleBallPointerEnd = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+		if (!ballDragOriginRef.current) return;
+		const dragged = ballDraggingRef.current;
+		ballDragOriginRef.current = null;
+		ballDraggingRef.current = false;
+		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+			event.currentTarget.releasePointerCapture(event.pointerId);
+		}
+		if (dragged) {
+			isDraggingHudRef.current = false;
+			window.electronAPI?.endHudOverlayDrag?.();
+		} else {
+			setIsHudCollapsed(false);
+		}
+	}, []);
 
 	const dismissSoftwareFallbackForever = useCallback(() => {
 		dismissSoftwareEncoderFallbackNotice(true);
@@ -1532,232 +1596,269 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 					{deviceSettings}
 				</HudDetachedWindow>
 			)}
-			{/* Flex layout places in-window panels above the bar without positioning them individually. */}
-			<div ref={hudAnchorRef} className={styles.hudAnchor}>
-				<HudLayoutProvider value={hudLayout}>
-					<div
-						ref={setHudBarEl}
-						data-hud-interactive="true"
-						data-tray-layout={trayLayout}
-						className={`${styles.hudBar} ${isVertical ? styles.hudBarVertical : styles.hudBarHorizontal}`}
-						onPointerEnter={enableHudMouseEvents}
-						onPointerDown={enableHudMouseEvents}
-						onMouseEnter={enableHudMouseEvents}
-						onMouseLeave={handlePointerLeave}
-					>
-						<HudDragHandle
-							vertical={isVertical}
-							nativeDrag={isLinuxHud}
-							onPointerDown={handleHudDragPointerDown}
-							onPointerMove={handleHudDragPointerMove}
-							onPointerEnd={handleHudDragPointerEnd}
-						/>
+			{isHudCollapsed ? (
+				<div
+					className={styles.hudCollapsedBall}
+					data-hud-interactive="true"
+					data-hud-ball="true"
+					data-testid="hud-collapsed-ball"
+					role="button"
+					tabIndex={0}
+					aria-label={t("collapsedBall.expand")}
+					onPointerEnter={handleBallPointerEnter}
+					onPointerLeave={handleBallPointerLeave}
+					onPointerDown={handleBallPointerDown}
+					onPointerMove={handleBallPointerMove}
+					onPointerUp={handleBallPointerEnd}
+					onPointerCancel={handleBallPointerEnd}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" || event.key === " ") {
+							event.preventDefault();
+							setIsHudCollapsed(false);
+						}
+					}}
+				>
+					<span
+						className={`${styles.hudCollapsedDot} ${recording ? styles.hudCollapsedDotRecording : ""}`}
+						aria-hidden="true"
+					/>
+					{recording && (
+						<span className={styles.hudCollapsedTimer} data-testid="hud-collapsed-timer">
+							{formatTimePadded(elapsedSeconds)}
+						</span>
+					)}
+				</div>
+			) : (
+				/* Flex layout places in-window panels above the bar without positioning them individually. */
+				<div ref={setHudAnchorEl} className={styles.hudAnchor}>
+					<HudLayoutProvider value={hudLayout}>
+						<div
+							ref={setHudBarEl}
+							data-hud-interactive="true"
+							data-tray-layout={trayLayout}
+							className={`${styles.hudBar} ${isVertical ? styles.hudBarVertical : styles.hudBarHorizontal}`}
+							onPointerEnter={enableHudMouseEvents}
+							onPointerDown={enableHudMouseEvents}
+							onMouseEnter={enableHudMouseEvents}
+							onMouseLeave={handlePointerLeave}
+						>
+							<HudDragHandle
+								vertical={isVertical}
+								nativeDrag={isLinuxHud}
+								onPointerDown={handleHudDragPointerDown}
+								onPointerMove={handleHudDragPointerMove}
+								onPointerEnd={handleHudDragPointerEnd}
+							/>
 
-						<HudDivider vertical={isVertical} />
+							<HudDivider vertical={isVertical} />
 
-						<HudTrayLayoutButton
-							vertical={isVertical}
-							label={isVertical ? t("tooltips.useHorizontalTray") : t("tooltips.useVerticalTray")}
-							onClick={toggleTrayLayout}
-						/>
+							<HudTrayLayoutButton
+								vertical={isVertical}
+								label={isVertical ? t("tooltips.useHorizontalTray") : t("tooltips.useVerticalTray")}
+								onClick={toggleTrayLayout}
+							/>
 
-						{!controlsLocked && (
-							<>
-								{/* No source button on Linux: `SelectSources` has no parameter
+							{!controlsLocked && (
+								<>
+									{/* No source button on Linux: `SelectSources` has no parameter
 					    naming a source, so nothing this picker returned could reach
 					    the capture. It raised a second portal dialog of its own —
 					    via `desktopCapturer.getSources()` — whose grant was then
 					    discarded, which is why picking a window here changed
 					    nothing. The compositor's picker is the only one that
 					    decides, and it appears when recording starts. */}
-								{!portalOwnsSource && (
-									<HudSourceButton
-										vertical={isVertical}
-										label={
-											hasSelectedSource ? selectedSource : (rememberedSourceName ?? selectedSource)
-										}
-										tooltip={
-											hasSelectedSource || rememberedSourceName !== null
-												? t("tooltips.changeSource")
-												: t("recording.selectSource")
-										}
-										remembered={!hasSelectedSource && rememberedSourceName !== null}
-										disabled={controlsLocked}
-										onClick={openSourceSelector}
-									/>
-								)}
+									{!portalOwnsSource && (
+										<HudSourceButton
+											vertical={isVertical}
+											label={
+												hasSelectedSource
+													? selectedSource
+													: (rememberedSourceName ?? selectedSource)
+											}
+											tooltip={
+												hasSelectedSource || rememberedSourceName !== null
+													? t("tooltips.changeSource")
+													: t("recording.selectSource")
+											}
+											remembered={!hasSelectedSource && rememberedSourceName !== null}
+											disabled={controlsLocked}
+											onClick={openSourceSelector}
+										/>
+									)}
 
-								<HudDivider vertical={isVertical} />
+									<HudDivider vertical={isVertical} />
 
-								{/* System audio / mic / camera / cursor — each its own standalone
+									{/* System audio / mic / camera / cursor — each its own standalone
 					    transparent icon button (no shared group pill), matching the
 					    design exactly: rest color is muted gray, active/enabled color
 					    is the accent green. */}
-								<HudSystemAudioButton
-									enabled={systemAudioEnabled}
-									locked={controlsLocked}
-									name={t("audio.systemAudio")}
-									tooltip={t("tooltips.systemAudio")}
-									onClick={toggleSystemAudio}
-								/>
-								<div
-									className={`${styles.hudControlGroup} ${isVertical ? styles.hudControlGroupVertical : ""}`}
-								>
-									{microphoneOffered && (
-										<HudMicButton
-											enabled={microphoneEnabled}
+									<HudSystemAudioButton
+										enabled={systemAudioEnabled}
+										locked={controlsLocked}
+										name={t("audio.systemAudio")}
+										tooltip={t("tooltips.systemAudio")}
+										onClick={toggleSystemAudio}
+									/>
+									<div
+										className={`${styles.hudControlGroup} ${isVertical ? styles.hudControlGroupVertical : ""}`}
+									>
+										{microphoneOffered && (
+											<HudMicButton
+												enabled={microphoneEnabled}
+												locked={controlsLocked}
+												name={t("audio.microphone")}
+												deviceName={micDisplayName}
+												deviceId={
+													microphoneDeviceId && microphoneDeviceId !== "default"
+														? microphoneDeviceId
+														: undefined
+												}
+												tooltip={t("tooltips.microphone")}
+												onClick={toggleMicrophone}
+											/>
+										)}
+										<HudCameraButton
+											enabled={webcamEnabled}
 											locked={controlsLocked}
-											name={t("audio.microphone")}
-											deviceName={micDisplayName}
-											deviceId={
-												microphoneDeviceId && microphoneDeviceId !== "default"
-													? microphoneDeviceId
-													: undefined
+											name={t("webcam.camera")}
+											deviceName={cameraDisplayName}
+											stream={cameraCardStream}
+											tooltip={t("tooltips.camera")}
+											onClick={toggleWebcam}
+										/>
+									</div>
+									{supportsCursorModeToggle && (
+										<HudCursorButton
+											editableOverlay={cursorCaptureMode === "editable-overlay"}
+											locked={controlsLocked}
+											name={t("cursor.name")}
+											label={t("cursor.short")}
+											modeLabel={
+												cursorCaptureMode === "editable-overlay"
+													? t("cursor.editable")
+													: t("cursor.system")
 											}
-											tooltip={t("tooltips.microphone")}
-											onClick={toggleMicrophone}
+											tooltip={
+												cursorCaptureMode === "editable-overlay"
+													? t("cursor.editableTip")
+													: t("cursor.systemTip")
+											}
+											onClick={toggleCursorMode}
 										/>
 									)}
-									<HudCameraButton
-										enabled={webcamEnabled}
-										locked={controlsLocked}
-										name={t("webcam.camera")}
-										deviceName={cameraDisplayName}
-										stream={cameraCardStream}
-										tooltip={t("tooltips.camera")}
-										onClick={toggleWebcam}
-									/>
-								</div>
-								{supportsCursorModeToggle && (
-									<HudCursorButton
-										editableOverlay={cursorCaptureMode === "editable-overlay"}
-										locked={controlsLocked}
-										name={t("cursor.name")}
-										label={t("cursor.short")}
-										modeLabel={
-											cursorCaptureMode === "editable-overlay"
-												? t("cursor.editable")
-												: t("cursor.system")
-										}
-										tooltip={
-											cursorCaptureMode === "editable-overlay"
-												? t("cursor.editableTip")
-												: t("cursor.systemTip")
-										}
-										onClick={toggleCursorMode}
-									/>
-								)}
-							</>
-						)}
-						<HudDivider vertical={isVertical} />
+								</>
+							)}
+							<HudDivider vertical={isVertical} />
 
-						<HudRecordButton
-							recording={recording}
-							paused={paused}
-							saving={saving}
-							elapsedSeconds={elapsedSeconds}
-							label={recordLabel}
-							savingLabel={t("recording.saving")}
-							onClick={handleRecordClick}
-						/>
-
-						{recording && (
-							<HudRecordingControls
+							<HudRecordButton
 								vertical={isVertical}
+								recording={recording}
 								paused={paused}
 								saving={saving}
-								canPause={canPauseRecording}
-								pauseLabel={paused ? t("tooltips.resumeRecording") : t("tooltips.pauseRecording")}
-								restartLabel={t("tooltips.restartRecording")}
-								cancelLabel={t("tooltips.cancelRecording")}
-								onTogglePause={togglePaused}
-								onRestart={restartRecording}
-								onCancel={cancelRecording}
-							/>
-						)}
-
-						<HudDivider vertical={isVertical} />
-
-						{/* Right sidebar controls */}
-						<div
-							className={`flex items-center gap-[5px] ${isVertical ? "flex-col" : ""} ${styles.electronNoDrag}`}
-						>
-							{/* Hidden mid-take: an update cannot install during one anyway. */}
-							{updateBadge && !recording && (
-								<HudUpdateButton
-									label={tCommon("actions.updateTo", { version: updateBadge.version })}
-									onClick={applyUpdate}
-								/>
-							)}
-
-							<HudNotesButton
-								vertical={isVertical}
-								disabled={saving}
-								label={t("tooltips.openNotes")}
-								text={t("moreMenu.notes")}
-								onClick={openNotes}
+								elapsedSeconds={elapsedSeconds}
+								label={recordLabel}
+								savingLabel={t("recording.saving")}
+								onClick={handleRecordClick}
 							/>
 
-							<HudLanguageButton
-								buttonRef={languageTriggerRef}
-								vertical={isVertical}
-								code={languageCode}
-								label={t("languageWithName", { language: activeLanguageLabel })}
-								disabled={saving}
-								expanded={isLanguageMenuOpen || nativeLanguageMenuOpen}
-								onClick={toggleLanguageMenu}
-							/>
-
-							{!controlsLocked && (
-								<HudSettingsButton
-									buttonRef={settingsTriggerRef}
-									locked={controlsLocked}
-									expanded={isDeviceSettingsOpen}
-									label={t("deviceSettings.title")}
-									onClick={toggleDeviceSettings}
+							{recording && (
+								<HudRecordingControls
+									vertical={isVertical}
+									paused={paused}
+									saving={saving}
+									canPause={canPauseRecording}
+									pauseLabel={paused ? t("tooltips.resumeRecording") : t("tooltips.pauseRecording")}
+									restartLabel={t("tooltips.restartRecording")}
+									cancelLabel={t("tooltips.cancelRecording")}
+									onTogglePause={togglePaused}
+									onRestart={restartRecording}
+									onCancel={cancelRecording}
 								/>
 							)}
 
 							<HudDivider vertical={isVertical} />
 
-							<HudWindowControls
-								vertical={isVertical}
-								disabled={saving}
-								hideLabel={t("tooltips.hideHUD")}
-								hideTooltip={t(isCompactHud ? "tooltips.hideHUD" : "tooltips.hideHUDTip")}
-								closeLabel={t("tooltips.closeApp")}
-								onHide={sendHudOverlayHide}
-								onClose={sendHudOverlayClose}
-							/>
+							{/* Right sidebar controls */}
+							<div
+								className={`flex items-center ${isVertical ? "flex-col gap-1.5" : "gap-[5px]"} ${styles.electronNoDrag}`}
+							>
+								{/* Hidden mid-take: an update cannot install during one anyway. */}
+								{updateBadge && !recording && (
+									<HudUpdateButton
+										label={tCommon("actions.updateTo", { version: updateBadge.version })}
+										onClick={applyUpdate}
+									/>
+								)}
+
+								<HudNotesButton
+									vertical={isVertical}
+									disabled={saving}
+									label={t("tooltips.openNotes")}
+									text={t("moreMenu.notes")}
+									onClick={openNotes}
+								/>
+
+								<HudLanguageButton
+									buttonRef={languageTriggerRef}
+									vertical={isVertical}
+									code={languageCode}
+									label={t("languageWithName", { language: activeLanguageLabel })}
+									disabled={saving}
+									expanded={isLanguageMenuOpen || nativeLanguageMenuOpen}
+									onClick={toggleLanguageMenu}
+								/>
+
+								{!controlsLocked && (
+									<HudSettingsButton
+										buttonRef={settingsTriggerRef}
+										locked={controlsLocked}
+										expanded={isDeviceSettingsOpen}
+										label={t("deviceSettings.title")}
+										onClick={toggleDeviceSettings}
+									/>
+								)}
+
+								<HudDivider vertical={isVertical} />
+
+								<HudWindowControls
+									vertical={isVertical}
+									disabled={saving}
+									hideLabel={t("tooltips.hideHUD")}
+									hideTooltip={t(isCompactHud ? "tooltips.hideHUD" : "tooltips.hideHUDTip")}
+									closeLabel={recording ? t("tooltips.closeApp") : t("tooltips.backHome")}
+									onHide={minimizeHud}
+									onClose={sendHudOverlayClose}
+								/>
+							</div>
 						</div>
-					</div>
-				</HudLayoutProvider>
+					</HudLayoutProvider>
 
-				{!isCompactHud && (isPopoverOpen || hasNotices) && (
-					// column-reverse: first child sits closest to the bar.
-					<div className={styles.hudAbove}>
-						{deviceSettings}
+					{!isCompactHud && (isPopoverOpen || hasNotices) && (
+						// column-reverse: first child sits closest to the bar.
+						<div className={styles.hudAbove}>
+							{deviceSettings}
 
-						{isLanguageMenuOpen && (
-							<HudLanguageMenu
-								locales={AVAILABLE_LOCALES}
-								activeLocale={locale}
-								getName={getLocaleName as (loc: string) => string}
-								onSelect={handleSelectLocale}
-								panelRef={setPopoverEl}
-								onEnsureInteractive={enableHudMouseEvents}
-								style={
-									languageMenuOffset
-										? { position: "relative", left: `${languageMenuOffset}px` }
-										: undefined
-								}
-							/>
-						)}
+							{isLanguageMenuOpen && (
+								<HudLanguageMenu
+									locales={AVAILABLE_LOCALES}
+									activeLocale={locale}
+									getName={getLocaleName as (loc: string) => string}
+									onSelect={handleSelectLocale}
+									panelRef={setPopoverEl}
+									onEnsureInteractive={enableHudMouseEvents}
+									style={
+										languageMenuOffset
+											? { position: "relative", left: `${languageMenuOffset}px` }
+											: undefined
+									}
+								/>
+							)}
 
-						{notices}
-					</div>
-				)}
-			</div>
+							{notices}
+						</div>
+					)}
+				</div>
+			)}
 			{/* This window's toasts, and only this window mounts a toaster (App skips its own
 			    for the HUD). Centred above the whole stack rather than in sonner's corner,
 			    which is where the bar is (#1149). The wrapper marks them interactive: the

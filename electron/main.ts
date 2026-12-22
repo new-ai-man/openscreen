@@ -1467,7 +1467,14 @@ appReady?.then(async () => {
 	registerPermissionsIpc();
 
 	ipcMain.on("hud-overlay-close", () => {
-		app.quit();
+		// Closing the idle HUD is "leave the recording bar", not "quit the app":
+		// the home window was closed when the HUD opened, so bring it back.
+		// During an active or preparing take keep the old quit path intact.
+		if (isRecording || recordingStartPending) {
+			app.quit();
+			return;
+		}
+		switchToHomeWrapper();
 	});
 	ipcMain.handle("set-locale", (_, locale: string) => {
 		setMainLocale(locale);

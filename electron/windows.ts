@@ -12,8 +12,8 @@ import {
 	WAYLAND_MAXIMIZE_SETTLE_MS,
 } from "./editorWindowState";
 import {
+	clampHudBallToWorkArea,
 	clampHudBoundsToWorkArea,
-	HUD_WINDOW_MIN,
 	type HudContentRect,
 	hudBarAnchor,
 	hudContentScreenRect,
@@ -235,6 +235,37 @@ let hudContentRect: HudContentRect | null = null;
 // further down with each popover (#1136). Null until the first resize.
 let hudBarHome: { x: number; y: number } | null = null;
 
+// Auto-collapse: the HUD shrinks to a floating ball that stays wherever the user drops
+// it. The expanded bounds/rect are saved so expanding restores the bar where it was.
+const HUD_COLLAPSED_WINDOW_SIZE = 56;
+let hudCollapsed = false;
+let hudCollapsedPosition: { x: number; y: number } | null = null;
+let hudExpandedHudState: {
+	bounds: Electron.Rectangle;
+	content: HudContentRect | null;
+	barHome: { x: number; y: number } | null;
+} | null = null;
+
+function collapsedHudBounds(snapshot: NonNullable<typeof hudExpandedHudState>): Electron.Rectangle {
+	const size = HUD_COLLAPSED_WINDOW_SIZE;
+	const { bounds, content } = snapshot;
+	// Without a remembered drag position, open the ball where the bar was. It is never
+	// parked against a screen edge on its own: the user chooses where it lives by dragging.
+	const anchorX = content ? bounds.x + content.x + content.width / 2 : bounds.x + bounds.width / 2;
+	const anchorY = content
+		? bounds.y + content.y + content.height / 2
+		: bounds.y + bounds.height / 2;
+	const x = hudCollapsedPosition ? hudCollapsedPosition.x : anchorX - size / 2;
+	const y = hudCollapsedPosition ? hudCollapsedPosition.y : anchorY - size / 2;
+	const workArea = screen.getDisplayMatching({
+		x: Math.round(x),
+		y: Math.round(y),
+		width: size,
+		height: size,
+	}).workArea;
+	return clampHudBallToWorkArea(x, y, size, workArea);
+}
+
 // Linux never makes the HUD click-through (setHudMouseEventsEnabled in LaunchWindow), so
 // an overhanging reserve would swallow clicks on the panels and docks under it. There the
 // content rect is ignored and the whole window stays inside the work area.
@@ -254,6 +285,15 @@ function reclampHud() {
 	if (!win || win.isDestroyed() || win.isMinimized() || hudDragOrigin) return;
 
 	const bounds = hudBounds(win);
+	if (hudCollapsed) {
+		const workArea = screen.getDisplayMatching(bounds).workArea;
+		const next = clampHudBallToWorkArea(bounds.x, bounds.y, bounds.width, workArea);
+		if (!sameRect(next, bounds)) {
+			setUnresizableWindowBounds(win, next);
+		}
+		hudCollapsedPosition = { x: next.x, y: next.y };
+		return;
+	}
 	const workArea = hudWorkAreaFor(bounds);
 	const next = hudBarHome
 		? hudResizeBounds({
@@ -417,6 +457,19 @@ ipcMain.on("hud-overlay-drag-to", (_event, deltaX: number, deltaY: number) => {
 	// window instead would hand the bar the reserve's width and ~600px of height as
 	// a margin it can never cross — the "stuck at the bottom of the screen" trap.
 	const bounds = hudBounds(hudOverlayWindow);
+	if (hudCollapsed) {
+		const destination = {
+			x: hudDragOrigin.x + deltaX,
+			y: hudDragOrigin.y + deltaY,
+			width: bounds.width,
+			height: bounds.height,
+		};
+		const workArea = screen.getDisplayMatching(destination).workArea;
+		const next = clampHudBallToWorkArea(destination.x, destination.y, bounds.width, workArea);
+		hudOverlayWindow.setBounds(next, false);
+		hudCollapsedPosition = { x: next.x, y: next.y };
+		return;
+	}
 	const destination = hudDragDestination({ bounds, origin: hudDragOrigin, deltaX, deltaY });
 
 	const next = clampHudBoundsToWorkArea(destination, hudContentRect, hudWorkAreaFor(destination));
@@ -429,6 +482,16 @@ ipcMain.on("hud-overlay-drag-to", (_event, deltaX: number, deltaY: number) => {
 
 ipcMain.on("hud-overlay-drag-end", () => {
 	hudDragOrigin = null;
+	if (!hudOverlayWindow || hudOverlayWindow.isDestroyed() || !hudCollapsed) return;
+	const bounds = hudBounds(hudOverlayWindow);
+	const workArea = screen.getDisplayMatching(bounds).workArea;
+	const next = clampHudBallToWorkArea(bounds.x, bounds.y, bounds.width, workArea);
+	hudWindowSize = { width: next.width, height: next.height };
+	hudCollapsedPosition = { x: next.x, y: next.y };
+	if (!sameRect(next, bounds)) {
+		setUnresizableWindowBounds(hudOverlayWindow, next);
+	}
+	reassertAlwaysOnTop(hudOverlayWindow);
 });
 
 // Resize the HUD to fit its rendered content. The renderer also sends the bar's
@@ -461,7 +524,7 @@ ipcMain.on("hud-overlay-set-size", (_event, width: number, height: number, conte
 	// A resize re-anchors from the window's current bounds, which would fight the
 	// position an in-flight drag is applying. The renderer re-measures on release,
 	// which re-sends the rect that matched the size actually in force.
-	if (hudDragOrigin) {
+	if (hudDragOrigin || hudCollapsed) {
 		return;
 	}
 
@@ -493,11 +556,46 @@ ipcMain.on("hud-overlay-set-size", (_event, width: number, height: number, conte
 // The visible stack changed without a resize: the bar grew into its reserve, or a
 // popover or notice opened above it. Re-clamp so none of it is left off screen.
 ipcMain.on("hud-overlay-content", (_event, content: unknown) => {
+	if (hudCollapsed) return;
 	const nextContent = HUD_CLAMPS_CONTENT ? parseHudContentRect(content) : null;
 	if (!nextContent) return;
 	hudContentRect = nextContent;
 	reclampHud();
 	if (hudOverlayWindow) reassertAlwaysOnTop(hudOverlayWindow);
+});
+
+ipcMain.on("hud-overlay-set-collapsed", (_event, collapsed: boolean) => {
+	const win = hudOverlayWindow;
+	if (!win || win.isDestroyed()) return;
+	if (collapsed) {
+		if (hudCollapsed) return;
+		if (!hudExpandedHudState) {
+			hudExpandedHudState = {
+				bounds: hudBounds(win),
+				content: hudContentRect,
+				barHome: hudBarHome,
+			};
+		}
+		const next = collapsedHudBounds(hudExpandedHudState);
+		hudCollapsed = true;
+		hudContentRect = null;
+		hudWindowSize = { width: next.width, height: next.height };
+		hudCollapsedPosition = { x: next.x, y: next.y };
+		setUnresizableWindowBounds(win, next);
+		reassertAlwaysOnTop(win);
+		return;
+	}
+	if (!hudCollapsed) return;
+	hudCollapsed = false;
+	const snapshot = hudExpandedHudState;
+	hudExpandedHudState = null;
+	if (snapshot) {
+		hudContentRect = snapshot.content;
+		hudBarHome = snapshot.barHome;
+		hudWindowSize = { width: snapshot.bounds.width, height: snapshot.bounds.height };
+		setUnresizableWindowBounds(win, snapshot.bounds);
+		reassertAlwaysOnTop(win);
+	}
 });
 
 function showInitialWindow(win: BrowserWindow, wayland: boolean, show: () => void) {
@@ -534,10 +632,12 @@ export function createHudOverlayWindow(): BrowserWindow {
 		...overlayWindowOptions(),
 		width: windowWidth,
 		height: windowHeight,
-		// Min/max are intentionally loose: the renderer resizes to fit content via
-		// "hud-overlay-set-size" (above), needed for the vertical tray to grow taller.
-		minWidth: HUD_WINDOW_MIN.width,
-		minHeight: HUD_WINDOW_MIN.height,
+		// Min size must fit the collapsed ball, not just the expanded bar. The renderer
+		// still sizes the expanded HUD through "hud-overlay-set-size" (hudGeometry keeps it
+		// above the bar's own minimum); a larger OS floor here clips the 56×56 ball into a
+		// rectangle and pushes it off screen when positioned near an edge.
+		minWidth: HUD_COLLAPSED_WINDOW_SIZE,
+		minHeight: HUD_COLLAPSED_WINDOW_SIZE,
 		// The reserve may overhang the screen (hudWindowBounds.ts). Without this, macOS
 		// re-constrains the frame below the menu bar whenever the window is re-ordered,
 		// pulling a stack parked at the top down by the whole reserve.
@@ -605,6 +705,9 @@ export function createHudOverlayWindow(): BrowserWindow {
 			// The next HUD is a new window: a rect measured in this one would misplace it.
 			hudContentRect = null;
 			hudBarHome = null;
+			hudCollapsed = false;
+			hudCollapsedPosition = null;
+			hudExpandedHudState = null;
 			stopHudCursorPoll();
 		}
 	});

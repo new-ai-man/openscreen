@@ -365,6 +365,12 @@ export interface RecordingPrefs {
 	countdownSoundEnabled: boolean;
 	/** Loudness of the countdown cues, 0 silent to 1 loudest. */
 	countdownSoundVolume: number;
+	/** Shrink the HUD recording bar into an edge ball after the pointer leaves. */
+	hudAutoCollapse?: boolean;
+	/** Seconds the pointer must stay away before the HUD collapses. */
+	hudAutoCollapseDelaySec?: number;
+	/** Screen edge the collapsed recording ball is parked on. */
+	hudCollapsedSide?: "left" | "right";
 }
 const defaultRecordingPrefs: RecordingPrefs = {
 	micEnabled: false,
@@ -401,6 +407,9 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	countdownSeconds: 3,
 	countdownSoundEnabled: true,
 	countdownSoundVolume: 0.65,
+	hudAutoCollapse: true,
+	hudAutoCollapseDelaySec: 3,
+	hudCollapsedSide: "right",
 };
 
 // Cached source from the user's pick. Used by setDisplayMediaRequestHandler in main.ts for cursor-free capture.

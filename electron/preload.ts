@@ -188,6 +188,19 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	setHudOverlayContent: (content: { x: number; y: number; width: number; height: number }) => {
 		ipcRenderer.send("hud-overlay-content", content);
 	},
+	setHudOverlayCollapsed: (collapsed: boolean, side?: "left" | "right") => {
+		ipcRenderer.send("hud-overlay-set-collapsed", collapsed, side);
+	},
+	onHudOverlayCollapsedSide: (callback: (side: "left" | "right") => void) => {
+		const listener = (_event: Electron.IpcRendererEvent, side: "left" | "right") => callback(side);
+		ipcRenderer.on("hud-overlay-collapsed-side", listener);
+		return () => ipcRenderer.removeListener("hud-overlay-collapsed-side", listener);
+	},
+	onNotesWindowClosed: (callback: () => void) => {
+		const listener = () => callback();
+		ipcRenderer.on("notes-window-closed", listener);
+		return () => ipcRenderer.removeListener("notes-window-closed", listener);
+	},
 	getSources: async (opts: Electron.SourcesOptions) => {
 		return await ipcRenderer.invoke("get-sources", opts);
 	},

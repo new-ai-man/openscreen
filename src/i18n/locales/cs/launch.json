@@ -11,6 +11,7 @@
 		"hideHUD": "Skrýt HUD",
 		"hideHUDTip": "Skrýt panel. Znovu ho zobrazíte z ikony v oznamovací oblasti.",
 		"closeApp": "Zavřít aplikaci",
+		"backHome": "Back to home",
 		"restartRecording": "Smazat tuto nahrávku a začít novou",
 		"cancelRecording": "Zastavit a smazat tuto nahrávku",
 		"pauseRecording": "Pozastavit nahrávání",
@@ -240,5 +241,8 @@
 			"screenRequired": "K nahrávání je potřeba nahrávání obrazovky.",
 			"ready": "Vše je připraveno."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

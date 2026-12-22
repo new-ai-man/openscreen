@@ -359,6 +359,15 @@ describe("RecStage controls", () => {
 		expect(volume.value).toBe("35");
 	});
 
+	it("does not offer automatic HUD collapsing; collapsing is an explicit HUD button", async () => {
+		stubRecordingPrefs({ micEnabled: false });
+		renderRecStage();
+		await screen.findByTestId("rec-preview-frame");
+
+		expect(screen.queryByTestId("rec-hud-auto-collapse-button")).toBeNull();
+		expect(screen.queryByTestId("rec-hud-auto-collapse-delay")).toBeNull();
+	});
+
 	it("explains a setting from its info icon", async () => {
 		stubRecordingPrefs({ micEnabled: false });
 		renderRecStage();

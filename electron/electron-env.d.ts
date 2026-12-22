@@ -623,6 +623,12 @@ interface Window {
 			width: number;
 			height: number;
 		}) => void;
+		/** Shrinks/restores the HUD window around the collapsed edge ball. */
+		setHudOverlayCollapsed: (collapsed: boolean, side?: "left" | "right") => void;
+		/** Announces the edge chosen after a collapsed-ball drag. */
+		onHudOverlayCollapsedSide?: (callback: (side: "left" | "right") => void) => () => void;
+		/** The notes/teleprompter window closed; the HUD may collapse again. */
+		onNotesWindowClosed?: (callback: () => void) => () => void;
 		showCountdownOverlay: (value: number, runId: number) => Promise<boolean>;
 		setCountdownOverlayValue: (value: number, runId: number) => Promise<void>;
 		hideCountdownOverlay: (runId: number, completed?: boolean) => Promise<void>;

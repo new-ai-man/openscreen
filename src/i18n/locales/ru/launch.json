@@ -11,6 +11,7 @@
 		"hideHUD": "Скрыть HUD",
 		"hideHUDTip": "Скрыть панель. Вернуть её можно через значок в области уведомлений.",
 		"closeApp": "Закрыть приложение",
+		"backHome": "Back to home",
 		"restartRecording": "Удалить эту запись и начать новую",
 		"cancelRecording": "Остановить и удалить эту запись",
 		"pauseRecording": "Приостановить запись",
@@ -240,5 +241,8 @@
 			"screenRequired": "Для записи нужна запись экрана.",
 			"ready": "Всё готово."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

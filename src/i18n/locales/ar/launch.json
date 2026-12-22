@@ -11,6 +11,7 @@
 		"hideHUD": "إخفاء واجهة العرض",
 		"hideHUDTip": "إخفاء الشريط. يمكنك إظهاره مجددًا من أيقونة علبة النظام.",
 		"closeApp": "إغلاق التطبيق",
+		"backHome": "Back to home",
 		"restartRecording": "حذف هذا التسجيل وبدء تسجيل جديد",
 		"cancelRecording": "إيقاف هذا التسجيل وحذفه",
 		"pauseRecording": "إيقاف التسجيل مؤقتاً",
@@ -240,5 +241,8 @@
 			"screenRequired": "تسجيل الشاشة مطلوب للتسجيل.",
 			"ready": "كل شيء جاهز."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

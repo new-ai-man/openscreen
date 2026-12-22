@@ -11,6 +11,7 @@
 		"hideHUD": "隱藏錄製欄",
 		"hideHUDTip": "隱藏錄製欄，可從系統匣圖示重新顯示",
 		"closeApp": "結束 Bluer Screen",
+		"backHome": "返回首頁",
 		"restartRecording": "刪除本次錄製並重新開始",
 		"cancelRecording": "停止錄製並刪除本次錄製內容",
 		"pauseRecording": "暫停錄製",
@@ -240,5 +241,8 @@
 			"screenRequired": "錄製需要螢幕錄製權限。",
 			"ready": "一切就緒。"
 		}
+	},
+	"collapsedBall": {
+		"expand": "展開錄製控制列"
 	}
 }

@@ -212,7 +212,8 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"tooltips.microphone": "Microphone: records your voice",
 			"tooltips.camera": "Camera: records you as a separate layer you can move in the editor",
 			"tooltips.openNotes": "Open teleprompter: text to read while you record",
-			"tooltips.hideHUDTip": "Hide the recording bar. Show it again from the tray icon.",
+			"tooltips.hideHUDTip":
+				"Shrink the recording bar into a floating ball. Click the ball to bring the controls back.",
 			"audio.systemAudio": "System audio",
 			"audio.microphone": "Microphone",
 			"webcam.camera": "Camera",
@@ -241,8 +242,9 @@ vi.mock("@/contexts/I18nContext", () => ({
 			"cursor.systemTip":
 				"System cursor: your real cursor, recorded in the video. No restyling, no auto-zoom.",
 			"tooltips.openStudio": "Open Studio: the editor for your recordings",
-			"tooltips.hideHUD": "Hide HUD",
+			"tooltips.hideHUD": "Minimize recording bar",
 			"tooltips.closeApp": "Close App",
+			"tooltips.backHome": "Back to home",
 			"tooltips.restartRecording": "Delete this recording and start a new one",
 			"tooltips.cancelRecording": "Stop and delete this recording",
 			language: "Language",
@@ -333,6 +335,7 @@ function stubElectronAPI(getSelectedSource: Window["electronAPI"]["getSelectedSo
 		dragHudOverlayTo: vi.fn(),
 		endHudOverlayDrag: vi.fn(),
 		hudOverlayHide: vi.fn(),
+		setHudOverlayCollapsed: vi.fn(),
 		hudOverlayClose: vi.fn(),
 		setRecordingPrefs: vi.fn(async (prefs) => prefs),
 		onCameraPreviewHidden: vi.fn((callback: () => void) => {
@@ -404,6 +407,9 @@ function resetLaunchMocks() {
 	recorderState.value.dismissSoftwareEncoderFallbackNotice.mockClear();
 	recorderState.value.presenterOverlay = null;
 	recorderState.value.recording = false;
+	recorderState.value.paused = false;
+	recorderState.value.saving = false;
+	recorderState.value.elapsedSeconds = 0;
 	recorderState.value.canPauseRecording = false;
 	recorderState.value.microphoneEnabled = false;
 	recorderState.value.setMicrophoneEnabled.mockClear();
@@ -570,9 +576,18 @@ describe("LaunchWindow record button", () => {
 			"aria-label",
 			"Settings",
 		);
-		expect(screen.getByRole("button", { name: "Hide HUD" })).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Close App" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Minimize recording bar" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Back to home" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Language: English" })).toBeInTheDocument();
+	});
+
+	it("closing the idle HUD sends the leave-HUD action", async () => {
+		stubElectronAPI(vi.fn(async () => displayOneSource));
+		renderLaunchWindow();
+		await screen.findByTestId("launch-record-button");
+
+		fireEvent.click(screen.getByRole("button", { name: "Back to home" }));
+		expect(window.electronAPI.hudOverlayClose).toHaveBeenCalledOnce();
 	});
 
 	// The name never changes with the state: "Disable microphone, pressed" reads as the opposite
@@ -666,8 +681,8 @@ describe("LaunchWindow record button", () => {
 				"launch-cursor-mode-button",
 				"launch-record-button",
 			].map((testId) => screen.getByTestId(testId)),
-			screen.getByRole("button", { name: "Hide HUD" }),
-			screen.getByRole("button", { name: "Close App" }),
+			screen.getByRole("button", { name: "Minimize recording bar" }),
+			screen.getByRole("button", { name: "Back to home" }),
 			screen.getByRole("button", { name: "Language: English" }),
 		];
 		for (const control of controls) {
@@ -742,9 +757,9 @@ describe("LaunchWindow record button", () => {
 		);
 	});
 
-	// Radix measures from the small trigger, but the bar is what the eye sees: while recording, a
-	// vertical bar widens to fit the timer and the Pause button sits well inside its edge. The
-	// tooltip has to clear the bar, or it overlaps it.
+	// Radix measures from the small trigger, but the bar is what the eye sees: the vertical bar is
+	// wider than its 34px buttons and the Pause button sits well inside its edge. The tooltip has
+	// to clear the bar, or it overlaps it.
 	it("opens a tooltip clear of the bar's edge, not just the trigger's", async () => {
 		recorderState.value.recording = true;
 		recorderState.value.canPauseRecording = true;
@@ -783,6 +798,19 @@ describe("LaunchWindow record button", () => {
 			Reflect.deleteProperty(root, "clientWidth");
 			Reflect.deleteProperty(root, "clientHeight");
 		}
+	});
+
+	it("keeps the vertical record button round and shows the timer underneath", async () => {
+		recorderState.value.recording = true;
+		recorderState.value.elapsedSeconds = 9;
+		localStorage.setItem("openscreen_user_preferences", JSON.stringify({ trayLayout: "vertical" }));
+		renderLaunchWindow();
+
+		const record = await screen.findByTestId("launch-record-button");
+		expect(record.className).toContain("w-11");
+		expect(record.className).not.toContain("min-w-[96px]");
+		expect(record).not.toHaveTextContent("00:09");
+		expect(screen.getByTestId("launch-record-timer")).toHaveTextContent("00:09");
 	});
 
 	// Chromium records the pointer itself on these platforms once the native helper is missing,
@@ -892,13 +920,29 @@ describe("LaunchWindow record button", () => {
 
 	it("says how to get the bar back in the hide button's tooltip, and keeps its name short", async () => {
 		renderLaunchWindow();
-		const hide = await screen.findByRole("button", { name: "Hide HUD" });
+		const hide = await screen.findByRole("button", { name: "Minimize recording bar" });
 
 		focusByKeyboard(hide);
 
 		expect(await screen.findByRole("tooltip")).toHaveTextContent(
-			"Hide the recording bar. Show it again from the tray icon.",
+			"Shrink the recording bar into a floating ball. Click the ball to bring the controls back.",
 		);
+	});
+
+	it("minimizes to the floating ball only when the minimize button is clicked", async () => {
+		renderLaunchWindow();
+		const minimize = await screen.findByRole("button", { name: "Minimize recording bar" });
+		expect(screen.queryByTestId("hud-collapsed-ball")).toBeNull();
+
+		fireEvent.click(minimize);
+
+		const ball = await screen.findByTestId("hud-collapsed-ball");
+		expect(window.electronAPI.setHudOverlayCollapsed).toHaveBeenLastCalledWith(true);
+		expect(window.electronAPI.hudOverlayHide).not.toHaveBeenCalled();
+
+		fireEvent.keyDown(ball, { key: "Enter" });
+		await waitFor(() => expect(screen.queryByTestId("hud-collapsed-ball")).toBeNull());
+		expect(window.electronAPI.setHudOverlayCollapsed).toHaveBeenLastCalledWith(false);
 	});
 
 	it("clears record-after-selection intent when the source picker closes without a selection", async () => {
@@ -2032,7 +2076,7 @@ describe("LaunchWindow device buttons", () => {
 		expect(screen.getByTestId("launch-notes-button")).toBeInTheDocument();
 		expect(screen.getByTestId("launch-language-button")).toBeInTheDocument();
 		expect(screen.getByTestId("launch-tray-layout-button")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Hide HUD" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Minimize recording bar" })).toBeInTheDocument();
 		expect(recorderState.value.setSystemAudioEnabled).not.toHaveBeenCalled();
 		expect(recorderState.value.setMicrophoneEnabled).not.toHaveBeenCalled();
 		expect(recorderState.value.setCursorCaptureMode).not.toHaveBeenCalled();

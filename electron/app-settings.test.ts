@@ -349,6 +349,35 @@ describe("app settings store", () => {
 		}
 	});
 
+	it("defaults HUD auto-collapse on with a 3 second delay and validates changes", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+
+		expect(store.getSnapshot().recording).toMatchObject({
+			hudAutoCollapse: true,
+			hudAutoCollapseDelaySec: 3,
+			hudCollapsedSide: "right",
+		});
+		store.setRecordingPreferences({
+			hudAutoCollapse: false,
+			hudAutoCollapseDelaySec: 8,
+			hudCollapsedSide: "left",
+		});
+		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
+			hudAutoCollapse: false,
+			hudAutoCollapseDelaySec: 8,
+			hudCollapsedSide: "left",
+		});
+		for (const invalid of [0, 11, 2.5, "3"]) {
+			expect(() =>
+				store.setRecordingPreferences({ hudAutoCollapseDelaySec: invalid as never }),
+			).toThrow(TypeError);
+		}
+		expect(() => store.setRecordingPreferences({ hudCollapsedSide: "top" as never })).toThrow(
+			TypeError,
+		);
+	});
+
 	it("stores the camera shape and corner roundness", () => {
 		const dir = temp();
 		const store = new AppSettingsStore(dir);

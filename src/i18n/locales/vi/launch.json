@@ -11,6 +11,7 @@
 		"hideHUD": "Ẩn HUD",
 		"hideHUDTip": "Ẩn thanh ghi hình. Hiện lại từ biểu tượng ở khay hệ thống.",
 		"closeApp": "Đóng ứng dụng",
+		"backHome": "Back to home",
 		"restartRecording": "Xóa bản ghi hình này và bắt đầu bản mới",
 		"cancelRecording": "Dừng và xóa bản ghi hình này",
 		"pauseRecording": "Tạm dừng ghi hình",
@@ -240,5 +241,8 @@
 			"screenRequired": "Cần quyền ghi màn hình để ghi.",
 			"ready": "Mọi thứ đã sẵn sàng."
 		}
+	},
+	"collapsedBall": {
+		"expand": "Show recording controls"
 	}
 }

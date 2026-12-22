@@ -8,9 +8,10 @@
 		"mirror": "镜像"
 	},
 	"tooltips": {
-		"hideHUD": "隐藏录制栏",
-		"hideHUDTip": "隐藏录制栏，可通过系统托盘图标重新显示",
+		"hideHUD": "最小化录制栏",
+		"hideHUDTip": "将录制栏收起为悬浮球，点击悬浮球可展开录制控制栏",
 		"closeApp": "退出 Bluer Screen",
+		"backHome": "返回首页",
 		"restartRecording": "删除本次录制并重新开始",
 		"cancelRecording": "停止录制并删除本次录制内容",
 		"pauseRecording": "暂停录制",
@@ -240,5 +241,8 @@
 			"screenRequired": "录制需要屏幕录制权限。",
 			"ready": "一切就绪。"
 		}
+	},
+	"collapsedBall": {
+		"expand": "展开录制控制栏"
 	}
 }

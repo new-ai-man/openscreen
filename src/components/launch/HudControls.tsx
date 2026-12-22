@@ -143,7 +143,7 @@ const hudIconBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-
 // leave the winner to the order Tailwind happens to emit the two rules in.
 const hudUpdateBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--brass)] transition-all duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] active:scale-95 ${hudFocusClasses} ${styles.electronNoDrag}`;
 
-const hudAuxIconBtnClasses = `flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--fg-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] ${hudDisabledClasses} ${hudFocusClasses}`;
+const hudAuxIconBtnClasses = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border-0 bg-transparent cursor-pointer text-[var(--fg-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--fg-emphasis)] ${hudDisabledClasses} ${hudFocusClasses}`;
 
 // Oil-Studio-style media cards: icon + visible label (+ device name) instead of a bare icon.
 // Vertical bars keep the compact 34px icon button so the bar stays narrow.
@@ -541,6 +541,7 @@ export const HudCursorButton = memo(function HudCursorButton({
 });
 
 export const HudRecordButton = memo(function HudRecordButton({
+	vertical = false,
 	recording,
 	paused,
 	saving,
@@ -549,6 +550,7 @@ export const HudRecordButton = memo(function HudRecordButton({
 	savingLabel,
 	onClick,
 }: {
+	vertical?: boolean;
 	recording: boolean;
 	paused: boolean;
 	saving: boolean;
@@ -557,15 +559,16 @@ export const HudRecordButton = memo(function HudRecordButton({
 	savingLabel: string;
 	onClick: () => void;
 }) {
-	return (
-		// The tooltip is the only one: it carries the name, and a native `title` beside it
-		// stacked a second, OS-drawn tooltip on the same button.
+	const timerText = saving ? savingLabel : recording ? formatTimePadded(elapsedSeconds) : "\u00a0";
+	const button = (
 		<HudTooltip content={label}>
 			<button
 				data-testid="launch-record-button"
 				disabled={saving}
 				// The one primary action: a large red round button at rest, so it wins the eye.
-				className={`flex shrink-0 items-center justify-center rounded-full border-0 transition-all duration-150 ${recording || saving ? "h-11 min-w-[96px] px-4" : "h-11 w-11"} ${hudFocusClasses} ${styles.electronNoDrag} ${
+				// In the vertical bar it stays round while recording; the timer sits underneath so
+				// the countdown never widens the bar or reshapes the button.
+				className={`flex shrink-0 items-center justify-center rounded-full border-0 transition-all duration-150 ${!vertical && (recording || saving) ? "h-11 min-w-[96px] px-4" : "h-11 w-11"} ${hudFocusClasses} ${styles.electronNoDrag} ${
 					saving
 						? "bg-[var(--playhead)] opacity-60 cursor-not-allowed"
 						: recording
@@ -576,7 +579,9 @@ export const HudRecordButton = memo(function HudRecordButton({
 				aria-label={label}
 				style={{ flex: "0 0 auto" }}
 			>
-				<div className={`flex items-center justify-center ${recording || saving ? "gap-1.5" : ""}`}>
+				<div
+					className={`flex items-center justify-center ${!vertical && (recording || saving) ? "gap-1.5" : ""}`}
+				>
 					{saving ? (
 						<div className="animate-spin flex items-center justify-center">
 							{getIcon("spinner", "text-[var(--fg-emphasis)]")}
@@ -587,12 +592,12 @@ export const HudRecordButton = memo(function HudRecordButton({
 							className={paused ? "text-[var(--warn)]" : "text-[var(--fg-emphasis)]"}
 						/>
 					)}
-					{saving && (
+					{!vertical && saving && (
 						<span className="text-[var(--fg-emphasis)] text-xs font-semibold select-none">
 							{savingLabel}
 						</span>
 					)}
-					{recording && (
+					{!vertical && recording && (
 						<span
 							className={`${paused ? "text-[var(--warn)]" : "text-[var(--fg-emphasis)]"} inline-block w-[38px] text-left text-xs font-semibold tabular-nums`}
 						>
@@ -602,6 +607,26 @@ export const HudRecordButton = memo(function HudRecordButton({
 				</div>
 			</button>
 		</HudTooltip>
+	);
+
+	if (!vertical) return button;
+
+	return (
+		<div className="flex flex-col items-center gap-1">
+			{button}
+			<span
+				data-testid="launch-record-timer"
+				className={`h-4 max-w-[52px] truncate text-center text-[10px] font-semibold leading-4 tabular-nums select-none ${
+					paused
+						? "text-[var(--warn)]"
+						: recording
+							? "text-[var(--fg-emphasis)]"
+							: "text-[var(--muted)]"
+				}`}
+			>
+				{timerText}
+			</span>
+		</div>
 	);
 });
 
@@ -716,7 +741,7 @@ export const HudRecordingControls = memo(function HudRecordingControls({
 }) {
 	return (
 		<div
-			className={`flex items-center gap-0.5 ${vertical ? "flex-col" : ""} ${styles.electronNoDrag}`}
+			className={`flex items-center ${vertical ? `flex-col gap-1 ${styles.hudRecordingGroupVertical}` : "gap-0.5"} ${styles.electronNoDrag}`}
 		>
 			{canPause && (
 				<HudTooltip content={pauseLabel}>
@@ -819,7 +844,7 @@ export const HudWindowControls = memo(function HudWindowControls({
 	onClose: () => void;
 }) {
 	return (
-		<div className={`flex items-center gap-[5px] ${vertical ? "flex-col" : ""}`}>
+		<div className={`flex items-center ${vertical ? "flex-col gap-1.5" : "gap-[5px]"}`}>
 			<HudTooltip content={hideTooltip}>
 				<button
 					type="button"

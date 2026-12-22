@@ -19,6 +19,7 @@ const TOOLTIP_KEYS: Record<string, string[]> = {
 		"tooltips.hideHUD",
 		"tooltips.hideHUDTip",
 		"tooltips.closeApp",
+		"tooltips.backHome",
 		"tooltips.restartRecording",
 		"tooltips.cancelRecording",
 		"tooltips.pauseRecording",
