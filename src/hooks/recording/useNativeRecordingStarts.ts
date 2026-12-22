@@ -295,8 +295,6 @@ export function useNativeRecordingStarts({
 		recordMicrophone: boolean,
 		countdownRunToken?: number,
 	) => {
-		// Out here so the `finally` sees it: a recorder not handed over to a take is discarded.
-		let nativeWebcamRecorder: RecorderHandle | null = null;
 		try {
 			const platform = window.electronAPI.getPlatform();
 			if (platform !== "darwin") {
@@ -327,13 +325,12 @@ export function useNativeRecordingStarts({
 			const displayId =
 				Number(selectedSource.display_id) || parseMacDisplayIdFromSourceId(selectedSource.id);
 			const windowId = parseMacWindowIdFromSourceId(selectedSource.id);
-			// createRecorderHandle() calls MediaRecorder.start() synchronously, so the
-			// webcam clip's first frame is captured right now -- before the native
-			// ScreenCaptureKit helper below has even been spawned. Stamp that instant
-			// so the gap to the helper's confirmed start can be trimmed from the
-			// webcam asset later instead of leaving the camera looking like it lags
-			// behind screen/audio (see webcamOffsetMs on NativeMacRecordingHandle).
-			let nativeWebcamRecorderStartedAtMs: number | null = null;
+			// The macOS helper captures the camera itself through AVFoundation and encodes
+			// it in the same process as the screen. The renderer only hands over the
+			// picked device identity and stores the non-destructive look for the editor;
+			// it no longer opens a second MediaRecorder for the camera.
+			cameraLookSnapshot.current = null;
+			let webcamRequestedForTake = false;
 			if (webcamEnabled) {
 				if (!webcamReady.current) {
 					await new Promise<void>((resolve) => {
@@ -358,17 +355,8 @@ export function useNativeRecordingStarts({
 					return true;
 				}
 				if (take) {
-					nativeWebcamRecorderStartedAtMs = performance.now();
+					webcamRequestedForTake = true;
 					cameraLookSnapshot.current = take.look;
-					// Stream to disk. Buffered in memory, a long take had to be flattened
-					// into one ArrayBuffer at finalize -- past ~2GB that throws, and the
-					// camera was dropped without a word (#253). The main process reuses the
-					// recordingId we send here, so this name is the one finalize rebuilds.
-					nativeWebcamRecorder = createRecorderHandle(
-						take.stream,
-						webcamRecorderOptions(take.stream),
-						webcamRecordingFileName(activeRecordingId),
-					);
 				} else {
 					webcamAcquireId.current++;
 					setWebcamEnabledState(false);
@@ -408,9 +396,8 @@ export function useNativeRecordingStarts({
 					},
 				},
 				webcam: {
-					// Report an independent camera only when its recorder actually started.
-					// The UI toggle can remain on after camera startup fails or is unavailable.
-					enabled: Boolean(nativeWebcamRecorder),
+					// The helper opens the camera natively once the pick succeeds.
+					enabled: webcamRequestedForTake,
 					// Same pairing rule as the Windows path; here the stream is still
 					// open, so the identity can be read at the point of use.
 					...readWebcamDeviceIdentity(),
@@ -448,25 +435,21 @@ export function useNativeRecordingStarts({
 			if (result.microphoneNotFound) {
 				toast.error(t("rec.noMicrophoneFound"));
 			}
+			if (result.webcamUnavailable) {
+				toast.error(t("recording.cameraCaptureUnavailable"));
+			}
 
 			// The IPC call above only resolves once the helper's stdout confirms its
 			// screen capture has truly started (see waitForNativeMacCaptureStart in
-			// electron/ipc/handlers.ts), so this is a reliable proxy for the native
-			// recording's real t=0 in the same clock the webcam timestamp used above.
-			const nativeRecordingConfirmedStartedAtMs = performance.now();
+			// electron/ipc/handlers.ts). The helper reports the camera offset on stop.
 			recordingId.current = result.recordingId;
 			nativeMacRecording.current = {
 				recordingId: result.recordingId,
 				finalizing: false,
 				paused: false,
-				webcamOffsetMs: webcamOffsetMsFrom(
-					nativeWebcamRecorder,
-					nativeWebcamRecorderStartedAtMs,
-					nativeRecordingConfirmedStartedAtMs,
-				),
+				webcamOffsetMs: null,
 			};
-			webcamRecorder.current = nativeWebcamRecorder;
-			nativeWebcamRecorder = null;
+			webcamRecorder.current = null;
 			accumulatedDurationMs.current = 0;
 			// From the file's first frame, not from this reply, so the timer reads what the
 			// file holds however late the reply arrives (#901).
@@ -482,7 +465,6 @@ export function useNativeRecordingStarts({
 			throw error;
 		} finally {
 			startingNativeMacRecordingId.current = null;
-			if (nativeWebcamRecorder) discardUnstartedRecorder(nativeWebcamRecorder);
 		}
 	};
 

@@ -45,6 +45,10 @@ pub struct LayerCB {
     /// `slim_pairs` packs 224 control displacements (14×16 grid) in face-normalized units, 2 per float4.
     pub slim_meta: [f32; 4],
     pub slim_pairs: [[f32; 4]; 112],
+    /// Camera color management flag, `[apply, 0, 0, 0]` on webcam draws (mode 0). The Metal
+    /// shader applies the BT.709 → sRGB working lookup to those samples before beauty and
+    /// background; screen layers leave it zero so their colors are untouched.
+    pub camera_color: [f32; 4],
 }
 
 impl Default for LayerCB {
@@ -69,6 +73,7 @@ impl Default for LayerCB {
             mouth: [0.0; 4],
             slim_meta: [0.0; 4],
             slim_pairs: [[0.0; 4]; 112],
+            camera_color: [0.0; 4],
         }
     }
 }

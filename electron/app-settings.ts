@@ -89,7 +89,7 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
-	camBeautyEnabled: true,
+	camBeautyEnabled: false,
 	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
 	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
 	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
@@ -106,7 +106,7 @@ export const DEFAULT_RECORDING_PREFERENCES: RecordingPreferences = {
 	camAvatarSize: 1,
 	experimentalVirtualAvatarEnabled: false,
 	camCenterStageEnabled: true,
-	camPortraitEnabled: true,
+	camPortraitEnabled: false,
 	micVoiceIsolation: true,
 	systemAudioEnabled: false,
 	cursorCaptureMode: "editable-overlay",
@@ -147,7 +147,7 @@ export interface AppSettingsSnapshot {
 type RawSettings = Record<string, unknown>;
 
 /** Bumped when the shipped beauty preset changes so untouched installs follow the new one. */
-const BEAUTY_DEFAULTS_VERSION = 2;
+const BEAUTY_DEFAULTS_VERSION = 3;
 
 const LEGACY_BEAUTY_KEYS = [
 	["camBeautySmooth", "smooth"],
@@ -157,26 +157,28 @@ const LEGACY_BEAUTY_KEYS = [
 	["camBeautyClarity", "clarity"],
 ] as const;
 
-/** The old 60% smooth / 50% brighten / 20% slim / 50% clarity preset. */
-const LEGACY_BEAUTY_DEFAULTS = {
-	smooth: 0.6,
-	brighten: 0.5,
-	tone: 0.05,
-	slim: 0.2,
-	clarity: 0.5,
-} as const;
+/** Shipped beauty presets from older builds. Color-shifting defaults must not linger. */
+const LEGACY_BEAUTY_PRESETS = [
+	{ smooth: 0.6, brighten: 0.5, tone: 0.05, slim: 0.2, clarity: 0.5 },
+	{ smooth: 0.35, brighten: 0.2, tone: 0.05, slim: 0, clarity: 0 },
+] as const;
 
 /**
- * Moves an install still on the old shipped beauty preset onto the new default. Values the
+ * Moves an install still on an old shipped beauty preset onto the neutral default. Values the
  * user actually customised are left alone; only an exact match of all five old defaults is
  * treated as "never touched". Runs on read and is persisted on the next write.
  */
 function migrateBeautyDefaults(raw: RawSettings): RawSettings {
 	if (raw.cameraBeautyDefaultsVersion === BEAUTY_DEFAULTS_VERSION) return raw;
-	const untouched = LEGACY_BEAUTY_KEYS.every(
-		([preference, key]) => raw[preference] === LEGACY_BEAUTY_DEFAULTS[key],
+	const untouched = LEGACY_BEAUTY_PRESETS.some((preset) =>
+		LEGACY_BEAUTY_KEYS.every(([preference, key]) => raw[preference] === preset[key]),
 	);
-	if (!untouched) return { ...raw, cameraBeautyDefaultsVersion: BEAUTY_DEFAULTS_VERSION };
+	// Version 2 shipped brightening/tone/slim/clarity on by choice and many installs
+	// tuned them from there; move that whole generation to the neutral defaults once.
+	const fromPreviousDefaults = raw.cameraBeautyDefaultsVersion === 2;
+	if (!untouched && !fromPreviousDefaults) {
+		return { ...raw, cameraBeautyDefaultsVersion: BEAUTY_DEFAULTS_VERSION };
+	}
 	const migrated: RawSettings = {
 		...raw,
 		cameraBeautyDefaultsVersion: BEAUTY_DEFAULTS_VERSION,
@@ -185,6 +187,38 @@ function migrateBeautyDefaults(raw: RawSettings): RawSettings {
 		migrated[preference] = DEFAULT_RECORDING_PREFERENCES[preference];
 	}
 	return migrated;
+}
+
+/** Bumped when the shipped camera system-effect defaults change. */
+const CAMERA_DEFAULTS_VERSION = 2;
+
+/**
+ * Older builds shipped Center Stage, Portrait and live beauty switched on. Version 1 moved
+ * everything off; version 2 ships Center Stage (portrait centering) on by default while
+ * keeping Portrait, beauty, background replacement and avatar off. Existing installs move
+ * to that default once; later toggles are stored beside the version and kept.
+ */
+function migrateCameraDefaults(raw: RawSettings): RawSettings {
+	if (raw.cameraDefaultsVersion === CAMERA_DEFAULTS_VERSION) return raw;
+	const base =
+		raw.cameraDefaultsVersion === 1
+			? { ...raw }
+			: {
+					...raw,
+					camPortraitEnabled: false,
+					camBeautyEnabled: false,
+					camBackgroundMode: "none",
+					camAvatarEnabled: false,
+				};
+	return {
+		...base,
+		cameraDefaultsVersion: CAMERA_DEFAULTS_VERSION,
+		camCenterStageEnabled: true,
+	};
+}
+
+function migrateRecordingDefaults(raw: RawSettings): RawSettings {
+	return migrateCameraDefaults(migrateBeautyDefaults(raw));
 }
 
 function readRaw(userData: string): RawSettings {
@@ -441,7 +475,7 @@ export class AppSettingsStore {
 	constructor(private readonly userData: string) {}
 
 	getSnapshot(): AppSettingsSnapshot {
-		const raw = migrateBeautyDefaults(readRaw(this.userData));
+		const raw = migrateRecordingDefaults(readRaw(this.userData));
 		return {
 			recording: parseRecording(raw),
 			lastSource: parseSource(raw.lastSource),
@@ -451,7 +485,7 @@ export class AppSettingsStore {
 
 	setRecordingPreferences(patch: Partial<RecordingPreferences>): AppSettingsSnapshot {
 		validateRecordingPatch(patch);
-		const raw = migrateBeautyDefaults(readRaw(this.userData));
+		const raw = migrateRecordingDefaults(readRaw(this.userData));
 		const current = parseRecording(raw);
 		const next = Object.fromEntries(
 			Object.entries(patch).filter(([, value]) => value !== undefined),

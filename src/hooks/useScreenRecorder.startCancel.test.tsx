@@ -236,7 +236,9 @@ describe("a failed native start never leaves the webcam recording", () => {
 		expect(view.result.current.recording).toBe(false);
 	});
 
-	it("stops and deletes the webcam recording when the macOS start fails", async () => {
+	it("does not start a browser webcam recorder on macOS and cleans up after a failed start", async () => {
+		// The macOS helper records the camera sidecar natively with AVFoundation, so a
+		// failed native start cannot orphan a renderer-side MediaRecorder.
 		stubElectronAPI("darwin");
 		api.startNativeMacRecording.mockResolvedValue({
 			success: false,
@@ -246,7 +248,7 @@ describe("a failed native start never leaves the webcam recording", () => {
 		const view = await pressRecord();
 
 		expect(api.startNativeMacRecording).toHaveBeenCalledOnce();
-		expectEveryWebcamRecorderDiscarded();
+		expect(webcamHandles()).toHaveLength(0);
 		expect(view.result.current.recording).toBe(false);
 	});
 

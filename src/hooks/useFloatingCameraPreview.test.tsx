@@ -65,7 +65,7 @@ describe("floating camera publisher", () => {
 		expect(send).toHaveBeenCalledOnce();
 		expect(send).toHaveBeenCalledWith("data:image/png;base64,frame", 1);
 		expect(toDataURL).toHaveBeenCalledWith("image/png");
-		// Legacy path composites 16:9, then center-crops to the 224px 1x preview square.
+		// Legacy path composites 16:9, then center-crops to the default 1x preview square.
 		expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1200, 675);
 		expect(drawImage).toHaveBeenLastCalledWith(
 			expect.anything(),

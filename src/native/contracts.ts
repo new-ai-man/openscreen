@@ -169,6 +169,12 @@ export interface CameraEffectsSupportResult {
 	support: CameraEffectsSupport;
 }
 
+/** The 256-entry BT.709 → sRGB camera working-space ramp (ColorSync on macOS, identity on
+ *  other platforms). Shared by the Metal compositor and the live WebGL preview. */
+export interface CameraColorLookupResult {
+	lookup: number[] | null;
+}
+
 /** A self-describing preview frame returned by `readFrame` (native → renderer): pixels
  *  (`data`, RGBA8, `width * height * 4` bytes) plus their dimensions and a monotonic
  *  generation. The hook keeps `gen` and passes it back as `sinceGen`; an unchanged frame
@@ -964,6 +970,11 @@ export type NativeBridgeRequest =
 	| {
 			domain: "compositor";
 			action: "probeCameraEffects";
+			requestId?: string;
+	  }
+	| {
+			domain: "compositor";
+			action: "cameraColorLookup";
 			requestId?: string;
 	  }
 	| {

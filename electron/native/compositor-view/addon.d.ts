@@ -183,6 +183,11 @@ export interface CompositorViewAddon {
 	 *  `.node` predates it. */
 	probeCameraEffects?(): CameraEffectsSupport;
 
+	/** 256-entry BT.709 → sRGB camera working-space ramp (ColorSync on macOS, identity
+	 *  elsewhere). The Metal compositor uses the same table; the live preview samples it
+	 *  so every camera view shares the same conversion. Optional: older `.node` lacks it. */
+	cameraColorLookup?(): ArrayLike<number>;
+
 	/** Subject mask for ONE frame, outside any view — the crop thumbnail shows the camera
 	 *  background with it. `rgba` is already at the model's size (256x144 RGBA8); resolves one
 	 *  byte per pixel, 0 = background, 255 = subject. Optional: an older `.node` predates it. */

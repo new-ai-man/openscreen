@@ -21,12 +21,10 @@ export type NativeMacRecordingHandle = {
 	finalizing: boolean;
 	paused: boolean;
 	/**
-	 * Milliseconds the browser-recorded webcam clip started before the native
-	 * macOS helper confirmed its screen recording actually began (negative --
-	 * the webcam MediaRecorder starts immediately in the renderer, but the
-	 * ScreenCaptureKit helper needs to spawn a process and start capturing
-	 * before its own recording truly starts). `null` if webcam wasn't
-	 * recorded via the browser sidecar for this session.
+	 * Milliseconds the helper's native AVFoundation camera clip started relative
+	 * to its first screen frame (positive when the camera came up after the
+	 * screen). `null` while recording; the finalized session carries the real
+	 * offset when the camera sidecar was saved.
 	 */
 	webcamOffsetMs: number | null;
 };

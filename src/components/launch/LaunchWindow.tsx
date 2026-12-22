@@ -307,6 +307,7 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	const { stream: idleCameraPreviewStream } = useCameraPreviewStream({
 		enabled: recordingPrefsLoaded && !saving && !recording && !webcamEnabled,
 		deviceId: selectedCameraId || webcamDeviceId,
+		quality: webcamQuality,
 	});
 	const cameraCardStream =
 		webcamEnabled && webcamPreviewStream ? webcamPreviewStream : idleCameraPreviewStream;

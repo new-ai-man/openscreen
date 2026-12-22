@@ -148,17 +148,17 @@ export interface WebcamBeautySettings {
 }
 
 /**
- * Default camera beauty preset: a light, natural touch (smooth 35%, brighten 20%, tone 5%),
- * with slimming and clarity left off. The smoothing kernel is a tight face-relative bilateral
- * filter so pore-level texture survives instead of the face turning plastic.
+ * Default camera beauty preset: a light, natural touch (smooth 20%, clarity 10%) that keeps
+ * the camera's own brightness and color untouched. Off by default; the smoothing kernel is a
+ * tight face-relative bilateral filter so pore-level texture survives.
  */
 export const DEFAULT_WEBCAM_BEAUTY: WebcamBeautySettings = {
-	enabled: true,
-	smooth: 0.35,
-	brighten: 0.2,
-	tone: 0.05,
+	enabled: false,
+	smooth: 0.2,
+	brighten: 0,
+	tone: 0,
 	slim: 0,
-	clarity: 0,
+	clarity: 0.1,
 };
 
 /** What the camera draws with no beauty stored or selected. */
@@ -342,7 +342,9 @@ export const DEFAULT_PROJECT_APPEARANCE: ProjectAppearanceDefaults = {
 	webcamRoundness: DEFAULT_WEBCAM_ROUNDNESS.square,
 	webcamMirrored: false,
 	webcamReactiveZoom: true,
-	webcamSizePreset: 40,
+	// 60 keeps the camera readable on a 1080p canvas (its long side is 60% of the frame's
+	// short side) instead of starting as a small thumbnail in the corner.
+	webcamSizePreset: 60,
 	webcamShadowIntensity: 0.6,
 	webcamAnchor: "bottom-right",
 	webcamBackgroundMode: "none",

@@ -31,6 +31,7 @@ cbuffer Layer : register(b0)
     float4 mouth;     // boîte de la bouche (protection + clarté)
     float4 slim_meta; // [colonnes, lignes, présence, déplacement max]
     float4 slim_pairs[112]; // grille B-spline 14x16, 2 déplacements par vec4
+    float4 camera_color; // [apply, 0, 0, 0] : calque caméra (LUT BT.709 → sRGB sur Metal, étalonnage de base ailleurs)
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
 // de la section « Curseur modélisé » (`cursor_model_cb`). Mode 17 (appareil modelé) : en tête de
@@ -108,6 +109,12 @@ float3 sample_yuv(float2 uv)
         cbcr = (cbcr - 128.0 / 255.0) * (224.0 / 255.0) + 128.0 / 255.0;
     }
     return yuv709_limited(y, cbcr);
+}
+
+// La caméra est enregistrée telle que le système la livre : aucune retouche fixe ici.
+float3 camera_source(float3 rgb)
+{
+    return rgb;
 }
 
 // La même, au niveau 0 : lisible dans une boucle ou une branche (le cristal du mode 15).
@@ -543,7 +550,7 @@ float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 local_px)
         sum += sample_yuv(saturate(uv + rot_p * step)) * w;
         total += w;
     }
-    return sum / max(total, 1e-4);
+    return camera_source(sum / max(total, 1e-4));
 }
 
 // ---- Beauté webcam (mode 0) : port de `layer.wgsl` / `shaders.metal` (mêmes constantes) ----
@@ -555,7 +562,7 @@ float3 beauty_sample_yuv(float2 local_px)
     float2 vmax = saturate(fx.xy);
     float2 lo = max(min(src.xy, src.zw), float2(0.0, 0.0));
     float2 hi = min(max(src.xy, src.zw), vmax);
-    return sample_yuv(clamp(uv, lo, max(lo, hi)));
+    return camera_source(sample_yuv(clamp(uv, lo, max(lo, hi))));
 }
 
 float beauty_luma(float3 c)
@@ -4449,6 +4456,7 @@ float4 ps_main(VSOut i) : SV_Target
             }
             rgb = acc / (float) taps;
         }
+        rgb = camera_source(rgb);
 
         // Beaute webcam (mode 0) : port de `layer.wgsl` / `shaders.metal` (mêmes constantes,
         // mêmes étapes). trail_a = [smooth, brighten, tone, slim], trail_b.x = clarity ; nuls =>
@@ -4666,16 +4674,6 @@ float4 ps_main(VSOut i) : SV_Target
             {
                 alpha_mask = person;
             }
-        }
-        // 7. Global light lift: open shadows and lower midtones of the whole frame while
-        //    protecting highlights. Matches WebGL preview and the other native backends.
-        if (bs_bright > 0.001)
-        {
-            float lift_amount = saturate(bs_bright / 0.2) * 0.10;
-            float3 lifted = saturate(rgb);
-            float lift_y = beauty_luma(lifted);
-            float shadow_lift = lift_amount * pow(1.0 - lift_y, 3.0);
-            rgb = saturate(lifted + float3(shadow_lift, shadow_lift, shadow_lift));
         }
     }
     else

@@ -2257,6 +2257,14 @@ impl Compositor {
         let ptr = cb as *const LayerCB as *const std::ffi::c_void;
         enc.set_vertex_bytes(0, bytes, ptr);
         enc.set_fragment_bytes(0, bytes, ptr);
+        // Rampe caméra BT.709 → sRGB en buffer(1). Liée pour tous les calques `ps_main` :
+        // seuls les calques caméra (`camera_color.x > 0.5`) la lisent.
+        let lut = crate::camera_color::camera_working_lut();
+        enc.set_fragment_bytes(
+            1,
+            std::mem::size_of_val(&lut) as u64,
+            lut.as_ptr() as *const std::ffi::c_void,
+        );
         if let Some((y, uv)) = tex {
             enc.set_fragment_texture(0, Some(y));
             enc.set_fragment_texture(1, Some(uv));
@@ -4453,6 +4461,10 @@ impl Compositor {
                     } else {
                         [[0.0; 4]; 112]
                     },
+                    // La webcam enregistrée par l'app est déjà dans l'espace d'affichage
+                    // (les codes du <video> / QuickTime) : ne pas réappliquer la rampe
+                    // BT.709 → sRGB, qui assombrit les demi-teintes à l'ouverture dans l'éditeur.
+                    camera_color: [0.0, 0.0, 0.0, 0.0],
                     ..Default::default()
                 },
                 wy,
@@ -5219,6 +5231,78 @@ mod tests {
         };
         assert_eq!(px(16, 32), [255, 0, 0, 255], "fond masqué : la couleur custom doit peindre");
         assert_eq!(px(48, 32), [255, 255, 255, 255], "sujet : la caméra doit rester intacte");
+    }
+
+    /// Mise en couleur de la caméra : un gris BT.709 avec le drapeau `camera_color` passe par
+    /// la rampe ColorSync BT.709 → sRGB (la même que la preview WebGL), pas par les codes bruts.
+    /// Sans le drapeau, le gris reste le code YUV décodé : c'est le contrôle du test.
+    #[test]
+    fn webcam_layer_applies_the_camera_working_space_lookup() {
+        let Ok(gpu) = crate::d3d::Gpu::create(false) else {
+            eprintln!("pas de device Metal — test sauté");
+            return;
+        };
+        let comp = super::Compositor::new_sized(&gpu, 16, 16).expect("Compositor::new_sized");
+        let y_code = 150u8;
+        let (y, uv) = nv12_textures(&gpu.device, 16, 16, |_, _| y_code);
+        let render = |color_flag: f32| -> [u8; 4] {
+            let cmd = gpu.context.new_command_buffer();
+            let enc = comp
+                .begin_pass(
+                    cmd,
+                    &comp.rt,
+                    Some(metal::MTLClearColor::new(0.0, 0.0, 0.0, 1.0)),
+                    &comp.pipeline_main,
+                )
+                .expect("begin_pass");
+            unsafe {
+                comp.draw_video(
+                    enc,
+                    &LayerCB {
+                        dst: [0.0, 0.0, 1.0, 1.0],
+                        src: [0.0, 0.0, 1.0, 1.0],
+                        quad_px: [16.0, 16.0],
+                        mode: 0.0,
+                        color: [0.0, 0.0, 0.0, 1.0],
+                        fx: [1.0, 1.0, 0.0, 0.0],
+                        src_prev: [0.0, 0.0, 1.0, 1.0],
+                        dst_prev: [0.0, 0.0, 1.0, 1.0],
+                        mb: [1.0, 1.0, 1.0, 0.0],
+                        camera_color: [color_flag, 0.0, 0.0, 0.0],
+                        ..Default::default()
+                    },
+                    &y,
+                    &uv,
+                );
+            }
+            enc.end_encoding();
+            comp.submit(cmd);
+            let (_, _, rgba) = unsafe { comp.readback_direct().expect("readback_direct") };
+            [rgba[0], rgba[1], rgba[2], rgba[3]]
+        };
+        let raw = render(0.0);
+        let managed = render(1.0);
+        // BT.709 limited neutral Y=150 -> RGB code (150-16)/219 = 0.612 -> ~156/255.
+        let base = (y_code as f32 - 16.0) / 219.0;
+        let raw_expected = (base * 255.0).round() as i32;
+        assert!(
+            (raw[0] as i32 - raw_expected).abs() <= 1,
+            "sans drapeau, la caméra doit rester le code BT.709 brut : {} vs {raw_expected}",
+            raw[0]
+        );
+        let lut = crate::camera_color::camera_working_lut();
+        let position = base.clamp(0.0, 1.0) * 255.0;
+        let low = position.floor() as usize;
+        let high = (low + 1).min(255);
+        let expected = lut[low] + (lut[high] - lut[low]) * (position - low as f32);
+        let expected8 = (expected * 255.0).round() as i32;
+        assert!(
+            (managed[0] as i32 - expected8).abs() <= 1,
+            "avec drapeau, la caméra doit passer par la rampe ColorSync : {} vs {expected8}",
+            managed[0]
+        );
+        assert_eq!(managed[0], managed[1], "le gris reste neutre");
+        assert_eq!(managed[1], managed[2], "le gris reste neutre");
     }
 
 

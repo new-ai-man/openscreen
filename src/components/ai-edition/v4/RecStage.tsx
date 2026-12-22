@@ -51,6 +51,11 @@ import { useCameraPreviewStream } from "@/hooks/useCameraPreviewStream";
 import { useEditableCursorAvailable } from "@/hooks/useEditableCursorAvailable";
 import { useMicrophoneDevices } from "@/hooks/useMicrophoneDevices";
 import { usePortalOwnsSource } from "@/hooks/usePortalOwnsSource";
+import {
+	DEFAULT_WEBCAM_QUALITY,
+	type WebcamQualityId,
+	webcamQualityFrom,
+} from "@/hooks/webcamCaptureTarget";
 import { getEditorSettings } from "@/lib/ai-edition/store/editorSettings";
 import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { applySettingsPatch } from "@/lib/ai-edition/store/settingsPatch";
@@ -83,6 +88,7 @@ interface RecordingPrefsState {
 	camEnabled: boolean;
 	camDeviceId: string | null;
 	camDeviceName: string | null;
+	camQuality: WebcamQualityId;
 	camBeautyEnabled: boolean;
 	camBeautySmooth: number;
 	camBeautyBrighten: number;
@@ -121,7 +127,8 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camEnabled: false,
 	camDeviceId: null,
 	camDeviceName: null,
-	camBeautyEnabled: true,
+	camQuality: DEFAULT_WEBCAM_QUALITY,
+	camBeautyEnabled: false,
 	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
 	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
 	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
@@ -137,7 +144,7 @@ const DEFAULT_PREFS: RecordingPrefsState = {
 	camAvatarPackId: DEFAULT_AVATAR_PACK,
 	camAvatarSize: 1,
 	camCenterStageEnabled: true,
-	camPortraitEnabled: true,
+	camPortraitEnabled: false,
 	micVoiceIsolation: true,
 	systemAudioEnabled: false,
 	cursorCaptureMode: "editable-overlay",
@@ -250,6 +257,7 @@ function normalizedRecordingPrefs(prefs: Partial<RecordingPrefsState>): Recordin
 		...next,
 		experimentalVirtualAvatarEnabled: next.experimentalVirtualAvatarEnabled === true,
 		micEnabled: next.micEnabled && canRecordMicrophone(),
+		camQuality: webcamQualityFrom(next.camQuality),
 		camBeautySmooth: Number.isFinite(next.camBeautySmooth)
 			? Math.min(1, Math.max(0, next.camBeautySmooth))
 			: DEFAULT_PREFS.camBeautySmooth,
@@ -571,6 +579,7 @@ export function RecStage({
 	const { stream: cameraStream, error: cameraError } = useCameraPreviewStream({
 		enabled: prefs.camEnabled,
 		deviceId: camDevices.selectedDeviceId || undefined,
+		quality: prefs.camQuality,
 	});
 	const canSegmentCamera = useCanSegmentCamera();
 	const effectiveBackgroundMode: CameraBackgroundMode =

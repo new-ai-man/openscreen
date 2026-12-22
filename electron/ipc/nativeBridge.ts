@@ -403,6 +403,11 @@ export function registerNativeBridgeHandlers(context: NativeBridgeContext) {
 							return createSuccessResponse(requestId, {
 								support: compositorViewService.probeCameraEffects(),
 							});
+						case "cameraColorLookup":
+							// Working-space ramp shared by the Metal compositor and the WebGL preview.
+							return createSuccessResponse(requestId, {
+								lookup: compositorViewService.cameraColorLookup(),
+							});
 						case "segmentFrame":
 							return createSuccessResponse(requestId, {
 								mask: await compositorViewService.segmentFrame(request.payload.rgba),

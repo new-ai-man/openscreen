@@ -686,6 +686,22 @@ export class CompositorViewService {
 		return cameraEffectsSupportFor(this.ensureAddon(), process.platform);
 	}
 
+	/** The BT.709 → sRGB camera ramp shared with the compositor. `null` without a (new
+	 *  enough) addon, in which case previews keep the unconverted codes. */
+	cameraColorLookup(): number[] | null {
+		const addon = this.ensureAddon();
+		if (!addon || typeof addon.cameraColorLookup !== "function") {
+			return null;
+		}
+		try {
+			const lookup = addon.cameraColorLookup();
+			return lookup && lookup.length === 256 ? Array.from(lookup) : null;
+		} catch (err) {
+			console.warn("[compositor-view] cameraColorLookup unavailable:", err);
+			return null;
+		}
+	}
+
 	/** Checks an agent-written effect's WGSL in the compositor (`docs/shader-effects.md`, E.3): the
 	 *  compile error, or the cost tier. `null` when this addon cannot answer, which the agent tools
 	 *  report as "not checked" rather than as a compile failure. */

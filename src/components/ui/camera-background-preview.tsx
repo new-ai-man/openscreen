@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import { cameraBackgroundBlurRadius, refineSubjectMask } from "../../lib/cameraBackground";
-import { isProcessedCameraStream } from "../../lib/cameraEffectsProcessor";
+import { isProcessedCameraStream, processedCameraFrame } from "../../lib/cameraEffectsProcessor";
+import { coverCropRect, previewCanvasSize } from "../../lib/cameraPreview";
 import { wallpaperStyle } from "../../lib/wallpaper";
 import {
 	SEGMENTATION_HEIGHT,
@@ -21,10 +22,12 @@ const MAX_CANVAS_WIDTH = 1280;
  * makes the preview match what the project editor will apply to the recorded webcam
  * once the take is imported (the recording itself stays raw / non-destructive).
  *
- * Everything is composited on one canvas at the preview's own pixel size instead of
- * stacking DOM layers: the foreground stays at full resolution, the blurred backdrop is
+ * Everything is composited on one canvas at the preview's own physical pixel size instead
+ * of stacking DOM layers: the foreground stays at full resolution, the blurred backdrop is
  * computed from the live frame (not from a 256x144 snapshot stretched back up), and the
- * mask can refresh every frame without a data-URL round trip.
+ * mask can refresh every frame without a data-URL round trip. A live-processed stream is
+ * painted straight from the processor's RGB canvas at that same 1:1 size, cropped like the
+ * CSS box (a square PiP keeps the full square source rather than stretching a 16:9 buffer).
  */
 export function CameraBackgroundPreview({
 	stream,
@@ -52,13 +55,39 @@ export function CameraBackgroundPreview({
 	const blurIntensityRef = useRef(blurIntensity);
 	blurIntensityRef.current = blurIntensity;
 
+	// A live-processed stream already carries the Oil-style beauty/background look: draw
+	// the processor's RGB frame directly instead of running a second 2D approximation over
+	// a captureStream round trip.
+	const processed = isProcessedCameraStream(stream);
+	const processedFrame = processed ? processedCameraFrame(stream) : null;
+
 	useEffect(() => {
+		if (!processedFrame) return;
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		const output = canvas.getContext("2d");
+		if (!output) return;
+		let cancelled = false;
+		const draw = () => {
+			if (cancelled || !processedFrame.hasFrame()) return;
+			const source = processedFrame.canvas;
+			if (source.width <= 0 || source.height <= 0) return;
+			const { width, height } = fitCanvasToBox(canvas);
+			paintCover(output, source, source.width, source.height, width, height);
+		};
+		const unsubscribe = processedFrame.subscribe(draw);
+		draw();
+		return () => {
+			cancelled = true;
+			unsubscribe();
+		};
+	}, [processedFrame]);
+
+	useEffect(() => {
+		if (processedFrame) return;
 		const video = videoRef.current;
 		const canvas = canvasRef.current;
 		if (!video || !canvas) return;
-		// A live-processed stream already carries the Oil-style beauty/background look:
-		// draw it untouched instead of applying a second, CSS-based approximation.
-		const processed = isProcessedCameraStream(stream);
 		const activeMode: CameraBackgroundMode = processed ? "none" : mode;
 		const output = canvas.getContext("2d");
 		const input = makeCanvas(SEGMENTATION_WIDTH, SEGMENTATION_HEIGHT, true);
@@ -116,27 +145,13 @@ export function CameraBackgroundPreview({
 				});
 		};
 
-		const ensureSize = () => {
-			const cssWidth = canvas.clientWidth || 320;
-			const dpr = window.devicePixelRatio || 1;
-			const sourceRatio = video.videoHeight / video.videoWidth;
-			const targetWidth = Math.max(
-				320,
-				Math.min(MAX_CANVAS_WIDTH, video.videoWidth, Math.round(cssWidth * dpr) || 640),
-			);
-			const targetHeight = Math.max(1, Math.round(targetWidth * sourceRatio));
-			if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
-				canvas.width = targetWidth;
-				canvas.height = targetHeight;
-			}
-			return { width: targetWidth, height: targetHeight };
-		};
-
 		const draw = (now: number) => {
 			if (cancelled) return;
 			animationFrame = requestAnimationFrame(draw);
 			if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) return;
-			const { width, height } = ensureSize();
+			const { width, height } = fitCanvasToBox(canvas);
+			const sourceWidth = video.videoWidth;
+			const sourceHeight = video.videoHeight;
 			const filter = processed ? undefined : videoStyleRef.current?.filter;
 			const foregroundFilter = filter && filter !== "none" ? filter : "none";
 			requestMask(now);
@@ -147,7 +162,7 @@ export function CameraBackgroundPreview({
 				output.save();
 				output.filter = foregroundFilter;
 				output.clearRect(0, 0, width, height);
-				output.drawImage(video, 0, 0, width, height);
+				paintCover(output, video, sourceWidth, sourceHeight, width, height);
 				output.restore();
 				return;
 			}
@@ -161,13 +176,24 @@ export function CameraBackgroundPreview({
 			fg.save();
 			fg.clearRect(0, 0, width, height);
 			fg.filter = foregroundFilter;
-			fg.drawImage(video, 0, 0, width, height);
+			paintCover(fg, video, sourceWidth, sourceHeight, width, height);
 			fg.restore();
 			fg.save();
 			fg.globalCompositeOperation = "destination-in";
 			fg.imageSmoothingEnabled = true;
 			fg.imageSmoothingQuality = "high";
-			fg.drawImage(mask.canvas, 0, 0, width, height);
+			const crop = coverCropRect(sourceWidth, sourceHeight, width, height);
+			fg.drawImage(
+				mask.canvas,
+				(crop.sx * mask.canvas.width) / sourceWidth,
+				(crop.sy * mask.canvas.height) / sourceHeight,
+				(crop.sw * mask.canvas.width) / sourceWidth,
+				(crop.sh * mask.canvas.height) / sourceHeight,
+				0,
+				0,
+				width,
+				height,
+			);
 			fg.restore();
 
 			output.save();
@@ -190,14 +216,20 @@ export function CameraBackgroundPreview({
 					bg.clearRect(0, 0, backdropWidth, backdropHeight);
 					const radius = cameraBackgroundBlurRadius(backdropWidth, blurIntensityRef.current);
 					const margin = Math.ceil(radius * 3);
-					const overscan = 1 + (margin * 2) / backdropWidth;
-					const drawWidth = backdropWidth * overscan;
-					const drawHeight = backdropHeight * overscan;
+					const drawWidth = backdropWidth + margin * 2;
+					const drawHeight = Math.round((drawWidth * height) / width);
+					const bgCrop = coverCropRect(sourceWidth, sourceHeight, drawWidth, drawHeight);
+					bg.imageSmoothingEnabled = true;
+					bg.imageSmoothingQuality = "high";
 					bg.filter = `blur(${radius}px)`;
 					bg.drawImage(
 						video,
-						(backdropWidth - drawWidth) / 2,
-						(backdropHeight - drawHeight) / 2,
+						bgCrop.sx,
+						bgCrop.sy,
+						bgCrop.sw,
+						bgCrop.sh,
+						-margin,
+						-margin,
 						drawWidth,
 						drawHeight,
 					);
@@ -218,9 +250,8 @@ export function CameraBackgroundPreview({
 			video.pause();
 			video.srcObject = null;
 		};
-	}, [mode, stream]);
+	}, [mode, processed, processedFrame, stream]);
 
-	const processed = isProcessedCameraStream(stream);
 	const hasCustom = !processed && mode === "custom";
 
 	return (
@@ -234,25 +265,59 @@ export function CameraBackgroundPreview({
 				style={{ transform: mirrored ? "scaleX(-1)" : undefined }}
 				aria-hidden="true"
 			/>
-			<video
-				ref={videoRef}
-				style={{
-					position: "absolute",
-					width: 1,
-					height: 1,
-					opacity: 0,
-					pointerEvents: "none",
-				}}
-				autoPlay
-				muted
-				playsInline
-				aria-hidden="true"
-			/>
+			{processedFrame ? null : (
+				<video
+					ref={videoRef}
+					style={{
+						position: "absolute",
+						width: 1,
+						height: 1,
+						opacity: 0,
+						pointerEvents: "none",
+					}}
+					autoPlay
+					muted
+					playsInline
+					aria-hidden="true"
+				/>
+			)}
 		</div>
 	);
 }
 
 type Canvas2D = { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
+
+/** Size the canvas to the preview box's physical pixels so the canvas paints 1:1 with CSS. */
+function fitCanvasToBox(canvas: HTMLCanvasElement): { width: number; height: number } {
+	const cssWidth = canvas.clientWidth || 320;
+	const cssHeight = canvas.clientHeight || Math.round((cssWidth * 9) / 16);
+	const { width, height } = previewCanvasSize(
+		cssWidth,
+		cssHeight,
+		window.devicePixelRatio || 1,
+		MAX_CANVAS_WIDTH,
+	);
+	if (canvas.width !== width || canvas.height !== height) {
+		canvas.width = width;
+		canvas.height = height;
+	}
+	return { width, height };
+}
+
+/** Paint a source frame cropped to the destination aspect (CSS `object-fit: cover`). */
+function paintCover(
+	context: CanvasRenderingContext2D,
+	source: CanvasImageSource,
+	sourceWidth: number,
+	sourceHeight: number,
+	width: number,
+	height: number,
+): void {
+	const crop = coverCropRect(sourceWidth, sourceHeight, width, height);
+	context.imageSmoothingEnabled = true;
+	context.imageSmoothingQuality = "high";
+	context.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
+}
 
 function makeCanvas(width: number, height: number, willReadFrequently = false): Canvas2D | null {
 	const canvas = document.createElement("canvas");

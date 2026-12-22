@@ -117,6 +117,14 @@ pub fn probe_camera_effects() -> CameraEffectsSupport {
     }
 }
 
+/// Rampe de conversion couleur caméra BT.709 -> sRGB (ColorSync sur macOS, identité ailleurs).
+/// Le compositeur lie la même table à ses shaders ; la preview WebGL la demande ici pour que
+/// toutes les vues de la caméra partagent exactement la même conversion.
+#[napi]
+pub fn camera_color_lookup() -> Vec<f32> {
+    openscreen_compositor::camera_color::camera_working_lut().to_vec()
+}
+
 pub struct SegmentFrameTask {
     model_path: String,
     rgba: Vec<u8>,

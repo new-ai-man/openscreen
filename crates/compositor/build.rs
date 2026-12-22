@@ -110,9 +110,16 @@ fn main() {
             .flag("-fobjc-arc")
             .flag("-std=c++17")
             .compile("os_face_tracker");
+        // Conversion ColorSync BT.709 -> sRGB de la caméra (rampe partagée preview/export).
+        println!("cargo:rerun-if-changed=src/camera_color_macos.mm");
+        cc::Build::new()
+            .file("src/camera_color_macos.mm")
+            .flag("-std=c++17")
+            .compile("os_camera_color");
         println!("cargo:rustc-link-lib=framework=Vision");
         println!("cargo:rustc-link-lib=framework=CoreMedia");
         println!("cargo:rustc-link-lib=framework=CoreVideo");
+        println!("cargo:rustc-link-lib=framework=ColorSync");
         println!("cargo:rustc-link-lib=framework=Foundation");
         // La translation Vision est compilée en Objective-C++ (cc détecte `.mm`) :
         // elle a besoin du runtime C++ à l'édition de liens.

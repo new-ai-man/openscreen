@@ -7,14 +7,35 @@ import {
 	useState,
 } from "react";
 import { useScopedT } from "../../contexts/I18nContext";
-import { CAMERA_PREVIEW_SIZES, cameraPreviewBorderRadius } from "../../lib/cameraPreview";
+import {
+	DEFAULT_WEBCAM_QUALITY,
+	type WebcamQualityId,
+	webcamQualityFrom,
+	webcamVideoConstraints,
+} from "../../hooks/webcamCaptureTarget";
+import {
+	CAMERA_PREVIEW_DEFAULT_SIZE,
+	CAMERA_PREVIEW_SIZES,
+	cameraPreviewBorderRadius,
+} from "../../lib/cameraPreview";
 import styles from "./FloatingCameraPreview.module.css";
 
 export function FloatingCameraPreview() {
 	const t = useScopedT("launch");
 	const image = useRef<HTMLImageElement>(null);
+	const video = useRef<HTMLVideoElement>(null);
+	const directReadyRef = useRef(false);
 	const [ready, setReady] = useState(false);
-	const [sizeIndex, setSizeIndex] = useState(1);
+	const [directReady, setDirectReady] = useState(false);
+	const [camDeviceId, setCamDeviceId] = useState<string | undefined>(undefined);
+	const [camQuality, setCamQuality] = useState<WebcamQualityId>(DEFAULT_WEBCAM_QUALITY);
+	const [prefsReady, setPrefsReady] = useState(() => !window.electronAPI?.getRecordingPrefs);
+	const [windowVisible, setWindowVisible] = useState(
+		() => !window.electronAPI?.onCameraPreviewVisible,
+	);
+	const [sizeIndex, setSizeIndex] = useState(() =>
+		Math.max(0, CAMERA_PREVIEW_SIZES.indexOf(CAMERA_PREVIEW_DEFAULT_SIZE)),
+	);
 	const [mirrored, setMirrored] = useState(true);
 	const [cameraShape, setCameraShape] = useState<"square" | "circle">("square");
 	const [cameraRoundness, setCameraRoundness] = useState(0.7);
@@ -69,12 +90,16 @@ export function FloatingCameraPreview() {
 						camShape?: "square" | "circle";
 						camRoundness?: number;
 						camMirrored?: boolean;
+						camDeviceId?: string | null;
+						camQuality?: WebcamQualityId | null;
 				  }
 				| null
 				| undefined,
 		) => {
 			if (cancelled || !prefs) return;
 			if (typeof prefs.camMirrored === "boolean") setMirrored(prefs.camMirrored);
+			setCamDeviceId(prefs.camDeviceId ?? undefined);
+			setCamQuality(webcamQualityFrom(prefs.camQuality));
 			setCameraShape(prefs.camShape === "circle" ? "circle" : "square");
 			setCameraRoundness(
 				typeof prefs.camRoundness === "number" && Number.isFinite(prefs.camRoundness)
@@ -82,16 +107,87 @@ export function FloatingCameraPreview() {
 					: 0.7,
 			);
 		};
-		void window.electronAPI
-			?.getRecordingPrefs?.()
-			.then(apply)
-			.catch(() => undefined);
+		if (!window.electronAPI?.getRecordingPrefs) {
+			setPrefsReady(true);
+		} else {
+			void window.electronAPI
+				.getRecordingPrefs()
+				.then((prefs) => {
+					apply(prefs);
+					if (!cancelled) setPrefsReady(true);
+				})
+				.catch(() => {
+					if (!cancelled) setPrefsReady(true);
+				});
+		}
 		const unsubscribe = window.electronAPI?.onRecordingPrefsChanged?.((prefs) => apply(prefs));
 		return () => {
 			cancelled = true;
 			unsubscribe?.();
 		};
 	}, []);
+	useEffect(() => {
+		if (!window.electronAPI?.onCameraPreviewVisible) return;
+		let cancelled = false;
+		const unsubscribe = window.electronAPI.onCameraPreviewVisible((visible) => {
+			if (!cancelled) setWindowVisible(visible);
+		});
+		void window.electronAPI
+			.getCameraPreviewVisible?.()
+			.then((visible) => {
+				if (!cancelled) setWindowVisible(visible);
+			})
+			.catch(() => undefined);
+		return () => {
+			cancelled = true;
+			unsubscribe?.();
+		};
+	}, []);
+	// Render the camera stream directly in a <video>, exactly like a browser camera
+	// preview: no canvas, no PNG re-encode, and no colour-management round trip.
+	useEffect(() => {
+		if (!prefsReady || !windowVisible) return;
+		const mediaDevices = navigator.mediaDevices;
+		if (!mediaDevices?.getUserMedia) return;
+		let cancelled = false;
+		let stream: MediaStream | null = null;
+		setDirectReady(false);
+		directReadyRef.current = false;
+		void mediaDevices
+			.getUserMedia({
+				video: webcamVideoConstraints(camDeviceId, camQuality),
+				audio: false,
+			})
+			.then(async (nextStream) => {
+				if (cancelled) {
+					for (const track of nextStream.getTracks()) track.stop();
+					return;
+				}
+				stream = nextStream;
+				const element = video.current;
+				if (!element) return;
+				element.srcObject = nextStream;
+				try {
+					await element.play();
+				} catch {
+					// The muted autoplay attribute still starts on the first frame.
+				}
+				if (cancelled) return;
+				directReadyRef.current = true;
+				setDirectReady(true);
+				window.electronAPI?.setCameraPreviewDirect?.(true);
+			})
+			.catch((error: unknown) => {
+				console.warn("Could not open camera for preview, falling back to frames:", error);
+			});
+		return () => {
+			cancelled = true;
+			directReadyRef.current = false;
+			window.electronAPI?.setCameraPreviewDirect?.(false);
+			if (video.current) video.current.srcObject = null;
+			for (const track of stream?.getTracks() ?? []) track.stop();
+		};
+	}, [camDeviceId, camQuality, prefsReady, windowVisible]);
 	const resize = (next: number) => {
 		void window.electronAPI
 			?.resizeCameraPreview?.(CAMERA_PREVIEW_SIZES[next])
@@ -101,6 +197,7 @@ export function FloatingCameraPreview() {
 	useEffect(
 		() =>
 			window.electronAPI?.onCameraPreviewFrame?.((jpeg) => {
+				if (directReadyRef.current) return;
 				if (image.current) image.current.src = jpeg;
 				setReady(true);
 			}),
@@ -121,17 +218,25 @@ export function FloatingCameraPreview() {
 				if (!dragStart.current) armHide();
 			}}
 		>
-			{/* Frames arrive already beauty/background-processed from the live camera processor
-			    (and the avatar is drawn there too when enabled), so no second CSS filter here.
-			    Avatar frames stay unmirrored to match the recording-settings preview. */}
+			<video
+				ref={video}
+				className={mirrored ? styles.mirrored : undefined}
+				data-testid="floating-camera-preview-video"
+				autoPlay
+				muted
+				playsInline
+				hidden={!directReady}
+			/>
+			{/* Fallback for environments where the preview window cannot open its own
+			    camera stream: frames arrive over IPC instead. */}
 			<img
 				ref={image}
 				className={mirrored ? styles.mirrored : undefined}
 				alt={t("floatingCamera.title")}
-				hidden={!ready}
+				hidden={directReady || !ready}
 				draggable={false}
 			/>
-			{!ready && <span>{t("deviceSettings.previewUnavailable")}</span>}
+			{!directReady && !ready && <span>{t("deviceSettings.previewUnavailable")}</span>}
 			<button
 				type="button"
 				className={styles.mirror}

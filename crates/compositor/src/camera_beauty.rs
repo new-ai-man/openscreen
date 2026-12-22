@@ -491,21 +491,6 @@ pub fn apply_beauty_rgba(
                 }
             }
 
-            // 6. Overall light lift: open shadows and lower midtones of the whole frame while
-            //    protecting highlights (matches the GPU shaders and WebGL preview).
-            if amounts.brighten > 0.001 {
-                let lift_amount =
-                    (amounts.brighten.clamp(0.0, 1.0) / 0.2).clamp(0.0, 1.0) * 0.10;
-                let lifted = sat_vec3(out_rgb);
-                let lift_y = luma(lifted);
-                let inv = (1.0 - lift_y).max(0.0);
-                let shadow_lift = lift_amount * inv * inv * inv;
-                out_rgb = [
-                    lifted[0] + shadow_lift,
-                    lifted[1] + shadow_lift,
-                    lifted[2] + shadow_lift,
-                ];
-            }
             out[y * w + x] = sat_vec3(out_rgb);
         }
     }
@@ -1117,21 +1102,15 @@ mod tests {
     }
 
     #[test]
-    fn brightening_lifts_skin_and_global_shadows_but_not_highlights() {
+    fn brightening_lifts_skin_and_leaves_non_skin_alone() {
         let skin = [205u8, 150, 120];
         let mut frame = solid_frame(32, 32, skin);
-        // Dark non-skin corner: global shadow lift brightens it too, without making it skin.
+        // Paint a clearly non-skin blue region in the corner (outside fallback ellipse
+        // would still be inside the face mask, but chroma rejects it).
         for y in 0..4 {
             for x in 0..4 {
                 let i = (y * 32 + x) * 4;
                 frame[i..i + 3].copy_from_slice(&[40, 80, 200]);
-            }
-        }
-        // Near-white highlight: the shadow lift rolls off to almost nothing here.
-        for y in 0..4 {
-            for x in 28..32 {
-                let i = (y * 32 + x) * 4;
-                frame[i..i + 3].copy_from_slice(&[248, 248, 248]);
             }
         }
         let before = frame.clone();
@@ -1147,23 +1126,10 @@ mod tests {
         )
         .unwrap();
         assert!(changed);
-        let dark = pixel(&frame, 32, 0, 0);
-        let dark_before = pixel(&before, 32, 0, 0);
-        for c in 0..3 {
-            assert!(
-                dark[c] > dark_before[c],
-                "global shadow lift should raise dark blue: {dark_before:?} -> {dark:?}"
-            );
-        }
-        assert!(dark[2] > dark[0] + 100, "blue should stay blue: {dark:?}");
-        assert_eq!(
-            pixel(&frame, 32, 30, 1),
-            pixel(&before, 32, 30, 1),
-            "near-white highlight must stay unchanged"
-        );
+        assert!(pixel(&frame, 32, 0, 0) == pixel(&before, 32, 0, 0));
         let after_skin = pixel(&frame, 32, 16, 16);
         assert!(
-            luma8(after_skin) > luma8(skin) + 5.0,
+            luma8(after_skin) > luma8(skin),
             "skin should brighten: {skin:?} -> {after_skin:?}"
         );
     }
@@ -1187,17 +1153,8 @@ mod tests {
             ..Default::default()
         };
         apply_beauty_rgba(64, 64, &mut frame, amounts, &geometry).unwrap();
-        // Corner is far outside the face ellipse: it gets only the small global shadow lift,
-        // not the skin brightening.
-        let corner = pixel(&frame, 64, 1, 1);
-        let corner_before = pixel(&original, 64, 1, 1);
-        for c in 0..3 {
-            let delta = corner[c] as i32 - corner_before[c] as i32;
-            assert!(
-                (0..=2).contains(&delta),
-                "corner should get only a slight global lift: {corner_before:?} -> {corner:?}"
-            );
-        }
+        // Corner is far outside the face ellipse -> untouched.
+        assert_eq!(pixel(&frame, 64, 1, 1), pixel(&original, 64, 1, 1));
         // Cheek inside the ellipse brightens.
         assert!(luma8(pixel(&frame, 64, 32, 34)) > luma8(skin));
         // The lip ellipse pulls the tone/brighten back on the mouth, while a pixel just
@@ -1398,7 +1355,7 @@ mod tests {
     }
 
     #[test]
-    fn dark_clothes_inside_tracked_face_ellipse_get_global_lift_only() {
+    fn dark_clothes_inside_tracked_face_ellipse_receive_no_beauty() {
         let geometry = BeautyFaceGeometry {
             face: [0.12, 0.08, 0.88, 0.92],
             ..Default::default()
@@ -1420,25 +1377,12 @@ mod tests {
             &geometry,
         )
         .unwrap();
-        let before = pixel(&base, 128, 64, 64);
-        let after = pixel(&frame, 128, 64, 64);
-        let deltas: [i32; 3] = [
-            after[0] as i32 - before[0] as i32,
-            after[1] as i32 - before[1] as i32,
-            after[2] as i32 - before[2] as i32,
-        ];
-        // The global shadow lift opens dark cloth by ~21 levels at the default look, equally
-        // across channels; the skin-only beauty passes must add nothing on top of it.
-        for d in deltas {
+        for (i, (got, want)) in frame.iter().zip(base.iter()).enumerate() {
             assert!(
-                (19..=23).contains(&d),
-                "dark cloth should get only the global lift: {before:?} -> {after:?}"
+                (*got as i32 - *want as i32).abs() <= 1,
+                "dark cloth inside the face ellipse must stay untouched at byte {i}: {got} vs {want}"
             );
         }
-        assert!(
-            deltas.iter().max().unwrap() - deltas.iter().min().unwrap() <= 1,
-            "global lift must stay neutral on cloth chroma: {before:?} -> {after:?}"
-        );
     }
 
     #[test]

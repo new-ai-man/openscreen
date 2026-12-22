@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-	type CameraEffectsProcessor,
-	createCameraEffectsProcessor,
-} from "../lib/cameraEffectsProcessor";
-import { webcamVideoConstraints } from "./webcamCaptureTarget";
+import { type WebcamQualityId, webcamVideoConstraints } from "./webcamCaptureTarget";
 
 export interface CameraPreviewStreamOptions {
 	enabled: boolean;
 	deviceId?: string;
+	/**
+	 * The recording quality preset the take will use. The preview must open the camera
+	 * at the same format the recorder will, so the live look the user tunes is the look
+	 * the take starts from — a 1080p-pinned preview softened next to a 2160p take.
+	 */
+	quality?: WebcamQualityId;
 }
 
 /**
@@ -16,15 +18,12 @@ export interface CameraPreviewStreamOptions {
  * private ref), so this is safe to mount anywhere that just wants to *show*
  * the camera is working, not record it.
  */
-export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStreamOptions) {
+export function useCameraPreviewStream({ enabled, deviceId, quality }: CameraPreviewStreamOptions) {
 	const [stream, setStream] = useState<MediaStream | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const streamRef = useRef<MediaStream | null>(null);
-	const processorRef = useRef<CameraEffectsProcessor | null>(null);
 
 	const stopAll = useCallback(() => {
-		processorRef.current?.stop();
-		processorRef.current = null;
 		streamRef.current?.getTracks().forEach((track) => track.stop());
 		streamRef.current = null;
 	}, []);
@@ -40,13 +39,11 @@ export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStrea
 		let cancelled = false;
 		navigator.mediaDevices
 			.getUserMedia({
-				// Pinned to the smallest preset, not to whatever the recording is set
-				// to. Left unconstrained this opened at 640x480 and made the camera
-				// look as soft in the HUD as it did in the take; driving it at the
-				// user's 4K choice would be the opposite mistake, since this renders
-				// into a thumbnail a couple of hundred pixels wide and the recorder
-				// opens its own stream anyway.
-				video: webcamVideoConstraints(deviceId, "1080p"),
+				// Open the camera at the recording quality so the preview is WYSIWYG with the
+				// take: the smoothing kernel, framing and detail all match what gets recorded.
+				// Left unconstrained this opened at 640x480 and made the camera look as soft
+				// in the HUD as it did in the take.
+				video: webcamVideoConstraints(deviceId, quality),
 				audio: false,
 			})
 			.then((s) => {
@@ -55,11 +52,10 @@ export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStrea
 					return;
 				}
 				streamRef.current = s;
-				// The preview shows the same Oil-style live look that will be written
-				// to the project by the editor, so recording settings are WYSIWYG.
-				const processor = createCameraEffectsProcessor(s);
-				processorRef.current = processor;
-				setStream(processor?.stream ?? s);
+				// Use the camera picture as macOS/Windows deliver it (native exposure, white
+				// balance and detail). Beauty and background effects belong to the editor's
+				// non-destructive look, never to the live preview or the recording itself.
+				setStream(s);
 				setError(null);
 			})
 			.catch((err) => {
@@ -72,7 +68,7 @@ export function useCameraPreviewStream({ enabled, deviceId }: CameraPreviewStrea
 			cancelled = true;
 			stopAll();
 		};
-	}, [enabled, deviceId, stopAll]);
+	}, [enabled, deviceId, quality, stopAll]);
 
 	return { stream, error };
 }

@@ -70,3 +70,57 @@ export function cameraPreviewBorderRadius(
 ): string {
 	return `${cameraRoundness(shape, roundness) * 50}%`;
 }
+
+export interface SourceCrop {
+	sx: number;
+	sy: number;
+	sw: number;
+	sh: number;
+}
+
+/** Center crop of a source frame matching the destination box, like CSS `object-fit: cover`.
+ *  A 16:9 camera painted into a square PiP must crop the sides at full source height instead
+ *  of drawing the whole frame into a 16:9 buffer and letting the browser stretch it up. */
+export function coverCropRect(
+	sourceWidth: number,
+	sourceHeight: number,
+	destWidth: number,
+	destHeight: number,
+): SourceCrop {
+	if (!(sourceWidth > 0) || !(sourceHeight > 0) || !(destWidth > 0) || !(destHeight > 0)) {
+		return {
+			sx: 0,
+			sy: 0,
+			sw: Math.max(0, sourceWidth),
+			sh: Math.max(0, sourceHeight),
+		};
+	}
+	const sourceAspect = sourceWidth / sourceHeight;
+	const destAspect = destWidth / destHeight;
+	if (sourceAspect > destAspect) {
+		const sw = sourceHeight * destAspect;
+		return { sx: (sourceWidth - sw) / 2, sy: 0, sw, sh: sourceHeight };
+	}
+	const sh = sourceWidth / destAspect;
+	return { sx: 0, sy: (sourceHeight - sh) / 2, sw: sourceWidth, sh };
+}
+
+/** Physical-pixel canvas size for a preview painted 1:1 into its CSS box, capped in width
+ *  so an enlarged preview cannot ask the renderer for an unbounded surface. */
+export function previewCanvasSize(
+	cssWidth: number,
+	cssHeight: number,
+	pixelRatio: number,
+	maxWidth = 1280,
+): { width: number; height: number } {
+	const ratio = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
+	const safeWidth = Number.isFinite(cssWidth) && cssWidth > 0 ? cssWidth : 320;
+	const safeHeight = Number.isFinite(cssHeight) && cssHeight > 0 ? cssHeight : 180;
+	let width = Math.max(1, Math.round(safeWidth * ratio));
+	let height = Math.max(1, Math.round(safeHeight * ratio));
+	if (width > maxWidth) {
+		height = Math.max(1, Math.round((height * maxWidth) / width));
+		width = maxWidth;
+	}
+	return { width, height };
+}

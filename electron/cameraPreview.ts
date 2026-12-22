@@ -6,6 +6,8 @@ export class CameraPreviewController {
 	private window: BrowserWindow | null = null;
 	private owner: WebContents | null = null;
 	private visible = false;
+	/** True while the preview window paints its own camera <video> instead of IPC frames. */
+	private direct = false;
 	private captureAllowed = true;
 	/** False while the HUD is minimized or hidden ("Hide recording bar"): the preview goes with it. */
 	private ownerShown = true;
@@ -46,6 +48,13 @@ export class CameraPreviewController {
 		} else {
 			window.hide();
 		}
+		window.webContents.send("camera-preview:visible", false);
+	}
+
+	/** Whether this sender is the preview window, and whether it should be showing. */
+	isVisibleFor(sender: WebContents): boolean | null {
+		if (!this.window || sender !== this.window.webContents) return null;
+		return this.shouldShow();
 	}
 
 	private reveal(window: BrowserWindow): void {
@@ -54,6 +63,7 @@ export class CameraPreviewController {
 			this.resizeWindow(window, this.width, 1);
 		}
 		window.showInactive();
+		window.webContents.send("camera-preview:visible", true);
 	}
 
 	/** Reserve the capture-exclusion window before renderer configuration arrives. */
@@ -100,6 +110,7 @@ export class CameraPreviewController {
 				this.window = null;
 				this.ready = false;
 				this.visible = false;
+				this.direct = false;
 				this.parked = false;
 				this.owner?.send("camera-preview:hidden");
 			});
@@ -233,13 +244,23 @@ export class CameraPreviewController {
 		if (this.shouldShow()) this.emitMetrics();
 	}
 
+	setDirect(sender: WebContents, direct: boolean): void {
+		if (!this.window || sender !== this.window.webContents) return;
+		if (this.direct === direct) return;
+		this.direct = direct;
+		this.owner?.send("camera-preview:direct", direct);
+	}
+
 	frame(sender: WebContents, frame: unknown, _aspectRatio?: unknown): void {
 		if (sender !== this.owner || !this.visible || !this.captureAllowed || !this.window) return;
-		// Lossless PNG is typically 100-400KB at display resolution. Never relay arbitrary
-		// URLs or unbounded IPC data.
+		// The preview renders lossless PNG at the window's physical pixels. At the 320px
+		// default on a 2x display that is 640x640: 1.64MB of RGBA can become ~2.18MB as
+		// base64, so the old 1.5MB cap silently dropped every noisy frame. Allow the
+		// worst case for a 640px square while still never relaying arbitrary URLs or
+		// unbounded IPC data.
 		if (
 			typeof frame !== "string" ||
-			frame.length > 1_500_000 ||
+			frame.length > 2_500_000 ||
 			!/^data:image\/(png|webp|jpeg);base64,/.test(frame)
 		)
 			return;

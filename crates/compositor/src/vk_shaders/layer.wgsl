@@ -47,6 +47,7 @@ struct Layer {
     mouth: vec4<f32>,                 // boite bouche
     slim_meta: vec4<f32>,             // [colonnes, lignes, presence, deplacement max]
     slim_pairs: array<vec4<f32>, 112>, // grille B-spline 14x16, 2 deplacements par vec4
+    camera_color: vec4<f32>,          // [apply, 0, 0, 0] : calque camera (LUT BT.709 -> sRGB sur Metal, etalonnage de base ailleurs)
 }
 
 @group(0) @binding(0) var<uniform> layer: Layer;
@@ -125,6 +126,11 @@ fn sample_yuv_level(uv: vec2<f32>) -> vec3<f32> {
     return yuv709_limited(y, cbcr);
 }
 
+// La caméra est enregistrée telle que le système la livre : aucune retouche fixe ici.
+fn camera_source(rgb: vec3<f32>) -> vec3<f32> {
+    return rgb;
+}
+
 // ---- Beaute webcam (mode 0) : port de `shaders.metal` (memes constantes, meme ordre) ----
 
 // Echantillonne la frame au voisinage d'un point local du quad, dans le rect source reel
@@ -136,7 +142,7 @@ fn beauty_sample_yuv(local_px: vec2<f32>) -> vec3<f32> {
     let vmax = clamp(layer.fx.xy, vec2<f32>(0.0), vec2<f32>(1.0));
     let lo = max(min(layer.src.xy, layer.src.zw), vec2<f32>(0.0));
     let hi = min(max(layer.src.xy, layer.src.zw), vmax);
-    return sample_yuv_level(clamp(uv, lo, max(lo, hi)));
+    return camera_source(sample_yuv_level(clamp(uv, lo, max(lo, hi))));
 }
 
 fn beauty_luma(c: vec3<f32>) -> f32 {
@@ -712,7 +718,7 @@ fn blur_webcam_bg(uv: vec2<f32>, intensity: f32, qpx: vec2<f32>, local_px: vec2<
         sum = sum + sample_yuv(clamp(uv + rot_p * step, vec2<f32>(0.0), vec2<f32>(1.0))) * w;
         total = total + w;
     }
-    return sum / max(total, 1e-4);
+    return camera_source(sum / max(total, 1e-4));
 }
 
 // ---- Curseur MODELISE (mode 15) ----
@@ -2617,6 +2623,7 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
                 rgb = acc / f32(taps);
             }
         }
+        rgb = camera_source(rgb);
 
         // Beaute webcam (mode 0) : port de `shaders.metal` (memes constantes, memes etapes).
         // trail_a = [smooth, brighten, tone, slim], trail_b.x = clarity ; nuls => branche ignoree.
@@ -2813,15 +2820,6 @@ fn fs_main(i: VsOut) -> @location(0) vec4<f32> {
             } else {
                 alpha_mask = person;
             }
-        }
-        // 7. Global light lift: open shadows and lower midtones of the whole frame while
-        //    protecting highlights. Matches WebGL preview and the other native backends.
-        if bs_bright > 0.001 {
-            let lift_amount = clamp(bs_bright / 0.2, 0.0, 1.0) * 0.10;
-            let lifted = clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0));
-            let lift_y = beauty_luma(lifted);
-            let shadow_lift = lift_amount * pow(1.0 - lift_y, 3.0);
-            rgb = clamp(lifted + vec3<f32>(shadow_lift), vec3<f32>(0.0), vec3<f32>(1.0));
         }
     } else if layer.mode < 1.5 {
         // Mode 1 — couleur pleine.

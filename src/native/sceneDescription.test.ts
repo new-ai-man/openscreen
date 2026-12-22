@@ -155,12 +155,12 @@ describe("camera shadow scene contract", () => {
 describe("camera beauty scene contract", () => {
 	it("serializes the 5 beauty sliders (and defaults) so preview and export share one settings source", () => {
 		expect(buildSceneDescription(makeDoc()).webcamBeauty).toEqual({
-			enabled: true,
-			smooth: 0.6,
-			brighten: 0.5,
-			tone: 0.05,
-			slim: 0.2,
-			clarity: 0.5,
+			enabled: false,
+			smooth: 0.2,
+			brighten: 0,
+			tone: 0,
+			slim: 0,
+			clarity: 0.1,
 		});
 		const scene = buildSceneDescription(
 			makeDoc({

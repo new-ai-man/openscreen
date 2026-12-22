@@ -37,6 +37,11 @@ export type NativeMacCaptureStopResult =
 	| {
 			ok: true;
 			screenVideoPath: string;
+			/** The native AVFoundation camera sidecar finalized alongside the screen video. */
+			webcamVideoPath?: string;
+			/** Camera offset from the helper's first accepted frames (ms, negative = camera early). */
+			webcamOffsetMs?: number;
+			webcamDroppedFrames?: number;
 			/** Why the take ended before the user stopped it, when it did. */
 			warning?: string;
 	  }
@@ -205,9 +210,25 @@ export function readNativeMacStopOutcome(
 		if (systemAudioLost) {
 			warnings.push(SYSTEM_AUDIO_LOST_WARNING);
 		}
-		return warnings.length > 0
-			? { ok: true, screenVideoPath, warning: warnings.join(" ") }
-			: { ok: true, screenVideoPath };
+		const webcamVideoPath =
+			typeof stopped.webcamPath === "string" && stopped.webcamPath ? stopped.webcamPath : undefined;
+		const webcamOffsetMs =
+			typeof stopped.webcamOffsetMs === "number" && Number.isFinite(stopped.webcamOffsetMs)
+				? Math.round(stopped.webcamOffsetMs)
+				: undefined;
+		const webcamDroppedFrames =
+			typeof stopped.webcamDroppedFrames === "number" &&
+			Number.isFinite(stopped.webcamDroppedFrames)
+				? stopped.webcamDroppedFrames
+				: undefined;
+		return {
+			ok: true,
+			screenVideoPath,
+			...(webcamVideoPath ? { webcamVideoPath } : {}),
+			...(webcamVideoPath && webcamOffsetMs !== undefined ? { webcamOffsetMs } : {}),
+			...(webcamVideoPath && webcamDroppedFrames !== undefined ? { webcamDroppedFrames } : {}),
+			...(warnings.length > 0 ? { warning: warnings.join(" ") } : {}),
+		};
 	}
 
 	if (failure) {
@@ -371,7 +392,31 @@ export async function finishExitedNativeMacCaptureBeforeStart(
 export function nativeMacDiscardTargets(
 	result: NativeMacCaptureStopResult,
 	targetPath: string | null,
+	webcamTargetPath: string | null = null,
 ): string[] {
 	const screenVideoPath = result.ok ? result.screenVideoPath : targetPath;
-	return screenVideoPath ? [screenVideoPath, `${screenVideoPath}.cursor.json`] : [];
+	const webcamVideoPath = result.ok
+		? (result.webcamVideoPath ?? webcamTargetPath)
+		: webcamTargetPath;
+	return [
+		...(screenVideoPath ? [screenVideoPath, `${screenVideoPath}.cursor.json`] : []),
+		...(webcamVideoPath ? [webcamVideoPath] : []),
+	];
+}
+/**
+ * Did the macOS helper fail to capture the native camera it was asked for?
+ * A camera problem only drops the camera sidecar; the screen take still runs.
+ */
+export function readNativeMacWebcamUnavailable(output: string) {
+	return (
+		output.includes('"code":"webcam-unavailable"') || output.includes('"code":"webcam-not-found"')
+	);
+}
+/** Did the macOS helper record a different camera than the one requested? */
+export function readNativeMacWebcamDefaulted(output: string) {
+	return output.includes('"code":"webcam-defaulted"');
+}
+/** Did the native camera writer fail partway through the take? */
+export function readNativeMacWebcamWriteFailed(output: string) {
+	return output.includes('"code":"webcam-write-failed"');
 }

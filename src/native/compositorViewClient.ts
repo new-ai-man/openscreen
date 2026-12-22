@@ -91,6 +91,28 @@ export async function probeCameraEffectsSupport(): Promise<CameraEffectsSupport 
 	}
 }
 
+/** The 256-entry BT.709 → sRGB camera working-space ramp, from the same native builder the
+ *  compositor's Metal shaders sample. `null` when the bridge/addon cannot answer. Cached on
+ *  success so every camera processor shares one table and at most one IPC round trip. */
+let cachedCameraColorLookup: Float32Array | null = null;
+export async function cameraColorLookup(): Promise<Float32Array | null> {
+	if (cachedCameraColorLookup) return cachedCameraColorLookup;
+	try {
+		const result = await requireNativeBridgeData<{ lookup: number[] | null }>({
+			domain: "compositor",
+			action: "cameraColorLookup",
+		});
+		const lookup = result?.lookup;
+		if (Array.isArray(lookup) && lookup.length === 256) {
+			cachedCameraColorLookup = new Float32Array(lookup);
+			return cachedCameraColorLookup;
+		}
+	} catch {
+		// No bridge/addon: keep the unconverted camera codes.
+	}
+	return null;
+}
+
 /** An effect's code checked by this machine's compositor, as the agent tools check it: the
  *  compiler's error, or the cost tier. `null` when nothing could check it (no bridge, no addon). */
 export async function checkShaderEffectCode(

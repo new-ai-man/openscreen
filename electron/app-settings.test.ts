@@ -92,11 +92,11 @@ describe("app settings store", () => {
 		const dir = temp();
 		const store = new AppSettingsStore(dir);
 		expect(store.getSnapshot().recording).toMatchObject({
-			camBeautySmooth: 0.35,
-			camBeautyBrighten: 0.2,
-			camBeautyTone: 0.05,
+			camBeautySmooth: 0.2,
+			camBeautyBrighten: 0,
+			camBeautyTone: 0,
 			camBeautySlim: 0,
-			camBeautyClarity: 0,
+			camBeautyClarity: 0.1,
 		});
 		store.setRecordingPreferences({ camBeautySmooth: 0.7, camBeautySlim: 0.4 });
 		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
@@ -122,20 +122,20 @@ describe("app settings store", () => {
 		writeFileSync(file, JSON.stringify({ ...legacy, micEnabled: true }));
 		const store = new AppSettingsStore(dir);
 		expect(store.getSnapshot().recording).toMatchObject({
-			camBeautySmooth: 0.35,
-			camBeautyBrighten: 0.2,
-			camBeautyTone: 0.05,
+			camBeautySmooth: 0.2,
+			camBeautyBrighten: 0,
+			camBeautyTone: 0,
 			camBeautySlim: 0,
-			camBeautyClarity: 0,
+			camBeautyClarity: 0.1,
 			micEnabled: true,
 		});
 		store.setRecordingPreferences({ camDeviceName: "Camera A" });
 		expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({
-			camBeautySmooth: 0.35,
-			camBeautyBrighten: 0.2,
+			camBeautySmooth: 0.2,
+			camBeautyBrighten: 0,
 			camBeautySlim: 0,
-			camBeautyClarity: 0,
-			cameraBeautyDefaultsVersion: 2,
+			camBeautyClarity: 0.1,
+			cameraBeautyDefaultsVersion: 3,
 		});
 
 		writeFileSync(file, JSON.stringify({ ...legacy, camBeautySmooth: 0.8 }));
@@ -143,6 +143,50 @@ describe("app settings store", () => {
 			camBeautySmooth: 0.8,
 			camBeautyBrighten: 0.5,
 			camBeautySlim: 0.2,
+		});
+	});
+
+	it("migrates legacy camera effects once with Center Stage on and keeps later toggles", () => {
+		const dir = temp();
+		const file = path.join(dir, "recording-settings.json");
+		writeFileSync(
+			file,
+			JSON.stringify({
+				camBeautyEnabled: true,
+				camCenterStageEnabled: false,
+				camPortraitEnabled: true,
+				camBeautySmooth: 0.35,
+				camBeautyBrighten: 0.2,
+				camBeautyTone: 0.05,
+				camBeautySlim: 0.3,
+				camBeautyClarity: 1,
+				cameraBeautyDefaultsVersion: 2,
+			}),
+		);
+		const store = new AppSettingsStore(dir);
+		expect(store.getSnapshot().recording).toMatchObject({
+			camBeautyEnabled: false,
+			camCenterStageEnabled: true,
+			camPortraitEnabled: false,
+			camBeautySmooth: 0.2,
+			camBeautyBrighten: 0,
+			camBeautyTone: 0,
+			camBeautySlim: 0,
+			camBeautyClarity: 0.1,
+		});
+		store.setRecordingPreferences({
+			camCenterStageEnabled: false,
+			camPortraitEnabled: true,
+			camBeautyEnabled: true,
+		});
+		expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({
+			cameraBeautyDefaultsVersion: 3,
+			cameraDefaultsVersion: 2,
+		});
+		expect(new AppSettingsStore(dir).getSnapshot().recording).toMatchObject({
+			camCenterStageEnabled: false,
+			camPortraitEnabled: true,
+			camBeautyEnabled: true,
 		});
 	});
 

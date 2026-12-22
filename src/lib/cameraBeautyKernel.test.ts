@@ -25,10 +25,38 @@ describe("camera beauty kernel stays identical across preview and render paths",
 			expect(source).toMatch(/0\.22 \* 0\.22/);
 			expect(source).toMatch(/for .*dx.*-4/);
 		});
-		it(`${name} applies the same global shadow lift curve`, () => {
+		it(`${name} leaves non-skin pixels untouched`, () => {
 			const source = readFileSync(path.join(root, file), "utf8");
-			expect(source).toMatch(/\/ 0\.2.*0\.10/);
-			expect(source).toMatch(/1\.0 - lift_?[Yy]/);
+			expect(source).not.toMatch(/shadow_?lift/i);
 		});
 	}
+});
+
+describe("camera is recorded and previewed without a baked base grade", () => {
+	const gradeSources = [
+		["web preview GLSL", "src/lib/cameraEffectsProcessor.ts"],
+		["Metal shader", "crates/compositor/src/shaders.metal"],
+		["HLSL shader", "crates/compositor/src/shaders.hlsl"],
+		["WGSL shader", "crates/compositor/src/vk_shaders/layer.wgsl"],
+	] as const;
+
+	for (const [name, file] of gradeSources) {
+		it(`${name} has no fixed exposure/contrast grade`, () => {
+			const source = readFileSync(path.join(root, file), "utf8");
+			expect(source).not.toMatch(/2\.51/);
+			expect(source).not.toMatch(/2\.43/);
+		});
+	}
+
+	it("native camera sources pass the decoded frame through unchanged", () => {
+		const metal = readFileSync(path.join(root, "crates/compositor/src/shaders.metal"), "utf8");
+		const hlsl = readFileSync(path.join(root, "crates/compositor/src/shaders.hlsl"), "utf8");
+		const wgsl = readFileSync(
+			path.join(root, "crates/compositor/src/vk_shaders/layer.wgsl"),
+			"utf8",
+		);
+		expect(metal).toMatch(/return camera_working_rgb\(rgb, active, lookup\);/);
+		expect(hlsl).toMatch(/float3 camera_source\(float3 rgb\)\s*\{\s*return rgb;/);
+		expect(wgsl).toMatch(/fn camera_source\(rgb: vec3<f32>\) -> vec3<f32> \{\s*return rgb;/);
+	});
 });

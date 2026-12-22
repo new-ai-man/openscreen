@@ -80,6 +80,7 @@ struct Layer
     float4 mouth;     // mode 0 beauté : boîte bouche (uv brute)
     float4 slim_meta; // beauté : [cols, rows, présence, déplacement max]
     float4 slim_pairs[112]; // grille B-spline 14x16 (224 paires, 2 par float4)
+    float4 camera_color; // [apply, 0, 0, 0] : caméra BT.709 → sRGB via la rampe en buffer(1)
 };
 // Mode 15 (curseur modélisé) : le détail des emplacements est dans `frame_geometry.rs`, en tête
 // de la section « Curseur modélisé » (`cursor_model_cb`). Mode 17 (appareil modelé) : en tête de
@@ -226,6 +227,35 @@ inline float3 sample_yuv(float2 uv,
     if (y.b > 0.5)
         return yuv_matrix(y.r, c.rg, float4(1.4746, 0.164553, 0.571353, 1.8814), full, ten_bit);
     return full ? yuv709_full(y.r, c.rg) : yuv709_limited(y.r, c.rg);
+}
+
+// Caméra : rampe de travail BT.709 → sRGB liée en buffer(1) (ColorSync côté Rust, miroir de
+// `cameraWorkingRGB` d'Oil Studio). La caméra livre des codes BT.709 ; les afficher bruts
+// comme du sRGB décale ombres et demi-teintes par rapport à AVFoundation. Réservé aux calques
+// caméra (`layer.camera_color.x > 0.5`), jamais à l'écran.
+inline float camera_working_code(float code, constant float *lookup)
+{
+    float position = clamp(code, 0.0, 1.0) * 255.0;
+    uint low = uint(position);
+    return mix(lookup[low], lookup[min(low + 1, 255u)], position - float(low));
+}
+
+inline float3 camera_working_rgb(float3 rgb, float active, constant float *lookup)
+{
+    if (active <= 0.5)
+        return rgb;
+    return float3(camera_working_code(rgb.r, lookup),
+                  camera_working_code(rgb.g, lookup),
+                  camera_working_code(rgb.b, lookup));
+}
+
+// La caméra est enregistrée telle que le système la livre : aucun étalonnage n'est ajouté ici,
+// seule la conversion d'espace de travail BT.709 → sRGB ci-dessus est appliquée.
+inline float3 camera_grade_rgb(float3 rgb, float active, constant float *lookup)
+{
+    if (active <= 0.5)
+        return rgb;
+    return camera_working_rgb(rgb, active, lookup);
 }
 
 // SDF segment à bouts ronds — la primitive des flèches d'annotation.
@@ -501,7 +531,9 @@ constant float3 VOGEL_TAPS[21] = {
 
 inline float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 local_px,
                              texture2d<float, access::sample> texY,
-                             texture2d<float, access::sample> texUV)
+                             texture2d<float, access::sample> texUV,
+                             float cameraColorActive,
+                             constant float *cameraLookup)
 {
     float qmin = min(max(qpx.x, 1.0), max(qpx.y, 1.0));
     // Background blur radius scales with the rendered camera bubble, so a small PiP and a
@@ -519,7 +551,8 @@ inline float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 loca
         float ak = float(k) * 2.39996323;
         float2 off = float2(cos(ak), sin(ak)) * rk * step_uv;
         float w = exp(-2.4 * rk * rk);
-        sum += sample_yuv(saturate(uv + off), texY, texUV) * w;
+        sum += camera_grade_rgb(sample_yuv(saturate(uv + off), texY, texUV),
+                                  cameraColorActive, cameraLookup) * w;
         total += w;
     }
     return sum / max(total, 1e-4);
@@ -530,7 +563,8 @@ inline float3 blur_webcam_bg(float2 uv, float intensity, float2 qpx, float2 loca
 // réel (miroir et recadrage éventuels) pour ne jamais lire le remplissage de la texture.
 inline float3 beauty_sample_yuv(constant Layer &layer, float2 local_px,
                                 texture2d<float, access::sample> texY,
-                                texture2d<float, access::sample> texUV)
+                                texture2d<float, access::sample> texUV,
+                                constant float *cameraLookup)
 {
     float2 q = max(layer.quad_px, float2(1.0));
     float2 local01 = local_px / q;
@@ -539,7 +573,7 @@ inline float3 beauty_sample_yuv(constant Layer &layer, float2 local_px,
     float2 lo = max(min(layer.src.xy, layer.src.zw), float2(0.0));
     float2 hi = min(max(layer.src.xy, layer.src.zw), vmax);
     uv = clamp(uv, lo, max(lo, hi));
-    return sample_yuv(uv, texY, texUV);
+    return camera_grade_rgb(sample_yuv(uv, texY, texUV), layer.camera_color.x, cameraLookup);
 }
 
 inline float beauty_luma(float3 c)
@@ -3873,7 +3907,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                         // par le repli du mode 18, qui garde texture(2) pour son rendu isolé.
                         texture2d<float, access::sample> texDof [[texture(5)]],
                         // Avatar GLB rastérisé (RGBA, 192²) ; lu uniquement quand trail_a.x > 0.5.
-                        texture2d<float, access::sample> texAvatar [[texture(6)]])
+                        texture2d<float, access::sample> texAvatar [[texture(6)]],
+                        // Rampe caméra BT.709 → sRGB (256 floats), liée par `draw_layer`.
+                        constant float *cameraLookup [[buffer(1)]])
 {
     // mode 22 : loupe — relit la copie composée (`texImg`) agrandie dans une lentille.
     // dst = boîte de la lentille (fractions de sortie) ; quad_px = sa taille en px ;
@@ -4469,6 +4505,9 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             }
             rgb = acc / float(taps);
         }
+        // Calque caméra seulement (drapeau posé par le compositeur) : codes BT.709 → sRGB
+        // avant l'avatar, la beauté et le fond, comme AVFoundation.
+        rgb = camera_grade_rgb(rgb, layer.camera_color.x, cameraLookup);
 
         // Avatar virtuel (mode 0) : trail_b.z = taille (0 = éteint), trail_mb = pose,
         // trail_b.y = clignement, trail_b.w = sourire. Remplace la personne par l'avatar
@@ -4508,7 +4547,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             }
             else if (av_effect > 1.5)
             {
-                rgb = mix(blur_webcam_bg(uv_now, layer.fx.w, layer.quad_px, i.local, texY, texUV), av.fg, av.alpha);
+                rgb = mix(blur_webcam_bg(uv_now, layer.fx.w, layer.quad_px, i.local, texY, texUV,
+                                         layer.camera_color.x, cameraLookup), av.fg, av.alpha);
             }
             else if (av_effect > 0.5)
             {
@@ -4605,7 +4645,7 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             }
             // Matte follows the slimming warp so the background fills the vacated contour.
             fg_mask_uv = layer.src.xy + (bp / qpx) * (layer.src.zw - layer.src.xy);
-            float3 c0 = beauty_sample_yuv(layer, bp, texY, texUV);
+            float3 c0 = beauty_sample_yuv(layer, bp, texY, texUV, cameraLookup);
 
             // 2. Skin masks: chroma-Gaussian skin probability + fallback, gated by luma.
             //    With a tracked face the soft ellipse is still weighted by the luma gate so
@@ -4670,7 +4710,7 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                     {
                         if (dx == 0 && dy == 0) continue;
                         float2 off = float2(float(dx), float(dy)) * step_px;
-                        float3 s = beauty_sample_yuv(layer, bp + off, texY, texUV);
+                        float3 s = beauty_sample_yuv(layer, bp + off, texY, texUV, cameraLookup);
                         float3 delta = s - c0;
                         float spatial = float(dx * dx + dy * dy) / 16.0;
                         float w = exp(-0.5 * (spatial + dot(delta, delta) / (0.22 * 0.22)));
@@ -4708,10 +4748,10 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                 {
                     float detailPx = max(face_w_px * 0.003, 0.75);
                     float3 n = 0.25 * (
-                        beauty_sample_yuv(layer, bp + float2(-detailPx, 0.0), texY, texUV) +
-                        beauty_sample_yuv(layer, bp + float2(detailPx, 0.0), texY, texUV) +
-                        beauty_sample_yuv(layer, bp + float2(0.0, -detailPx), texY, texUV) +
-                        beauty_sample_yuv(layer, bp + float2(0.0, detailPx), texY, texUV));
+                        beauty_sample_yuv(layer, bp + float2(-detailPx, 0.0), texY, texUV, cameraLookup) +
+                        beauty_sample_yuv(layer, bp + float2(detailPx, 0.0), texY, texUV, cameraLookup) +
+                        beauty_sample_yuv(layer, bp + float2(0.0, -detailPx), texY, texUV, cameraLookup) +
+                        beauty_sample_yuv(layer, bp + float2(0.0, detailPx), texY, texUV, cameraLookup));
                     float detail = beauty_luma(c0 - n);
                     float soft = detail / (1.0 + abs(detail) * 4.0);
                     out_rgb += float3(soft * ec * 0.85 * clarityMask);
@@ -4749,7 +4789,8 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                     float w = 1.0 - smoothstep(0.05, 0.35, ps);
                     if (w > 1e-4)
                     {
-                        sb += bs_linear(sample_yuv(suv, texY, texUV)) * w;
+                        sb += bs_linear(camera_grade_rgb(sample_yuv(suv, texY, texUV),
+                                                           layer.camera_color.x, cameraLookup)) * w;
                         sw += w;
                     }
                 }
@@ -4773,13 +4814,15 @@ fragment float4 ps_main(VSOut i [[stage_in]],
                     float w = (1.0 - smoothstep(0.05, 0.35, ps)) * exp(-1.6 * rk * rk);
                     if (w > 1e-4)
                     {
-                        bg += bs_linear(sample_yuv(suv, texY, texUV)) * w;
+                        bg += bs_linear(camera_grade_rgb(sample_yuv(suv, texY, texUV),
+                                                           layer.camera_color.x, cameraLookup)) * w;
                         wsum += w;
                     }
                 }
                 if (wsum < 1e-5)
                 {
-                    bg = bs_linear(sample_yuv(uv_now, texY, texUV));
+                    bg = bs_linear(camera_grade_rgb(sample_yuv(uv_now, texY, texUV),
+                                                      layer.camera_color.x, cameraLookup));
                     wsum = 1.0;
                 }
                 bg /= wsum;
@@ -4790,16 +4833,6 @@ fragment float4 ps_main(VSOut i [[stage_in]],
             {
                 alpha_mask = person;
             }
-        }
-        // 7. Overall light lift: open shadows and lower midtones of the whole frame (clothes,
-        //    furniture, shaded side of the face) while protecting highlights. Matches WebGL.
-        if (bs_bright > 0.001)
-        {
-            float liftAmount = saturate(bs_bright / 0.2) * 0.10;
-            float3 lifted = clamp(rgb, 0.0, 1.0);
-            float liftY = beauty_luma(lifted);
-            float shadowLift = liftAmount * pow(1.0 - liftY, 3.0);
-            rgb = clamp(lifted + float3(shadowLift), 0.0, 1.0);
         }
         }
     }

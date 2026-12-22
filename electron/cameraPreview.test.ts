@@ -68,7 +68,10 @@ describe("floating camera preview lifecycle", () => {
 		preview.hide(overlaySender);
 		expect(owner.send).toHaveBeenCalledWith("camera-preview:hidden");
 		preview.frame(sender, jpeg);
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 		preview.configure(sender, true, true);
 		expect(create).toHaveBeenCalledOnce();
 		expect(overlay.destroy).not.toHaveBeenCalled();
@@ -95,16 +98,23 @@ describe("floating camera preview lifecycle", () => {
 			undefined,
 			"https://example.com/camera",
 			"data:image/svg+xml;base64,PHN2Zz4=",
-			png + "x".repeat(1_500_000),
+			png + "x".repeat(2_500_000),
 		]) {
 			preview.frame(sender, invalid);
 		}
 		preview.frame(stranger, png);
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 		expect(overlay.destroy).not.toHaveBeenCalled();
 		expect(create).toHaveBeenCalledOnce();
 		preview.frame(sender, png, 1);
 		expect(overlay.webContents.send).toHaveBeenCalledWith("camera-preview:frame", png);
+		// A noisy 640x640 lossless frame can exceed 2MB as base64; that must still be relayed.
+		const largePng = png + "A".repeat(2_100_000);
+		preview.frame(sender, largePng, 1);
+		expect(overlay.webContents.send).toHaveBeenCalledWith("camera-preview:frame", largePng);
 	});
 
 	it("tells the publisher the preview's physical pixel size", () => {
@@ -162,7 +172,10 @@ describe("floating camera preview lifecycle", () => {
 		overlay.emit("closed");
 		expect(owner.send).toHaveBeenLastCalledWith("camera-preview:hidden");
 		preview.frame(sender, jpeg);
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 
 		preview.configure(sender, true, true);
 		expect(create).toHaveBeenCalledTimes(2);
@@ -221,7 +234,10 @@ describe("floating camera preview lifecycle", () => {
 		expect(overlay.destroy).toHaveBeenCalledOnce();
 		expect(owner.send).not.toHaveBeenCalled();
 		preview.frame(sender, jpeg);
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 	});
 
 	it("opens no window at launch while the camera is off (#1639)", () => {
@@ -229,7 +245,10 @@ describe("floating camera preview lifecycle", () => {
 		preview.configure(sender, false, true);
 		expect(create).not.toHaveBeenCalled();
 		preview.frame(sender, jpeg);
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 		preview.configure(sender, true, true);
 		expect(create).toHaveBeenCalledOnce();
 		overlay.emit("ready-to-show");
@@ -263,7 +282,10 @@ describe("floating camera preview lifecycle", () => {
 		preview.configure(sender, true, true);
 		preview.frame(sender, jpeg);
 		expect(overlay.showInactive).toHaveBeenCalledOnce();
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 		preview.setCaptureAllowed(true);
 		expect(overlay.showInactive).toHaveBeenCalledTimes(2);
 		preview.frame(sender, jpeg);
@@ -474,7 +496,10 @@ describe("floating camera preview parking (Wayland)", () => {
 		expect(overlay.destroy).not.toHaveBeenCalled();
 		expect(park).toHaveBeenCalledOnce();
 		preview.frame(sender, jpeg);
-		expect(overlay.webContents.send).not.toHaveBeenCalled();
+		expect(overlay.webContents.send).not.toHaveBeenCalledWith(
+			"camera-preview:frame",
+			expect.anything(),
+		);
 
 		const nextHud = Object.assign(new EventEmitter(), { send: vi.fn() });
 		const nextSender = nextHud as unknown as WebContents;

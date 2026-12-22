@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	cameraPreviewBorderRadius,
 	cameraPreviewBounds,
+	coverCropRect,
+	previewCanvasSize,
 	resizedCameraPreviewBounds,
 } from "./cameraPreview";
 
@@ -53,5 +55,44 @@ describe("camera preview placement", () => {
 		expect(preview.y).toBeGreaterThanOrEqual(display.y);
 		expect(preview.x + preview.width).toBeLessThanOrEqual(0);
 		expect(preview.y + preview.height).toBeLessThanOrEqual(620);
+	});
+});
+
+describe("camera preview canvas sizing", () => {
+	it("crops a 16:9 frame to the square PiP at full source height", () => {
+		expect(coverCropRect(1920, 1080, 340, 340)).toEqual({
+			sx: 420,
+			sy: 0,
+			sw: 1080,
+			sh: 1080,
+		});
+	});
+
+	it("leaves a matching aspect box uncropped", () => {
+		expect(coverCropRect(1920, 1080, 640, 360)).toEqual({
+			sx: 0,
+			sy: 0,
+			sw: 1920,
+			sh: 1080,
+		});
+	});
+
+	it("crops a 16:9 frame vertically for a wider destination box", () => {
+		const crop = coverCropRect(1920, 1080, 1920, 540);
+		expect(crop.sx).toBe(0);
+		expect(crop.sw).toBe(1920);
+		expect(crop.sh).toBe(540);
+		expect(crop.sy).toBe(270);
+	});
+
+	it("renders the preview 1:1 with its physical pixels", () => {
+		// The square recording-settings PiP: 170 CSS px on a 2x display used to paint a
+		// 16:9 340x191 canvas and let CSS stretch it to 340x340. It must be 340x340.
+		expect(previewCanvasSize(170, 170, 2)).toEqual({ width: 340, height: 340 });
+		expect(previewCanvasSize(320, 180, 2)).toEqual({ width: 640, height: 360 });
+	});
+
+	it("caps an oversized preview without changing its aspect", () => {
+		expect(previewCanvasSize(1280, 720, 2)).toEqual({ width: 1280, height: 720 });
 	});
 });

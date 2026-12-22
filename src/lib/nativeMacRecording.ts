@@ -1,4 +1,5 @@
 import type { Rectangle } from "electron";
+import type { CameraLook } from "./cameraLook";
 import type { CursorCaptureMode } from "./recordingSession";
 
 export type NativeMacSourceType = "display" | "window";
@@ -51,7 +52,13 @@ export type NativeMacRecordingRequest = {
 	outputs: {
 		screenPath: string;
 		manifestPath?: string;
+		/** Native AVFoundation camera sidecar path. The helper encodes it as H.264 MP4. */
+		webcamPath?: string;
 	};
+};
+/** Extra data the renderer hands the stop handler for the stored take. */
+export type NativeMacStopRecordingExtras = {
+	cameraLook?: CameraLook;
 };
 
 export type NativeMacHelperReadyEvent = {
@@ -70,6 +77,11 @@ export type NativeMacHelperRecordingStoppedEvent = {
 	screenPath: string;
 	/** Frames the writer was not ready for or refused. Absent from helpers built before #937. */
 	droppedVideoFrames?: number;
+	/** Native camera sidecar written by the AVFoundation capture session. */
+	webcamPath?: string;
+	/** Camera presentation time minus screen presentation time (ms, negative = camera early). */
+	webcamOffsetMs?: number;
+	webcamDroppedFrames?: number;
 };
 
 export type NativeMacHelperWarningEvent = {
@@ -127,6 +139,10 @@ export type NativeMacRecordingStartResult = {
 	microphoneUnavailable?: boolean;
 	/** The microphone was asked for, but macOS lists no audio input: the take has no voice. */
 	microphoneNotFound?: boolean;
+	/** The camera was asked for, but could not be captured; the screen take continues. */
+	webcamUnavailable?: boolean;
+	/** The requested camera could not be identified and the helper used the default camera. */
+	webcamDefaulted?: boolean;
 	error?: string;
 };
 

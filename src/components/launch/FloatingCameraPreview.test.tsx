@@ -38,6 +38,8 @@ it("displays incoming frames and offers three bounded preview sizes", async () =
 	expect(image.className).toBe(styles.mirrored);
 	const larger = screen.getByRole("button", { name: "floatingCamera.larger" });
 	const smaller = screen.getByRole("button", { name: "floatingCamera.smaller" });
+	// The window opens at the 224px default: "larger" steps up to 320, then two steps
+	// down reach 160.
 	fireEvent.click(larger);
 	await waitFor(() => expect((larger as HTMLButtonElement).disabled).toBe(true));
 	expect(resize).toHaveBeenLastCalledWith(320);

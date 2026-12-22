@@ -3045,6 +3045,9 @@ impl Compositor {
                 src_prev: [u0, cv0, u1, cv1],
                 dst_prev: g.w_dst_prev,
                 mb: [g.mb_taps, g.mb_amount, 1.0, 0.0],
+                // Calque caméra : active l'étalonnage de base dans le WGSL (les écrans et
+                // vidéos en mode 0 gardent le drapeau à zéro).
+                camera_color: [1.0, 0.0, 0.0, 0.0],
                 ..Default::default()
             };
             // Beaute webcam (mode 0) : champs trail_a/trail_b + grille de lissage de repli.

@@ -628,13 +628,10 @@ describe("RecStage controls", () => {
 		renderRecStage();
 		await waitFor(() => expect(getRecordingPrefs).toHaveBeenCalled());
 
-		for (const id of [
-			"rec-voice-isolation-button",
-			"rec-center-stage-button",
-			"rec-portrait-button",
-		]) {
+		for (const id of ["rec-voice-isolation-button", "rec-center-stage-button"]) {
 			expect(screen.getByTestId(id)).toHaveAttribute("aria-checked", "true");
 		}
+		expect(screen.getByTestId("rec-portrait-button")).toHaveAttribute("aria-checked", "false");
 
 		fireEvent.click(screen.getByTestId("rec-center-stage-button"));
 		fireEvent.click(screen.getByTestId("rec-voice-isolation-button"));
@@ -1079,7 +1076,11 @@ describe("RecStage controls", () => {
 			expect(microphoneHook.call).toHaveBeenLastCalledWith(false, undefined, undefined),
 		);
 		expect(audioMeter.call).toHaveBeenLastCalledWith({ enabled: false, deviceId: undefined });
-		expect(cameraPreview.call).toHaveBeenLastCalledWith({ enabled: false, deviceId: undefined });
+		expect(cameraPreview.call).toHaveBeenLastCalledWith({
+			enabled: false,
+			deviceId: undefined,
+			quality: "2160p",
+		});
 		expect(screen.getByRole("button", { name: "rec.selectSource" })).toBeInTheDocument();
 		expect(screen.queryByText("Stale source")).not.toBeInTheDocument();
 

@@ -343,132 +343,89 @@ export function useRecordingFinalizers({
 	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refs are stable useRef objects owned by useScreenRecorder and must not retrigger these callbacks.
-	const finalizeNativeMacRecording = useCallback(
-		async (discard = false) => {
-			const activeNativeRecording = nativeMacRecording.current;
-			if (!activeNativeRecording || activeNativeRecording.finalizing) {
-				return false;
-			}
+	const finalizeNativeMacRecording = useCallback(async (discard = false) => {
+		const activeNativeRecording = nativeMacRecording.current;
+		if (!activeNativeRecording || activeNativeRecording.finalizing) {
+			return false;
+		}
 
-			activeNativeRecording.finalizing = true;
-			if (!discard) {
-				setSaving(true);
-			}
-			const duration = Math.max(0, getRecordingDurationMs());
-			const activeWebcamRecorder = webcamRecorder.current;
-			if (activeWebcamRecorder && webcamRecorder.current === activeWebcamRecorder) {
-				webcamRecorder.current = null;
-			}
-			// The webcam MediaRecorder started before the native recording did (see
-			// webcamOffsetMs on NativeMacRecordingHandle), so its real content is
-			// longer than the screen's active `duration` by that same head start.
-			// Patching the WebM's declared duration to the screen's shorter duration
-			// would make that extra leading footage unseekable in a standard <video>
-			// element (which trusts the container's declared duration/seek range) --
-			// exactly the footage the editor needs to skip into to compensate for
-			// webcamOffsetMs, so it must stay reachable.
-			const webcamDurationMs = webcamDurationForFinalize(
-				duration,
-				activeNativeRecording.webcamOffsetMs,
-			);
-			const webcamFileName = webcamRecordingFileName(activeNativeRecording.recordingId);
-			const webcamResultPromise: Promise<{
-				asset?: RecordedVideoAssetInput;
-				error?: string;
-			}> = activeWebcamRecorder
-				? finalizeWebcamAsset(activeWebcamRecorder, webcamFileName, webcamDurationMs, "macOS")
-				: Promise.resolve({});
+		activeNativeRecording.finalizing = true;
+		if (!discard) {
+			setSaving(true);
+		}
+		const activeWebcamRecorder = webcamRecorder.current;
+		if (activeWebcamRecorder && webcamRecorder.current === activeWebcamRecorder) {
+			webcamRecorder.current = null;
+		}
+		const cameraLookForTake = cameraLookSnapshot.current;
 
-			const clearNativeRecordingState = () => {
-				nativeMacRecording.current = null;
-				cameraLookSnapshot.current = null;
-				setRecording(false);
-				setPaused(false);
-				setElapsedSeconds(0);
-				accumulatedDurationMs.current = 0;
-				segmentStartedAt.current = null;
-			};
+		const clearNativeRecordingState = () => {
+			nativeMacRecording.current = null;
+			cameraLookSnapshot.current = null;
+			setRecording(false);
+			setPaused(false);
+			setElapsedSeconds(0);
+			accumulatedDurationMs.current = 0;
+			segmentStartedAt.current = null;
+		};
 
-			let webcamSaved = false;
-			let handedOver = false;
-			try {
-				const result = await window.electronAPI.stopNativeMacRecording(discard);
-				const webcamResult = await webcamResultPromise;
-				if (discard || result.discarded) {
-					clearNativeRecordingState();
-					return true;
-				}
-				if (!result.success) {
-					console.error("Failed to stop native macOS recording:", result.error);
-					toast.error(result.error ?? "Failed to stop native macOS recording");
-					// See the Windows finalizer: the main process has already
-					// released its helper handle, so keeping ours leaves the HUD
-					// stuck in a recording state the app can never be stopped out
-					// of (issue #252).
-					clearNativeRecordingState();
-					return true;
-				}
-
-				if (webcamResult.asset && result.path) {
-					const attachResult = await window.electronAPI.attachNativeMacWebcamRecording({
-						screenVideoPath: result.path,
-						recordingId: activeNativeRecording.recordingId,
-						webcam: webcamResult.asset,
-						cursorCaptureMode,
-						durationMs: webcamDurationMs,
-						...(typeof activeNativeRecording.webcamOffsetMs === "number"
-							? { webcamOffsetMs: activeNativeRecording.webcamOffsetMs }
-							: {}),
-						...(cameraLookSnapshot.current ? { cameraLook: cameraLookSnapshot.current } : {}),
-					});
-					if (attachResult.success) {
-						result.session = attachResult.session;
-						webcamSaved = true;
-					} else {
-						console.error("Failed to attach native macOS webcam recording:", attachResult.error);
-						toast.error(attachResult.error ?? "Failed to store webcam recording");
-					}
-				} else if (webcamResult.error) {
-					// The screen recording still saves, so without this the editor just
-					// opens with the camera missing and nothing said about it (#253).
-					toast.error(`Webcam not saved (${webcamResult.error}). The screen recording was kept.`);
-				}
-
-				clearNativeRecordingState();
-				if (result.session) {
-					await window.electronAPI.setCurrentRecordingSession(result.session);
-					prewarmLocalSttForRecording();
-				} else if (result.path) {
-					await window.electronAPI.setCurrentVideoPath(result.path);
-				}
-
-				await window.electronAPI.switchToEditor();
-				handedOver = true;
-				return true;
-			} catch (error) {
-				console.error("Error saving native macOS recording:", error);
-				toast.error(
-					error instanceof Error ? error.message : "Failed to save native macOS recording",
-				);
+		let handedOver = false;
+		try {
+			// The helper owns both the screen track and the native AVFoundation camera
+			// sidecar; the stop reply already contains the complete session (including
+			// the editor look), so there is no browser webcam asset to attach here.
+			const stopExtras = cameraLookForTake ? { cameraLook: cameraLookForTake } : undefined;
+			const result = discard
+				? await window.electronAPI.stopNativeMacRecording(true)
+				: stopExtras
+					? await window.electronAPI.stopNativeMacRecording(false, stopExtras)
+					: await window.electronAPI.stopNativeMacRecording(false);
+			if (discard || result.discarded) {
 				clearNativeRecordingState();
 				return true;
-			} finally {
-				if (!handedOver)
-					await reportUnfinishedRecording(activeNativeRecording.recordingId, discard);
-				// A webcam stream that wasn't folded into a saved session has to be closed
-				// and its partial file removed, or a discarded or failed take orphans a
-				// half-written .webm now that the bytes go to disk as they arrive.
-				if (activeWebcamRecorder && !webcamSaved) {
-					await activeWebcamRecorder.discard().catch(() => undefined);
-				}
-				if (discardRecordingId.current === activeNativeRecording.recordingId) {
-					discardRecordingId.current = null;
-				}
-				setSaving(false);
 			}
-		},
-		[cursorCaptureMode, getRecordingDurationMs],
-	);
+			if (!result.success) {
+				console.error("Failed to stop native macOS recording:", result.error);
+				toast.error(result.error ?? "Failed to stop native macOS recording");
+				// See the Windows finalizer: the main process has already
+				// released its helper handle, so keeping ours leaves the HUD
+				// stuck in a recording state the app can never be stopped out
+				// of (issue #252).
+				clearNativeRecordingState();
+				return true;
+			}
+			if (result.webcamDropped) {
+				toast.error(tRef.current("recording.cameraCaptureUnavailable"));
+			}
+
+			clearNativeRecordingState();
+			if (result.session) {
+				await window.electronAPI.setCurrentRecordingSession(result.session);
+				prewarmLocalSttForRecording();
+			} else if (result.path) {
+				await window.electronAPI.setCurrentVideoPath(result.path);
+			}
+
+			await window.electronAPI.switchToEditor();
+			handedOver = true;
+			return true;
+		} catch (error) {
+			console.error("Error saving native macOS recording:", error);
+			toast.error(error instanceof Error ? error.message : "Failed to save native macOS recording");
+			clearNativeRecordingState();
+			return true;
+		} finally {
+			if (!handedOver) await reportUnfinishedRecording(activeNativeRecording.recordingId, discard);
+			// Any stale browser webcam recorder is not part of a native macOS take.
+			if (activeWebcamRecorder) {
+				await activeWebcamRecorder.discard().catch(() => undefined);
+			}
+			if (discardRecordingId.current === activeNativeRecording.recordingId) {
+				discardRecordingId.current = null;
+			}
+			setSaving(false);
+		}
+	}, []);
 
 	/**
 	 * The Linux twin of `finalizeNativeMacRecording`. Same shape, because the two

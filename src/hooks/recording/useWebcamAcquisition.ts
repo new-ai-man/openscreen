@@ -1,10 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import type { useScopedT } from "@/contexts/I18nContext";
-import {
-	type CameraEffectsProcessor,
-	createCameraEffectsProcessor,
-} from "../../lib/cameraEffectsProcessor";
 import { type WebcamQualityId, webcamVideoConstraints } from "../webcamCaptureTarget";
 import { isRecoverableWebcamConstraintError } from "./webcamAsset";
 
@@ -15,14 +11,14 @@ export type WebcamAcquisitionRefs = {
 	webcamReady: { current: boolean };
 	webcamRawStream: { current: MediaStream | null };
 	webcamStream: { current: MediaStream | null };
-	cameraProcessor: { current: CameraEffectsProcessor | null };
 	restarting: { current: boolean };
 };
 
 /**
- * Owns the camera capture stream for as long as the camera is enabled, including
- * while a native take records its processed stream as a sidecar; no platform
- * releases the preview through this effect any more.
+ * Owns the camera capture stream for as long as the camera is enabled. The raw
+ * getUserMedia stream is both previewed and recorded (and kept as a sidecar on
+ * native takes); beauty and background effects are applied non-destructively by
+ * the editor from the take's look snapshot instead of being baked here.
  */
 export function useWebcamAcquisition(params: {
 	webcamEnabled: boolean;
@@ -44,14 +40,7 @@ export function useWebcamAcquisition(params: {
 		setWebcamPreviewStream,
 		refs,
 	} = params;
-	const {
-		webcamAcquireId,
-		webcamReady,
-		webcamRawStream,
-		webcamStream,
-		cameraProcessor,
-		restarting,
-	} = refs;
+	const { webcamAcquireId, webcamReady, webcamRawStream, webcamStream, restarting } = refs;
 
 	useEffect(() => {
 		if (!webcamEnabled) return;
@@ -79,8 +68,6 @@ export function useWebcamAcquisition(params: {
 				acquiredStream = stream;
 				stream.getVideoTracks().forEach((track) => {
 					track.onended = () => {
-						cameraProcessor.current?.stop();
-						cameraProcessor.current = null;
 						webcamRawStream.current = null;
 						webcamStream.current = null;
 						setWebcamPreviewStream(null);
@@ -90,25 +77,12 @@ export function useWebcamAcquisition(params: {
 						}
 					};
 				});
+				// Publish the native camera stream immediately: no WebGL/canvas round trip,
+				// no extra resample, and nothing baked that the editor cannot undo.
 				webcamRawStream.current = stream;
-				cameraProcessor.current?.stop();
-				const processor = createCameraEffectsProcessor(stream);
-				cameraProcessor.current = processor;
-				const activeStream = processor?.stream ?? stream;
-				// Publish the preview the moment the camera opens instead of waiting for
-				// processor.ready (which waits for prefs + video metadata and used to stall
-				// the camera preview for up to the 1.5s safety timeout). Recording start still
-				// waits on ready below so a take never begins from an empty canvas.
-				webcamStream.current = activeStream;
-				setWebcamPreviewStream(activeStream);
-				if (processor) {
-					await Promise.race([
-						processor.ready,
-						new Promise<void>((resolve) => setTimeout(resolve, 1500)),
-					]);
-				}
+				webcamStream.current = stream;
+				setWebcamPreviewStream(stream);
 				if (cancelled || thisAcquireId !== webcamAcquireId.current) {
-					processor?.stop();
 					stream.getTracks().forEach((track) => {
 						track.onended = null;
 						track.stop();
@@ -149,8 +123,6 @@ export function useWebcamAcquisition(params: {
 			cancelled = true;
 			webcamReady.current = false;
 			if (acquiredStream) {
-				cameraProcessor.current?.stop();
-				cameraProcessor.current = null;
 				const active = webcamStream.current;
 				acquiredStream.getTracks().forEach((track) => {
 					track.onended = null;
@@ -165,7 +137,6 @@ export function useWebcamAcquisition(params: {
 			}
 		};
 	}, [
-		cameraProcessor,
 		restarting,
 		setWebcamEnabledState,
 		setWebcamPreviewStream,

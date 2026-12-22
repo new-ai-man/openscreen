@@ -67,7 +67,7 @@ const DEFAULT_EFFECT_PREFS: HudEffectPrefs = {
 	camBeautyTone: DEFAULT_CAMERA_LOOK.beauty.tone,
 	camBeautyClarity: DEFAULT_CAMERA_LOOK.beauty.clarity,
 	camCenterStageEnabled: true,
-	camPortraitEnabled: true,
+	camPortraitEnabled: false,
 	micVoiceIsolation: true,
 	camBackgroundMode:
 		DEFAULT_CAMERA_LOOK.backgroundMode === "blur" || DEFAULT_CAMERA_LOOK.backgroundMode === "custom"
@@ -213,11 +213,12 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 	const { stream, error: previewError } = useCameraPreviewStream({
 		enabled: hasCamera,
 		deviceId: activeCameraId,
+		quality: cameraQuality,
 	});
-	// Camera beauty and the macOS system effects (Center Stage, Portrait, Voice Isolation)
-	// are on by default, so a fresh installation looks right without any manual setup.
-	// The switches write through the shared recording prefs, which the main process
-	// applies to the system per bundle id.
+	// Center Stage (portrait centering) ships on by default; Portrait, camera beauty and the
+	// other system effects stay off so the camera's focus, exposure and color reach the
+	// recording untouched. The switches write through the shared recording prefs, which the
+	// main process applies to the system per bundle id.
 	const [effects, setEffects] = useState<HudEffectPrefs>(DEFAULT_EFFECT_PREFS);
 	useEffect(() => {
 		let cancelled = false;
@@ -230,8 +231,8 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 				camBeautyBrighten: look.beauty.brighten,
 				camBeautyTone: look.beauty.tone,
 				camBeautyClarity: look.beauty.clarity,
-				camCenterStageEnabled: prefs.camCenterStageEnabled !== false,
-				camPortraitEnabled: prefs.camPortraitEnabled !== false,
+				camCenterStageEnabled: prefs.camCenterStageEnabled === true,
+				camPortraitEnabled: prefs.camPortraitEnabled === true,
 				micVoiceIsolation: prefs.micVoiceIsolation !== false,
 				camBackgroundMode:
 					look.backgroundMode === "blur" || look.backgroundMode === "custom"

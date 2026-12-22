@@ -63,6 +63,7 @@ struct RecordingRequest: Decodable {
 	struct Outputs: Decodable {
 		let screenPath: String
 		let manifestPath: String?
+		let webcamPath: String?
 	}
 
 	let schemaVersion: Int?
@@ -166,6 +167,29 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	/// Sample queue only. Cleared before teardown so a buffer still in flight cannot reach
 	/// a writer input that was already marked finished.
 	private var acceptsMicrophoneAudio = true
+	/// The camera is captured through AVFoundation directly (like the microphone), with its
+	/// own hardware H.264 writer, so exposure/white balance/color come from the macOS camera
+	/// pipeline and the editor applies any look non-destructively later.
+	private var webcamCapture: WebcamCaptureSession?
+	private var webcamWriter: AVAssetWriter?
+	private var webcamInput: AVAssetWriterInput?
+	private var webcamOutputWidth = 1920
+	private var webcamOutputHeight = 1080
+	private var webcamRequestedFPS = 30
+	private var didStartWebcamWriting = false
+	private var didEmitWebcamWarning = false
+	private var webcamFailed = false
+	/// Sample queue only. Cleared before teardown so an in-flight camera buffer cannot reach
+	/// a writer input that was already marked finished.
+	private var acceptsWebcamVideo = true
+	/// Sample queue only. First accepted presentation times, both in the retimed timeline.
+	/// Their difference becomes `webcamOffsetMs` for the editor.
+	private var screenFirstPresentationTime: CMTime?
+	private var webcamFirstPresentationTime: CMTime?
+	private var webcamTimestampGate = VideoTimestampGate()
+	/// Sample queue only. Camera frames the writer input was not ready for, reported alongside
+	/// the screen recording's drop count.
+	private var droppedWebcamFrames = 0
 	private var outputWidth = 1920
 	private var outputHeight = 1080
 	private var captureFrame = CGRect.zero
@@ -249,6 +273,8 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		let configuration = makeStreamConfiguration()
 		let microphoneCapture = makeMicrophoneCaptureSession()
 		self.microphoneCapture = microphoneCapture
+		let webcamCapture = makeWebcamCaptureSession()
+		self.webcamCapture = webcamCapture
 		let stream = SCStream(filter: target.filter, configuration: configuration, delegate: self)
 
 		try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: sampleQueue)
@@ -265,6 +291,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		])
 		try await stream.startCapture()
 		await microphoneCapture?.start()
+		await webcamCapture?.start()
 		// On an idle Mac the tap's device does not run until something plays, and a tap
 		// started before the stream's microphone held the microphone back with it until then
 		// (#1173). So a take with a microphone starts its tap on the first microphone buffer;
@@ -311,11 +338,14 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 	private func performStop() async {
 		exclusionRefreshTask?.cancel()
-		// Stop accepting microphone buffers before stopping the session: a buffer already
-		// queued on the sample queue must not land in the writer after finishWriter() runs.
+		// Stop accepting microphone/camera buffers before stopping the sessions: a buffer
+		// already queued on the sample queue must not land in the writer after finishWriter().
 		sampleQueue.sync {
 			acceptsMicrophoneAudio = false
+			acceptsWebcamVideo = false
 		}
+		await webcamCapture?.stop()
+		webcamCapture = nil
 		await microphoneCapture?.stop()
 		microphoneCapture = nil
 		do {
@@ -509,6 +539,73 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 		audioMixer?.ingest(sampleBuffer, from: .microphone)
 	}
+	/// Sample queue. AVCapture delivers camera frames on the shared sample queue; they take
+	/// the same pause/retime path as the screen and are written to their own hardware H.264
+	/// sidecar. A camera failure does not end the screen recording.
+	private func ingestWebcamVideo(_ sampleBuffer: CMSampleBuffer) {
+		guard acceptsWebcamVideo, !webcamFailed else {
+			return
+		}
+		guard CMSampleBufferDataIsReady(sampleBuffer), CMSampleBufferGetImageBuffer(sampleBuffer) != nil else {
+			return
+		}
+		let pauseState = currentPauseState()
+		if pauseState.paused {
+			return
+		}
+		guard let sampleBuffer = retimedSampleBuffer(sampleBuffer, subtracting: pauseState.offset) else {
+			return
+		}
+		guard let writer = webcamWriter, let input = webcamInput else {
+			return
+		}
+		let presentationTime = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+		guard case .admit = webcamTimestampGate.check(presentationTime) else {
+			return
+		}
+		if !didStartWebcamWriting {
+			writer.startWriting()
+			guard writer.status == .writing else {
+				reportWebcamFailure("writer start")
+				return
+			}
+			writer.startSession(atSourceTime: presentationTime)
+			didStartWebcamWriting = true
+			webcamFirstPresentationTime = presentationTime
+		}
+		if writer.status == .failed {
+			reportWebcamFailure("writer status")
+			return
+		}
+		if input.isReadyForMoreMediaData {
+			webcamTimestampGate.record(presentationTime)
+			if !input.append(sampleBuffer) {
+				reportWebcamFailure("video append")
+			}
+		} else {
+			droppedWebcamFrames += 1
+		}
+	}
+	private func reportWebcamFailure(_ stage: String) {
+		guard !webcamFailed else {
+			return
+		}
+		webcamFailed = true
+		let detail = webcamWriter?.error.map { "\($0)" }
+			?? "AVAssetWriter status \(webcamWriter?.status.rawValue ?? 0)"
+		emitWebcamWarning(
+			code: "webcam-write-failed",
+			message: "The camera recording stopped (\(stage): \(detail))."
+		)
+	}
+	private func emitWebcamWarning(code: String, message: String) {
+		didEmitWebcamWarning = true
+		emit([
+			"event": "warning",
+			"code": code,
+			"message": message,
+		])
+	}
 
 	func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
 		guard CMSampleBufferDataIsReady(sampleBuffer) else {
@@ -554,6 +651,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			writer.startWriting()
 			writer.startSession(atSourceTime: presentationTime)
 			didStartWriting = true
+			screenFirstPresentationTime = presentationTime
 			audioMixer?.beginTimeline(at: presentationTime)
 			startAudioTicker()
 		}
@@ -667,6 +765,10 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				throw HelperError.permissionDenied("Microphone permission is required for native microphone capture.")
 			}
 		}
+		// Camera permission is requested by the Electron main process under the app's
+		// own TCC identity before the helper is spawned. A command-line helper must not
+		// raise its own camera prompt, and a camera failure must never end the screen
+		// recording: makeWebcamCaptureSession() warns and the take continues without it.
 	}
 
 	private func captureBoundsPayload() -> [String: Double] {
@@ -944,6 +1046,139 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		}
 	}
 
+	/// Builds the native AVFoundation camera session when the take asks for a camera. A
+	/// missing camera, unresolved device, unsupported format or writer error only warns and
+	/// records the take without the camera; it never fails the screen recording.
+	private func makeWebcamCaptureSession() -> WebcamCaptureSession? {
+		guard request.webcam.enabled else {
+			return nil
+		}
+		guard let webcamPath = request.outputs.webcamPath, !webcamPath.isEmpty else {
+			emitWebcamWarning(
+				code: "webcam-unavailable",
+				message: "No camera output path was provided; recording without the camera."
+			)
+			return nil
+		}
+		let devices = AVCaptureDevice.devices(for: .video)
+		guard !devices.isEmpty else {
+			emitWebcamWarning(
+				code: "webcam-not-found",
+				message: "No camera is connected; recording without the camera."
+			)
+			return nil
+		}
+		let resolvedId = resolveWebcamDeviceID(
+			deviceID: request.webcam.deviceId,
+			deviceName: request.webcam.deviceName,
+			devices: devices.map { (id: $0.uniqueID, name: $0.localizedName) }
+		)
+		let device: AVCaptureDevice?
+		if let resolvedId, let matched = devices.first(where: { $0.uniqueID == resolvedId }) {
+			device = matched
+		} else if let systemDefault = AVCaptureDevice.default(for: .video) {
+			device = systemDefault
+		} else {
+			device = devices.first
+		}
+		if resolvedId == nil, requestedASpecificWebcam {
+			emitWebcamWarning(
+				code: "webcam-defaulted",
+				message: "The requested camera could not be resolved; capturing the default camera."
+			)
+		}
+		guard let device else {
+			emitWebcamWarning(
+				code: "webcam-unavailable",
+				message: "No usable camera is available; recording without the camera."
+			)
+			return nil
+		}
+		let options = device.formats.enumerated().map { index, format in
+			let dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+			let maxRate = format.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 0
+			return WebcamFormatChoice(
+				index: index,
+				width: Int(dimensions.width),
+				height: Int(dimensions.height),
+				maxFrameRate: maxRate
+			)
+		}
+		guard let format = chooseWebcamFormat(
+			options,
+			targetWidth: request.webcam.width,
+			targetHeight: request.webcam.height,
+			targetFPS: request.webcam.fps
+		) else {
+			emitWebcamWarning(
+				code: "webcam-unavailable",
+				message: "The camera exposes no usable video format; recording without the camera."
+			)
+			return nil
+		}
+		let targetFPS = max(1, request.webcam.fps)
+		let formatMaxFPS = format.maxFrameRate > 0 ? format.maxFrameRate : Double(targetFPS)
+		let chosenFPS = max(1, Int(min(Double(targetFPS), formatMaxFPS).rounded()))
+		do {
+			let capture = try WebcamCaptureSession(
+				device: device,
+				format: format,
+				targetFPS: targetFPS,
+				sampleQueue: sampleQueue
+			) { [weak self] sampleBuffer in
+				self?.ingestWebcamVideo(sampleBuffer)
+			}
+			try setupWebcamWriter(width: format.width, height: format.height, fps: chosenFPS)
+			return capture
+		} catch {
+			webcamWriter = nil
+			webcamInput = nil
+			try? FileManager.default.removeItem(atPath: webcamPath)
+			emitWebcamWarning(
+				code: "webcam-unavailable",
+				message: "The camera could not be opened: \(error)"
+			)
+			return nil
+		}
+	}
+	private func setupWebcamWriter(width: Int, height: Int, fps: Int) throws {
+		guard let webcamPath = request.outputs.webcamPath, !webcamPath.isEmpty else {
+			throw HelperError.writerSetupFailed("No webcam output path was provided.")
+		}
+		let outputUrl = URL(fileURLWithPath: webcamPath)
+		try? FileManager.default.removeItem(at: outputUrl)
+		try FileManager.default.createDirectory(
+			at: outputUrl.deletingLastPathComponent(),
+			withIntermediateDirectories: true
+		)
+		let writer = try AVAssetWriter(outputURL: outputUrl, fileType: .mp4)
+		writer.movieFragmentInterval = CMTime(seconds: 1, preferredTimescale: 600)
+		let settings: [String: Any] = [
+			AVVideoCodecKey: AVVideoCodecType.h264,
+			AVVideoWidthKey: width,
+			AVVideoHeightKey: height,
+			AVVideoColorPropertiesKey: videoColorProperties,
+			AVVideoCompressionPropertiesKey: [
+				AVVideoAverageBitRateKey: defaultWebcamVideoBitrate(width: width, height: height),
+				AVVideoExpectedSourceFrameRateKey: fps,
+				AVVideoAllowFrameReorderingKey: false,
+				AVVideoMaxKeyFrameIntervalKey: videoKeyFrameInterval(fps: fps),
+				AVVideoMaxKeyFrameIntervalDurationKey: 1,
+			],
+		]
+		let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+		input.expectsMediaDataInRealTime = true
+		guard writer.canAdd(input) else {
+			throw HelperError.writerSetupFailed("Unable to add H.264 camera input to AVAssetWriter.")
+		}
+		writer.add(input)
+		webcamWriter = writer
+		webcamInput = input
+		webcamOutputWidth = width
+		webcamOutputHeight = height
+		webcamRequestedFPS = fps
+	}
+
 	private func setupWriter() throws {
 		let outputUrl = URL(fileURLWithPath: request.outputs.screenPath)
 		try? FileManager.default.removeItem(at: outputUrl)
@@ -1081,6 +1316,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 
 	private func finishWriter() async {
 		guard let writer else {
+			_ = await finishWebcamWriter(keepFile: false)
 			return
 		}
 
@@ -1096,6 +1332,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				audioTicker = nil
 			}
 			try? FileManager.default.removeItem(atPath: request.outputs.screenPath)
+			_ = await finishWebcamWriter(keepFile: false)
 			emitError(
 				code: "writer-failed",
 				message: "The recording stopped before its first frame was written."
@@ -1123,6 +1360,9 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			if didStartWriting, writer.status == .writing {
 				writer.endSession(atSourceTime: end)
 			}
+			if didStartWebcamWriting, let webcamWriter, webcamWriter.status == .writing {
+				webcamWriter.endSession(atSourceTime: end)
+			}
 		}
 
 		let (refusedVideoFrames, droppedFrames) = sampleQueue.sync {
@@ -1146,18 +1386,99 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			}
 		}
 
+		let webcamOutcome = await finishWebcamWriter(keepFile: writer.status == .completed)
 		if writer.status == .completed {
-			emit([
+			if webcamOutcome == nil, request.webcam.enabled, !didEmitWebcamWarning {
+				emitWebcamWarning(
+					code: "webcam-unavailable",
+					message: "The camera did not record any video; saving without the camera."
+				)
+			}
+			var stopped: [String: Any] = [
 				"event": "recording-stopped",
 				"screenPath": request.outputs.screenPath,
 				"droppedVideoFrames": droppedFrames,
-			])
+			]
+			if let webcamOutcome {
+				stopped["webcamPath"] = webcamOutcome.path
+				if let offsetMs = webcamOutcome.offsetMs {
+					stopped["webcamOffsetMs"] = offsetMs
+				}
+				stopped["webcamDroppedFrames"] = webcamOutcome.droppedFrames
+			}
+			emit(stopped)
 		} else {
 			emitError(
 				code: "writer-failed",
 				message: writer.error.map { "\($0)" } ?? "AVAssetWriter failed with status \(writer.status.rawValue)."
 			)
 		}
+	}
+	private struct WebcamFinishOutcome {
+		let path: String
+		let offsetMs: Int?
+		let droppedFrames: Int
+	}
+	/// Finalises the camera sidecar once. The file is only kept when the screen recording
+	/// completed and the camera writer ended cleanly with a non-empty file; otherwise it is
+	/// removed so a failed camera never leaves an orphan behind.
+	private func finishWebcamWriter(keepFile: Bool) async -> WebcamFinishOutcome? {
+		guard let webcamWriter else {
+			return nil
+		}
+		let path = request.outputs.webcamPath ?? ""
+		let (started, failed, webcamStart, screenStart, dropped) = sampleQueue.sync {
+			(
+				didStartWebcamWriting,
+				webcamFailed,
+				webcamFirstPresentationTime,
+				screenFirstPresentationTime,
+				droppedWebcamFrames
+			)
+		}
+		self.webcamWriter = nil
+		self.webcamInput = nil
+		guard started, webcamWriter.status != .unknown else {
+			if !path.isEmpty {
+				try? FileManager.default.removeItem(atPath: path)
+			}
+			return nil
+		}
+		if webcamWriter.status == .failed {
+			if !path.isEmpty {
+				try? FileManager.default.removeItem(atPath: path)
+			}
+			return nil
+		}
+		if webcamWriter.status == .writing {
+			webcamInput?.markAsFinished()
+			await withCheckedContinuation { continuation in
+				webcamWriter.finishWriting {
+					continuation.resume()
+				}
+			}
+		}
+		let completed = webcamWriter.status == .completed && !failed && keepFile
+		guard completed, !path.isEmpty else {
+			if !path.isEmpty {
+				try? FileManager.default.removeItem(atPath: path)
+			}
+			return nil
+		}
+		let fileSize = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?
+			.int64Value ?? 0
+		guard fileSize > 0 else {
+			try? FileManager.default.removeItem(atPath: path)
+			return nil
+		}
+		var offsetMs: Int?
+		if let webcamStart, let screenStart, webcamStart.isNumeric, screenStart.isNumeric {
+			let seconds = CMTimeGetSeconds(CMTimeSubtract(webcamStart, screenStart))
+			if seconds.isFinite {
+				offsetMs = Int((seconds * 1000).rounded())
+			}
+		}
+		return WebcamFinishOutcome(path: path, offsetMs: offsetMs, droppedFrames: dropped)
 	}
 
 	private func addAudioInput(to writer: AVAssetWriter, bitRate: Int) throws -> AVAssetWriterInput {
@@ -1348,6 +1669,15 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		// entry is labelled "Default - Microphone (…)" — a string no AVCaptureDevice
 		// localizedName ever matches. Reading the name here meant that picking
 		// "Default" warned about a microphone the user never chose.
+		if deviceId == "default" { return false }
+		return !deviceId.isEmpty || !deviceName.isEmpty
+	}
+	/// The camera half of `requestedASpecificMicrophone`.
+	private var requestedASpecificWebcam: Bool {
+		let deviceId =
+			request.webcam.deviceId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+		let deviceName =
+			request.webcam.deviceName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 		if deviceId == "default" { return false }
 		return !deviceId.isEmpty || !deviceName.isEmpty
 	}

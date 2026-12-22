@@ -3,6 +3,7 @@ import type { NativeLinuxRecordingRequest } from "../src/lib/nativeLinuxRecordin
 import type {
 	NativeMacPresenterOverlayEvent,
 	NativeMacRecordingRequest,
+	NativeMacStopRecordingExtras,
 } from "../src/lib/nativeMacRecording";
 import type { NativeWindowsRecordingRequest } from "../src/lib/nativeWindowsRecording";
 import type { RecordingSession, StoreRecordedSessionInput } from "../src/lib/recordingSession";
@@ -240,6 +241,21 @@ contextBridge.exposeInMainWorld("electronAPI", {
 		ipcRenderer.invoke("camera-preview:configure", enabled, visible),
 	sendCameraPreviewFrame: (frame: string, aspectRatio: number): Promise<void> =>
 		ipcRenderer.invoke("camera-preview:frame", frame, aspectRatio),
+	setCameraPreviewDirect: (direct: boolean): void => {
+		ipcRenderer.send("camera-preview:direct", direct);
+	},
+	onCameraPreviewDirect: (callback: (direct: boolean) => void) => {
+		const listener = (_event: Electron.IpcRendererEvent, direct: boolean) => callback(direct);
+		ipcRenderer.on("camera-preview:direct", listener);
+		return () => ipcRenderer.removeListener("camera-preview:direct", listener);
+	},
+	getCameraPreviewVisible: (): Promise<boolean> =>
+		ipcRenderer.invoke("camera-preview:visible-state"),
+	onCameraPreviewVisible: (callback: (visible: boolean) => void) => {
+		const listener = (_event: Electron.IpcRendererEvent, visible: boolean) => callback(visible);
+		ipcRenderer.on("camera-preview:visible", listener);
+		return () => ipcRenderer.removeListener("camera-preview:visible", listener);
+	},
 	resizeCameraPreview: (width: number): Promise<void> =>
 		ipcRenderer.invoke("camera-preview:resize", width),
 	hideCameraPreview: (): Promise<void> => ipcRenderer.invoke("camera-preview:hide"),
@@ -472,8 +488,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	resumeNativeMacRecording: () => {
 		return ipcRenderer.invoke("resume-native-mac-recording");
 	},
-	stopNativeMacRecording: (discard?: boolean) => {
-		return ipcRenderer.invoke("stop-native-mac-recording", discard);
+	stopNativeMacRecording: (discard?: boolean, extras?: NativeMacStopRecordingExtras) => {
+		return ipcRenderer.invoke("stop-native-mac-recording", discard, extras);
 	},
 	attachNativeMacWebcamRecording: (payload: {
 		screenVideoPath: string;

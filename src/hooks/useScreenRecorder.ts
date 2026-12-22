@@ -3,14 +3,11 @@ import { toast } from "sonner";
 import { useScopedT } from "@/contexts/I18nContext";
 import { mixAudioTracks } from "@/lib/audioMix";
 import { canTurnCameraOn } from "@/lib/cameraAvailability";
-import { supportsNativeCameraLook } from "@/lib/cameraEffectsSupport";
 import { type CameraLook, cameraLookFromRecordingPrefs } from "@/lib/cameraLook";
 import { shouldRecordMicrophone } from "@/lib/microphoneAvailability";
 import type { NativeMacPresenterOverlayState } from "@/lib/nativeMacRecording";
 import type { CursorCaptureMode } from "@/lib/recordingSession";
 import { saveUserPreferences } from "@/lib/userPreferences";
-import { probeCameraEffectsSupport } from "@/native/compositorViewClient";
-import type { CameraEffectsProcessor } from "../lib/cameraEffectsProcessor";
 import { createRecorderHandle, type RecorderHandle } from "./recorderHandle";
 import {
 	AUDIO_BITRATE_SYSTEM,
@@ -172,12 +169,11 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	const stream = useRef<MediaStream | null>(null);
 	const screenStream = useRef<MediaStream | null>(null);
 	const microphoneStream = useRef<MediaStream | null>(null);
-	/** Processed camera stream (live look): always used for previews; recorded on non-macOS. */
+	/** Native getUserMedia camera stream, recorded raw and shown as-is in previews. */
 	const webcamStream = useRef<MediaStream | null>(null);
-	/** Raw getUserMedia camera stream, owned for device identity and macOS raw recording. */
+	/** Same native stream, kept for device identity lookups. */
 	const webcamRawStream = useRef<MediaStream | null>(null);
-	const cameraProcessor = useRef<CameraEffectsProcessor | null>(null);
-	/** Take-start look for a raw macOS recording; null when the look was baked. */
+	/** Take-start look for a raw recording, replayed non-destructively by the editor. */
 	const cameraLookSnapshot = useRef<CameraLook | null>(null);
 	const [webcamPreviewStream, setWebcamPreviewStream] = useState<MediaStream | null>(null);
 	const mixingContext = useRef<AudioContext | null>(null);
@@ -253,30 +249,18 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 	);
 
 	/**
-	 * Pick what the webcam recorder should record. When this compositor build can
-	 * render the full webcam look (beauty + virtual avatar + face tracking), record
-	 * the raw camera plus the take-start look snapshot (non-destructive, editable in
-	 * the editor and export). Elsewhere (Windows, and Linux while avatar/face tracking are
-	 * still missing, RM-005) record the processed stream so the baked look matches the preview.
+	 * Record the camera stream as the system delivers it, and save the recording look
+	 * alongside the take so the editor applies beauty/background non-destructively.
+	 * Recording-time processing is intentionally gone: the HUD shows the native
+	 * camera picture, and every stylistic change happens in the editor.
 	 */
 	const pickWebcamTake = useCallback(async () => {
-		const preview = webcamStream.current;
-		if (!preview) return null;
-		const raw = webcamRawStream.current;
-		if (raw) {
-			// Ask the compiled compositor rather than the platform string; an old addon or
-			// missing bridge answers null and falls back to the legacy platform answer.
-			const support = await probeCameraEffectsSupport();
-			if (supportsNativeCameraLook(support, window.electronAPI?.getPlatform?.())) {
-				const prefs = window.electronAPI.getRecordingPrefs
-					? await window.electronAPI.getRecordingPrefs().catch(() => null)
-					: null;
-				if (prefs) {
-					return { stream: raw, look: cameraLookFromRecordingPrefs(prefs) };
-				}
-			}
-		}
-		return { stream: preview, look: null };
+		const raw = webcamRawStream.current ?? webcamStream.current;
+		if (!raw) return null;
+		const prefs = window.electronAPI.getRecordingPrefs
+			? await window.electronAPI.getRecordingPrefs().catch(() => null)
+			: null;
+		return { stream: raw, look: prefs ? cameraLookFromRecordingPrefs(prefs) : null };
 	}, []);
 
 	const setWebcamEnabled = useCallback(
@@ -309,7 +293,6 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			webcamReady,
 			webcamRawStream,
 			webcamStream,
-			cameraProcessor,
 			restarting,
 		},
 	});

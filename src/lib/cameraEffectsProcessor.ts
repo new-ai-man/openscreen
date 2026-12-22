@@ -1,4 +1,5 @@
 import {
+	cameraColorLookup,
 	detectCameraFace,
 	SEGMENTATION_HEIGHT,
 	SEGMENTATION_WIDTH,
@@ -66,6 +67,26 @@ const processedStreams = new WeakSet<MediaStream>();
 
 export function isProcessedCameraStream(stream: MediaStream | null | undefined): boolean {
 	return !!stream && processedStreams.has(stream);
+}
+
+/**
+ * The live RGB output behind a processed stream. Previews draw this canvas directly at
+ * their own physical pixel size instead of round-tripping through captureStream (I420
+ * subsampling) and a second `<video>` decode, so the preview keeps the processor's full
+ * chroma and sharpness.
+ */
+export interface ProcessedCameraFrame {
+	readonly canvas: HTMLCanvasElement;
+	hasFrame(): boolean;
+	subscribe(listener: () => void): () => void;
+}
+
+const processedFrames = new WeakMap<MediaStream, ProcessedCameraFrame>();
+
+export function processedCameraFrame(
+	stream: MediaStream | null | undefined,
+): ProcessedCameraFrame | null {
+	return stream ? (processedFrames.get(stream) ?? null) : null;
 }
 
 /**
@@ -306,9 +327,27 @@ uniform int uBgMode;       // 0 none, 1 blur, 2 custom
 uniform float uBlur;
 uniform float uMaskReady;
 uniform float uHasWallpaper;
+uniform sampler2D uCameraLookup;
+uniform float uCameraLookupActive;
 
 const int COLS = 14;
 const int ROWS = 16;
+
+// Camera working space: BT.709 codes from the camera (and from the recorded WebM) are
+// converted through the same 256-entry ColorSync ramp the Metal compositor samples, so the
+// live preview matches AVFoundation/Oil Studio instead of showing raw BT.709 as sRGB.
+float cameraWorkingCode(float code) {
+	float position = clamp(code, 0.0, 1.0) * 255.0;
+	int low = int(floor(position));
+	int high = min(low + 1, 255);
+	float a = texelFetch(uCameraLookup, ivec2(low, 0), 0).r;
+	float b = texelFetch(uCameraLookup, ivec2(high, 0), 0).r;
+	return mix(a, b, position - float(low));
+}
+
+vec3 cameraWorkingRGB(vec3 c) {
+	return vec3(cameraWorkingCode(c.r), cameraWorkingCode(c.g), cameraWorkingCode(c.b));
+}
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -388,7 +427,9 @@ float basis4(float t, int i) {
 }
 
 vec3 videoAt(vec2 uv) {
-	return texture(uVideo, clamp(uv, 0.0, 1.0)).rgb;
+	vec3 c = texture(uVideo, clamp(uv, 0.0, 1.0)).rgb;
+	if (uCameraLookupActive > 0.5) c = cameraWorkingRGB(c);
+	return c;
 }
 
 void main() {
@@ -619,17 +660,6 @@ void main() {
 		// pixels before compositing them over the new backdrop.
 		vec3 cleanFg = clamp((fg - (1.0 - alpha) * sourceBg) / max(alpha, 0.12), 0.0, 1.0);
 		outRgb = toGamma(mix(targetBg, cleanFg, alpha));
-	}
-
-	if (uBeautyEnabled > 0.5) {
-		// Overall light lift: open the whole camera feed's shadows and lower midtones
-		// (clothes, furniture, shaded side of the face) while leaving highlights alone, so
-		// the picture reads brighter and cleaner without washing out skin or walls. Fades in
-		// with the brighten amount; full at the default 0.2 preset.
-		float liftAmount = clamp(uLook.y / 0.2, 0.0, 1.0) * 0.10;
-		float liftY = luma(clamp(outRgb, 0.0, 1.0));
-		float shadowLift = liftAmount * pow(1.0 - liftY, 3.0);
-		outRgb = clamp(outRgb + vec3(shadowLift), 0.0, 1.0);
 	}
 
 	outColor = vec4(clamp(outRgb, 0.0, 1.0), 1.0);
@@ -924,7 +954,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	const videoTex = makeTexture(0);
 	const maskTex = makeTexture(1);
 	const wallpaperTex = makeTexture(2);
-	if (!videoTex || !maskTex || !wallpaperTex) return null;
+	const lookupTex = makeTexture(3);
+	if (!videoTex || !maskTex || !wallpaperTex || !lookupTex) return null;
 	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 	gl.bindTexture(gl.TEXTURE_2D, maskTex);
 	gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
@@ -940,6 +971,16 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.UNSIGNED_BYTE,
 		new Uint8Array([20, 24, 38, 255]),
 	);
+	// 256×1 R32F camera working-space ramp, filled asynchronously by the native builder.
+	// R32F is not texture-filterable without OES_texture_float_linear: with the LINEAR
+	// filter makeTexture() set, the texture is incomplete and texelFetch returns 0, which
+	// turns every camera pixel black once the ramp is active. NEAREST keeps it readable.
+	gl.activeTexture(gl.TEXTURE3);
+	gl.bindTexture(gl.TEXTURE_2D, lookupTex);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array([0]));
+	gl.activeTexture(gl.TEXTURE0);
 
 	const u = (name: string) => gl.getUniformLocation(program, name);
 	const uniforms = {
@@ -962,10 +1003,14 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		blur: u("uBlur"),
 		maskReady: u("uMaskReady"),
 		hasWallpaper: u("uHasWallpaper"),
+		cameraLookup: u("uCameraLookup"),
+		cameraLookupActive: u("uCameraLookupActive"),
 	};
 	gl.uniform1i(uniforms.video, 0);
 	gl.uniform1i(uniforms.mask, 1);
 	gl.uniform1i(uniforms.wallpaper, 2);
+	gl.uniform1i(uniforms.cameraLookup, 3);
+	gl.uniform1f(uniforms.cameraLookupActive, 0);
 
 	let look: CameraLookPrefs = cameraLookPrefsFromRecordingPrefs({});
 	let faceData: Float32Array | null = null;
@@ -986,14 +1031,38 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 	let avatarModel: AvatarGlbModel | null = null;
 	let avatarModelId = "";
 	let alive = true;
+	// Same ColorSync ramp the native compositor binds for preview/export: preview and editor
+	// show identical colors. Until it arrives (or where the bridge is absent) the shader
+	// keeps the unconverted camera codes.
+	void cameraColorLookup()
+		.then((lut) => {
+			if (!alive || !lut || lut.length !== 256) return;
+			gl.activeTexture(gl.TEXTURE3);
+			gl.bindTexture(gl.TEXTURE_2D, lookupTex);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 256, 1, 0, gl.RED, gl.FLOAT, lut);
+			gl.activeTexture(gl.TEXTURE0);
+			gl.uniform1f(uniforms.cameraLookupActive, 1);
+		})
+		.catch(() => undefined);
 	let faceAnalysisBusy = false;
 	let segmentAnalysisBusy = false;
 	let analysisTimer: ReturnType<typeof setInterval> | null = null;
 	let rafId = 0;
 	let videoFrameId = 0;
 	let frameLoopStarted = false;
+	let framePainted = false;
 	let lastDrawAt = 0;
 	let drawWatchdog: ReturnType<typeof setInterval> | null = null;
+	const frameListeners = new Set<() => void>();
+	const notifyFrame = () => {
+		for (const listener of frameListeners) {
+			try {
+				listener();
+			} catch {
+				// A preview listener failing must never break the recording stream.
+			}
+		}
+	};
 
 	const paintWallpaper = () => {
 		if (!alive) return;
@@ -1211,6 +1280,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 				size: look.avatarSize,
 				pose: avatarPoseFromFace(face, now),
 			});
+			framePainted = true;
+			notifyFrame();
 			return;
 		}
 		gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1271,6 +1342,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 		gl.uniform1f(uniforms.hasWallpaper, wallpaperPainted ? 1 : 0);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		outCtx.drawImage(canvas, 0, 0, targetW, targetH);
+		framePainted = true;
+		notifyFrame();
 	};
 
 	type FrameCallbackVideo = {
@@ -1366,6 +1439,16 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 
 	const stream = outCanvas.captureStream(30);
 	processedStreams.add(stream);
+	processedFrames.set(stream, {
+		canvas: outCanvas,
+		hasFrame: () => framePainted,
+		subscribe(listener) {
+			frameListeners.add(listener);
+			return () => {
+				frameListeners.delete(listener);
+			};
+		},
+	});
 
 	return {
 		stream,
@@ -1381,6 +1464,8 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 			prefsUnsubscribe?.();
 			stream.getTracks().forEach((track) => track.stop());
 			processedStreams.delete(stream);
+			processedFrames.delete(stream);
+			frameListeners.clear();
 			video.pause();
 			video.srcObject = null;
 			gl.deleteProgram(program);
@@ -1389,6 +1474,7 @@ export function createCameraEffectsProcessor(raw: MediaStream): CameraEffectsPro
 			gl.deleteTexture(videoTex);
 			gl.deleteTexture(maskTex);
 			gl.deleteTexture(wallpaperTex);
+			gl.deleteTexture(lookupTex);
 			analysisCanvasRef.width = 0;
 			analysisCanvasRef.height = 0;
 		},

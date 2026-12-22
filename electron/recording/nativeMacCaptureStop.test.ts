@@ -8,6 +8,9 @@ import {
 	nativeMacDiscardTargets,
 	readNativeMacHelperEvents,
 	readNativeMacStopOutcome,
+	readNativeMacWebcamDefaulted,
+	readNativeMacWebcamUnavailable,
+	readNativeMacWebcamWriteFailed,
 	SYSTEM_AUDIO_LOST_WARNING,
 	sendNativeMacStopCommand,
 	waitForNativeMacCaptureStop,
@@ -197,6 +200,45 @@ describe("readNativeMacStopOutcome", () => {
 		expect(outcome?.ok && outcome.warning).toContain(SYSTEM_AUDIO_LOST_WARNING);
 	});
 
+	it("keeps the native camera sidecar and its offset reported by the helper", () => {
+		const webcamStopped = line({
+			event: "recording-stopped",
+			screenPath: TARGET,
+			webcamPath: "/rec/recording-1-webcam.mp4",
+			webcamOffsetMs: -17.4,
+			webcamDroppedFrames: 3,
+		});
+		expect(readNativeMacStopOutcome(started + webcamStopped, null, TARGET)).toEqual({
+			ok: true,
+			screenVideoPath: TARGET,
+			webcamVideoPath: "/rec/recording-1-webcam.mp4",
+			webcamOffsetMs: -17,
+			webcamDroppedFrames: 3,
+		});
+	});
+	it("omits camera fields for a take recorded without a camera", () => {
+		expect(readNativeMacStopOutcome(started + stopped, null, TARGET)).toEqual({
+			ok: true,
+			screenVideoPath: TARGET,
+		});
+	});
+	it("reads the macOS helper's camera warning codes", () => {
+		expect(
+			readNativeMacWebcamUnavailable('{"event":"warning","code":"webcam-unavailable"}\n'),
+		).toBe(true);
+		expect(readNativeMacWebcamUnavailable('{"event":"warning","code":"webcam-not-found"}\n')).toBe(
+			true,
+		);
+		expect(
+			readNativeMacWebcamUnavailable('{"event":"warning","code":"microphone-defaulted"}\n'),
+		).toBe(false);
+		expect(readNativeMacWebcamDefaulted('{"event":"warning","code":"webcam-defaulted"}\n')).toBe(
+			true,
+		);
+		expect(
+			readNativeMacWebcamWriteFailed('{"event":"warning","code":"webcam-write-failed"}\n'),
+		).toBe(true);
+	});
 	it("says why the take ended rather than quoting the raw writer error", () => {
 		expect(readNativeMacStopOutcome(started + writerDied + writerFailed, null, TARGET)).toEqual({
 			ok: false,
@@ -384,6 +426,23 @@ describe("nativeMacDiscardTargets", () => {
 				null,
 			),
 		).toEqual([]);
+	});
+	it("removes the native camera sidecar when a take is discarded", () => {
+		const webcamTarget = "/rec/recording-1-webcam.mp4";
+		expect(
+			nativeMacDiscardTargets(
+				{ ok: true, screenVideoPath: "/rec/recording-1.mp4", webcamVideoPath: webcamTarget },
+				TARGET,
+				webcamTarget,
+			),
+		).toEqual(["/rec/recording-1.mp4", "/rec/recording-1.mp4.cursor.json", webcamTarget]);
+		expect(
+			nativeMacDiscardTargets(
+				{ ok: false, reason: "stop-timeout", message: "timed out", exited: false },
+				TARGET,
+				webcamTarget,
+			),
+		).toEqual([TARGET, `${TARGET}.cursor.json`, webcamTarget]);
 	});
 });
 

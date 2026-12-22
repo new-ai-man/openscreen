@@ -101,7 +101,7 @@ export function cameraLookFromRecordingPrefs(prefs: RecordingCameraLookSource): 
 		blurIntensity: clamp01(clamp(prefs.camBackgroundBlur, 0.5)),
 		wallpaper:
 			typeof prefs.camBackgroundWallpaper === "string" ? prefs.camBackgroundWallpaper.trim() : "",
-		beautyEnabled: prefs.camBeautyEnabled !== false,
+		beautyEnabled: prefs.camBeautyEnabled === true,
 		beauty: {
 			smooth: beautyAmount(prefs.camBeautySmooth, DEFAULT_LOOK_BEAUTY.smooth),
 			brighten: beautyAmount(prefs.camBeautyBrighten, DEFAULT_LOOK_BEAUTY.brighten),
@@ -164,7 +164,7 @@ export function normalizeStoredCameraLook(candidate: unknown): CameraLook | null
 		backgroundMode,
 		blurIntensity: clamp01(clamp(raw.blurIntensity, 0.5)),
 		wallpaper: typeof raw.wallpaper === "string" ? raw.wallpaper.trim() : "",
-		beautyEnabled: raw.beautyEnabled !== false,
+		beautyEnabled: raw.beautyEnabled === true,
 		beauty: {
 			smooth: beautyAmount(beauty.smooth, DEFAULT_LOOK_BEAUTY.smooth),
 			brighten: beautyAmount(beauty.brighten, DEFAULT_LOOK_BEAUTY.brighten),

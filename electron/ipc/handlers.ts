@@ -30,6 +30,7 @@ import {
 import {
 	collectMacCaptureExcludedWindowIds,
 	type NativeMacRecordingRequest,
+	type NativeMacStopRecordingExtras,
 	updateMacPresenterOverlayState,
 } from "../../src/lib/nativeMacRecording";
 import type { NativeWindowsRecordingRequest } from "../../src/lib/nativeWindowsRecording";
@@ -130,6 +131,9 @@ import {
 	finishExitedNativeMacCaptureBeforeStart,
 	type NativeMacCaptureExit,
 	nativeMacDiscardTargets,
+	readNativeMacWebcamDefaulted,
+	readNativeMacWebcamUnavailable,
+	readNativeMacWebcamWriteFailed,
 	sendNativeMacStopCommand,
 	waitForNativeMacCaptureStop,
 } from "../recording/nativeMacCaptureStop";
@@ -370,7 +374,7 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camDeviceId: null,
 	camDeviceName: null,
 	camQuality: DEFAULT_WEBCAM_QUALITY,
-	camBeautyEnabled: true,
+	camBeautyEnabled: false,
 	camBeautySmooth: DEFAULT_WEBCAM_BEAUTY.smooth,
 	camBeautyBrighten: DEFAULT_WEBCAM_BEAUTY.brighten,
 	camBeautyTone: DEFAULT_WEBCAM_BEAUTY.tone,
@@ -387,7 +391,7 @@ const defaultRecordingPrefs: RecordingPrefs = {
 	camAvatarSize: 1,
 	experimentalVirtualAvatarEnabled: false,
 	camCenterStageEnabled: true,
-	camPortraitEnabled: true,
+	camPortraitEnabled: false,
 	micVoiceIsolation: true,
 	systemAudioEnabled: false,
 	cursorCaptureMode: "editable-overlay",
@@ -518,6 +522,10 @@ let macPickerSession: MacPickerSession | null = null;
 let nativeMacCaptureOutput = "";
 let nativeMacCaptureTargetPath: string | null = null;
 let nativeMacCaptureRecordingId: number | null = null;
+/** Native AVFoundation camera sidecar written by the current helper take. */
+let nativeMacCaptureWebcamTargetPath: string | null = null;
+/** The helper reported the camera opened for this take; used to flag a mid-take drop. */
+let nativeMacCaptureWebcamReady = false;
 let nativeMacCursorOffsetMs = 0;
 let nativeMacCursorCaptureMode: CursorCaptureMode = "editable-overlay";
 let nativeMacCursorRecordingStartMs = 0;
@@ -1655,9 +1663,9 @@ export function registerIpcHandlers(
 	const applySystemEffectsFromPrefs = (prefs: RecordingPrefs) => {
 		if (process.platform !== "darwin") return;
 		videoEffectsBridge.apply({
-			centerStageEnabled: prefs.camCenterStageEnabled !== false,
-			portraitEffectEnabled: prefs.camPortraitEnabled !== false,
-			voiceIsolationEnabled: prefs.micVoiceIsolation !== false,
+			centerStageEnabled: prefs.camCenterStageEnabled === true,
+			portraitEffectEnabled: prefs.camPortraitEnabled === true,
+			voiceIsolationEnabled: prefs.micVoiceIsolation === true,
 		});
 	};
 	const recordingPrefs = registerRecordingPrefsHandlers(
@@ -1801,6 +1809,14 @@ export function registerIpcHandlers(
 	ipcMain.handle("camera-preview:frame", (event, frame: unknown, aspectRatio: unknown) =>
 		cameraPreview.frame(event.sender, frame, aspectRatio),
 	);
+	ipcMain.on("camera-preview:direct", (event, direct: unknown) =>
+		cameraPreview.setDirect(event.sender, direct === true),
+	);
+	ipcMain.handle("camera-preview:visible-state", (event) => {
+		const visible = cameraPreview.isVisibleFor(event.sender);
+		if (visible === null) throw new Error("Not the camera preview window");
+		return visible;
+	});
 	ipcMain.handle("camera-preview:hide", (event) => cameraPreview.hide(event.sender));
 	ipcMain.handle("camera-preview:resize", (event, diameter: unknown) =>
 		cameraPreview.resize(event.sender, diameter),
@@ -2664,6 +2680,33 @@ export function registerIpcHandlers(
 			}
 			const cursorCaptureMode =
 				normalizeCursorCaptureMode(request.cursor?.mode) ?? "editable-overlay";
+			let webcamRequested = Boolean(request.webcam?.enabled);
+			let webcamPermissionDenied = false;
+			if (webcamRequested) {
+				const cameraStatus = systemPreferences.getMediaAccessStatus("camera");
+				if (cameraStatus !== "granted") {
+					const granted = await systemPreferences.askForMediaAccess("camera");
+					if (!granted) {
+						webcamRequested = false;
+						webcamPermissionDenied = true;
+					}
+				}
+			}
+			const webcamOutputPath = webcamRequested
+				? path.join(RECORDINGS_DIR, `${RECORDING_FILE_PREFIX}${recordingId}-webcam.mp4`)
+				: null;
+			if (webcamOutputPath) {
+				const webcamExists = await fs.lstat(webcamOutputPath).then(
+					() => true,
+					(error: NodeJS.ErrnoException) => {
+						if (error.code !== "ENOENT") throw error;
+						return false;
+					},
+				);
+				if (webcamExists) {
+					return { success: false, error: "The recording output already exists." };
+				}
+			}
 			// A source from Apple's picker records through the session that holds the pick,
 			// and needs no Screen Recording grant -- so nothing here may go near one.
 			ensureMacCameraPreviewWindow();
@@ -2744,7 +2787,7 @@ export function registerIpcHandlers(
 				},
 				webcam: {
 					...request.webcam,
-					enabled: false,
+					enabled: webcamRequested,
 				},
 				cursor: {
 					mode: cursorCaptureMode,
@@ -2755,6 +2798,7 @@ export function registerIpcHandlers(
 						RECORDINGS_DIR,
 						`${RECORDING_FILE_PREFIX}${recordingId}${RECORDING_SESSION_SUFFIX}`,
 					),
+					...(webcamOutputPath ? { webcamPath: webcamOutputPath } : {}),
 				},
 			};
 
@@ -2772,6 +2816,8 @@ export function registerIpcHandlers(
 			nativeMacCaptureOutput = "";
 			nativeMacCaptureTargetPath = outputPath;
 			nativeMacCaptureRecordingId = recordingId;
+			nativeMacCaptureWebcamTargetPath = webcamOutputPath;
+			nativeMacCaptureWebcamReady = false;
 			nativeMacCursorOffsetMs = 0;
 			nativeMacCursorCaptureMode = cursorCaptureMode;
 			nativeMacCursorRecordingStartMs = 0;
@@ -2827,7 +2873,7 @@ export function registerIpcHandlers(
 					nativeMacPresenterOverlay = updateMacPresenterOverlayState(
 						nativeMacPresenterOverlay,
 						active,
-						request.webcam.enabled,
+						webcamRequested,
 					);
 					const hudWindow = getMainWindow();
 					if (hudWindow && !hudWindow.isDestroyed()) {
@@ -2864,6 +2910,33 @@ export function registerIpcHandlers(
 			if (microphoneNotFound) {
 				console.warn("[native-sck] recording without the microphone; macOS lists no audio input");
 			}
+			const webcamUnavailable =
+				webcamPermissionDenied ||
+				(webcamRequested &&
+					(readNativeMacWebcamUnavailable(nativeMacCaptureOutput) ||
+						readNativeMacWebcamWriteFailed(nativeMacCaptureOutput)));
+			if (webcamUnavailable) {
+				console.warn(
+					"[native-sck] recording without the camera; native webcam capture is unavailable",
+					{
+						permissionDenied: webcamPermissionDenied,
+					},
+				);
+			}
+			const webcamDefaulted =
+				webcamRequested &&
+				!webcamUnavailable &&
+				readNativeMacWebcamDefaulted(nativeMacCaptureOutput);
+			if (webcamDefaulted) {
+				console.warn(
+					"[native-sck] recording the default camera; requested camera was not resolved",
+					{
+						deviceId: request.webcam.deviceId,
+						deviceName: request.webcam.deviceName,
+					},
+				);
+			}
+			nativeMacCaptureWebcamReady = webcamRequested && !webcamUnavailable;
 			nativeMacCursorOffsetMs =
 				cursorCaptureMode === "editable-overlay"
 					? Math.max(0, captureStartedAtMs - cursorStartTimeMs)
@@ -2882,14 +2955,19 @@ export function registerIpcHandlers(
 				microphoneDefaulted,
 				microphoneUnavailable,
 				microphoneNotFound,
+				webcamUnavailable,
+				webcamDefaulted,
 			};
 		} catch (error) {
 			console.error("Failed to start native macOS recording:", error);
 			const failedOutputPath = nativeMacCaptureTargetPath;
+			const failedWebcamPath = nativeMacCaptureWebcamTargetPath;
 			nativeMacCaptureProcess?.kill();
 			nativeMacCaptureProcess = null;
 			nativeMacCaptureTargetPath = null;
 			nativeMacCaptureRecordingId = null;
+			nativeMacCaptureWebcamTargetPath = null;
+			nativeMacCaptureWebcamReady = false;
 			nativeMacCursorOffsetMs = 0;
 			nativeMacCursorCaptureMode = "editable-overlay";
 			nativeMacCursorRecordingStartMs = 0;
@@ -2898,6 +2976,9 @@ export function registerIpcHandlers(
 			nativeMacIsPaused = false;
 			if (failedOutputPath) {
 				await removeEmptyCaptureOutput(failedOutputPath);
+			}
+			if (failedWebcamPath) {
+				await fs.rm(failedWebcamPath, { force: true }).catch(() => undefined);
 			}
 			await stopCursorRecording();
 			return { success: false, error: error instanceof Error ? error.message : String(error) };
@@ -3206,16 +3287,20 @@ export function registerIpcHandlers(
 		}
 	});
 
-	ipcMain.handle("stop-native-mac-recording", (_, discard?: boolean) =>
-		stopNativeMacRecording({ discard }),
+	ipcMain.handle(
+		"stop-native-mac-recording",
+		(_, discard?: boolean, extras?: NativeMacStopRecordingExtras) =>
+			stopNativeMacRecording({ discard, cameraLook: extras?.cameraLook }),
 	);
 
 	async function stopNativeMacRecording({
 		discard = false,
 		releaseAfterRetry = false,
+		cameraLook,
 	}: {
 		discard?: boolean;
 		releaseAfterRetry?: boolean;
+		cameraLook?: CameraLook;
 	} = {}) {
 		if (process.platform !== "darwin") {
 			return { success: false, error: "Native macOS capture requires macOS." };
@@ -3226,6 +3311,7 @@ export function registerIpcHandlers(
 
 		const proc = nativeMacCaptureProcess;
 		const preferredPath = nativeMacCaptureTargetPath;
+		const preferredWebcamPath = nativeMacCaptureWebcamTargetPath;
 		const recordingId = nativeMacCaptureRecordingId ?? Date.now();
 		const cursorCaptureMode = nativeMacCursorCaptureMode;
 
@@ -3255,7 +3341,7 @@ export function registerIpcHandlers(
 			if (discard) {
 				pendingCursorRecordingData = null;
 				await Promise.all(
-					nativeMacDiscardTargets(stopResult, preferredPath).map((target) =>
+					nativeMacDiscardTargets(stopResult, preferredPath, preferredWebcamPath).map((target) =>
 						fs.rm(target, { force: true }),
 					),
 				);
@@ -3271,6 +3357,8 @@ export function registerIpcHandlers(
 			let durationMs: number | undefined;
 			let warning: string | undefined;
 			let recovered = false;
+			let webcamVideoPath: string | undefined;
+			let webcamOffsetMs: number | undefined;
 			if (stopResult.ok) {
 				screenVideoPath = stopResult.screenVideoPath;
 				// Seed Studio from the finished video track even when Chromium's metadata probe stalls.
@@ -3285,6 +3373,21 @@ export function registerIpcHandlers(
 							path: screenVideoPath,
 						},
 					);
+				}
+				if (stopResult.webcamVideoPath) {
+					try {
+						const webcamStat = await fs.stat(stopResult.webcamVideoPath);
+						if (webcamStat.size > 0) {
+							webcamVideoPath = stopResult.webcamVideoPath;
+							webcamOffsetMs = stopResult.webcamOffsetMs;
+						} else {
+							console.warn("[native-sck] the camera file is empty; saving without a camera", {
+								path: stopResult.webcamVideoPath,
+							});
+						}
+					} catch (error) {
+						console.warn("[native-sck] could not read the finalized camera file", error);
+					}
 				}
 			} else {
 				// A helper that exited left a file nothing writes to any more, and what its
@@ -3351,11 +3454,21 @@ export function registerIpcHandlers(
 				);
 			}
 
+			const storedCameraLook = webcamVideoPath ? normalizeStoredCameraLook(cameraLook) : null;
+			const webcamDropped = nativeMacCaptureWebcamReady && !webcamVideoPath;
+			if (webcamDropped) {
+				console.warn(
+					"[native-sck] the camera opened for this take but did not finish saving; keeping the screen only",
+				);
+			}
 			const session: RecordingSession = {
 				screenVideoPath,
 				createdAt: recordingId,
 				cursorCaptureMode,
 				...(isValidDurationMs(durationMs) ? { screenDurationMs: durationMs } : {}),
+				...(webcamVideoPath ? { webcamVideoPath } : {}),
+				...(webcamVideoPath && typeof webcamOffsetMs === "number" ? { webcamOffsetMs } : {}),
+				...(storedCameraLook ? { cameraLook: storedCameraLook } : {}),
 			};
 			setCurrentRecordingSessionState(session);
 			currentProjectPath = null;
@@ -3367,7 +3480,15 @@ export function registerIpcHandlers(
 			await writeAlongside("session manifest", sessionManifestPath, () =>
 				fs.writeFile(sessionManifestPath, JSON.stringify(session, null, 2), "utf-8"),
 			);
-			await registerRecordingMediaLinks(screenVideoPath, { cursorCaptureMode });
+			await registerRecordingMediaLinks(screenVideoPath, {
+				...(webcamVideoPath
+					? {
+							webcamVideoPath,
+							...(typeof webcamOffsetMs === "number" ? { webcamOffsetMs } : {}),
+						}
+					: {}),
+				cursorCaptureMode,
+			});
 
 			return {
 				success: true,
@@ -3378,6 +3499,7 @@ export function registerIpcHandlers(
 					: "Native macOS recording session stored successfully",
 				...(warning ? { warning } : {}),
 				...(recovered ? { recovered: true } : {}),
+				...(webcamDropped ? { webcamDropped: true } : {}),
 			};
 		} catch (error) {
 			console.error("Failed to stop native macOS recording:", error);
@@ -3390,6 +3512,8 @@ export function registerIpcHandlers(
 				nativeMacCaptureProcess = null;
 				nativeMacCaptureTargetPath = null;
 				nativeMacCaptureRecordingId = null;
+				nativeMacCaptureWebcamTargetPath = null;
+				nativeMacCaptureWebcamReady = false;
 				nativeMacCursorOffsetMs = 0;
 				nativeMacCursorCaptureMode = "editable-overlay";
 				nativeMacCursorRecordingStartMs = 0;

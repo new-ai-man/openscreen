@@ -103,7 +103,7 @@ describe("HudDeviceSettings camera quality", () => {
 		expect(screen.queryByTestId("camera-quality-2160p")).toBeNull();
 	});
 
-	it("offers the macOS system effect switches on by default and persists toggles", () => {
+	it("ships Center Stage on by default, keeps Portrait off, and persists toggles", () => {
 		const setRecordingPrefs = vi.fn().mockResolvedValue({});
 		window.electronAPI = {
 			getPlatform: () => "darwin",
@@ -111,9 +111,9 @@ describe("HudDeviceSettings camera quality", () => {
 		} as unknown as typeof window.electronAPI;
 		renderPanel();
 
-		for (const id of ["hud-voice-isolation", "hud-center-stage", "hud-portrait-effect"]) {
-			expect(screen.getByTestId(id).getAttribute("aria-checked")).toBe("true");
-		}
+		expect(screen.getByTestId("hud-voice-isolation").getAttribute("aria-checked")).toBe("true");
+		expect(screen.getByTestId("hud-center-stage").getAttribute("aria-checked")).toBe("true");
+		expect(screen.getByTestId("hud-portrait-effect").getAttribute("aria-checked")).toBe("false");
 
 		fireEvent.click(screen.getByTestId("hud-center-stage"));
 

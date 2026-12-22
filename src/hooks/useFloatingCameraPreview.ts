@@ -13,8 +13,8 @@ import {
 	getAvatarModel,
 } from "../lib/avatarPreview";
 import { cameraBackgroundBlurRadius, refineSubjectMask } from "../lib/cameraBackground";
-import { isProcessedCameraStream } from "../lib/cameraEffectsProcessor";
-import { CAMERA_PREVIEW_DEFAULT_SIZE } from "../lib/cameraPreview";
+import { isProcessedCameraStream, processedCameraFrame } from "../lib/cameraEffectsProcessor";
+import { CAMERA_PREVIEW_DEFAULT_SIZE, coverCropRect } from "../lib/cameraPreview";
 import {
 	getLinearGradientPoints,
 	parseCssGradient,
@@ -121,6 +121,7 @@ export function useFloatingCameraPreview(
 	const supported = ["darwin", "win32", "linux"].includes(getPlatform());
 	const [visible, setVisible] = useState(true);
 	const [available, setAvailable] = useState(true);
+	const [directPreview, setDirectPreview] = useState(false);
 	const [background, setBackground] = useState<CameraBackgroundConfig>(NO_BACKGROUND);
 	const [avatar, setAvatar] = useState<CameraAvatarConfig>(NO_AVATAR);
 	// Physical pixels of the preview's square <img>. The main process reports it from the
@@ -141,6 +142,7 @@ export function useFloatingCameraPreview(
 		[],
 	);
 	useEffect(() => window.electronAPI?.onCameraPreviewAvailability?.(setAvailable), []);
+	useEffect(() => window.electronAPI?.onCameraPreviewDirect?.(setDirectPreview), []);
 
 	useEffect(() => window.electronAPI?.onCameraPreviewHidden?.(() => setVisible(false)), []);
 
@@ -202,7 +204,50 @@ export function useFloatingCameraPreview(
 	}, [enabled, visible, stream, nativeCameraActive, supported]);
 
 	useEffect(() => {
-		if (!supported || !enabled || !visible || !available || !stream) return;
+		if (!supported || !enabled || !visible || !available || !stream || directPreview) return;
+		// The live processor already paints beauty/background/avatar into an RGB canvas.
+		// Publish directly from it: the captureStream + <video> round trip subsamples
+		// chroma to I420 and adds a resample before the PNG frame is encoded.
+		const processedFrame = isProcessedCameraStream(stream) ? processedCameraFrame(stream) : null;
+		if (processedFrame) {
+			const outputCanvas = document.createElement("canvas");
+			const outputContext = outputCanvas.getContext("2d");
+			if (!outputContext) return;
+			let cancelled = false;
+			let drawing = false;
+			const deliver = async () => {
+				if (cancelled || drawing || !processedFrame.hasFrame()) return;
+				drawing = true;
+				try {
+					const source = processedFrame.canvas;
+					if (source.width > 0 && source.height > 0) {
+						const side = Math.max(64, Math.round(frameSide.current));
+						if (outputCanvas.width !== side || outputCanvas.height !== side) {
+							outputCanvas.width = side;
+							outputCanvas.height = side;
+						}
+						outputContext.imageSmoothingEnabled = true;
+						outputContext.imageSmoothingQuality = "high";
+						const crop = coverCropRect(source.width, source.height, side, side);
+						outputContext.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, side, side);
+						await window.electronAPI?.sendCameraPreviewFrame?.(
+							outputCanvas.toDataURL("image/png"),
+							1,
+						);
+					}
+				} catch (error) {
+					console.warn("Could not update camera preview:", error);
+				} finally {
+					drawing = false;
+				}
+			};
+			const unsubscribe = processedFrame.subscribe(() => void deliver());
+			void deliver();
+			return () => {
+				cancelled = true;
+				unsubscribe();
+			};
+		}
 		const video = document.createElement("video");
 		video.muted = true;
 		video.playsInline = true;
@@ -451,7 +496,7 @@ export function useFloatingCameraPreview(
 			video.pause();
 			video.srcObject = null;
 		};
-	}, [enabled, visible, available, stream, supported, background, avatar]);
+	}, [enabled, visible, available, stream, supported, background, avatar, directPreview]);
 
 	useEffect(
 		() => () => {

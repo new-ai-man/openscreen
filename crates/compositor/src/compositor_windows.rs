@@ -3241,6 +3241,9 @@ impl Compositor {
                 src_prev: [u0, sv0, u1, sv1], // src fixe (pas de zoom webcam)
                 dst_prev: w_dst_prev,
                 mb: [mb_taps, mb_amount, 1.0, 0.0],
+                // Calque caméra : active l'étalonnage de base dans le HLSL (les écrans et
+                // vidéos en mode 0 gardent le drapeau à zéro).
+                camera_color: [1.0, 0.0, 0.0, 0.0],
                 ..Default::default()
             };
             // Beauté webcam (mode 0) : mêmes champs `trail_a`/`trail_b` + repli sans suivi.

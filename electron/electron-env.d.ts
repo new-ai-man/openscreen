@@ -78,6 +78,10 @@ interface Window {
 		onCameraPreviewAvailability?: (callback: (available: boolean) => void) => () => void;
 		configureCameraPreview?: (enabled: boolean, visible: boolean) => Promise<void>;
 		sendCameraPreviewFrame?: (frame: string, aspectRatio: number) => Promise<void>;
+		setCameraPreviewDirect?: (direct: boolean) => void;
+		onCameraPreviewDirect?: (callback: (direct: boolean) => void) => () => void;
+		getCameraPreviewVisible?: () => Promise<boolean>;
+		onCameraPreviewVisible?: (callback: (visible: boolean) => void) => () => void;
 		resizeCameraPreview?: (width: number) => Promise<void>;
 		hideCameraPreview?: () => Promise<void>;
 		beginCameraPreviewDrag?: () => void;
@@ -252,7 +256,10 @@ interface Window {
 			success: boolean;
 			error?: string;
 		}>;
-		stopNativeMacRecording: (discard?: boolean) => Promise<{
+		stopNativeMacRecording: (
+			discard?: boolean,
+			extras?: import("../src/lib/nativeMacRecording").NativeMacStopRecordingExtras,
+		) => Promise<{
 			success: boolean;
 			path?: string;
 			session?: import("../src/lib/recordingSession").RecordingSession;
@@ -262,6 +269,8 @@ interface Window {
 			warning?: string;
 			/** The stop failed and the recording was recovered from what was on disk. */
 			recovered?: boolean;
+			/** The camera was requested and started, but did not make it into the saved take. */
+			webcamDropped?: boolean;
 			error?: string;
 		}>;
 		attachNativeMacWebcamRecording: (payload: {

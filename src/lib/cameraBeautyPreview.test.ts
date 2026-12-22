@@ -11,6 +11,7 @@ describe("beautyPreviewFilter", () => {
 
 	it("uses the shared look's clamped amounts", () => {
 		const look = cameraLookFromRecordingPrefs({
+			camBeautyEnabled: true,
 			camBeautyBrighten: 3,
 			camBeautyTone: -1,
 			camBeautyClarity: 0.5,
