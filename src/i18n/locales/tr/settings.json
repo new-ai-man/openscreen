@@ -113,10 +113,20 @@
 		"magnifierPath": "Büyüteç yolu",
 		"magnifierAddKeyframe": "Anahtar kare ekle",
 		"magnifierClearPath": "Yolu temizle",
-		"magnifierPathHint": "Büyüteci istediği yere koyup anahtar kare ekleyin; başka bir anda tekrarlayarak hareket ettirin.",
+		"magnifierPathHint": "“Hareket yolunu başlat”a tıklayın, ardından önizlemede farklı anlarda merceği sürükleyin; ana kareler otomatik kaydedilir.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Anahtar kareyi kaldır",
-		"magnifierSeekInside": "Anahtar kare eklemeden önce oynatma başlığını büyüteç aralığına taşıyın."
+		"magnifierSeekInside": "Anahtar kare eklemeden önce oynatma başlığını büyüteç aralığına taşıyın.",
+		"timing": "Zamanlama",
+		"startTime": "Başlangıç",
+		"endTime": "Bitiş",
+		"duration": "Süre",
+		"timingHint": "Zamanlamayı değiştirmek için zaman çizelgesindeki çubuğun iki ucunu da sürükleyebilirsiniz.",
+		"positionSize": "Konum ve boyut",
+		"width": "Genişlik",
+		"height": "Yükseklik",
+		"startPath": "Hareket yolunu başlat",
+		"magnifierActiveHint": "Ana kareleri otomatik kaydetmek için merceği önizlemede sürükleyin. O ana gitmek için zaman çizelgesindeki bir eşkenar dörtgene tıklayın."
 	},
 	"effects": {
 		"watermark": "Watermark",

@@ -113,10 +113,20 @@
 		"magnifierPath": "Đường di chuyển",
 		"magnifierAddKeyframe": "Thêm khung hình khóa",
 		"magnifierClearPath": "Xóa đường đi",
-		"magnifierPathHint": "Đặt kính lúp vào vị trí mong muốn rồi thêm khung hình khóa; lặp lại ở thời điểm khác để nó di chuyển.",
+		"magnifierPathHint": "Nhấn “Bắt đầu đường di chuyển”, rồi kéo kính lúp trong khung xem trước ở các thời điểm khác nhau; khung hình khóa sẽ được ghi tự động.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Xóa khung hình khóa",
-		"magnifierSeekInside": "Hãy đưa con trỏ phát vào trong khoảng của kính lúp trước khi thêm khung hình khóa."
+		"magnifierSeekInside": "Hãy đưa con trỏ phát vào trong khoảng của kính lúp trước khi thêm khung hình khóa.",
+		"timing": "Thời lượng",
+		"startTime": "Bắt đầu",
+		"endTime": "Kết thúc",
+		"duration": "Độ dài",
+		"timingHint": "Bạn cũng có thể kéo hai đầu thanh trên dòng thời gian để đổi thời gian.",
+		"positionSize": "Vị trí và kích thước",
+		"width": "Chiều rộng",
+		"height": "Chiều cao",
+		"startPath": "Bắt đầu đường di chuyển",
+		"magnifierActiveHint": "Kéo kính lúp trong khung xem trước để tự động ghi khung hình khóa. Nhấn vào hình thoi trên dòng thời gian để nhảy tới thời điểm đó."
 	},
 	"effects": {
 		"watermark": "Watermark",

@@ -113,10 +113,20 @@
 		"magnifierPath": "Dráha lupy",
 		"magnifierAddKeyframe": "Přidat klíčový snímek",
 		"magnifierClearPath": "Vymazat dráhu",
-		"magnifierPathHint": "Umístěte lupu tam, kam patří, a přidejte klíčový snímek; zopakujte v jiném čase, aby se pohybovala.",
+		"magnifierPathHint": "Klikněte na „Spustit dráhu pohybu“ a pak v náhledu v různých časech táhněte lupou; klíčové snímky se zaznamenají automaticky.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Odebrat klíčový snímek",
-		"magnifierSeekInside": "Před přidáním klíčového snímku přesuňte přehrávací hlavu do rozsahu lupy."
+		"magnifierSeekInside": "Před přidáním klíčového snímku přesuňte přehrávací hlavu do rozsahu lupy.",
+		"timing": "Časování",
+		"startTime": "Začátek",
+		"endTime": "Konec",
+		"duration": "Délka",
+		"timingHint": "Čas můžete změnit i tažením obou konců pruhu na časové ose.",
+		"positionSize": "Poloha a velikost",
+		"width": "Šířka",
+		"height": "Výška",
+		"startPath": "Spustit dráhu pohybu",
+		"magnifierActiveHint": "Táhněte lupou v náhledu a klíčové snímky se zaznamenají automaticky. Kliknutím na kosočtverec na časové ose na daný okamžik přeskočíte."
 	},
 	"effects": {
 		"watermark": "Watermark",

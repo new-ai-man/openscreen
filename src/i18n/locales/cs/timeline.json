@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Vrstva anotace {{index}}",
 		"dragHint": "Tažením doleva nebo doprava posunete čas. Tažením nahoru nebo dolů změníte vrstvu; vyšší vrstvy jsou v popředí.",
+		"resizeHint": "Tažením úchytů na koncích upravíte časování.",
 		"caption": "Titulky",
 		"camera": "Kamera",
 		"video": "Klipy videa",

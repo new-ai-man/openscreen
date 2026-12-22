@@ -113,10 +113,20 @@
 		"magnifierPath": "Trajet de la loupe",
 		"magnifierAddKeyframe": "Ajouter une image clé",
 		"magnifierClearPath": "Effacer le trajet",
-		"magnifierPathHint": "Placez la loupe à l’endroit voulu puis ajoutez une image clé ; répétez à un autre instant pour la déplacer.",
+		"magnifierPathHint": "Cliquez sur « Démarrer le trajet », puis faites glisser la loupe dans l’aperçu à différents moments ; les images clés sont enregistrées automatiquement.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Supprimer l’image clé",
-		"magnifierSeekInside": "Avancez la tête de lecture dans la plage de la loupe avant d’ajouter une image clé."
+		"magnifierSeekInside": "Avancez la tête de lecture dans la plage de la loupe avant d’ajouter une image clé.",
+		"timing": "Minutage",
+		"startTime": "Début",
+		"endTime": "Fin",
+		"duration": "Durée",
+		"timingHint": "Vous pouvez aussi faire glisser les deux extrémités de la barre sur la timeline pour modifier le minutage.",
+		"positionSize": "Position et taille",
+		"width": "Largeur",
+		"height": "Hauteur",
+		"startPath": "Démarrer le trajet",
+		"magnifierActiveHint": "Faites glisser la loupe dans l’aperçu pour enregistrer automatiquement les images clés. Cliquez sur un losange de la timeline pour aller à ce moment."
 	},
 	"effects": {
 		"watermark": "Watermark",

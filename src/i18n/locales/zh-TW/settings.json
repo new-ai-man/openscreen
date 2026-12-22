@@ -113,10 +113,20 @@
 		"magnifierPath": "鏡片路徑",
 		"magnifierAddKeyframe": "新增關鍵影格",
 		"magnifierClearPath": "清除路徑",
-		"magnifierPathHint": "將鏡片移到想要的位置並新增關鍵影格；跳到另一時間重複操作即可讓鏡片移動。",
+		"magnifierPathHint": "點「開始移動路徑」，然後在預覽裡不同時間拖動鏡片，會自動記錄關鍵影格。",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "刪除關鍵影格",
-		"magnifierSeekInside": "新增關鍵影格前，請先將播放頭移到放大鏡的時間範圍內。"
+		"magnifierSeekInside": "新增關鍵影格前，請先將播放頭移到放大鏡的時間範圍內。",
+		"timing": "時間",
+		"startTime": "開始",
+		"endTime": "結束",
+		"duration": "時長",
+		"timingHint": "也可以拖曳時間軸上色條的兩端來改時間。",
+		"positionSize": "位置與大小",
+		"width": "寬度",
+		"height": "高度",
+		"startPath": "開始移動路徑",
+		"magnifierActiveHint": "在預覽裡拖動鏡片會自動記錄關鍵影格；點時間軸上的菱形可跳到那個時刻。"
 	},
 	"effects": {
 		"watermark": "浮水印",

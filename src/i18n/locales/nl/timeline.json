@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Annotatielaag {{index}}",
 		"dragHint": "Sleep naar links of rechts om in de tijd te verplaatsen. Sleep omhoog of omlaag om van laag te wisselen. Hogere lagen verschijnen bovenaan.",
+		"resizeHint": "Sleep de grepen aan de uiteinden om de timing te wijzigen.",
 		"caption": "Ondertitels",
 		"camera": "Camera",
 		"video": "Videoclips",

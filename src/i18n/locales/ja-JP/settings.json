@@ -113,10 +113,20 @@
 		"magnifierPath": "レンズの動き",
 		"magnifierAddKeyframe": "キーフレームを追加",
 		"magnifierClearPath": "パスをクリア",
-		"magnifierPathHint": "レンズを置きたい位置に合わせてキーフレームを追加し、別の時刻で繰り返すと移動します。",
+		"magnifierPathHint": "「移動パスを開始」を押し、プレビューで時間ごとにレンズをドラッグするとキーフレームが自動で記録されます。",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "キーフレームを削除",
-		"magnifierSeekInside": "キーフレームを追加する前に再生ヘッドを拡大鏡の範囲内へ移動してください。"
+		"magnifierSeekInside": "キーフレームを追加する前に再生ヘッドを拡大鏡の範囲内へ移動してください。",
+		"timing": "タイミング",
+		"startTime": "開始",
+		"endTime": "終了",
+		"duration": "長さ",
+		"timingHint": "タイムラインのバーの両端をドラッグしても時間を変更できます。",
+		"positionSize": "位置とサイズ",
+		"width": "幅",
+		"height": "高さ",
+		"startPath": "移動パスを開始",
+		"magnifierActiveHint": "プレビューでレンズをドラッグするとキーフレームが自動で記録されます。タイムラインのひし形をクリックするとその時点へ移動します。"
 	},
 	"effects": {
 		"watermark": "Watermark",

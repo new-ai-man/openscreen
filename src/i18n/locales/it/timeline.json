@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Livello annotazione {{index}}",
 		"dragHint": "Trascina a sinistra o destra per spostare nel tempo. Trascina in alto o in basso per cambiare livello; i livelli superiori appaiono davanti.",
+		"resizeHint": "Trascina le maniglie alle estremità per cambiare la tempistica.",
 		"caption": "Sottotitoli",
 		"camera": "Fotocamera",
 		"video": "Clip video",

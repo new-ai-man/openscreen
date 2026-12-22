@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Warstwa adnotacji {{index}}",
 		"dragHint": "Przeciągnij w lewo lub w prawo, aby przesunąć w czasie. Przeciągnij w górę lub w dół, aby zmienić warstwę; wyższe warstwy są na wierzchu.",
+		"resizeHint": "Przeciągnij uchwyty na końcach, aby zmienić czas.",
 		"caption": "Napisy",
 		"camera": "Kamera",
 		"video": "Klipy wideo",

@@ -113,10 +113,20 @@
 		"magnifierPath": "Ścieżka lupy",
 		"magnifierAddKeyframe": "Dodaj klatkę kluczową",
 		"magnifierClearPath": "Wyczyść ścieżkę",
-		"magnifierPathHint": "Ustaw lupę tam, gdzie ma być, i dodaj klatkę kluczową; powtórz w innym momencie, aby się poruszała.",
+		"magnifierPathHint": "Kliknij „Rozpocznij ścieżkę ruchu”, a następnie przeciągaj lupę w podglądzie w różnych momentach — klatki kluczowe zapiszą się automatycznie.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Usuń klatkę kluczową",
-		"magnifierSeekInside": "Przenieś głowicę odtwarzania w obręb lupy przed dodaniem klatki kluczowej."
+		"magnifierSeekInside": "Przenieś głowicę odtwarzania w obręb lupy przed dodaniem klatki kluczowej.",
+		"timing": "Czas",
+		"startTime": "Początek",
+		"endTime": "Koniec",
+		"duration": "Czas trwania",
+		"timingHint": "Możesz też przeciągać oba końce paska na osi czasu, aby zmienić czas.",
+		"positionSize": "Pozycja i rozmiar",
+		"width": "Szerokość",
+		"height": "Wysokość",
+		"startPath": "Rozpocznij ścieżkę ruchu",
+		"magnifierActiveHint": "Przeciągaj lupę w podglądzie, aby automatycznie zapisywać klatki kluczowe. Kliknij romb na osi czasu, aby przejść do tego momentu."
 	},
 	"effects": {
 		"watermark": "Watermark",

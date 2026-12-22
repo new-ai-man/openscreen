@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Capa de anotación {{index}}",
 		"dragHint": "Arrastra a izquierda o derecha para cambiar el tiempo. Arrastra arriba o abajo para cambiar de capa; las capas superiores aparecen delante.",
+		"resizeHint": "Arrastra los tiradores de los extremos para cambiar el tiempo.",
 		"caption": "Subtítulos",
 		"camera": "Cámara",
 		"video": "Clips de vídeo",

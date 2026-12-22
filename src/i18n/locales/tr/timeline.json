@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Açıklama katmanı {{index}}",
 		"dragHint": "Zamanı değiştirmek için sola veya sağa sürükleyin. Katmanı değiştirmek için yukarı veya aşağı sürükleyin; üst katmanlar önde görünür.",
+		"resizeHint": "Zamanlamayı değiştirmek için uçlardaki tutamaçları sürükleyin.",
 		"caption": "Altyazılar",
 		"camera": "Kamera",
 		"video": "Video klipleri",

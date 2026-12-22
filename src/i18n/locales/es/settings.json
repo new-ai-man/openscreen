@@ -113,10 +113,20 @@
 		"magnifierPath": "Trayecto de la lupa",
 		"magnifierAddKeyframe": "Añadir fotograma clave",
 		"magnifierClearPath": "Borrar trayecto",
-		"magnifierPathHint": "Coloca la lupa donde deba estar y añade un fotograma clave; repite en otro momento para que se desplace.",
+		"magnifierPathHint": "Haz clic en «Iniciar ruta de movimiento» y arrastra la lupa en la vista previa en distintos momentos; los fotogramas clave se registran automáticamente.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Quitar fotograma clave",
-		"magnifierSeekInside": "Mueve el cabezal dentro del intervalo de la lupa antes de añadir un fotograma clave."
+		"magnifierSeekInside": "Mueve el cabezal dentro del intervalo de la lupa antes de añadir un fotograma clave.",
+		"timing": "Tiempo",
+		"startTime": "Inicio",
+		"endTime": "Fin",
+		"duration": "Duración",
+		"timingHint": "También puedes arrastrar los extremos de la barra en la línea de tiempo para cambiar el tiempo.",
+		"positionSize": "Posición y tamaño",
+		"width": "Ancho",
+		"height": "Alto",
+		"startPath": "Iniciar ruta de movimiento",
+		"magnifierActiveHint": "Arrastra la lupa en la vista previa para registrar fotogramas clave automáticamente. Haz clic en un rombo de la línea de tiempo para saltar a ese momento."
 	},
 	"effects": {
 		"watermark": "Watermark",

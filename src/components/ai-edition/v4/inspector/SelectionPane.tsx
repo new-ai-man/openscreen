@@ -15,7 +15,7 @@ import {
 	Undo2,
 	ZoomIn,
 } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	DEFAULT_MAGNIFIER_DATA,
@@ -29,8 +29,10 @@ import {
 } from "@/components/video-editor/types";
 import { useScopedT } from "@/contexts/I18nContext";
 import { setTextPlate, type TextPlate, textPlateOf } from "@/lib/ai-edition/annotations/background";
+import { editBoxGeometry } from "@/lib/ai-edition/annotations/boxGeometry";
 import {
 	magnifierCenterAt,
+	magnifierPathKeyframes,
 	magnifierTimeFraction,
 	removeMagnifierKeyframe,
 	upsertMagnifierKeyframe,
@@ -85,6 +87,89 @@ import { PANE_BUTTON, paneHeader, paneRow, paneStack } from "./primitives";
 import { ShaderEffectPane } from "./ShaderEffectPane";
 
 type TimelineApi = ReturnType<typeof useTimeline>;
+
+const MIN_ANNOTATION_SPAN_SEC = 0.05;
+
+function formatNumericField(value: number): string {
+	if (!Number.isFinite(value)) return "0";
+	return String(Math.round(value * 100) / 100);
+}
+
+/** Compact numeric field for the inspector: keeps a draft while typing and commits once on
+ *  blur/Enter, so each edit is one history step instead of one per keystroke. */
+function NumericField({
+	label,
+	value,
+	min,
+	max,
+	suffix,
+	onCommit,
+}: {
+	label: string;
+	value: number;
+	min: number;
+	max: number;
+	suffix?: string;
+	onCommit: (value: number) => void;
+}) {
+	const [draft, setDraft] = useState(() => formatNumericField(value));
+	useEffect(() => {
+		setDraft(formatNumericField(value));
+	}, [value]);
+	const commit = () => {
+		const parsed = Number(draft.trim().replace(",", "."));
+		if (!Number.isFinite(parsed)) {
+			setDraft(formatNumericField(value));
+			return;
+		}
+		const next = Math.min(max, Math.max(min, parsed));
+		setDraft(formatNumericField(next));
+		if (Math.abs(next - value) > 0.001) onCommit(next);
+	};
+	return (
+		<label
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				gap: 4,
+				minWidth: 0,
+				fontSize: 11,
+				color: "var(--muted)",
+			}}
+		>
+			<span>{label}</span>
+			<div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+				<input
+					type="text"
+					inputMode="decimal"
+					aria-label={label}
+					value={draft}
+					onChange={(e) => setDraft(e.target.value)}
+					onFocus={(e) => e.currentTarget.select()}
+					onBlur={commit}
+					onKeyDown={(e) => {
+						if (e.key === "Enter") {
+							e.preventDefault();
+							e.currentTarget.blur();
+						}
+					}}
+					className={shell.control}
+					style={{
+						width: "100%",
+						minWidth: 0,
+						height: 30,
+						padding: "0 6px",
+						textAlign: "right",
+						fontVariantNumeric: "tabular-nums",
+					}}
+				/>
+				{suffix ? (
+					<span style={{ flex: "none", minWidth: suffix === "s" ? 8 : 12 }}>{suffix}</span>
+				) : null}
+			</div>
+		</label>
+	);
+}
 
 export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () => void }) {
 	const ts = useScopedT("settings");
@@ -337,8 +422,81 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 		const redactionStrength = redactionStrengthPercent(blur);
 		const redactionDefault = redactionStrengthPercent({ ...BLUR_DEFAULTS, type: blurType });
 		const shapeAspectOf = (id: string) => {
-			if (region.type === "spotlight" && region.space === "frame") return frameAspect;
+			if (
+				(region.type === "spotlight" || region.type === "magnifier") &&
+				region.space === "frame"
+			) {
+				return frameAspect;
+			}
 			return footageAspectOf(id);
+		};
+		const startSec = region.startMs / 1000;
+		const endSec = region.endMs / 1000;
+		const isBoxedEffect =
+			region.type === "blur" || region.type === "spotlight" || region.type === "magnifier";
+		const isCircleEffect =
+			(region.type === "spotlight" && spotlight.shape === "circle") ||
+			(region.type === "magnifier" && magnifier.shape === "circle") ||
+			(region.type === "blur" && blur.shape === "circle");
+		const circleAspect = isCircleEffect ? shapeAspectOf(region.id) : null;
+		const updateSpan = (field: "start" | "end" | "duration", next: number) => {
+			let start = startSec;
+			let end = endSec;
+			if (field === "start") start = next;
+			else if (field === "end") end = next;
+			else end = start + next;
+			const safeStart = Math.max(0, start);
+			const safeEnd = Math.max(safeStart + MIN_ANNOTATION_SPAN_SEC, end);
+			void tl.updateAnnotationSpan(
+				region.id,
+				Math.round(safeStart * 1000),
+				Math.round(safeEnd * 1000),
+			);
+		};
+		const updateGeometry = (field: "x" | "y" | "width" | "height", next: number) => {
+			const box = editBoxGeometry(
+				{ position: region.position, size: region.size },
+				field,
+				next,
+				circleAspect,
+			);
+			tl.updateAnnotationLive(region.id, box);
+			void tl.commitAnnotationChange();
+		};
+		const startMagnifierMotion = () => {
+			tl.updateAnnotationLive(region.id, {
+				magnifierData: {
+					...magnifier,
+					keyframes: magnifierPathKeyframes(magnifier, {
+						position: region.position,
+						size: region.size,
+					}),
+				},
+			});
+			void tl.commitAnnotationChange();
+		};
+		const addMagnifierKeyframe = () => {
+			const now = useProjectStore.getState().currentTimeSec;
+			const safeEnd = Math.max(startSec, endSec - MIN_ANNOTATION_SPAN_SEC);
+			const atSec = Math.min(Math.max(now, startSec), safeEnd);
+			if (Math.abs(atSec - now) > 0.0005) tl.setCurrentTime(atSec);
+			const center = magnifierCenterAt(
+				magnifier,
+				{ position: region.position, size: region.size },
+				atSec,
+				startSec,
+				endSec,
+			);
+			const keyframes = upsertMagnifierKeyframe(
+				magnifier,
+				magnifierTimeFraction(atSec, startSec, endSec),
+				center.x,
+				center.y,
+			);
+			tl.updateAnnotationLive(region.id, {
+				magnifierData: { ...magnifier, keyframes },
+			});
+			void tl.commitAnnotationChange();
 		};
 		return (
 			<div style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
@@ -400,6 +558,91 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 							}}
 						/>,
 					)}
+					{paneStack(
+						ts("annotation.timing"),
+						<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+							<div
+								style={{
+									display: "grid",
+									gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+									gap: 8,
+								}}
+							>
+								<NumericField
+									label={ts("annotation.startTime")}
+									value={startSec}
+									min={0}
+									max={Math.max(0, endSec - MIN_ANNOTATION_SPAN_SEC)}
+									suffix="s"
+									onCommit={(next) => updateSpan("start", next)}
+								/>
+								<NumericField
+									label={ts("annotation.endTime")}
+									value={endSec}
+									min={startSec + MIN_ANNOTATION_SPAN_SEC}
+									max={99999}
+									suffix="s"
+									onCommit={(next) => updateSpan("end", next)}
+								/>
+								<NumericField
+									label={ts("annotation.duration")}
+									value={Math.max(0, endSec - startSec)}
+									min={MIN_ANNOTATION_SPAN_SEC}
+									max={99999}
+									suffix="s"
+									onCommit={(next) => updateSpan("duration", next)}
+								/>
+							</div>
+							<p className={shell.hint} style={{ margin: 0 }}>
+								{ts("annotation.timingHint")}
+							</p>
+						</div>,
+					)}
+					{isBoxedEffect
+						? paneStack(
+								ts("annotation.positionSize"),
+								<div
+									style={{
+										display: "grid",
+										gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+										gap: 8,
+									}}
+								>
+									<NumericField
+										label="X"
+										value={region.position.x}
+										min={0}
+										max={100}
+										suffix="%"
+										onCommit={(next) => updateGeometry("x", next)}
+									/>
+									<NumericField
+										label="Y"
+										value={region.position.y}
+										min={0}
+										max={100}
+										suffix="%"
+										onCommit={(next) => updateGeometry("y", next)}
+									/>
+									<NumericField
+										label={ts("annotation.width")}
+										value={region.size.width}
+										min={1}
+										max={100}
+										suffix="%"
+										onCommit={(next) => updateGeometry("width", next)}
+									/>
+									<NumericField
+										label={ts("annotation.height")}
+										value={region.size.height}
+										min={1}
+										max={100}
+										suffix="%"
+										onCommit={(next) => updateGeometry("height", next)}
+									/>
+								</div>,
+							)
+						: null}
 					{region.type === "text" ? (
 						<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
 							<span style={{ fontSize: 13, color: "var(--fg-2)", fontWeight: 500 }}>
@@ -640,61 +883,51 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 							{paneStack(
 								ts("annotation.magnifierPath"),
 								<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-									<div style={{ display: "flex", gap: 6 }}>
-										<button
-											type="button"
-											className={PANE_BUTTON}
-											style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
-											onClick={() => {
-												const now = useProjectStore.getState().currentTimeSec;
-												const start = region.startMs / 1000;
-												const end = region.endMs / 1000;
-												if (now < start - 0.001 || now > end + 0.001) {
-													toast.error(ts("annotation.magnifierSeekInside"));
-													return;
-												}
-												const center = magnifierCenterAt(
-													magnifier,
-													{ position: region.position, size: region.size },
-													now,
-													start,
-													end,
-												);
-												const keyframes = upsertMagnifierKeyframe(
-													magnifier,
-													magnifierTimeFraction(now, start, end),
-													center.x,
-													center.y,
-												);
-												tl.updateAnnotationLive(region.id, {
-													magnifierData: { ...magnifier, keyframes },
-												});
-												void tl.commitAnnotationChange();
-											}}
-										>
-											<Plus size={13} />
-											{ts("annotation.magnifierAddKeyframe")}
-										</button>
-										{magnifierKeyframes.length > 0 ? (
+									<div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+										{magnifierKeyframes.length === 0 ? (
 											<button
 												type="button"
-												className={PANE_BUTTON}
-												onClick={() => {
-													tl.updateAnnotationLive(region.id, {
-														magnifierData: { ...magnifier, keyframes: [] },
-													});
-													void tl.commitAnnotationChange();
-												}}
+												className={`${shell.btn} ${shell.btnPrimary}`}
+												style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+												onClick={startMagnifierMotion}
 											>
-												{ts("annotation.magnifierClearPath")}
+												<MapPin size={13} />
+												{ts("annotation.startPath")}
 											</button>
-										) : null}
+										) : (
+											<>
+												<button
+													type="button"
+													className={PANE_BUTTON}
+													style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+													onClick={addMagnifierKeyframe}
+												>
+													<Plus size={13} />
+													{ts("annotation.magnifierAddKeyframe")}
+												</button>
+												<button
+													type="button"
+													className={PANE_BUTTON}
+													onClick={() => {
+														tl.updateAnnotationLive(region.id, {
+															magnifierData: { ...magnifier, keyframes: [] },
+														});
+														void tl.commitAnnotationChange();
+													}}
+												>
+													{ts("annotation.magnifierClearPath")}
+												</button>
+											</>
+										)}
 									</div>
-									{magnifierKeyframes.length === 0 ? (
-										<p className={shell.hint} style={{ margin: 0 }}>
-											{ts("annotation.magnifierPathHint")}
-										</p>
-									) : (
+									<p className={shell.hint} style={{ margin: 0 }}>
+										{ts(
+											magnifierKeyframes.length === 0
+												? "annotation.magnifierPathHint"
+												: "annotation.magnifierActiveHint",
+										)}
+									</p>
+									{magnifierKeyframes.length > 0 ? (
 										<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
 											{magnifierKeyframes.map((keyframe, index) => {
 												const atSec =
@@ -743,7 +976,7 @@ export function SelectionPane({ tl, onClose }: { tl: TimelineApi; onClose: () =>
 												);
 											})}
 										</div>
-									)}
+									) : null}
 								</div>,
 							)}
 						</>

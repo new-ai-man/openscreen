@@ -1,5 +1,7 @@
 import type { MagnifierData, MagnifierKeyframe } from "@/components/video-editor/types";
 
+type MagnifierKeyframes = Pick<MagnifierData, "keyframes">;
+
 export interface MagnifierBox {
 	position: { x: number; y: number };
 	size: { width: number; height: number };
@@ -18,7 +20,7 @@ export function magnifierTimeFraction(timeSec: number, startSec: number, endSec:
  * with keyframes it follows the same sorted linear interpolation as the native compositor.
  */
 export function magnifierCenterAt(
-	data: MagnifierData | undefined,
+	data: MagnifierKeyframes | undefined,
 	box: MagnifierBox,
 	timeSec: number,
 	startSec: number,
@@ -49,7 +51,7 @@ export function magnifierCenterAt(
 
 /** Add or replace a keyframe at `t` (0..1), keeping the path sorted and bounded. */
 export function upsertMagnifierKeyframe(
-	data: MagnifierData | undefined,
+	data: MagnifierKeyframes | undefined,
 	t: number,
 	x: number,
 	y: number,
@@ -64,8 +66,19 @@ export function upsertMagnifierKeyframe(
 	return next.sort((a, b) => a.t - b.t).slice(-24);
 }
 
+/** Two equal end keyframes at the box centre: the "start motion path" action. */
+export function magnifierPathKeyframes(
+	data: MagnifierKeyframes,
+	box: MagnifierBox,
+): MagnifierKeyframe[] {
+	const centreX = box.position.x + box.size.width / 2;
+	const centreY = box.position.y + box.size.height / 2;
+	const withStart = upsertMagnifierKeyframe(data, 0, centreX, centreY);
+	return upsertMagnifierKeyframe({ ...data, keyframes: withStart }, 1, centreX, centreY);
+}
+
 export function removeMagnifierKeyframe(
-	data: MagnifierData | undefined,
+	data: MagnifierKeyframes | undefined,
 	index: number,
 ): MagnifierKeyframe[] {
 	return (data?.keyframes ?? []).filter((_, at) => at !== index);

@@ -113,10 +113,20 @@
 		"magnifierPath": "렌즈 경로",
 		"magnifierAddKeyframe": "키프레임 추가",
 		"magnifierClearPath": "경로 지우기",
-		"magnifierPathHint": "렌즈를 원하는 위치에 놓고 키프레임을 추가한 뒤 다른 시점에서 반복하면 이동합니다.",
+		"magnifierPathHint": "'이동 경로 시작'을 누른 뒤 미리보기에서 시간대별로 렌즈를 드래그하면 키프레임이 자동으로 기록됩니다.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "키프레임 삭제",
-		"magnifierSeekInside": "키프레임을 추가하기 전에 재생 헤드를 돋보기 구간 안으로 옮기세요."
+		"magnifierSeekInside": "키프레임을 추가하기 전에 재생 헤드를 돋보기 구간 안으로 옮기세요.",
+		"timing": "타이밍",
+		"startTime": "시작",
+		"endTime": "종료",
+		"duration": "길이",
+		"timingHint": "타임라인 막대의 양 끝을 드래그해도 시간을 바꿀 수 있습니다.",
+		"positionSize": "위치 및 크기",
+		"width": "너비",
+		"height": "높이",
+		"startPath": "이동 경로 시작",
+		"magnifierActiveHint": "미리보기에서 렌즈를 드래그하면 키프레임이 자동 기록됩니다. 타임라인의 다이아몬드를 클릭하면 그 시점으로 이동합니다."
 	},
 	"effects": {
 		"watermark": "Watermark",

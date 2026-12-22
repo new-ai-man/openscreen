@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Lớp chú thích {{index}}",
 		"dragHint": "Kéo sang trái hoặc phải để di chuyển theo thời gian. Kéo lên hoặc xuống để đổi lớp; lớp cao hơn hiển thị phía trước.",
+		"resizeHint": "Kéo tay nắm ở hai đầu để đổi thời gian.",
 		"caption": "Phụ đề",
 		"camera": "Camera",
 		"video": "Đoạn video",

@@ -113,10 +113,20 @@
 		"magnifierPath": "Lens path",
 		"magnifierAddKeyframe": "Add keyframe",
 		"magnifierClearPath": "Clear path",
-		"magnifierPathHint": "Move the lens where it should be, then add a keyframe; seek elsewhere and repeat to make it travel.",
+		"magnifierPathHint": "Click Start motion path, then drag the lens in the preview at different times; it records keyframes automatically.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Remove keyframe",
-		"magnifierSeekInside": "Move the playhead inside the magnifier before adding a keyframe."
+		"magnifierSeekInside": "Move the playhead inside the magnifier before adding a keyframe.",
+		"timing": "Timing",
+		"startTime": "Start",
+		"endTime": "End",
+		"duration": "Duration",
+		"timingHint": "You can also drag either end of the bar on the timeline to retime it.",
+		"positionSize": "Position & size",
+		"width": "Width",
+		"height": "Height",
+		"startPath": "Start motion path",
+		"magnifierActiveHint": "Drag the lens in the preview to record keyframes automatically. Click a diamond on the timeline to jump to that moment."
 	},
 	"effects": {
 		"watermark": "Watermark",

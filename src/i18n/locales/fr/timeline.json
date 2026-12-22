@@ -146,6 +146,7 @@
 	"tracks": {
 		"annotation": "Calque d’annotation {{index}}",
 		"dragHint": "Glissez à gauche ou à droite pour déplacer dans le temps. Glissez vers le haut ou le bas pour changer de calque ; les calques supérieurs apparaissent devant.",
+		"resizeHint": "Faites glisser les poignées aux extrémités pour modifier le minutage.",
 		"caption": "Sous-titres",
 		"camera": "Caméra",
 		"video": "Clips vidéo",

@@ -575,6 +575,8 @@ export interface LanePill {
 	/** Annotation lanes split into annotations and privacy (blur/spotlight). */
 	privacy?: boolean;
 	privacyType?: "blur" | "spotlight";
+	/** Absolute times (timeline seconds) of magnifier path keyframes, for the diamond markers. */
+	magnifierKeyframes?: number[];
 }
 
 export function LayoutChangeMenu({ tl, onClose }: { tl: TimelineApi; onClose: () => void }) {

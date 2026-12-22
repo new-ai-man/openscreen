@@ -113,10 +113,20 @@
 		"magnifierPath": "Loepspad",
 		"magnifierAddKeyframe": "Sleutelframe toevoegen",
 		"magnifierClearPath": "Pad wissen",
-		"magnifierPathHint": "Zet de loep waar hij moet staan en voeg een sleutelframe toe; herhaal op een ander moment om hem te laten bewegen.",
+		"magnifierPathHint": "Klik op ‘Bewegingspad starten’ en sleep de loep in het voorbeeld op verschillende momenten; sleutelframes worden automatisch opgenomen.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Sleutelframe verwijderen",
-		"magnifierSeekInside": "Zet de afspeelkop binnen het bereik van de loep voordat je een sleutelframe toevoegt."
+		"magnifierSeekInside": "Zet de afspeelkop binnen het bereik van de loep voordat je een sleutelframe toevoegt.",
+		"timing": "Timing",
+		"startTime": "Start",
+		"endTime": "Einde",
+		"duration": "Duur",
+		"timingHint": "Je kunt ook beide uiteinden van de balk op de tijdlijn slepen om de timing te wijzigen.",
+		"positionSize": "Positie en grootte",
+		"width": "Breedte",
+		"height": "Hoogte",
+		"startPath": "Bewegingspad starten",
+		"magnifierActiveHint": "Sleep de loep in het voorbeeld om automatisch sleutelframes op te nemen. Klik op een ruit op de tijdlijn om naar dat moment te springen."
 	},
 	"effects": {
 		"watermark": "Watermark",

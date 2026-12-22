@@ -395,36 +395,49 @@ export function V4Timeline({
 	// PROPERTIES are equal and whose spans touch render as ONE pill, however they came to be
 	// adjacent. Annotations can overlap on separate tracks; other modifiers repel on edit.
 	// Trims obey the same rule with an empty property set, so they always merge.
-	const allAnnPills: LanePill[] = useMemo(
-		() =>
-			annotationTrackPills(tl.annotationRegions).map((p) => {
-				const privacy = p.member.type === "blur" || p.member.type === "spotlight";
-				return {
-					id: p.id,
-					kind: "annotation" as const,
-					start: p.start,
-					end: p.end,
-					label:
-						p.member.type === "spotlight"
-							? t("toolbar.spotlightLabel")
-							: p.member.type === "blur"
-								? t("toolbar.blurLabel")
-								: p.member.type === "magnifier"
-									? t("toolbar.magnifierLabel")
-									: (p.member.type === "text"
-											? p.member.content || p.member.textContent
-											: ""
-										)?.trim() || t("toolbar.newAnnotation"),
-					sourceIds: p.ids,
-					layer: p.layer,
-					stackOrder: p.stackOrder,
-					privacy,
-					privacyType:
-						p.member.type === "spotlight" || p.member.type === "blur" ? p.member.type : undefined,
-				};
-			}),
-		[tl.annotationRegions, t],
-	);
+	const allAnnPills: LanePill[] = useMemo(() => {
+		const regionsById = new Map(tl.annotationRegions.map((region) => [region.id, region]));
+		return annotationTrackPills(tl.annotationRegions).map((p) => {
+			const privacy = p.member.type === "blur" || p.member.type === "spotlight";
+			let magnifierKeyframes: number[] | undefined;
+			if (p.member.type === "magnifier") {
+				const times = new Set<number>();
+				for (const id of p.ids) {
+					const region = regionsById.get(id);
+					const startSec = (region?.startMs ?? 0) / 1000;
+					const spanSec = ((region?.endMs ?? 0) - (region?.startMs ?? 0)) / 1000;
+					for (const keyframe of region?.magnifierData?.keyframes ?? []) {
+						times.add(Math.round((startSec + keyframe.t * spanSec) * 1000) / 1000);
+					}
+				}
+				magnifierKeyframes = [...times].sort((a, b) => a - b);
+			}
+			return {
+				id: p.id,
+				kind: "annotation" as const,
+				start: p.start,
+				end: p.end,
+				label:
+					p.member.type === "spotlight"
+						? t("toolbar.spotlightLabel")
+						: p.member.type === "blur"
+							? t("toolbar.blurLabel")
+							: p.member.type === "magnifier"
+								? t("toolbar.magnifierLabel")
+								: (p.member.type === "text"
+										? p.member.content || p.member.textContent
+										: ""
+									)?.trim() || t("toolbar.newAnnotation"),
+				sourceIds: p.ids,
+				layer: p.layer,
+				stackOrder: p.stackOrder,
+				privacy,
+				privacyType:
+					p.member.type === "spotlight" || p.member.type === "blur" ? p.member.type : undefined,
+				magnifierKeyframes,
+			};
+		});
+	}, [tl.annotationRegions, t]);
 	const annPills = useMemo(() => allAnnPills.filter((p) => !p.privacy), [allAnnPills]);
 	const privacyPills = useMemo(() => allAnnPills.filter((p) => p.privacy), [allAnnPills]);
 	const savedAnnotationRows = useMemo(() => packRegionRows(annPills), [annPills]);
@@ -637,6 +650,8 @@ export function V4Timeline({
 		end: number;
 		drop?: AnnotationTrackDrop;
 		layers?: Map<string, number>;
+		tipX?: number;
+		tipY?: number;
 	} | null>(null);
 	const activePillDragRef = useRef<{
 		id: string;
@@ -645,6 +660,8 @@ export function V4Timeline({
 		end: number;
 		drop?: AnnotationTrackDrop;
 		layers?: Map<string, number>;
+		tipX?: number;
+		tipY?: number;
 	} | null>(null);
 
 	// A merged pill can be several regions that merely match (#1017), and an edit must reach
@@ -669,9 +686,24 @@ export function V4Timeline({
 				.sort((a, b) => b.startMs - a.startMs);
 			const id = pointed?.id ?? pill.id;
 			tl.selectRegion(pill.kind, id, { additive });
+			if (pill.kind === "annotation") {
+				const region = tl.annotationRegions.find((r) => r.id === id);
+				if (region) {
+					const start = region.startMs / 1000;
+					const end = region.endMs / 1000;
+					const now = useProjectStore.getState().currentTimeSec;
+					if (now < start - 0.001 || now > end + 0.001) {
+						const target =
+							atSec !== undefined && atSec >= start && atSec <= end
+								? atSec
+								: Math.min(Math.max(now, start), Math.max(start, end - 0.001));
+						setCurrentTime(target);
+					}
+				}
+			}
 			return id;
 		},
-		[tl],
+		[tl, setCurrentTime],
 	);
 
 	// Drag a lane pill to move it (mode "move", keeps duration) or resize one
@@ -796,7 +828,16 @@ export function V4Timeline({
 				const layers = drop
 					? annotationDropLayers(lanePills, pill.id, { start: ns, end: ne }, drop, laneRows)
 					: undefined;
-				const nextState = { id: pill.id, kind: pill.kind, start: ns, end: ne, drop, layers };
+				const nextState = {
+					id: pill.id,
+					kind: pill.kind,
+					start: ns,
+					end: ne,
+					drop,
+					layers,
+					tipX: ev.clientX,
+					tipY: ev.clientY,
+				};
 				activePillDragRef.current = nextState;
 				setActivePillDrag(nextState);
 			};
@@ -1564,7 +1605,7 @@ export function V4Timeline({
 				// output duration and can be cut off well above that width, so it always repeats.
 				title={
 					p.kind === "annotation"
-						? `${p.label} — ${t("tracks.dragHint")}`
+						? `${p.label} · ${formatSec(p.start)}–${formatSec(p.end)} (${formatSec(Math.max(0, p.end - p.start))}) — ${t("tracks.dragHint")} ${t("tracks.resizeHint")}`
 						: seg.showContent && roomForLabel && p.kind !== "speed"
 							? undefined
 							: p.label
@@ -1591,6 +1632,29 @@ export function V4Timeline({
 						<span className={styles.lanePillLabel}>{p.label}</span>
 					</>
 				) : null}
+				{seg.interactive
+					? p.magnifierKeyframes?.map((keyframeSec) => {
+							const span = Math.max(0.001, p.end - p.start);
+							const pct = ((keyframeSec - p.start) / span) * 100;
+							if (pct < -0.5 || pct > 100.5) return null;
+							return (
+								<button
+									key={`kf-${keyframeSec}`}
+									type="button"
+									className={styles.laneKeyframe}
+									style={{ left: `clamp(7px, ${pct}%, calc(100% - 7px))` }}
+									title={`${t("toolbar.magnifierLabel")} · ${formatSec(keyframeSec)}`}
+									aria-label={`${t("toolbar.magnifierLabel")} · ${formatSec(keyframeSec)}`}
+									onPointerDown={(e) => e.stopPropagation()}
+									onClick={(e) => {
+										e.stopPropagation();
+										selectPill(p, e.shiftKey, keyframeSec);
+										setCurrentTime(keyframeSec);
+									}}
+								/>
+							);
+						})
+					: null}
 				{seg.interactive ? (
 					<span
 						className={styles.lanePillHandle}
@@ -2767,6 +2831,17 @@ export function V4Timeline({
 			    sits inside the zoomed canvas transform, which would scale a chip placed
 			    there. `in -> out / length` — 0:00.0 and out = length are the boundary
 			    states, self-evident without copy, which is why this adds no locale key. */}
+			{activePillDrag?.tipX !== undefined && activePillDrag.tipY !== undefined ? (
+				<div
+					className={styles.tlDragTip}
+					style={{ left: activePillDrag.tipX, top: activePillDrag.tipY }}
+				>
+					{formatSec(activePillDrag.start)} → {formatSec(activePillDrag.end)}
+					{activePillDrag.end > activePillDrag.start
+						? ` / ${formatSec(activePillDrag.end - activePillDrag.start)}`
+						: ""}
+				</div>
+			) : null}
 			{audioDragTip ? (
 				<div className={styles.tlDragTip} style={{ left: audioDragTip.x, top: audioDragTip.y }}>
 					{formatSec(audioDragTip.inSec)} → {formatSec(audioDragTip.outSec)}

@@ -113,10 +113,20 @@
 		"magnifierPath": "Trajeto da lupa",
 		"magnifierAddKeyframe": "Adicionar quadro-chave",
 		"magnifierClearPath": "Limpar trajeto",
-		"magnifierPathHint": "Posicione a lupa onde ela deve ficar e adicione um quadro-chave; repita em outro momento para fazê-la se mover.",
+		"magnifierPathHint": "Clique em “Iniciar caminho de movimento” e arraste a lupa na prévia em momentos diferentes; os quadros-chave são gravados automaticamente.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Remover quadro-chave",
-		"magnifierSeekInside": "Mova o indicador de reprodução para dentro do intervalo da lupa antes de adicionar um quadro-chave."
+		"magnifierSeekInside": "Mova o indicador de reprodução para dentro do intervalo da lupa antes de adicionar um quadro-chave.",
+		"timing": "Tempo",
+		"startTime": "Início",
+		"endTime": "Fim",
+		"duration": "Duração",
+		"timingHint": "Você também pode arrastar as duas pontas da barra na linha do tempo para alterar o tempo.",
+		"positionSize": "Posição e tamanho",
+		"width": "Largura",
+		"height": "Altura",
+		"startPath": "Iniciar caminho de movimento",
+		"magnifierActiveHint": "Arraste a lupa na prévia para gravar quadros-chave automaticamente. Clique em um losango na linha do tempo para ir até aquele momento."
 	},
 	"effects": {
 		"watermark": "Watermark",

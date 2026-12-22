@@ -612,6 +612,37 @@ describe("V4Timeline lane pills", () => {
 		});
 		expect(pill.className).toContain("lanePillSel");
 	});
+
+	it("draws magnifier path keyframes on the pill and seeks to a clicked one", () => {
+		const { tl, setCurrentTime } = renderTimeline(undefined, undefined, undefined, undefined, {
+			annotationRegions: [
+				{
+					id: "mag",
+					type: "magnifier",
+					startMs: 10_000,
+					endMs: 20_000,
+					magnifierData: {
+						shape: "circle",
+						zoom: 2.2,
+						keyframes: [
+							{ t: 0, x: 50, y: 50 },
+							{ t: 0.5, x: 20, y: 30 },
+							{ t: 1, x: 80, y: 70 },
+						],
+					},
+				},
+			],
+		});
+		const diamonds = Array.from(
+			document.querySelectorAll<HTMLButtonElement>(
+				'[data-region-id="mag"] button[class*="laneKeyframe"]',
+			),
+		);
+		expect(diamonds).toHaveLength(3);
+		fireEvent.click(diamonds[1]);
+		expect(tl.selectRegion).toHaveBeenLastCalledWith("annotation", "mag", { additive: false });
+		expect(setCurrentTime).toHaveBeenLastCalledWith(15);
+	});
 });
 
 describe("V4Timeline effects lane", () => {

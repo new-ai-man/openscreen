@@ -113,10 +113,20 @@
 		"magnifierPath": "Lupenpfad",
 		"magnifierAddKeyframe": "Schlüsselbild hinzufügen",
 		"magnifierClearPath": "Pfad löschen",
-		"magnifierPathHint": "Linse an die gewünschte Stelle setzen und ein Schlüsselbild hinzufügen; an anderer Stelle wiederholen, damit sie wandert.",
+		"magnifierPathHint": "Klicke auf „Bewegungspfad starten“ und ziehe die Linse in der Vorschau zu verschiedenen Zeitpunkten; Schlüsselbilder werden automatisch aufgezeichnet.",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "Schlüsselbild entfernen",
-		"magnifierSeekInside": "Bewege den Abspielkopf vor dem Hinzufügen eines Schlüsselbilds in den Bereich der Lupe."
+		"magnifierSeekInside": "Bewege den Abspielkopf vor dem Hinzufügen eines Schlüsselbilds in den Bereich der Lupe.",
+		"timing": "Timing",
+		"startTime": "Start",
+		"endTime": "Ende",
+		"duration": "Dauer",
+		"timingHint": "Du kannst auch beide Enden des Balkens auf der Timeline ziehen, um die Zeit zu ändern.",
+		"positionSize": "Position & Größe",
+		"width": "Breite",
+		"height": "Höhe",
+		"startPath": "Bewegungspfad starten",
+		"magnifierActiveHint": "Ziehe die Linse in der Vorschau, um automatisch Schlüsselbilder aufzuzeichnen. Klicke auf ein Rautensymbol auf der Timeline, um zu diesem Zeitpunkt zu springen."
 	},
 	"effects": {
 		"watermark": "Watermark",

@@ -113,10 +113,20 @@
 		"magnifierPath": "镜片路径",
 		"magnifierAddKeyframe": "添加关键帧",
 		"magnifierClearPath": "清除路径",
-		"magnifierPathHint": "把镜片移到想要的位置并添加关键帧；跳到另一时间重复操作即可让镜片移动。",
+		"magnifierPathHint": "点“开始移动路径”，然后在预览里不同时间拖动镜片，会自动记录关键帧。",
 		"magnifierKeyframe": "{{time}} · {{percent}}%",
 		"magnifierRemoveKeyframe": "删除关键帧",
-		"magnifierSeekInside": "添加关键帧前，请先把播放头移到放大镜的时间段内。"
+		"magnifierSeekInside": "添加关键帧前，请先把播放头移到放大镜的时间段内。",
+		"timing": "时间",
+		"startTime": "开始",
+		"endTime": "结束",
+		"duration": "时长",
+		"timingHint": "也可以拖动时间轴上色条的两端来改时间。",
+		"positionSize": "位置和大小",
+		"width": "宽度",
+		"height": "高度",
+		"startPath": "开始移动路径",
+		"magnifierActiveHint": "在预览里拖动镜片会自动记录关键帧；点时间轴上的菱形可跳到那个时刻。"
 	},
 	"effects": {
 		"watermark": "水印",
