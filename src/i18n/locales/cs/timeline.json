@@ -179,5 +179,9 @@
 		"vertical-stack": "Nahoře / dole",
 		"camera-only": "Pouze kamera",
 		"no-webcam": "Pouze obrazovka"
+	},
+	"menu": {
+		"splitAtPlayhead": "Split at playhead",
+		"duplicateClip": "Duplicate clip"
 	}
 }

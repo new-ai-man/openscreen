@@ -1,4 +1,10 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+	type MouseEvent as ReactMouseEvent,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { useScopedT } from "@/contexts/I18nContext";
 import { moveLayoutBoundary } from "@/lib/ai-edition/document/layout";
 import type { AxcutDocument } from "@/lib/ai-edition/schema";
@@ -16,12 +22,18 @@ export function LayoutLane({
 	canvasRef,
 	pxPerSec,
 	basePreset = "picture-in-picture",
+	onContextMenu,
 }: {
 	tl: ReturnType<typeof useTimeline>;
 	total: number;
 	canvasRef: RefObject<HTMLDivElement | null>;
 	pxPerSec: number;
 	basePreset?: LayoutPreset;
+	onContextMenu?: (
+		event: ReactMouseEvent<HTMLButtonElement>,
+		id: string,
+		preset: LayoutPreset,
+	) => void;
 }) {
 	const t = useScopedT("timeline");
 	const cleanup = useRef<(() => void) | null>(null);
@@ -65,6 +77,11 @@ export function LayoutLane({
 						aria-label={`${t(`layouts.${run.member.preset}`)} · ${formatSec(run.start)} – ${formatSec(run.end)}`}
 						title={`${t(`layouts.${run.member.preset}`)} · ${formatSec(run.start)} – ${formatSec(run.end)}`}
 						onPointerDown={(e) => e.stopPropagation()}
+						onContextMenu={(e) => {
+							e.preventDefault();
+							e.stopPropagation();
+							onContextMenu?.(e, run.ids[0], run.member.preset);
+						}}
 						onClick={(e) => {
 							e.stopPropagation();
 							if (!dragging) tl.selectRegion("layout", run.ids[0]);

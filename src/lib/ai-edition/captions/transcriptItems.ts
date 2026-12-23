@@ -5,6 +5,11 @@
 // helpers here are pure: they only index an existing document, they never write.
 
 import { cuttableWordIds, transcriptForAsset } from "../document/cuts";
+import {
+	projectPlaybackSecToRawTimeline,
+	projectRawTimelineSecToPlayback,
+	readSpeedRegions,
+} from "../document/timeline";
 import { detectEditPlan, type EditPlanCandidate } from "../edit-plan";
 import type { AxcutDocument } from "../schema";
 import { lanePlacements, placementRawSec } from "../timeline/aggregated-transcript";
@@ -67,21 +72,50 @@ export function buildCaptionTranscriptIndex(
 	const lane = resolveCaptionLane(document, settings);
 	const placements = lanePlacements(lane, clips, document.audioTracks ?? [], removed);
 	const clipById = new Map(clips.map((clip) => [clip.id, clip]));
+	const speedRegions = readSpeedRegions(document);
+	// Voiceover sits on the edited timeline, not the raw ruler, so its word times
+	// need the same cut/speed projection the caption cues use.
+	const voPieces = lanePlacements("voiceover", clips, document.audioTracks ?? [], removed);
+	const nextVoStart = new Map<string, number>();
+	for (let i = 0; i + 1 < voPieces.length; i++) {
+		const cur = voPieces[i];
+		const next = voPieces[i + 1];
+		if (cur.takeId !== undefined && cur.takeId === next.takeId) {
+			nextVoStart.set(cur.id, next.timelineStartSec);
+		}
+	}
+	const toOutputSec = (raw: number) =>
+		projectRawTimelineSecToPlayback(clips, trimRanges, raw, speedRegions);
+	const toRulerSec = (out: number) =>
+		projectPlaybackSecToRawTimeline(clips, trimRanges, out, speedRegions);
 
 	const words: CaptionTranscriptWord[] = [];
 	for (const placement of placements) {
 		const transcript = transcriptForAsset(document, placement.assetId);
 		if (!transcript) continue;
-		const clip = lane === "recording" ? clipById.get(placement.id) : undefined;
-		const placementEnd = placement.sourceEndSec ?? Number.POSITIVE_INFINITY;
+		const isVoiceover = placement.takeId !== undefined;
+		const clip = !isVoiceover ? clipById.get(placement.id) : undefined;
+		let placementEnd = placement.sourceEndSec ?? Number.POSITIVE_INFINITY;
+		const headOutSec = isVoiceover ? toOutputSec(placement.timelineStartSec) : 0;
+		const nextStart = nextVoStart.get(placement.id);
+		if (isVoiceover && nextStart !== undefined) {
+			placementEnd = Math.min(
+				placementEnd,
+				placement.sourceStartSec + (toOutputSec(nextStart) - headOutSec),
+			);
+		}
+		const rawTime = (sec: number) =>
+			isVoiceover
+				? toRulerSec(headOutSec + (sec - placement.sourceStartSec))
+				: placementRawSec(placement, sec);
 		const siblings = clip ? trimRanges.filter((trim) => trimAppliesToClip(trim, clip)) : [];
 		for (const word of transcript.words) {
 			if (!word.text.trim()) continue;
 			const start = Math.max(word.startSec, placement.sourceStartSec);
 			const end = Math.min(word.endSec, placementEnd);
 			if (!(end > start)) continue;
-			const rawStartSec = placementRawSec(placement, start);
-			const rawEndSec = placementRawSec(placement, end);
+			const rawStartSec = rawTime(start);
+			const rawEndSec = rawTime(end);
 			if (!(rawEndSec > rawStartSec)) continue;
 
 			let trimmed = false;

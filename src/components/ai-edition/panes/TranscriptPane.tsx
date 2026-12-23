@@ -1,15 +1,6 @@
 // Split out of RightPanes.tsx (third batch refactor).
 
-import {
-	Captions as CaptionsIcon,
-	FileText,
-	FileUp,
-	Loader2,
-	Mic,
-	Trash2,
-	Undo2,
-	Video,
-} from "lucide-react";
+import { Captions as CaptionsIcon, FileText, FileUp, Loader2, Trash2, Undo2 } from "lucide-react";
 import {
 	Fragment,
 	memo,
@@ -26,7 +17,6 @@ import {
 } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useScopedT } from "@/contexts/I18nContext";
-import { resolveCaptionLane } from "@/lib/ai-edition/captions/settings";
 import type { InsertSide } from "@/lib/ai-edition/document/transcript";
 import {
 	type AxcutAsset,
@@ -46,11 +36,10 @@ import {
 	findCueWordId,
 	isInsertedWord,
 	isSilenceWord,
+	lanePlacements,
 	placementRawExtent,
 	placementRawSec,
-	type TranscriptLane,
 	type TrimRun,
-	voiceoverPlacements,
 } from "@/lib/ai-edition/timeline/aggregated-transcript";
 import { isStillAsset } from "@/lib/ai-edition/timeline/clip-parts";
 import { breatheCut } from "@/lib/ai-edition/timeline/cut-breath";
@@ -70,44 +59,6 @@ import { SubtitlesPanel } from "../studio/SubtitlesPanel";
 import { useTranscriptionLabel } from "../TranscriptionStatus";
 import { transcriptionBusyLabel } from "../transcriptionBusyLabel";
 import { Pane, Toggle } from "./shared";
-
-function TranscriptLaneSwitch({
-	lane,
-	onChange,
-}: {
-	lane: TranscriptLane;
-	onChange: (lane: TranscriptLane) => void;
-}) {
-	const ts = useScopedT("settings");
-	return (
-		<>
-			<div className={styles.laneSwitch} role="group" aria-label={ts("transcript.laneLabel")}>
-				<button
-					type="button"
-					className={`${styles.laneSwitchBtn} ${lane === "recording" ? styles.isActive : ""}`}
-					aria-pressed={lane === "recording"}
-					onClick={() => onChange("recording")}
-				>
-					<Video size={13} />
-					{ts("transcript.laneRecording")}
-				</button>
-				<button
-					type="button"
-					className={`${styles.laneSwitchBtn} ${lane === "voiceover" ? styles.isActive : ""}`}
-					aria-pressed={lane === "voiceover"}
-					onClick={() => onChange("voiceover")}
-				>
-					<Mic size={13} />
-					{ts("transcript.laneVoiceover")}
-				</button>
-			</div>
-			{/* Said out loud, because the choice reaches further than this tab: it decides the
-		    text burnt into the exported file. A user must never be surprised by which
-		    lane their captions came from. */}
-			<p className={styles.laneSwitchNote}>{ts("transcript.laneFeedsCaptions")}</p>
-		</>
-	);
-}
 
 export function TranscriptPane({
 	clips,
@@ -188,33 +139,18 @@ export function TranscriptPane({
 	const currentTimeSec = useProjectStore((s) => s.currentTimeSec);
 	const saveDocument = useProjectStore((s) => s.saveDocument);
 
-	// Stored in the document, through the caption settings (issue #560). It was local
-	// state until the captions had to follow it — and the captions are burnt into the
-	// exported file by a path that never runs React, so a lane living here would caption
-	// the preview from one lane and the export from the other.
-	//
-	// `resolveCaptionLane` carries the fallback, in the pure layer for the same reason:
-	// deleting the last voiceover pill while reading it must not leave the pane, the
-	// preview and the exporter disagreeing about which lane that project has.
 	const { settings: captionSettings, set: setCaptionSettings } = useCaptions();
 	const document = useProjectStore((s) => s.document);
 	// From the RECORDING clips and the whole trim set, never from `placements`: the
 	// programme is one thing, and the voiceover lane is asking whether the film still
 	// contains a moment — not whether some trim happens to name an audio fragment.
 	const removed = useMemo(() => removedRawSpans(clips, trimRanges), [clips, trimRanges]);
-	// The take's placements are fed the cuts AND its own insertions, so a word after a pause
-	const voiceover = useMemo(
-		() => voiceoverPlacements(audioTracks, removed),
-		[audioTracks, removed],
+	// One transcript view: recording speech and voiceover laid on the same timeline,
+	// in timeline order. There is no source switch to send the user hunting.
+	const placements = useMemo(
+		() => lanePlacements("all", clips, audioTracks, removed),
+		[clips, audioTracks, removed],
 	);
-	const activeLane = resolveCaptionLane(document, captionSettings);
-	const setLane = useCallback(
-		(captionLane: TranscriptLane) => {
-			void setCaptionSettings({ captionLane });
-		},
-		[setCaptionSettings],
-	);
-	const placements = activeLane === "voiceover" ? voiceover : clips;
 
 	const sections = useMemo(
 		() => buildAggregatedSections(placements, transcripts, assets, removed),
@@ -231,8 +167,6 @@ export function TranscriptPane({
 		[sections, currentTimeSec],
 	);
 
-	const laneSwitch =
-		voiceover.length > 0 ? <TranscriptLaneSwitch lane={activeLane} onChange={setLane} /> : null;
 	const writeDocument = useCallback(
 		async (mutate: (doc: AxcutDocument) => AxcutDocument) => {
 			if (onWriteDocument) return await onWriteDocument(mutate);
@@ -365,7 +299,6 @@ export function TranscriptPane({
 				) : undefined
 			}
 		>
-			{laneSwitch}
 			<div className={styles.captionShowRow}>
 				<span className={styles.captionShowLabel}>{ts("captions.show")}</span>
 				<Toggle

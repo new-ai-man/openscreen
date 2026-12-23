@@ -127,4 +127,76 @@ describe("buildCaptionTranscriptIndex", () => {
 		const doc = fixture(WORDS);
 		expect(buildCaptionTranscriptIndex(doc, DEFAULT_CAPTION_SETTINGS, []).suggestionCount).toBe(0);
 	});
+
+	it("aligns unified voiceover words with cues laid later on the timeline", () => {
+		const base = fixture([{ id: "w1", startSec: 0, endSec: 0.5, text: "filmed" }]);
+		const doc = documentSchema.parse({
+			...base,
+			assets: [
+				...base.assets,
+				{
+					id: "asset_2",
+					kind: "audio",
+					label: "Voiceover",
+					originalPath: "/tmp/vo.mp3",
+					durationSec: 2,
+				},
+			],
+			transcripts: [
+				...base.transcripts,
+				{
+					assetId: "asset_2",
+					language: "en",
+					segments: [
+						{
+							id: "seg_2",
+							kind: "speech",
+							startSec: 0,
+							endSec: 0.5,
+							text: "narrated",
+							wordIds: ["v1"],
+						},
+					],
+					words: [{ id: "v1", segmentId: "seg_2", startSec: 0, endSec: 0.5, text: "narrated" }],
+				},
+			],
+			audioTracks: [
+				{
+					id: "track_1",
+					assetId: "asset_2",
+					kind: "voiceover",
+					startMs: 5000,
+					endMs: 7000,
+					clipId: "clip_1",
+					sourceStartSec: 0,
+					sourceEndSec: 2,
+					durationSec: 2,
+					offsetMs: 0,
+					gainDb: 0,
+					loop: false,
+					fadeInMs: 0,
+					fadeOutMs: 0,
+					muted: false,
+					label: "",
+					origin: "user",
+				},
+			],
+		});
+		const cues = deriveCaptionCues(doc, DEFAULT_CAPTION_SETTINGS, {});
+		expect(cues.map((c) => [c.text, c.startMs])).toEqual([
+			["filmed", 0],
+			["narrated", 5000],
+		]);
+		const index = buildCaptionTranscriptIndex(doc, DEFAULT_CAPTION_SETTINGS, cues);
+		const narrated = [...index.byCue.values()]
+			.flatMap((extras) => extras.words)
+			.find((word) => word.text === "narrated");
+		expect(narrated).toMatchObject({
+			assetId: "asset_2",
+			clipId: "track_1",
+			rawStartMs: 5000,
+			rawEndMs: 5500,
+			cuttable: false,
+		});
+	});
 });

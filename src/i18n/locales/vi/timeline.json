@@ -179,5 +179,9 @@
 		"vertical-stack": "Trên / dưới",
 		"camera-only": "Chỉ camera",
 		"no-webcam": "Chỉ màn hình"
+	},
+	"menu": {
+		"splitAtPlayhead": "Split at playhead",
+		"duplicateClip": "Duplicate clip"
 	}
 }

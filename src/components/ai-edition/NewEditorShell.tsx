@@ -23,7 +23,7 @@ import {
 	setDocumentWordText,
 } from "@/lib/ai-edition/document/transcript";
 import { isModalOpen } from "@/lib/ai-edition/modalGuard";
-import { isPresetSoundPath } from "@/lib/ai-edition/presetMedia";
+import { findPresetMedia, isPresetSoundPath } from "@/lib/ai-edition/presetMedia";
 import type {
 	AxcutAudioTrack,
 	AxcutClip,
@@ -89,6 +89,7 @@ import { AddAudioLayerDialog } from "./v4/AddAudioLayerDialog";
 import v4 from "./v4/EditorShellV4.module.css";
 import { EditorTopBar } from "./v4/EditorTopBar";
 import { type Facet, FloatingInspector } from "./v4/FloatingInspector";
+import { insertionIndexForTime } from "./v4/mediaPlacement";
 import { PreviewHeader } from "./v4/PreviewHeader";
 import { V4Timeline } from "./v4/V4Timeline";
 
@@ -312,6 +313,7 @@ function measureDockArea(body: HTMLElement): DOMRect | null {
 
 export function NewEditorShell() {
 	const te = useScopedT("editor");
+	const ts = useScopedT("settings");
 	useMcpDocumentHost();
 	useCameraLookSync();
 	const document = useProjectStore((s) => s.document);
@@ -858,32 +860,78 @@ export function NewEditorShell() {
 	// The append index is read INSIDE the chain for the same reason the doc is: off the
 	// closure, `clips.length` stays frozen at the last render, so the second add lands
 	// before the first instead of after it.
+	const placeAssetOnTimeline = useCallback(
+		async (assetId: string, timelineSec?: number) => {
+			const doc = useProjectStore.getState().document;
+			const asset = doc?.assets.find((a) => a.id === assetId);
+			if (!doc || !asset) return;
+			// An audio asset has no video, so it must never become a clip (issue
+			// #350) — it goes on the audio lane as a track. Adding it "to the
+			// timeline" reuses its existing track if it already has one (importing
+			// already placed one) so the same file can't stack up duplicate lanes.
+			if (asset.kind === "audio") {
+				if (doc.audioTracks.some((t) => t.assetId === assetId)) return;
+				const options = isPresetSoundPath(asset.originalPath)
+					? { kind: "voiceover" as const }
+					: undefined;
+				await tl.addAudioTrack(assetId, timelineSec, options);
+				return;
+			}
+			const at =
+				timelineSec == null
+					? doc.timeline.clips.length
+					: insertionIndexForTime(doc.timeline.clips, timelineSec);
+			await tl.insertClipAt(assetId, at);
+		},
+		[tl],
+	);
+
 	const handleDropAsset = useCallback(
-		(assetId: string) =>
-			enqueueTimelineWrite(() => {
-				const doc = useProjectStore.getState().document;
-				// An audio asset has no video, so it must never become a clip (issue
-				// #350) — it goes on the audio lane as a track. Adding it "to the
-				// timeline" reuses its existing track if it already has one (importing
-				// already placed one) so the same file can't stack up duplicate lanes.
-				if (doc?.assets.find((a) => a.id === assetId)?.kind === "audio") {
-					if (doc.audioTracks.some((t) => t.assetId === assetId)) return Promise.resolve();
-					const asset = doc.assets.find((a) => a.id === assetId);
-					const options =
-						asset && isPresetSoundPath(asset.originalPath)
-							? { kind: "voiceover" as const }
-							: undefined;
-					return tl.addAudioTrack(assetId, undefined, options).then(() => undefined);
+		(assetId: string, timelineSec?: number) =>
+			enqueueTimelineWrite(() => placeAssetOnTimeline(assetId, timelineSec)).catch((error) => {
+				toast.error(te("mediaStage.couldNotAddAsset"), {
+					description: error instanceof Error ? error.message : String(error),
+				});
+				throw error;
+			}),
+		[placeAssetOnTimeline, te, enqueueTimelineWrite],
+	);
+
+	const handleDropPreset = useCallback(
+		(presetId: string, timelineSec?: number) =>
+			enqueueTimelineWrite(async () => {
+				const preset = findPresetMedia(presetId);
+				if (!preset) return;
+				if (!useProjectStore.getState().document) {
+					throw new Error(te("mediaStage.openProjectFirst"));
 				}
-				const at = doc?.timeline.clips.length ?? 0;
-				return tl.insertClipAt(assetId, at);
+				const importer = window.electronAPI?.importPresetMedia;
+				if (!importer) throw new Error("Presets need the desktop app");
+				const result = await importer(preset.id);
+				if (!result?.success || !result.path) {
+					if (result?.canceled) return;
+					throw new Error(result?.message || "Preset import failed");
+				}
+				let asset = useProjectStore
+					.getState()
+					.document?.assets.find((a) => a.originalPath === result.path);
+				if (!asset) {
+					const label = ts(`mediaLibrary.${preset.label}`, { index: preset.index ?? "" });
+					const store = useProjectStore.getState();
+					asset =
+						preset.kind === "audio"
+							? ((await store.addAudioAsset(result.path, label)) ?? undefined)
+							: ((await store.addAsset(result.path, label)) ?? undefined);
+					if (!asset) throw new Error(te("mediaStage.couldNotAddAsset"));
+				}
+				await placeAssetOnTimeline(asset.id, timelineSec);
 			}).catch((error) => {
 				toast.error(te("mediaStage.couldNotAddAsset"), {
 					description: error instanceof Error ? error.message : String(error),
 				});
 				throw error;
 			}),
-		[tl, te, enqueueTimelineWrite],
+		[placeAssetOnTimeline, te, ts, enqueueTimelineWrite],
 	);
 
 	// Ref so the 'ended' listener below always sees the latest clips without tearing
@@ -2474,6 +2522,7 @@ export function NewEditorShell() {
 					canSeek={canSeek}
 					seekEpochRef={voiceoverSeekEpochRef}
 					onDropAsset={handleDropAsset}
+					onDropPreset={handleDropPreset}
 					videoSources={videoSources}
 					playing={playing}
 					onTogglePlay={togglePlay}
@@ -2481,6 +2530,7 @@ export function NewEditorShell() {
 					onEditClip={setEditClipTarget}
 					selectedCaptionId={selectedCaptionId}
 					onSelectCaption={handleSelectCaption}
+					onOpenInspector={() => setInspectorOpen(true)}
 				/>
 			</div>
 

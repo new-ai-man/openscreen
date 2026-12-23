@@ -57,17 +57,11 @@ export interface CaptionSettings {
 	 */
 	language: string | null;
 	/**
-	 * Which lane's transcript the captions are read from (issue #560).
-	 *
-	 * A DOCUMENT fact, not a view preference, for the same reason `language` is one: it
-	 * decides the text that gets burnt into the exported file. `buildSceneDescription`
-	 * takes the document as its only input and one of its callers is the headless CLI
-	 * exporter — a lane living in React state would caption the preview from one lane and
-	 * the exported file from the other, with nothing to notice the difference.
-	 *
-	 * Read it through {@link resolveCaptionLane}, never directly: a stored "voiceover" on
-	 * a project whose last voiceover pill has been deleted has to fall back, and the
-	 * fallback has to happen where both the pane and the exporter can see it.
+	 * Which speech the captions are read from. The editor now always follows
+	 * everything audible on the timeline (`"all"`); the single-lane values stay
+	 * for the pure helpers and for documents written while the lane switch existed.
+	 * Read it through {@link resolveCaptionLane}, with the same fallback the
+	 * exporter and the pane both see.
 	 */
 	captionLane: TranscriptLane;
 	/** Pixels at a 1080-high frame, the same convention as `AnnotationTextStyle.fontSize`
@@ -110,7 +104,7 @@ export const DEFAULT_CAPTION_SETTINGS: CaptionSettings = {
 	// `false` still wins, so hiding them stays a remembered choice.
 	enabled: true,
 	language: null,
-	captionLane: "recording",
+	captionLane: "all",
 	fontSize: 48,
 	fontFamily: DEFAULT_TEXT_FONT_FAMILY,
 	fontWeight: "bold",
@@ -608,9 +602,9 @@ export function getCaptionSettings(
 		// `null` is a meaningful value here ("show the original"), so an explicit
 		// null must survive; only a missing/garbage entry falls back to the default.
 		language: raw.language === null || typeof raw.language === "string" ? raw.language : d.language,
-		// Through the enum guard, so a hand-edited passthrough blob cannot inject a lane
-		// that `lanePlacements` would not recognise.
-		captionLane: readEnum(raw.captionLane, CAPTION_LANES, d.captionLane),
+		// The lane switch is retired: every document reads all audible speech now,
+		// including old ones that still carry "recording" or "voiceover" in their blob.
+		captionLane: "all",
 		fontSize,
 		// A family that no longer ships reads as the default: the compositor could not draw it,
 		// and the picker has no entry to show for it.
@@ -625,21 +619,18 @@ export function getCaptionSettings(
 	};
 }
 
-const CAPTION_LANES = ["recording", "voiceover"] as const;
-
 /**
- * The lane the captions are ACTUALLY read from — the stored choice, or "recording" when
- * that choice no longer names anything.
+ * The lane the captions are ACTUALLY read from.
  *
- * In the pure layer on purpose. The transcript pane had this fallback in React state,
- * and `buildSceneDescription` never runs React: a document that stored "voiceover" after
- * its last voiceover pill was deleted would have exported zero captions while the pane
- * quietly showed the recording's.
+ * `"all"` is the editor's mode: recording speech plus voiceover tracks. The
+ * single-lane values remain for the pure helpers and for reading legacy
+ * documents through `resolveCaptionLane` directly.
  */
 export function resolveCaptionLane(
 	doc: AxcutDocument | null | undefined,
 	settings: CaptionSettings,
 ): TranscriptLane {
+	if (settings.captionLane === "all") return "all";
 	if (settings.captionLane !== "voiceover") return "recording";
 	return voiceoverPlacements(doc?.audioTracks ?? []).length > 0 ? "voiceover" : "recording";
 }

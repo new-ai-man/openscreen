@@ -26,6 +26,7 @@ import {
 import {
 	type CSSProperties,
 	Fragment,
+	type MouseEvent as ReactMouseEvent,
 	type PointerEvent as ReactPointerEvent,
 	type RefObject,
 	useCallback,
@@ -110,10 +111,11 @@ import type { VideoSource } from "../VirtualPreview";
 import styles from "./EditorShellV4.module.css";
 import { LayoutLane } from "./LayoutLane";
 import { MosaicIcon } from "./MosaicIcon";
+import { dragMediaKind, hasMediaDrag, readMediaDragData } from "./mediaDrag";
+import { type QuickMenuTarget, TimelineQuickMenu } from "./TimelineQuickMenu";
 
 import {
 	AI_ENHANCE_PROMPT,
-	ASSET_MIME,
 	AudioLanePill,
 	CLIP_GUTTER_PX,
 	ClipFilmstrip,
@@ -174,6 +176,7 @@ export function V4Timeline({
 	seekEpochRef,
 	variant = "edit",
 	onDropAsset,
+	onDropPreset,
 	videoSources = [],
 	playing,
 	onTogglePlay,
@@ -185,6 +188,7 @@ export function V4Timeline({
 	onTrackScaleChange,
 	selectedCaptionId,
 	onSelectCaption,
+	onOpenInspector,
 }: {
 	tl: TimelineApi;
 	setCurrentTime: (sec: number) => void;
@@ -193,7 +197,8 @@ export function V4Timeline({
 	/** Incremented whenever an in-flight scrub must be discarded. */
 	seekEpochRef?: RefObject<number>;
 	variant?: "edit" | "media";
-	onDropAsset?: (assetId: string) => Promise<void>;
+	onDropAsset?: (assetId: string, timelineSec?: number) => Promise<void>;
+	onDropPreset?: (presetId: string, timelineSec?: number) => Promise<void>;
 	videoSources?: VideoSource[];
 	playing: boolean;
 	onTogglePlay: () => void;
@@ -214,6 +219,8 @@ export function V4Timeline({
 	/** Caption cue selected outside the region selection model (preview or pill click). */
 	selectedCaptionId?: string | null;
 	onSelectCaption?: (id: string | null) => void;
+	/** Opens the shell's inspector pane when a timeline quick menu asks for more settings. */
+	onOpenInspector?: () => void;
 }) {
 	const t = useScopedT("timeline");
 	const ts = useScopedT("settings");
@@ -245,7 +252,23 @@ export function V4Timeline({
 	// to pick a tick step that reads at THIS panel size — a step that looks right
 	// on a wide window crams into an unreadable smear on a narrow one.
 	const [viewportWidthPx, setViewportWidthPx] = useState(0);
-	const [dragOver, setDragOver] = useState(false);
+	const [mediaDropKind, setMediaDropKind] = useState<"audio" | "visual" | null>(null);
+	const [quickMenu, setQuickMenu] = useState<{
+		x: number;
+		y: number;
+		target: QuickMenuTarget;
+	} | null>(null);
+	const openQuickMenu = useCallback(
+		(e: ReactMouseEvent, target: QuickMenuTarget, select: () => void) => {
+			e.preventDefault();
+			e.stopPropagation();
+			select();
+			onOpenInspector?.();
+			setQuickMenu({ x: e.clientX, y: e.clientY, target });
+		},
+		[onOpenInspector],
+	);
+	const mediaDragDepthRef = useRef(0);
 	const [snapPct, setSnapPct] = useState<number | null>(null);
 	// Live clip-reorder drag: the dragged clip follows the pointer directly
 	// (pointerDeltaX, no transition) while every clip between its origin and
@@ -589,6 +612,19 @@ export function V4Timeline({
 			}
 		},
 		[setCurrentTime, total, canSeek, seekEpochRef],
+	);
+
+	/** Convert a drop point on the zoomed timeline canvas into stored timeline seconds. */
+	const timelineTimeFromClientX = useCallback(
+		(clientX: number) => {
+			const el = canvasRef.current;
+			if (!el) return 0;
+			const r = el.getBoundingClientRect();
+			if (r.width <= 0) return 0;
+			const pct = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+			return pct * total;
+		},
+		[total],
 	);
 
 	// Mousedown anywhere on the empty timeline (ruler, lanes background, or
@@ -1582,6 +1618,26 @@ export function V4Timeline({
 						: {}),
 				}}
 				onPointerDown={seg.interactive ? (e) => startPillDrag(e, p, "move") : undefined}
+				onContextMenu={
+					seg.interactive
+						? (e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								const rect = canvasRef.current?.getBoundingClientRect();
+								const atSec =
+									rect && rect.width > 0
+										? ((e.clientX - rect.left) / rect.width) * total
+										: undefined;
+								const id = selectPill(p, false, atSec);
+								onOpenInspector?.();
+								setQuickMenu({
+									x: e.clientX,
+									y: e.clientY,
+									target: { kind: "region", regionKind: p.kind, id },
+								});
+							}
+						: undefined
+				}
 				// A pill is focusable and announced as a button, so Enter and Space have to
 				// activate it — without this a keyboard user could tab to a region and then
 				// reach nothing that acts on a selection: Delete, copy/paste, the inspector.
@@ -2342,7 +2398,43 @@ export function V4Timeline({
 			    (below) can span both — one continuous line whose head aligns with the
 			    clips regardless of the tracks' scrollbar (scrollbar-gutter keeps all
 			    three canvases the same width). */}
-			<div className={styles.tlBody}>
+			<div
+				className={styles.tlBody}
+				onDragEnter={(e) => {
+					const types = Array.from(e.dataTransfer.types);
+					if (!hasMediaDrag(types)) return;
+					e.preventDefault();
+					mediaDragDepthRef.current += 1;
+					const kind = dragMediaKind(types);
+					if (kind && mediaDropKind !== kind) setMediaDropKind(kind);
+				}}
+				onDragOver={(e) => {
+					const types = Array.from(e.dataTransfer.types);
+					const kind = dragMediaKind(types);
+					if (!kind) return;
+					e.preventDefault();
+					e.dataTransfer.dropEffect = "copy";
+					if (mediaDropKind !== kind) setMediaDropKind(kind);
+				}}
+				onDragLeave={(e) => {
+					if (!hasMediaDrag(Array.from(e.dataTransfer.types))) return;
+					mediaDragDepthRef.current = Math.max(0, mediaDragDepthRef.current - 1);
+					if (mediaDragDepthRef.current === 0) setMediaDropKind(null);
+				}}
+				onDrop={(e) => {
+					const payload = readMediaDragData(e.dataTransfer);
+					if (!payload) return;
+					e.preventDefault();
+					mediaDragDepthRef.current = 0;
+					setMediaDropKind(null);
+					const timelineSec = timelineTimeFromClientX(e.clientX);
+					if (payload.source === "asset") {
+						if (onDropAsset) void onDropAsset(payload.assetId, timelineSec).catch(() => undefined);
+						return;
+					}
+					if (onDropPreset) void onDropPreset(payload.presetId, timelineSec).catch(() => undefined);
+				}}
+			>
 				{/* Fixed ruler header: the ruler ticks stay pinned right below the toolbar
 			    so they don't scroll off when the panel is short — only the lanes/clips
 			    below scroll. Shares the tracks' zoom/pan transform so ticks line up. */}
@@ -2489,6 +2581,17 @@ export function V4Timeline({
 															event.stopPropagation();
 															selectCue();
 														}}
+														onContextMenu={(event) => {
+															event.preventDefault();
+															event.stopPropagation();
+															selectCue();
+															onOpenInspector?.();
+															setQuickMenu({
+																x: event.clientX,
+																y: event.clientY,
+																target: { kind: "caption", id: cue.id },
+															});
+														}}
 														onKeyDown={(event) => {
 															if (event.key !== "Enter" && event.key !== " ") return;
 															event.preventDefault();
@@ -2539,6 +2642,11 @@ export function V4Timeline({
 											canvasRef={canvasRef}
 											pxPerSec={pxPerSec}
 											basePreset={baseLayoutPreset}
+											onContextMenu={(event, id) => {
+												openQuickMenu(event, { kind: "layout", id }, () =>
+													tl.selectRegion("layout", id),
+												);
+											}}
 										/>
 									</div>
 									{/* Edit lane: speed and trim changes live on the clip itself, one row. */}
@@ -2550,7 +2658,7 @@ export function V4Timeline({
 								    has a keyboard shortcut), so an empty lane advertises the shortcut
 								    that fills it rather than hiding until the first import. */}
 									<div
-										className={`${styles.tlLane} ${styles.tlLaneAudio}`}
+										className={`${styles.tlLane} ${styles.tlLaneAudio}${mediaDropKind === "audio" ? ` ${styles.tlLaneAudioDrop}` : ""}`}
 										data-track-kind="audio"
 										data-track-group="audio"
 										// Grows a row per overlapping track, so three voiceovers over
@@ -2612,6 +2720,11 @@ export function V4Timeline({
 														selected={tl.selectedAudioTrackId === track.id}
 														onStartDrag={startAudioDrag}
 														onSelect={tl.selectAudioTrack}
+														onContextMenu={(event, selectedTrack) => {
+															openQuickMenu(event, { kind: "audio", id: selectedTrack.id }, () =>
+																tl.selectAudioTrack(selectedTrack.id),
+															);
+														}}
 														label={track.label || asset?.label || ts("audioTrack.defaultLabel")}
 														slipHint={ts("audioTrack.slipHint", {
 															modifier: isMac ? "Option" : "Alt",
@@ -2646,25 +2759,9 @@ export function V4Timeline({
 
 							<div
 								ref={clipsRef}
-								className={`${styles.tlClips}${dragOver ? ` ${styles.tlClipsDrag}` : ""}`}
+								className={`${styles.tlClips}${mediaDropKind === "visual" ? ` ${styles.tlClipsDrag}` : ""}`}
 								data-track-kind="clips"
 								data-track-group="clips"
-								onDragEnter={(e) => {
-									// Accept the initial asset drag entry so Electron on X11 can complete the drop.
-									if (e.dataTransfer.types.includes(ASSET_MIME)) e.preventDefault();
-								}}
-								onDragOver={(e) => {
-									e.preventDefault();
-									e.dataTransfer.dropEffect = "copy";
-									if (!dragOver) setDragOver(true);
-								}}
-								onDragLeave={() => setDragOver(false)}
-								onDrop={(e) => {
-									e.preventDefault();
-									setDragOver(false);
-									const id = e.dataTransfer.getData(ASSET_MIME);
-									if (id && onDropAsset) void onDropAsset(id).catch(() => undefined);
-								}}
 							>
 								{clips.map((c, i) => {
 									const dur = c.timelineEndSec - c.timelineStartSec;
@@ -2746,6 +2843,18 @@ export function V4Timeline({
 												e.stopPropagation();
 												onEditClip(c);
 											}}
+											onContextMenu={(e) => {
+												const now = useProjectStore.getState().currentTimeSec;
+												openQuickMenu(
+													e,
+													{
+														kind: "clip",
+														id: c.id,
+														canSplit: now > boxStart + 0.05 && now < boxEnd - 0.05,
+													},
+													() => tl.selectClip(c.id),
+												);
+											}}
 											// The file name is here rather than on the card: which file a clip
 											// comes from matters less than what can be done with it.
 											title={`${asset?.label ?? c.assetId}\n${t("toolbar.dragToReorderHint")}`}
@@ -2801,7 +2910,7 @@ export function V4Timeline({
 										</div>
 									);
 								})}
-								{dragOver ? (
+								{mediaDropKind === "visual" ? (
 									<div aria-hidden className={styles.tlDropHint}>
 										{t("toolbar.dropToAdd")}
 									</div>
@@ -2847,6 +2956,19 @@ export function V4Timeline({
 					{formatSec(audioDragTip.inSec)} → {formatSec(audioDragTip.outSec)}
 					{audioDragTip.durationSec > 0 ? ` / ${formatSec(audioDragTip.durationSec)}` : ""}
 				</div>
+			) : null}
+			{quickMenu ? (
+				<TimelineQuickMenu
+					x={quickMenu.x}
+					y={quickMenu.y}
+					target={quickMenu.target}
+					tl={tl}
+					basePreset={baseLayoutPreset}
+					onClose={() => setQuickMenu(null)}
+					onEditClip={onEditClip}
+					onOpenInspector={onOpenInspector}
+					onSelectCaption={onSelectCaption}
+				/>
 			) : null}
 		</div>
 	);

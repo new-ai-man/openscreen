@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-// Issue #560: the transcript tab reads ONE lane, and which one is the user's
-// choice. These pin the two halves of that: the switch only exists when there is
-// somewhere to switch to, and choosing actually changes what the tab is reading —
-// not what it is showing of the same thing.
+// The transcript tab shows ONE unified view: recording speech and voiceover in
+// timeline order. There is no source switch — the old "Recording / Voice-over"
+// control only made the pane deeper and hid one source at a time.
 
 import "@testing-library/jest-dom";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/contexts/I18nContext";
 import type {
@@ -154,35 +152,26 @@ afterEach(() => {
 	useProjectStore.getState().clear();
 });
 
-describe("transcript lane switch", () => {
-	it("stays out of the way when there is no voiceover to switch to", () => {
+describe("unified transcript", () => {
+	it("reads the recording when there is no voiceover", () => {
 		mount([]);
 		expect(screen.queryByRole("group", { name: "Read the transcript from" })).toBeNull();
 		expect(screen.getByText("filmed", { exact: false })).toBeInTheDocument();
 	});
 
-	it("appears once a voiceover is on the timeline, reading the recording first", () => {
+	it("shows recording speech and voiceover together, with no source switch", () => {
 		mount([VOICEOVER]);
-		expect(screen.getByRole("group", { name: "Read the transcript from" })).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Recording" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		expect(screen.queryByRole("group", { name: "Read the transcript from" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Recording" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Voice-over" })).toBeNull();
 		expect(screen.getByText("filmed", { exact: false })).toBeInTheDocument();
-	});
-
-	it("reads the voiceover's own words once chosen", async () => {
-		const user = userEvent.setup();
-		mount([VOICEOVER]);
-		await user.click(screen.getByRole("button", { name: "Voice-over" }));
-		expect(await screen.findByText("narrated", { exact: false })).toBeInTheDocument();
-		// The recording is not filtered out of a shared view — it is not what the tab
-		// is reading any more.
-		expect(screen.queryByText("filmed", { exact: false })).toBeNull();
+		expect(screen.getByText("narrated", { exact: false })).toBeInTheDocument();
 	});
 
 	it("ignores music, which is never transcribed", () => {
 		mount([{ ...VOICEOVER, kind: "music" } as AxcutAudioTrack]);
 		expect(screen.queryByRole("group", { name: "Read the transcript from" })).toBeNull();
+		expect(screen.queryByText("narrated", { exact: false })).toBeNull();
+		expect(screen.getByText("filmed", { exact: false })).toBeInTheDocument();
 	});
 });

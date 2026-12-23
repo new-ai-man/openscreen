@@ -125,6 +125,35 @@
 	gap: 4px;
 }
 
+.cueEditor {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr);
+	gap: 10px;
+	align-items: start;
+	padding: 8px;
+	border-radius: 8px;
+	background: color-mix(in oklab, var(--brand) 10%, transparent);
+}
+
+.cueInput {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 54px;
+	padding: 4px 7px;
+	border: 1px solid var(--brand);
+	border-radius: 6px;
+	background: var(--surface-2);
+	color: var(--fg);
+	font: 400 13px/1.5 var(--font-body);
+	resize: vertical;
+	outline: none;
+}
+
+.cueInput:focus {
+	outline: 2px solid color-mix(in oklab, var(--brand) 45%, transparent);
+	outline-offset: 0;
+}
+
 .row {
 	flex: 1;
 	min-width: 0;

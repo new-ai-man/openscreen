@@ -47,8 +47,11 @@ export interface TranscriptPlacement {
 	takeId?: string;
 }
 
-/** Which lane's speech the transcript tab is reading. */
-export type TranscriptLane = "recording" | "voiceover";
+/** Which speech source is being read. `all` follows everything audible on the
+ *  timeline — recording clips and voiceover tracks together — and is the only
+ *  mode the editor exposes. The single-lane values remain for the pure helpers
+ *  and for reading documents written while the lane switch existed. */
+export type TranscriptLane = "recording" | "voiceover" | "all";
 
 /**
  * A source second of this placement's asset, as a moment on the RAW ruler.
@@ -352,7 +355,12 @@ export function lanePlacements(
 	audioTracks: AxcutAudioTrack[],
 	removed: readonly RemovedRawSpan[] = [],
 ): TranscriptPlacement[] {
-	return lane === "voiceover" ? voiceoverPlacements(audioTracks, removed) : clips;
+	if (lane === "recording") return clips;
+	const voiceover = voiceoverPlacements(audioTracks, removed);
+	if (lane === "voiceover") return voiceover;
+	return [...clips, ...voiceover].sort(
+		(a, b) => a.timelineStartSec - b.timelineStartSec || a.id.localeCompare(b.id),
+	);
 }
 
 /**

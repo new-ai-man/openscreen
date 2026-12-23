@@ -179,5 +179,9 @@
 		"vertical-stack": "Boven / onder",
 		"camera-only": "Alleen camera",
 		"no-webcam": "Alleen scherm"
+	},
+	"menu": {
+		"splitAtPlayhead": "Split at playhead",
+		"duplicateClip": "Duplicate clip"
 	}
 }

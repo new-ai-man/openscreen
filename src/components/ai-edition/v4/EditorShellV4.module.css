@@ -2965,6 +2965,15 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .tlLaneAudio {
 	height: calc(32px * var(--tl-track-scale, 1));
 }
+.tlLaneAudioDrop::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 2px dashed var(--accent);
+	border-radius: var(--r-md);
+	background: var(--accent-wash);
+	pointer-events: none;
+}
 .tlClips {
 	position: relative;
 	/* NOT a flex row. Clips are absolutely positioned by percentage of the

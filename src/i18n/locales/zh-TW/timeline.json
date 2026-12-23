@@ -179,5 +179,9 @@
 		"vertical-stack": "上下排列",
 		"camera-only": "僅攝影機",
 		"no-webcam": "僅螢幕"
+	},
+	"menu": {
+		"splitAtPlayhead": "在播放頭處分割",
+		"duplicateClip": "複製片段"
 	}
 }

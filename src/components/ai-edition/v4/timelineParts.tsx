@@ -30,7 +30,7 @@ export const AI_ENHANCE_PROMPT =
 
 export type TimelineApi = ReturnType<typeof useTimeline>;
 
-export const ASSET_MIME = "application/x-axcut-asset";
+export { ASSET_MIME } from "./mediaDrag";
 
 export type ToolId = "cut" | "comment" | "speed" | "spotlight" | "magnifier";
 
@@ -415,6 +415,7 @@ export const AudioLanePill = memo(function AudioLanePill({
 	selected,
 	onStartDrag,
 	onSelect,
+	onContextMenu,
 	label,
 	slipHint,
 	slipArmed,
@@ -443,6 +444,7 @@ export const AudioLanePill = memo(function AudioLanePill({
 	selected: boolean;
 	onStartDrag: (e: ReactPointerEvent, track: AxcutAudioTrack, mode: "move" | "l" | "r") => void;
 	onSelect: (id: string) => void;
+	onContextMenu?: (e: React.MouseEvent, track: AxcutAudioTrack) => void;
 	label: string;
 	/** Appended to the pill's tooltip. A modifier is never discoverable on its own —
 	 *  you either read it somewhere or you never find it — and the tooltip is where a
@@ -506,7 +508,15 @@ export const AudioLanePill = memo(function AudioLanePill({
 					height: pillHeight,
 				}}
 				// Body drag moves the track; it also selects and stops the .tlTracks scrub.
-				onPointerDown={(e) => onStartDrag(e, track, "move")}
+				onPointerDown={(e) => {
+					if (e.button !== 0) return;
+					onStartDrag(e, track, "move");
+				}}
+				onContextMenu={(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					onContextMenu?.(e, track);
+				}}
 				onKeyDown={(e) => {
 					if (e.key !== "Enter" && e.key !== " ") return;
 					e.preventDefault();

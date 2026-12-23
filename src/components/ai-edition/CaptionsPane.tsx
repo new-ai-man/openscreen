@@ -14,6 +14,7 @@ import {
 	Languages,
 	ListTree,
 	Loader2,
+	Pencil,
 	RotateCcw,
 	Scissors,
 	Search,
@@ -46,6 +47,7 @@ import {
 	deriveCaptionCues,
 	untranslatedUnits,
 } from "@/lib/ai-edition/captions";
+import { replaceCaptionCueText } from "@/lib/ai-edition/captions/cueText";
 import {
 	buildCaptionTranscriptIndex,
 	type CaptionTranscriptWord,
@@ -203,6 +205,8 @@ export function CaptionsPane({
 	const [expandedCueId, setExpandedCueId] = useState<string | null>(null);
 	const [editingWordKey, setEditingWordKey] = useState<string | null>(null);
 	const [editingText, setEditingText] = useState("");
+	const [editingCueId, setEditingCueId] = useState<string | null>(null);
+	const [editingCueText, setEditingCueText] = useState("");
 	const [busyKey, setBusyKey] = useState<string | null>(null);
 	// The suggestion that produced the most recent trim, kept so the list can offer
 	// an in-place undo for it. It is only shown while that trim still exists, so a
@@ -317,6 +321,21 @@ export function CaptionsPane({
 		setEditingWordKey(null);
 		if (!next || next === word.text) return;
 		void applyWrite(word.key, (doc) => setDocumentWordText(doc, word.assetId, word.wordId, next));
+	};
+
+	const beginEditCue = (cue: { id: string; text: string }) => {
+		setEditingCueId(cue.id);
+		setEditingCueText(cue.text);
+	};
+
+	const commitEditCue = (cue: { id: string; text: string }) => {
+		if (editingCueId !== cue.id) return;
+		const next = editingCueText.trim();
+		setEditingCueId(null);
+		if (!next || next === cue.text.trim()) return;
+		void applyWrite(`cue:${cue.id}`, (doc) =>
+			replaceCaptionCueText(doc, settings, listCues, cue.id, next),
+		);
 	};
 
 	const suggestionLabel = (candidate: EditPlanCandidate) => {
@@ -731,31 +750,69 @@ export function CaptionsPane({
 															)}
 														</div>
 													) : null}
-													<div className={paneStyles.rowWrap}>
-														<button
-															type="button"
-															className={`${paneStyles.row} ${isActive ? paneStyles.rowActive : ""}`}
-															aria-current={isActive ? "true" : undefined}
-															onClick={() => seekToCue(cue.startMs)}
-														>
+													{editingCueId === cue.id ? (
+														<div className={paneStyles.cueEditor}>
 															<span className={paneStyles.time}>
 																{formatSeconds(cue.startMs / 1000)}
 															</span>
-															<span className={paneStyles.text}>{cue.text}</span>
-														</button>
-														{words.length > 0 ? (
+															<textarea
+																className={paneStyles.cueInput}
+																value={editingCueText}
+																rows={2}
+																autoFocus
+																aria-label={t("transcript.editCue")}
+																onChange={(e) => setEditingCueText(e.target.value)}
+																onBlur={() => commitEditCue(cue)}
+																onKeyDown={(e) => {
+																	if (e.key === "Enter" && !e.shiftKey) {
+																		e.preventDefault();
+																		commitEditCue(cue);
+																	} else if (e.key === "Escape") {
+																		e.preventDefault();
+																		e.stopPropagation();
+																		setEditingCueId(null);
+																	}
+																}}
+															/>
+														</div>
+													) : (
+														<div className={paneStyles.rowWrap}>
 															<button
 																type="button"
-																className={`${paneStyles.wordToggle} ${expanded ? paneStyles.wordToggleActive : ""}`}
-																aria-expanded={expanded}
-																aria-label={wordsLabel}
-																title={wordsLabel}
-																onClick={() => setExpandedCueId(expanded ? null : cue.id)}
+																className={`${paneStyles.row} ${isActive ? paneStyles.rowActive : ""}`}
+																aria-current={isActive ? "true" : undefined}
+																onClick={() => seekToCue(cue.startMs)}
 															>
-																<ListTree size={13} aria-hidden="true" />
+																<span className={paneStyles.time}>
+																	{formatSeconds(cue.startMs / 1000)}
+																</span>
+																<span className={paneStyles.text}>{cue.text}</span>
 															</button>
-														) : null}
-													</div>
+															{words.length > 0 ? (
+																<>
+																	<button
+																		type="button"
+																		className={paneStyles.wordToggle}
+																		aria-label={t("transcript.editCue")}
+																		title={t("transcript.editCue")}
+																		onClick={() => beginEditCue(cue)}
+																	>
+																		<Pencil size={12} aria-hidden="true" />
+																	</button>
+																	<button
+																		type="button"
+																		className={`${paneStyles.wordToggle} ${expanded ? paneStyles.wordToggleActive : ""}`}
+																		aria-expanded={expanded}
+																		aria-label={wordsLabel}
+																		title={wordsLabel}
+																		onClick={() => setExpandedCueId(expanded ? null : cue.id)}
+																	>
+																		<ListTree size={13} aria-hidden="true" />
+																	</button>
+																</>
+															) : null}
+														</div>
+													)}
 													{expanded && words.length > 0 ? (
 														<div className={paneStyles.wordBay}>{words.map(renderWord)}</div>
 													) : null}

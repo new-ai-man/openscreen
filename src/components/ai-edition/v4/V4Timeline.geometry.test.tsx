@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Profiler, type ProfilerOnRenderCallback } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,6 +50,7 @@ import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import type { useTimeline } from "@/lib/ai-edition/store/useTimeline";
 import { DEFAULT_SHORTCUTS, formatBinding } from "@/lib/shortcuts";
 import { zoomTransitionMs } from "@/lib/zoomMath/constants";
+import { writeMediaDragData } from "./mediaDrag";
 import { V4Timeline } from "./V4Timeline";
 
 beforeEach(() => {
@@ -124,7 +125,13 @@ const CAMERA_ASSET = {
  *  holds an edit region (so Clear timeline shows); `overrides` replaces any `tl` member. */
 function renderTimeline(
 	clips = [clip(0, TOTAL_SEC)],
-	annotation = { id: "ann1", startMs: 10_000, endMs: 11_000 },
+	annotation: {
+		id: string;
+		startMs: number;
+		endMs: number;
+		type?: string;
+		content?: string;
+	} = { id: "ann1", startMs: 10_000, endMs: 11_000 },
 	assets: Array<Record<string, unknown>> = [NO_CAMERA_ASSET],
 	onRender?: ProfilerOnRenderCallback,
 	overrides: Record<string, unknown> = {},
@@ -134,6 +141,11 @@ function renderTimeline(
 		selectedCaptionId?: string | null;
 		onSelectCaption?: (id: string | null) => void;
 	},
+	dropProps?: {
+		onDropAsset?: (assetId: string, timelineSec?: number) => Promise<void>;
+		onDropPreset?: (presetId: string, timelineSec?: number) => Promise<void>;
+	},
+	onOpenInspector?: () => void,
 ) {
 	const tl = {
 		clips,
@@ -190,6 +202,9 @@ function renderTimeline(
 				onAnnotationRowCountChange={onAnnotationRowCountChange}
 				selectedCaptionId={captionSelection?.selectedCaptionId}
 				onSelectCaption={captionSelection?.onSelectCaption}
+				onDropAsset={dropProps?.onDropAsset}
+				onDropPreset={dropProps?.onDropPreset}
+				onOpenInspector={onOpenInspector}
 			/>
 		</ShortcutsProvider>
 	);
@@ -701,6 +716,103 @@ describe("V4Timeline lane pill keyboard", () => {
 		expect(tl.selectRegion).not.toHaveBeenCalled();
 	});
 
+	it("opens a clip context menu with split, duplicate, edit and delete", () => {
+		const splitClipAtPlayhead = vi.fn(async () => true);
+		const duplicateClip = vi.fn(async () => undefined);
+		const removeClip = vi.fn(async () => undefined);
+		const selectClip = vi.fn();
+		renderTimeline(
+			[clip(0, 100)],
+			{ id: "ann1", startMs: 10_000, endMs: 11_000 },
+			[NO_CAMERA_ASSET],
+			undefined,
+			{ splitClipAtPlayhead, duplicateClip, removeClip, selectClip },
+		);
+		const clipEl = document.querySelector<HTMLElement>("[data-clip-id]") as HTMLElement;
+		// Playhead outside the clip: split is offered but disabled.
+		useProjectStore.setState({ currentTimeSec: 0 });
+		fireEvent.contextMenu(clipEl, { clientX: 40, clientY: 50 });
+		expect(selectClip).toHaveBeenCalledWith("c@0");
+		let menu = screen.getByTestId("timeline-clip-menu");
+		expect(within(menu).getByRole("menuitem", { name: "menu.splitAtPlayhead" })).toBeDisabled();
+		expect(within(menu).getByRole("menuitem", { name: "menu.duplicateClip" })).toBeEnabled();
+		expect(within(menu).getByRole("menuitem", { name: "toolbar.editInOutPoints" })).toBeEnabled();
+		expect(within(menu).getByRole("menuitem", { name: "toolbar.deleteClip" })).toBeEnabled();
+
+		// Playhead inside the clip: split enabled and runs.
+		useProjectStore.setState({ currentTimeSec: 50 });
+		fireEvent.contextMenu(clipEl, { clientX: 40, clientY: 50 });
+		menu = screen.getByTestId("timeline-clip-menu");
+		const split = within(menu).getByRole("menuitem", { name: "menu.splitAtPlayhead" });
+		expect(split).toBeEnabled();
+		fireEvent.click(split);
+		expect(splitClipAtPlayhead).toHaveBeenCalledWith("c@0");
+		expect(screen.queryByTestId("timeline-clip-menu")).toBeNull();
+
+		fireEvent.contextMenu(clipEl, { clientX: 40, clientY: 50 });
+		menu = screen.getByTestId("timeline-clip-menu");
+		fireEvent.click(within(menu).getByRole("menuitem", { name: "menu.duplicateClip" }));
+		expect(duplicateClip).toHaveBeenCalledWith("c@0");
+
+		fireEvent.contextMenu(clipEl, { clientX: 40, clientY: 50 });
+		menu = screen.getByTestId("timeline-clip-menu");
+		fireEvent.click(within(menu).getByRole("menuitem", { name: "toolbar.deleteClip" }));
+		expect(removeClip).toHaveBeenCalledWith("c@0");
+	});
+
+	it("opens a region quick menu and the matching inspector pane", () => {
+		const selectRegion = vi.fn();
+		const removeRegion = vi.fn(async () => undefined);
+		const onOpenInspector = vi.fn();
+		const { pill } = renderTimeline(
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			{ selectRegion, removeRegion },
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			onOpenInspector,
+		);
+		fireEvent.contextMenu(pill, { clientX: 40, clientY: 50 });
+		expect(selectRegion).toHaveBeenCalledWith("annotation", "ann1", { additive: false });
+		expect(onOpenInspector).toHaveBeenCalledTimes(1);
+		const menu = screen.getByTestId("timeline-annotation-quick-menu");
+		fireEvent.click(within(menu).getByRole("menuitem", { name: "effects.moreSettings" }));
+		expect(selectRegion).toHaveBeenLastCalledWith("annotation", "ann1");
+		expect(onOpenInspector).toHaveBeenCalledTimes(2);
+		expect(screen.queryByTestId("timeline-annotation-quick-menu")).toBeNull();
+
+		fireEvent.contextMenu(pill, { clientX: 40, clientY: 50 });
+		fireEvent.click(
+			within(screen.getByTestId("timeline-annotation-quick-menu")).getAllByRole("menuitem")[0],
+		);
+		expect(removeRegion).toHaveBeenCalledWith("annotation", "ann1");
+	});
+
+	it("edits a text annotation directly from its quick menu", () => {
+		const updateAnnotationLive = vi.fn();
+		const commitAnnotationChange = vi.fn();
+		renderTimeline(
+			undefined,
+			{ id: "ann1", startMs: 10_000, endMs: 11_000, type: "text", content: "Old title" },
+			undefined,
+			undefined,
+			{ updateAnnotationLive, commitAnnotationChange },
+		);
+		const pill = screen.getByTitle(/^Old title ·/);
+		fireEvent.contextMenu(pill, { clientX: 40, clientY: 50 });
+		const menu = screen.getByTestId("timeline-annotation-quick-menu");
+		const input = within(menu).getByRole("textbox");
+		expect(input).toHaveValue("Old title");
+		fireEvent.change(input, { target: { value: "New title" } });
+		expect(updateAnnotationLive).toHaveBeenCalledWith("ann1", { content: "New title" });
+		fireEvent.blur(input);
+		expect(commitAnnotationChange).toHaveBeenCalled();
+	});
+
 	it("stops Enter and Space reaching the window listener", () => {
 		// Space is bound to play/pause on WINDOW, above React's root container. Without
 		// stopping the NATIVE event the same keystroke would select the pill and toggle
@@ -933,6 +1045,81 @@ describe("V4Timeline clip row", () => {
 		fireEvent(clipEls[0], enter);
 
 		expect(enter.defaultPrevented).toBe(accepted);
+	});
+
+	it("drops assets and presets at the timeline position under the pointer", () => {
+		const onDropAsset = vi.fn(async (_assetId: string, _timelineSec?: number) => undefined);
+		const onDropPreset = vi.fn(async (_presetId: string, _timelineSec?: number) => undefined);
+		const { clipEls } = renderTimeline(
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			{ onDropAsset, onDropPreset },
+		);
+		const data = new Map<string, string>();
+		const dataTransfer = {
+			get types() {
+				return Array.from(data.keys());
+			},
+			getData: (type: string) => data.get(type) ?? "",
+			setData: (type: string, value: string) => {
+				data.set(type, value);
+			},
+			effectAllowed: "",
+			dropEffect: "",
+		};
+		const target = clipEls[0];
+
+		writeMediaDragData(
+			dataTransfer as unknown as DataTransfer,
+			{ source: "asset", assetId: "asset-1" },
+			"visual",
+		);
+		const dragOverAsset = Object.assign(
+			new Event("dragover", { bubbles: true, cancelable: true }),
+			{
+				dataTransfer,
+				clientX: 450,
+			},
+		);
+		fireEvent(target, dragOverAsset);
+		expect(dataTransfer.dropEffect).toBe("copy");
+		const dropAsset = Object.assign(new Event("drop", { bubbles: true, cancelable: true }), {
+			dataTransfer,
+			clientX: 450,
+		});
+		fireEvent(target, dropAsset);
+		expect(onDropAsset).toHaveBeenCalledTimes(1);
+		expect(onDropAsset.mock.calls[0][0]).toBe("asset-1");
+		expect(onDropAsset.mock.calls[0][1]).toBeCloseTo(900);
+
+		writeMediaDragData(dataTransfer as unknown as DataTransfer, {
+			source: "preset",
+			presetId: "sfx-click-down",
+			kind: "audio",
+		});
+		fireEvent(
+			target,
+			Object.assign(new Event("dragover", { bubbles: true, cancelable: true }), {
+				dataTransfer,
+				clientX: 225,
+			}),
+		);
+		fireEvent(
+			target,
+			Object.assign(new Event("drop", { bubbles: true, cancelable: true }), {
+				dataTransfer,
+				clientX: 225,
+			}),
+		);
+		expect(onDropPreset).toHaveBeenCalledTimes(1);
+		expect(onDropPreset.mock.calls[0][0]).toBe("sfx-click-down");
+		expect(onDropPreset.mock.calls[0][1]).toBeCloseTo(450);
 	});
 
 	// Three clips = two junctions. As a flex row with `gap: 6px`, each junction

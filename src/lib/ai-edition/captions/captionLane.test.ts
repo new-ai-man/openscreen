@@ -101,18 +101,36 @@ const texts = (d: AxcutDocument, lane: "recording" | "voiceover") =>
 	deriveCaptionCues(d, on(lane), {}).map((c) => c.text);
 
 describe("captionLane", () => {
-	it("defaults to the recording, and survives a round trip through the document", () => {
-		expect(DEFAULT_CAPTION_SETTINGS.captionLane).toBe("recording");
-		const next = patchCaptionSettings(doc(), { captionLane: "voiceover" });
-		expect(getCaptionSettings(next).captionLane).toBe("voiceover");
+	it("reads every audible lane by default", () => {
+		expect(DEFAULT_CAPTION_SETTINGS.captionLane).toBe("all");
+		const laterVoice = doc({
+			audioTracks: [{ ...VOICE, startMs: 3000, endMs: 5000, offsetMs: 0, durationSec: 2 }],
+		});
+		const read = deriveCaptionCues(laterVoice, getCaptionSettings(laterVoice), {}).map(
+			(c) => c.text,
+		);
+		expect(read).toContain("filmed words");
+		expect(read).toContain("narrated words");
 	});
 
-	it("refuses a lane the placements would not recognise", () => {
-		// A hand-edited passthrough blob cannot inject one: `legacyEditor` is untyped.
+	it("retires a stored single-lane choice", () => {
+		// Existing projects still carry "recording"/"voiceover" in their blob; both
+		// now open on the unified timeline instead of hiding one source.
+		for (const legacy of ["recording", "voiceover"] as const) {
+			const next = patchCaptionSettings(doc(), { captionLane: legacy });
+			expect(getCaptionSettings(next).captionLane).toBe("all");
+		}
 		const poisoned = patchCaptionSettings(doc(), {
 			captionLane: "sideways" as unknown as "recording",
 		});
-		expect(getCaptionSettings(poisoned).captionLane).toBe("recording");
+		expect(getCaptionSettings(poisoned).captionLane).toBe("all");
+		expect(resolveCaptionLane(doc(), getCaptionSettings(doc()))).toBe("all");
+	});
+
+	it("lets voiceover own the span where it overlaps recording speech", () => {
+		const cues = deriveCaptionCues(doc(), getCaptionSettings(doc()), {}).map((c) => c.text);
+		expect(cues).toContain("narrated words");
+		expect(cues).not.toContain("filmed words");
 	});
 
 	it("reads the chosen lane's own words", () => {

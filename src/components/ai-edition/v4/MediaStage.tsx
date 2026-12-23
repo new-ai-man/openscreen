@@ -30,8 +30,8 @@ import {
 	useTranscriptionLabel,
 } from "../TranscriptionStatus";
 import styles from "./EditorShellV4.module.css";
+import { writeMediaDragData } from "./mediaDrag";
 
-const ASSET_MIME = "application/x-axcut-asset";
 const THUMB_GRADIENTS = [
 	"linear-gradient(135deg, #fb7185, #f97316)",
 	"linear-gradient(135deg, #10b981, #0d986a)",
@@ -183,8 +183,11 @@ export function MediaStage({
 										}`}
 										title={asset.originalPath}
 										onDragStart={(e) => {
-											e.dataTransfer.setData(ASSET_MIME, asset.id);
-											e.dataTransfer.effectAllowed = "copy";
+											writeMediaDragData(
+												e.dataTransfer,
+												{ source: "asset", assetId: asset.id },
+												asset.kind === "audio" ? "audio" : "visual",
+											);
 										}}
 										onClick={() => openDetail(asset)}
 									>

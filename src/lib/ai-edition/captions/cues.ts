@@ -230,6 +230,21 @@ export function deriveCaptionCues(
 	// The lane the captions are read FROM — resolved, so a stored "voiceover" whose last
 	// pill has been deleted falls back here rather than exporting nothing (issue #560).
 	const lane = resolveCaptionLane(document, settings);
+	if (lane !== "all") return deriveLaneCues(document, settings, translations, lane);
+	// The editor reads both lanes together. Voiceover owns its span when the two
+	// overlap: it is the narration laid over the recording, so its words are the
+	// ones the viewer needs, and the recording line keeps only the uncovered rest.
+	const recording = deriveLaneCues(document, settings, translations, "recording");
+	const voiceover = deriveLaneCues(document, settings, translations, "voiceover");
+	return mergeCaptionCues(recording, voiceover);
+}
+
+function deriveLaneCues(
+	document: AxcutDocument,
+	settings: CaptionSettings,
+	translations: CaptionTranslations,
+	lane: "recording" | "voiceover",
+): CaptionCue[] {
 	const placements = lanePlacements(
 		lane,
 		document.timeline.clips,
@@ -299,6 +314,33 @@ export function deriveCaptionCues(
 		if (prev.endMs > cur.startMs) prev.endMs = Math.max(prev.startMs + 1, cur.startMs);
 	}
 	return cues;
+}
+
+/** Recording cues minus the spans voiceover covers, merged with voiceover cues. */
+function mergeCaptionCues(recording: CaptionCue[], voiceover: CaptionCue[]): CaptionCue[] {
+	if (voiceover.length === 0) return recording;
+	if (recording.length === 0) return voiceover;
+	const kept: Array<Omit<CaptionCue, "id">> = [];
+	for (const cue of recording) {
+		let cursor = cue.startMs;
+		for (const vo of voiceover) {
+			if (vo.endMs <= cursor) continue;
+			if (vo.startMs >= cue.endMs) break;
+			if (vo.startMs > cursor) {
+				kept.push({ ...cue, startMs: cursor, endMs: Math.min(vo.startMs, cue.endMs) });
+			}
+			cursor = Math.max(cursor, vo.endMs);
+			if (cursor >= cue.endMs) break;
+		}
+		if (cursor < cue.endMs) kept.push({ ...cue, startMs: cursor, endMs: cue.endMs });
+	}
+	const merged = [...kept, ...voiceover].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+	for (let i = 1; i < merged.length; i++) {
+		const prev = merged[i - 1];
+		const cur = merged[i];
+		if (prev.endMs > cur.startMs) prev.endMs = Math.max(prev.startMs + 1, cur.startMs);
+	}
+	return merged.map((cue, index) => ({ ...cue, id: `caption-${index}` }));
 }
 
 /** The cue playing at `timeMs`, or null. Ties go to the one that started later,

@@ -4,7 +4,7 @@
 // of the transcript, so it stays populated while the caption layer is toggled off.
 
 import "@testing-library/jest-dom";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/contexts/I18nContext";
 import type { AxcutAsset, AxcutDocument } from "@/lib/ai-edition/schema";
@@ -177,6 +177,29 @@ describe("caption list", () => {
 		fireEvent.change(search, { target: { value: "missing" } });
 		expect(screen.queryByRole("list", { name: "Captions" })).not.toBeInTheDocument();
 		expect(screen.getByText("No captions match your search.")).toBeInTheDocument();
+	});
+
+	it("edits a whole caption line in place", async () => {
+		load();
+		const saveDocument = vi.fn(async (next: AxcutDocument) => {
+			useProjectStore.setState({ document: next });
+			return true;
+		});
+		useProjectStore.setState({ saveDocument });
+		mount();
+		fireEvent.click(within(list()).getAllByRole("button", { name: "Edit caption text" })[0]);
+		const input = within(list()).getByRole("textbox", { name: "Edit caption text" });
+		fireEvent.change(input, { target: { value: "Hello brave world" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		await waitFor(() => {
+			expect(within(list()).getByRole("button", { name: /Hello brave world/ })).toBeInTheDocument();
+		});
+		expect(saveDocument).toHaveBeenCalledTimes(1);
+		const doc = useProjectStore.getState().document;
+		expect(doc?.transcripts[0].words.slice(0, 2).map((word) => word.text)).toEqual([
+			"Hello",
+			"brave world",
+		]);
 	});
 
 	it("keeps listing captions while the caption layer is hidden", () => {
