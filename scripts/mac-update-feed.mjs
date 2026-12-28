@@ -83,6 +83,20 @@ export function buildFeedYml(entries, now = new Date()) {
 	].join("\n")}\n`;
 }
 
+/** electron-updater resolves relative `url`/`path` entries against the feed location. CNB
+ *  serves the stable feeds from a fixed `latest` release while installers live under each
+ *  version tag, so the feed entries must be made absolute before upload. */
+export function rebaseFeedUrls(yml, baseUrl) {
+	const base = baseUrl.replace(/\/+$/, "");
+	if (!/^https?:\/\/[^/\s]+/.test(base)) {
+		throw new Error(`invalid feed base URL: ${baseUrl}`);
+	}
+	return yml.replace(
+		/^([ \t]*(?:- )?(?:url|path):[ \t]+)(\S+)[ \t]*$/gm,
+		(_line, prefix, value) => `${prefix}${/^https?:\/\//.test(value) ? value : `${base}/${value}`}`,
+	);
+}
+
 function describe(zipPath, version, outPath) {
 	const url = path.basename(zipPath);
 	const info = { version, url, sha512: sha512Base64(zipPath), size: statSync(zipPath).size };

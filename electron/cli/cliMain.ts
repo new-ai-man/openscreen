@@ -17,6 +17,7 @@ import { watchForMacMcpShutdown } from "../mcp/mac-update-shutdown";
 import { serveMcpOverStdio } from "../mcp/stdio-server";
 import { readReleaseLookup, refreshReleaseLookup, updateNotice } from "../mcp/update-notice";
 import { registerSttIpc, shutdownStt } from "../stt";
+import { readUpdateFeedUrl } from "../update-checker";
 import { sendUsagePing, USAGE_PING_INTERVAL_MS } from "../usage-ping";
 import { createRunnerWindow } from "../windows";
 import { CLI_USAGE, type CliCommand } from "./args";
@@ -446,14 +447,18 @@ export function runCli(command: CliCommand): void {
 				}
 				milestone("mcp server listening on stdio");
 				if (tellsAboutUpdates) {
-					refreshReleaseLookup({
-						userData: userDataDir,
-						currentVersion: app.getVersion(),
-						fetchLatest: (url, init) => net.fetch(url, init),
-					}).catch(() => {
-						// Offline or rate-limited: the next session looks again. Nothing to report,
-						// and stdout is the protocol.
-					});
+					const feedUrl = readUpdateFeedUrl(process.resourcesPath);
+					if (feedUrl) {
+						refreshReleaseLookup({
+							userData: userDataDir,
+							currentVersion: app.getVersion(),
+							feedUrl,
+							fetchLatest: (url, init) => net.fetch(url, init),
+						}).catch(() => {
+							// Offline or feed missing: the next session looks again. Nothing to report,
+							// and stdout is the protocol.
+						});
+					}
 				}
 				// An install driven only by an agent is an active install too. Same ping, state
 				// file and opt-outs as the GUI's, and it writes nothing: stdout is the protocol.

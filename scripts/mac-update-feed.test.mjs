@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archOf, buildFeedYml } from "./mac-update-feed.mjs";
+import { archOf, buildFeedYml, rebaseFeedUrls } from "./mac-update-feed.mjs";
 
 const ARM = {
 	version: "1.9.3",
@@ -73,5 +73,32 @@ describe("buildFeedYml", () => {
 		expect(yml).toContain("  - url: Openscreen.Setup.1.9.3-arm64.exe");
 		expect(yml).toContain("  - url: Openscreen.Setup.1.9.3-x64.exe");
 		expect(yml).toMatch(/^path: Openscreen\.Setup\.1\.9\.3-x64\.exe$/m);
+	});
+});
+
+describe("rebaseFeedUrls", () => {
+	const BASE = "https://cnb.cool/BluerAngala/openscreen/-/releases/download/v1.9.3/";
+
+	it("makes every relative url and path absolute while leaving digests alone", () => {
+		const yml = buildFeedYml([ARM, X64], NOW);
+		const rebased = rebaseFeedUrls(yml, BASE.replace(/\/$/, ""));
+		expect(rebased).toContain(`  - url: ${BASE}Openscreen-Mac-arm64-1.9.3.zip`);
+		expect(rebased).toContain(`  - url: ${BASE}Openscreen-Mac-x64-1.9.3.zip`);
+		expect(rebased).toMatch(
+			new RegExp(`^path: ${BASE.replace(/\./g, "\\.")}Openscreen-Mac-x64-1\\.9\\.3\\.zip$`, "m"),
+		);
+		expect(rebased).toContain("    sha512: ARMDIGEST==");
+		expect(rebased).toContain("sha512: X64DIGEST==");
+		expect(rebased).toContain("releaseDate: '2026-08-13T09:00:00.000Z'");
+		expect(rebased).not.toMatch(/: Openscreen-Mac/);
+	});
+
+	it("is idempotent once the urls are absolute", () => {
+		const rebased = rebaseFeedUrls(buildFeedYml([ARM, X64], NOW), BASE);
+		expect(rebaseFeedUrls(rebased, "https://other.example/ignored")).toBe(rebased);
+	});
+
+	it("refuses an unusable base url", () => {
+		expect(() => rebaseFeedUrls(buildFeedYml([ARM, X64], NOW), "/relative")).toThrow(/invalid/);
 	});
 });

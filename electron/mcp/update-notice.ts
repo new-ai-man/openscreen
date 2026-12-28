@@ -2,10 +2,10 @@
 // reaches OpenScreen through an agent and so never sees the app's update button.
 //
 // This process updates nothing. Its stdout is the protocol, its lifetime is the client's, and an
-// installer would end it mid-session. It only looks the latest release up, at most every six
-// hours, and says so in its instructions; the agent passes it on, and the user updates. The
-// lookup runs in the background and is cached, so the handshake never waits on the network: the
-// session that finds a release says nothing, the next one does.
+// installer would end it mid-session. It only looks the latest published version up, at most
+// every six hours, and says so in its instructions; the agent passes it on, and the user updates.
+// The lookup runs in the background and is cached, so the handshake never waits on the network:
+// the session that finds a release says nothing, the next one does.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -43,12 +43,14 @@ export function updateNotice(currentVersion: string, lookup: ReleaseLookup | nul
 	return `OpenScreen ${lookup.latestVersion} is available; this is ${currentVersion}. Tell the user once, when it fits, that the OpenScreen app shows an update button for it once they open it. Never update OpenScreen yourself.`;
 }
 
-/** Looks the latest release up if the cached answer is older than the interval. Throws on a
- *  network or GitHub failure; the caller drops it, as the next session tries again. */
+/** Looks the latest published version up if the cached answer is older than the interval. Throws
+ *  on a network or feed failure; the caller drops it, as the next session tries again. */
 export async function refreshReleaseLookup(options: {
 	userData: string;
 	currentVersion: string;
+	feedUrl: string;
 	fetchLatest: FetchLatest;
+	platform?: NodeJS.Platform;
 	now?: number;
 }): Promise<void> {
 	const now = options.now ?? Date.now();
@@ -59,7 +61,9 @@ export async function refreshReleaseLookup(options: {
 	if (age >= 0 && age < RELEASE_LOOKUP_INTERVAL_MS) return;
 	const result = await checkLatestRelease({
 		currentVersion: options.currentVersion,
+		feedUrl: options.feedUrl,
 		fetchLatest: options.fetchLatest,
+		platform: options.platform,
 		signal: AbortSignal.timeout(10_000),
 	});
 	const lookup: ReleaseLookup = { latestVersion: result.latestVersion, checkedAt: now };

@@ -70,6 +70,36 @@ describe("afterPack app-update.yml", () => {
 		expect(fs.readFileSync(ctx.file, "utf8")).toMatch(/^provider: generic\nurl: x\n/);
 	});
 
+	it("expands an env placeholder in the generic feed url", async () => {
+		const name = "AFTER_PACK_TEST_RELEASE_PUBLIC_URL";
+		const previous = process.env[name];
+		process.env[name] = "https://downloads.example.com/bluer-screen";
+		try {
+			const ctx = context("darwin");
+			ctx.packager.config.publish = [{ provider: "generic", url: `\${env.${name}}` }];
+			await afterPack(ctx);
+			expect(fs.readFileSync(ctx.file, "utf8")).toBe(
+				"provider: generic\nurl: https://downloads.example.com/bluer-screen\nupdaterCacheDirName: openscreen-updater\n",
+			);
+		} finally {
+			if (previous === undefined) delete process.env[name];
+			else process.env[name] = previous;
+		}
+	});
+
+	it("refuses to write a feed url whose env placeholder is unset", async () => {
+		const name = "AFTER_PACK_TEST_MISSING_RELEASE_PUBLIC_URL";
+		const previous = process.env[name];
+		delete process.env[name];
+		try {
+			const ctx = context("darwin");
+			ctx.packager.config.publish = [{ provider: "generic", url: `\${env.${name}}` }];
+			await expect(afterPack(ctx)).rejects.toThrow(`${name} is not set for app-update.yml`);
+		} finally {
+			if (previous !== undefined) process.env[name] = previous;
+		}
+	});
+
 	it("writes nothing on Windows or Linux", async () => {
 		for (const platform of ["win32", "linux"]) {
 			const ctx = context(platform);

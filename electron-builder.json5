@@ -26,23 +26,24 @@
   "copyright": "© 2025-2026 OpenScreen contributors; 2026 Bluer Screen contributors — MIT License",
   // Declared explicitly, NOT to start publishing from CI — every build still passes
   // `--publish never`, which suppresses uploading only. What this turns on is the update
-  // METADATA: `latest.yml` / `latest-mac.yml` / `latest-linux.yml`, the `.blockmap` used for
-  // differential downloads, `app-update.yml` inside resources, and the `package-type` marker
-  // in deb/rpm/pacman that tells electron-updater which installer to run.
+  // METADATA: `latest.yml` / `latest-mac.yml`, the `.blockmap` used for differential downloads,
+  // and `app-update.yml` inside resources.
   //
-  // Some of that was already being produced, because app-builder-lib falls back to inferring
-  // the provider from `.git/config`'s origin when no publish config is declared — which works
-  // in CI and silently stops working for anyone building from a source tarball. Declaring it
-  // (plus `repository` in package.json) makes it deterministic instead of incidental.
+  // Updates come from our own CNB Releases repository through electron-updater's generic
+  // provider; build.yml publishes the Windows and macOS installers under each release tag
+  // and rewrites the stable update feeds in the fixed `latest` release. Some of that was
+  // already being produced,
+  // because app-builder-lib falls back to inferring the provider from `.git/config`'s origin when
+  // no publish config is declared — which works in CI and silently stops working for anyone
+  // building from a source tarball. Declaring it makes it deterministic instead of incidental.
   //
   // The Store (appx) target deliberately gets NO publish config: `isSuitableWindowsTarget()`
   // only writes `app-update.yml` for nsis, so the MSIX build cannot arm an updater that its
   // read-only container could never run. Do not add `appx.electronUpdaterAware`.
   "publish": [
     {
-      "provider": "github",
-      "owner": "LawyerCH",
-      "repo": "openscreen"
+      "provider": "generic",
+      "url": "https://cnb.cool/BluerAngala/openscreen/-/releases/download/latest"
     }
   ],
   // Fails the build when compositor_view.node is older than the crates/ Rust sources. Plain

@@ -1,20 +1,19 @@
-const LATEST_RELEASE_API = "https://api.github.com/repos/LawyerCH/openscreen/releases/latest";
-const RELEASES_API = "https://api.github.com/repos/LawyerCH/openscreen/releases?per_page=30";
-const OFFICIAL_RELEASE_PREFIX = "/LawyerCH/openscreen/releases/tag/";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-interface ReleaseResponse {
+export interface UpdateFeedResponse {
 	ok: boolean;
 	status: number;
-	json(): Promise<unknown>;
+	text(): Promise<string>;
 }
 
-type FetchLatestRelease = (
+type FetchUpdateFeed = (
 	url: string,
 	init: {
 		headers: Record<string, string>;
 		signal?: AbortSignal;
 	},
-) => Promise<ReleaseResponse>;
+) => Promise<UpdateFeedResponse>;
 
 interface ParsedVersion {
 	major: bigint;
@@ -78,40 +77,11 @@ export function compareVersions(left: string, right: string): number {
 	return comparePrerelease(a.prerelease, b.prerelease);
 }
 
-function officialReleaseUrl(value: string, tag: string): string {
-	let url: URL;
-	try {
-		url = new URL(value);
-	} catch {
-		throw new Error("untrusted release URL");
-	}
-	const encodedTag = url.pathname.slice(OFFICIAL_RELEASE_PREFIX.length);
-	let decodedTag = "";
-	try {
-		decodedTag = decodeURIComponent(encodedTag);
-	} catch {
-		throw new Error("untrusted release URL");
-	}
-	if (
-		url.protocol !== "https:" ||
-		url.hostname !== "github.com" ||
-		url.port !== "" ||
-		!url.pathname.startsWith(OFFICIAL_RELEASE_PREFIX) ||
-		decodedTag !== tag ||
-		url.search !== "" ||
-		url.hash !== ""
-	) {
-		throw new Error("untrusted release URL");
-	}
-	return url.toString();
-}
-
 export type UpdateCheckResult =
 	| {
 			kind: "available";
 			currentVersion: string;
 			latestVersion: string;
-			releaseUrl: string;
 	  }
 	| {
 			kind: "current";
@@ -119,58 +89,81 @@ export type UpdateCheckResult =
 			latestVersion: string;
 	  };
 
-interface Release {
-	tag_name: string;
-	html_url: string;
+/** The electron-updater feed file for each platform we publish. */
+export function updateFeedFile(
+	platform: NodeJS.Platform = process.platform,
+): "latest-mac.yml" | "latest.yml" {
+	return platform === "darwin" ? "latest-mac.yml" : "latest.yml";
 }
 
-function asRelease(payload: unknown, allowPrerelease: boolean): Release {
-	const fields = payload as Record<string, unknown>;
-	if (
-		typeof payload !== "object" ||
-		payload === null ||
-		typeof fields.tag_name !== "string" ||
-		typeof fields.html_url !== "string" ||
-		fields.draft !== false ||
-		(allowPrerelease ? typeof fields.prerelease !== "boolean" : fields.prerelease !== false)
-	) {
-		throw new Error("invalid GitHub release response");
+/** The `url:` an installed build wrote into its `app-update.yml` (generic provider). */
+export function readUpdateFeedUrl(resourcesPath: string): string | null {
+	let content: string;
+	try {
+		content = readFileSync(path.join(resourcesPath, "app-update.yml"), "utf8");
+	} catch {
+		return null;
 	}
-	return payload as Release;
+	const match = /^url:\s*(.+?)\s*$/m.exec(content);
+	if (!match) return null;
+	const raw = match[1]
+		.replace(/^(['"])(.*)\1$/, "$2")
+		.trim()
+		.replace(/\/+$/, "");
+	try {
+		const url = new URL(raw);
+		if (
+			url.protocol !== "https:" ||
+			url.hostname === "" ||
+			url.username !== "" ||
+			url.password !== "" ||
+			url.search !== "" ||
+			url.hash !== ""
+		) {
+			return null;
+		}
+	} catch {
+		return null;
+	}
+	return raw;
 }
 
-function newestRelease(payload: unknown): Release {
-	if (!Array.isArray(payload) || payload.length === 0) {
-		throw new Error("invalid GitHub release response");
-	}
-	return payload
-		.map((entry) => asRelease(entry, true))
-		.reduce((newest, release) =>
-			compareVersions(release.tag_name, newest.tag_name) > 0 ? release : newest,
-		);
+/** Read the version out of an electron-updater `latest.yml` / `latest-mac.yml`. */
+export function parseUpdateFeedVersion(text: string): string {
+	const match = /^version:\s*(.+?)\s*$/m.exec(text);
+	if (!match) throw new Error("invalid update feed: missing version");
+	const raw = match[1].replace(/^(['"])(.*)\1$/, "$2");
+	return parseVersion(raw).normalized;
 }
 
 export async function checkLatestRelease(options: {
 	currentVersion: string;
-	fetchLatest: FetchLatestRelease;
+	feedUrl: string;
+	fetchLatest: FetchUpdateFeed;
 	signal?: AbortSignal;
+	platform?: NodeJS.Platform;
 }): Promise<UpdateCheckResult> {
 	const current = parseVersion(options.currentVersion);
-	// releases/latest only ever resolves to a stable release, so an RC would never be offered the
-	// next RC (#1447). An RC tester opted into prereleases: compare against them too.
-	const onPrerelease = current.prerelease.length > 0;
-	const response = await options.fetchLatest(onPrerelease ? RELEASES_API : LATEST_RELEASE_API, {
+	let base: URL;
+	try {
+		base = new URL(options.feedUrl);
+	} catch {
+		throw new Error("invalid update feed URL");
+	}
+	if (base.protocol !== "https:" || base.hostname === "") {
+		throw new Error("invalid update feed URL");
+	}
+	const url = `${options.feedUrl.replace(/\/+$/, "")}/${updateFeedFile(options.platform)}`;
+	const response = await options.fetchLatest(url, {
 		headers: {
-			Accept: "application/vnd.github+json",
-			"X-GitHub-Api-Version": "2022-11-28",
+			Accept: "text/yaml, text/plain, */*",
+			"Cache-Control": "no-cache",
 		},
 		...(options.signal ? { signal: options.signal } : {}),
 	});
-	if (!response.ok) throw new Error(`GitHub release check failed (${response.status})`);
+	if (!response.ok) throw new Error(`update feed check failed (${response.status})`);
 
-	const payload = await response.json();
-	const release = onPrerelease ? newestRelease(payload) : asRelease(payload, false);
-	const latest = parseVersion(release.tag_name);
+	const latest = parseVersion(parseUpdateFeedVersion(await response.text()));
 	const comparison = compareVersions(latest.normalized, current.normalized);
 	if (comparison <= 0) {
 		return {
@@ -184,6 +177,5 @@ export async function checkLatestRelease(options: {
 		kind: "available",
 		currentVersion: current.normalized,
 		latestVersion: latest.normalized,
-		releaseUrl: officialReleaseUrl(release.html_url, release.tag_name),
 	};
 }
