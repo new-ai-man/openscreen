@@ -4,7 +4,7 @@ scope: project:openscreen
 state: 进行中
 roadmap: RM-009,RM-002,RM-010
 receiver: agent
-owner: opencode · 2026-12-28
+owner: opencode · 2026-12-29
 
 ## 目标
 
