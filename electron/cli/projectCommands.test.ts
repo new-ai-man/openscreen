@@ -7,7 +7,13 @@ import {
 	PROJECT_VERSION,
 } from "../../src/components/video-editor/projectPersistence";
 import { migrateProjectDataToAxcutDocument } from "../../src/lib/ai-edition/document/migrate";
-import { type PackedProjectData, runInfoCommand, runPackCommand } from "./projectCommands";
+import { studioToolsFixture } from "../../src/lib/ai-edition/studio-tools-fixture";
+import {
+	type PackedProjectData,
+	runAuditCommand,
+	runInfoCommand,
+	runPackCommand,
+} from "./projectCommands";
 
 let root = "";
 
@@ -210,5 +216,40 @@ describe("a project the editor saved", () => {
 		await expect(
 			runPackCommand(project, path.join(root, "packed"), false, recorder().write),
 		).rejects.toThrow("pack does not support projects saved by the editor yet");
+	});
+});
+
+describe("runAuditCommand", () => {
+	it("audits an editor document and reports clean-up savings as JSON", async () => {
+		const doc = studioToolsFixture();
+		const project = await make("editor.openscreen", JSON.stringify(doc));
+
+		const out = recorder();
+		expect(await runAuditCommand(project, true, out.write)).toBe(0);
+		expect(JSON.parse(out.text())).toMatchObject({
+			projectPath: project,
+			ok: true,
+			clipCount: 1,
+			transcriptWordCount: 10,
+		});
+	});
+
+	it("exits 1 and prints an error issue when a clip's asset is missing", async () => {
+		const doc = studioToolsFixture();
+		const project = await make("broken.openscreen", JSON.stringify({ ...doc, assets: [] }));
+
+		const out = recorder();
+		expect(await runAuditCommand(project, false, out.write)).toBe(1);
+		expect(out.text()).toContain("[ERROR] missing_asset");
+	});
+
+	it("refuses legacy v2 project files with a clear reason", async () => {
+		const project = await writeProject("legacy.openscreen", {
+			version: 1,
+			media: { screenVideoPath: path.join(root, "rec", "clip.mp4") },
+		});
+		await expect(runAuditCommand(project, false, recorder().write)).rejects.toThrow(
+			"audit supports projects saved by the editor",
+		);
 	});
 });

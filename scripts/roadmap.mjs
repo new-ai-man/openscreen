@@ -6,7 +6,7 @@
  * 视图：.agents/roadmap/ROADMAP.md（由本脚本 render 生成，不手改）
  *
  * 用法：node scripts/roadmap.mjs <命令> [参数]
- *   list [--status todo,doing,blocked,done,open,all] [--all]
+ *   list [--status todo,doing,blocked,dropped,done,open,all] [--all]
  *        [--priority P0..P3] [--area <area>] [--platform windows|macos|linux] [--json]
  *   show <RM-001>
  *   add "标题" --verify "验收方式" [--priority P2] [--area general]
@@ -14,6 +14,7 @@
  *   start <RM-001>
  *   block <RM-001> --reason "卡点"
  *   done <RM-001> --evidence "实际验证结果（命令输出/手动操作结论）"
+ *   drop <RM-001> --reason "为什么不做/范围决定"
  *   reopen <RM-001> [--reason "原因"]
  *   edit <RM-001> [--title "新标题"] [--priority P1] [--area recording]
  *        [--platform windows] [--verify "验收方式"] [--source "来源"]
@@ -29,13 +30,14 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-export const STATUSES = ["todo", "doing", "blocked", "done"];
+export const STATUSES = ["todo", "doing", "blocked", "dropped", "done"];
 export const PRIORITIES = ["P0", "P1", "P2", "P3"];
 export const PLATFORMS = ["all", "macos", "windows", "linux"];
 export const STATUS_LABEL = {
 	todo: "待办",
 	doing: "进行中",
 	blocked: "阻塞",
+	dropped: "不做",
 	done: "已完成",
 };
 
@@ -135,7 +137,7 @@ export function validateRoadmap(data, { today: now = today() } = {}) {
 	const errors = [];
 	const warnings = [];
 	const info = [];
-	const counts = { todo: 0, doing: 0, blocked: 0, done: 0 };
+	const counts = { todo: 0, doing: 0, blocked: 0, dropped: 0, done: 0 };
 
 	if (!data || typeof data !== "object" || Array.isArray(data)) {
 		return { errors: ["路线图顶层必须是对象"], warnings, info, counts };
@@ -207,6 +209,14 @@ export function validateRoadmap(data, { today: now = today() } = {}) {
 				for (const key of ["done", "evidence"]) {
 					if (Object.hasOwn(item, key)) errors.push(`${at}：blocked 不应带 ${key}`);
 				}
+			} else if (item.status === "dropped") {
+				if (!hasText(item.dropped)) errors.push(`${at}：dropped 必须有 dropped 原因`);
+				if (validDate(item.started) && item.started < item.created) {
+					errors.push(`${at}：started 不能早于 created`);
+				}
+				for (const key of ["blocked", "done", "evidence"]) {
+					if (Object.hasOwn(item, key)) errors.push(`${at}：dropped 不应带 ${key}`);
+				}
 			} else if (item.status === "done") {
 				if (!validDate(item.done)) {
 					errors.push(`${at}：done 必须有 done 日期（YYYY-MM-DD）`);
@@ -237,7 +247,7 @@ export function validateRoadmap(data, { today: now = today() } = {}) {
 	});
 
 	info.push(
-		`共 ${data.items.length} 项：待办 ${counts.todo} / 进行中 ${counts.doing} / 阻塞 ${counts.blocked} / 已完成 ${counts.done}`,
+		`共 ${data.items.length} 项：待办 ${counts.todo} / 进行中 ${counts.doing} / 阻塞 ${counts.blocked} / 不做 ${counts.dropped} / 已完成 ${counts.done}`,
 	);
 	return { errors, warnings, info, counts };
 }
@@ -263,19 +273,30 @@ function compareDone(a, b) {
 	);
 }
 
+function compareDropped(a, b) {
+	return (
+		String(b.updated || "").localeCompare(String(a.updated || "")) ||
+		String(b.id).localeCompare(String(a.id))
+	);
+}
+
 /** 根据 JSON 数据生成可读 Markdown 视图（确定性输出）。 */
 export function renderRoadmap(data) {
 	const items = Array.isArray(data?.items) ? data.items : [];
-	const open = items.filter((item) => item.status !== "done").sort(compareOpen);
+	const open = items
+		.filter((item) => item.status !== "done" && item.status !== "dropped")
+		.sort(compareOpen);
 	const done = items.filter((item) => item.status === "done").sort(compareDone);
+	const dropped = items.filter((item) => item.status === "dropped").sort(compareDropped);
 	const lines = [
 		"# 路线图 / Roadmap",
 		"",
 		"> 本文件由 `node scripts/roadmap.mjs render` 根据 `roadmap.json` 生成，**不要手改**；改状态/条目请用 CLI。",
 		">",
-		"> 查看：`node scripts/roadmap.mjs list`（`list --all` 含已完成） · 详情：`show RM-001`",
+		"> 查看：`node scripts/roadmap.mjs list`（`list --all` 含已完成/不做） · 详情：`show RM-001`",
 		'> 创建：`add "标题" --verify "怎么验收" --priority P1 --area recording --platform windows`',
 		'> 推进：`start RM-001` / `block RM-001 --reason "卡点"` / `done RM-001 --evidence "实际验证结果"`',
+		'> 不做：`drop RM-001 --reason "范围决定/原因"`（保留历史，不出现在默认列表）',
 		"> 门禁：`node scripts/roadmap.mjs check`（已包含在 `node scripts/check.mjs`）",
 		"",
 	];
@@ -316,7 +337,25 @@ export function renderRoadmap(data) {
 		lines.push("");
 	}
 
-	lines.push("---", "", `共 ${items.length} 项：未完成 ${open.length}，已完成 ${done.length}。`);
+	if (dropped.length) {
+		lines.push(`## 不做 / 已取消（${dropped.length}）`, "");
+		lines.push(
+			"| ID | 优先级 | 领域 | 平台 | 标题 | 原因 | 更新 |",
+			"|---|---|---|---|---|---|---|",
+		);
+		for (const item of dropped) {
+			lines.push(
+				`| ${cell(item.id)} | ${cell(item.priority)} | ${cell(item.area)} | ${cell(item.platforms.join(", "))} | ${cell(item.title)} | ${cell(item.dropped)} | ${cell(item.updated)} |`,
+			);
+		}
+		lines.push("");
+	}
+
+	lines.push(
+		"---",
+		"",
+		`共 ${items.length} 项：未完成 ${open.length}，已完成 ${done.length}，不做 ${dropped.length}。`,
+	);
 	return `${lines.join("\n")}\n`;
 }
 
@@ -473,7 +512,7 @@ function usage() {
 	return `路线图 / 待办工具
 
 用法：node scripts/roadmap.mjs <命令> [参数]
-  list [--status todo,doing,blocked,done,open,all] [--all]
+  list [--status todo,doing,blocked,dropped,done,open,all] [--all]
        [--priority P0..P3] [--area <area>] [--platform windows|macos|linux] [--json]
   show <RM-001>
   add "标题" --verify "验收方式" [--priority P2] [--area general]
@@ -481,6 +520,7 @@ function usage() {
   start <RM-001>
   block <RM-001> --reason "卡点"
   done <RM-001> --evidence "实际验证结果"
+  drop <RM-001> --reason "为什么不做/范围决定"
   reopen <RM-001> [--reason "原因"]
   edit <RM-001> [--title "…"] [--priority P1] [--area recording]
        [--platform windows] [--verify "…"] [--source "…"]
@@ -508,7 +548,7 @@ function cmdList(root, parsed, out) {
 		for (const status of wanted) checkChoice(status, STATUSES, "--status");
 		items = items.filter((item) => wanted.includes(item.status));
 	} else if (statusRaw === "open") {
-		items = items.filter((item) => item.status !== "done");
+		items = items.filter((item) => item.status !== "done" && item.status !== "dropped");
 	}
 
 	if (flags.priority !== undefined) {
@@ -532,6 +572,7 @@ function cmdList(root, parsed, out) {
 
 	items.sort((a, b) => {
 		if (a.status === "done" && b.status === "done") return compareDone(a, b);
+		if (a.status === "dropped" && b.status === "dropped") return compareDropped(a, b);
 		return compareOpen(a, b);
 	});
 
@@ -549,14 +590,20 @@ function cmdList(root, parsed, out) {
 		);
 		if (item.status === "done") {
 			out(`    完成：${item.done} · ${item.evidence}`);
+		} else if (item.status === "dropped") {
+			out(`    不做：${item.dropped}`);
 		} else {
 			out(`    验收：${item.verify}`);
 		}
 		if (item.status === "blocked") out(`    阻塞：${item.blocked}`);
 	}
-	const openCount = data.items.filter((item) => item.status !== "done").length;
+	const openCount = data.items.filter(
+		(item) => item.status !== "done" && item.status !== "dropped",
+	).length;
+	const doneCount = data.items.filter((item) => item.status === "done").length;
+	const droppedCount = data.items.filter((item) => item.status === "dropped").length;
 	out(
-		`\n共 ${data.items.length} 项：未完成 ${openCount} / 已完成 ${data.items.length - openCount}（当前列出 ${items.length} 项）`,
+		`\n共 ${data.items.length} 项：未完成 ${openCount} / 已完成 ${doneCount} / 不做 ${droppedCount}（当前列出 ${items.length} 项）`,
 	);
 	return 0;
 }
@@ -575,6 +622,7 @@ function cmdShow(root, parsed, out) {
 	if (item.source) out(`来源：${item.source}`);
 	if (item.started) out(`开始：${item.started}`);
 	if (item.blocked) out(`阻塞：${item.blocked}`);
+	if (item.status === "dropped") out(`不做：${item.dropped}`);
 	if (item.status === "done") {
 		out(`完成：${item.done}`);
 		out(`证据：${item.evidence}`);
@@ -634,6 +682,11 @@ function cmdStart(root, parsed, out) {
 	if (item.status === "done") {
 		throw new CliError(`${item.id} 已完成；先 node scripts/roadmap.mjs reopen ${item.id} 再开始`);
 	}
+	if (item.status === "dropped") {
+		throw new CliError(
+			`${item.id} 已标记不做；先 node scripts/roadmap.mjs reopen ${item.id} --reason "原因"`,
+		);
+	}
 	if (item.status === "doing") {
 		out(`${item.id} 已经在进行中（started ${item.started}）`);
 		return 0;
@@ -657,6 +710,7 @@ function cmdBlock(root, parsed, out) {
 	const data = readData(root);
 	const item = findItem(data, positional[0]);
 	if (item.status === "done") throw new CliError(`${item.id} 已完成，不能标记阻塞`);
+	if (item.status === "dropped") throw new CliError(`${item.id} 已标记不做，不能标记阻塞`);
 	item.status = "blocked";
 	item.blocked = reason;
 	item.updated = today();
@@ -677,6 +731,7 @@ function cmdDone(root, parsed, out) {
 	const data = readData(root);
 	const item = findItem(data, positional[0]);
 	if (item.status === "done") throw new CliError(`${item.id} 已经完成；需要重开用 reopen`);
+	if (item.status === "dropped") throw new CliError(`${item.id} 已标记不做；需要重开用 reopen`);
 	item.status = "done";
 	item.done = today();
 	item.evidence = evidence;
@@ -688,6 +743,36 @@ function cmdDone(root, parsed, out) {
 	return 0;
 }
 
+function cmdDrop(root, parsed, out) {
+	const { positional, flags } = parsed;
+	rejectUnknown(flags, ["reason"]);
+	if (positional.length !== 1) {
+		throw new CliError(
+			'用法：node scripts/roadmap.mjs drop <RM-001> --reason "为什么不做/范围决定"',
+		);
+	}
+	const reason = needFlag(flags, "reason");
+	if (reason.length < 4) throw new CliError("--reason 太短，请写清范围决定或为什么不做");
+	const data = readData(root);
+	const item = findItem(data, positional[0]);
+	if (item.status === "done") {
+		throw new CliError(`${item.id} 已完成；如确需取消先 reopen 再 drop`);
+	}
+	if (item.status === "dropped") {
+		out(`${item.id} 已标记不做（${item.dropped}）`);
+		return 0;
+	}
+	item.status = "dropped";
+	item.dropped = reason;
+	delete item.blocked;
+	delete item.done;
+	delete item.evidence;
+	item.updated = today();
+	writeRoadmap(root, data);
+	out(`已标记不做 ${item.id}：${reason}`);
+	return 0;
+}
+
 function cmdReopen(root, parsed, out) {
 	const { positional, flags } = parsed;
 	rejectUnknown(flags, ["reason"]);
@@ -696,11 +781,14 @@ function cmdReopen(root, parsed, out) {
 	const reason = optionalFlag(flags, "reason");
 	const data = readData(root);
 	const item = findItem(data, positional[0]);
-	if (item.status !== "done") throw new CliError(`${item.id} 不是已完成状态，无需 reopen`);
+	if (item.status !== "done" && item.status !== "dropped") {
+		throw new CliError(`${item.id} 不是已完成/不做状态，无需 reopen`);
+	}
 	item.status = "todo";
 	delete item.done;
 	delete item.evidence;
 	delete item.blocked;
+	delete item.dropped;
 	delete item.started;
 	item.updated = today();
 	writeRoadmap(root, data);
@@ -815,6 +903,8 @@ export function runCli(
 				return cmdBlock(root, rest, out);
 			case "done":
 				return cmdDone(root, rest, out);
+			case "drop":
+				return cmdDrop(root, rest, out);
 			case "reopen":
 				return cmdReopen(root, rest, out);
 			case "edit":

@@ -1,6 +1,6 @@
 # Release and secrets
 
-OpenScreen's release machinery lives in `.github/workflows/prerelease.yml`, `promote.yml`, and `build.yml`; its credentials are secrets of the `release` environment (see [Release environment](#release-environment)), plus repository secrets and variables for the Discord automations. This page is the operational reference for cutting releases and maintaining those credentials.
+OpenScreen's release machinery lives in `.github/workflows/prerelease.yml`, `promote.yml`, and `build.yml`; its credentials are secrets of the `release` environment (see [Release environment](#release-environment)), plus repository secrets and variables for the Discord automations. `build.yml` publishes Windows and macOS installers to **CNB Releases**, which also serves the generic electron-updater feeds; it no longer creates a GitHub Release or builds Linux. This page is the operational reference for cutting releases and maintaining those credentials.
 
 ## Release flow
 
@@ -32,7 +32,7 @@ Run `Promote RC to stable release` (`promote.yml`) with:
 - `rc_tag`: required tag matching `vX.Y.Z-(rc|beta|alpha).N`.
 - `release_notes_extra`: optional text prepended to the stable Discord announcement.
 
-The workflow validates the tag, closes the version milestone, checks out `release/vX.Y.Z`, changes `package.json` to the stable version, tags that branch tip, explicitly dispatches `build.yml` at the stable tag, then sets `main` to the stable version through a rebase-merged PR. That sync carries only the version: every fix on the release branch is a cherry-pick already on `main`. Replaying the whole branch instead stopped applying once `main` had moved on, and left `main` at 2.0.0 after v2.1.0 (#1312). A commit found on the release branch alone fails the step with its name, after the version sync. The build publishes signed/notarized artifacts when Apple credentials are complete; publication with `OPENSCREEN_RELEASE_TOKEN` emits the event that starts stable Homebrew, WinGet, Nix, and AUR workflows.
+The workflow validates the tag, closes the version milestone, checks out `release/vX.Y.Z`, changes `package.json` to the stable version, tags that branch tip, explicitly dispatches `build.yml` at the stable tag, then sets `main` to the stable version through a rebase-merged PR. That sync carries only the version: every fix on the release branch is a cherry-pick already on `main`. Replaying the whole branch instead stopped applying once `main` had moved on, and left `main` at 2.0.0 after v2.1.0 (#1312). A commit found on the release branch alone fails the step with its name, after the version sync. The build publishes signed/notarized Windows and macOS artifacts to CNB Releases when Apple credentials are complete. Because `build.yml` no longer creates a GitHub Release, GitHub-release-triggered workflows (Homebrew, WinGet, Nix, AUR, Discord announcement) are not started by it.
 
 **Before dispatching it, the RC has to have been through [the manual end-to-end checklist](../testing/manual-e2e-checklist.md).** Nothing in `promote.yml` enforces that — it will promote an untested tag exactly as readily — so the gate is the operator. It is not a human-only gate either: the checks need real OS mouse and keyboard events, which an agent with the computer-use MCP supplies, so asking one to run it is a normal way to get it done. For a promote that means the **whole file**, not a risk-picked subset — the checklist asks for it in its own opening, and its results log shows why: webcam PiP, microphone, GIF and the AI sections have been scoped out of every run recorded so far, so "the sections this RC puts at risk" is precisely the judgement that keeps missing them. A `Partial` row is not a green light to dispatch. Mechanics and the rule on partial runs: [AGENTS.md](../../AGENTS.md#desktop-e2e-testing-with-computer-use).
 
@@ -88,7 +88,7 @@ git push origin release/v1.5.0
 git tag v1.5.0 && git push origin v1.5.0
 ```
 
-A tag pushed with your own credentials fires `build.yml`'s `push:` trigger, **except** when the tagged commit says `[skip ci]`, and the bump commits above do. So the block above dispatches the RC build itself; after the promote, dispatch the stable one the same way: `gh workflow run build.yml --ref v1.5.0 -f release_tag=v1.5.0 -f arch=both`. Do not dispatch the RC again: a second build re-uploads its assets with `--clobber` over the tested ones. That is how `v2.3.0-rc.1` was built.
+A tag pushed with your own credentials fires `build.yml`'s `push:` trigger, **except** when the tagged commit says `[skip ci]`, and the bump commits above do. So the block above dispatches the RC build itself; after the promote, dispatch the stable one the same way: `gh workflow run build.yml --ref v1.5.0 -f release_tag=v1.5.0 -f arch=both`. Do not dispatch the RC again: a second build overwrites the release's assets with freshly built binaries. That is how `v2.3.0-rc.1` was built.
 
 The fallback skips milestone migration/closure, release-branch automation, main synchronization, and Discord announcements, so the operator must preserve the freeze and the version/tag match by hand.
 
@@ -114,15 +114,36 @@ No new workflow code is needed; the tag-pushed trigger is branch-agnostic.
 
 Write access merges code; it does not reach the release credentials or run the release automation. Three settings hold that line, and none of them lives in a file a pull request can change:
 
-- **The `release` environment** holds every release credential: `OPENSCREEN_RELEASE_TOKEN`, the six Apple signing secrets, the four Microsoft Store secrets, `WINGET_ACC_TOKEN`, `HOMEBREW_TAP_TOKEN` and `AUR_SSH_PRIVATE_KEY`. It requires the repository owner's approval before any job that names it starts. A repository secret would not do: it reaches any workflow pushed to any branch by anyone with write access, and `OPENSCREEN_RELEASE_TOKEN` acts as the owner, who bypasses the main ruleset.
+- **The `release` environment** holds every release credential: `OPENSCREEN_RELEASE_TOKEN`, `CNB_TOKEN`, the six Apple signing secrets, the four Microsoft Store secrets, `WINGET_ACC_TOKEN`, `HOMEBREW_TAP_TOKEN` and `AUR_SSH_PRIVATE_KEY`. It requires the repository owner's approval before any job that names it starts. A repository secret would not do: it reaches any workflow pushed to any branch by anyone with write access, and `OPENSCREEN_RELEASE_TOKEN` acts as the owner, who bypasses the main ruleset. `build-macos` also names this environment because it reads the Apple signing secrets; only `publish-release` reads the CNB token.
 - **The `release-tags` ruleset** stops anyone but the owner and `github-actions[bot]` from moving or deleting a `v*` tag. Creating one stays open, because `promote.yml` pushes the stable tag with `GITHUB_TOKEN` (see above) and the GitHub Actions app cannot be a bypass actor of a repository ruleset. A stray tag publishes nothing: the build it starts still waits for approval.
 - **The `release-branches` ruleset** reserves `release/*` to the owner, so the frozen branch only moves through the owner or the token.
 
-Each job that reads a release credential declares `environment: release`: `prerelease`, `promote`, `build-macos`, `publish-release` and `publish-msstore` in `build.yml`, `publish-msstore.yml`, `publish-winget.yml`, `aur-publish.yml`, `update-homebrew-cask.yml` and `announce-release.yml`. A new job that needs one must declare it too, or it reads an empty value. Set or rotate a release secret with `gh secret set <NAME> --env release --repo getopenscreen/openscreen`, which prompts for the value. Variables (`AUR_PACKAGE_NAME`, `HOMEBREW_TAP_*`, the Discord channel IDs) stay repository variables: job-level `if:` conditions read them before the environment loads.
+Each job that reads a release credential declares `environment: release`: `prerelease`, `promote`, `build-macos`, `publish-release` and `publish-msstore` in `build.yml`, `publish-msstore.yml`, `publish-winget.yml`, `aur-publish.yml`, `update-homebrew-cask.yml` and `announce-release.yml`. A new job that needs one must declare it too, or it reads an empty value. Set or rotate a release secret with `gh secret set <NAME> --env release --repo new-ai-man/openscreen`, which prompts for the value. Variables (`AUR_PACKAGE_NAME`, `HOMEBREW_TAP_*`, the Discord channel IDs) stay repository variables: job-level `if:` conditions read them before the environment loads.
 
 **What it does not stop.** GitHub's write role can still create, edit and attach assets to a release by hand, and GitHub has no role that merges pull requests without also allowing that. Such a release is unsigned and starts no package publication without approval, but it is still a public release.
 
-**Immutable releases are on** (since 2026-11-07, for releases published from then on). Once published, a release's assets and tag are frozen; its title, notes, pre-release and latest flags stay editable. The pipeline is unaffected, because `gh release create` attaches the assets to a draft and publishes last. What it gives up: `publish-release`'s `--clobber` re-upload only works on a draft now, so a published release with a bad asset is fixed by a new version, and a deleted release's tag name can never be reused.
+**Immutable releases are on** (since 2026-11-07, for releases published from then on). This applies only if a GitHub release is created by hand: `build.yml` publishes to CNB Releases, where uploads overwrite existing release assets. Avoid re-dispatching a published tag, because a rebuild replaces the tested installers and feeds; fix a bad release with a new version instead.
+
+## CNB Releases artifact and update-feed hosting
+
+`build.yml`'s `publish-release` job mirrors the release commit to the public CNB repository `BluerAngala/openscreen` and uploads Windows NSIS installers, macOS DMGs, update ZIPs and their `.blockmap` files to CNB Releases through `scripts/publish-cnb-release.mjs` (CNB OpenAPI). Stable update feeds `latest.yml` and `latest-mac.yml` are rewritten by `scripts/mac-update-feed.mjs` so their `url`/`path` entries are absolute URLs pointing at the versioned release tag, then uploaded last to a fixed `latest` release so a client never sees a feed pointing at an incomplete binary.
+
+| Name | Kind | Purpose |
+|---|---|---|
+| `CNB_TOKEN` | Secret (`release` environment) | CNB access token with `repo-code:rw` for the mirror push and `repo-release:rw` to create releases and upload/confirm attachments. |
+
+The public repository slug `BluerAngala/openscreen` is fixed in `build.yml` and in `electron-builder.json5`'s publish URL; change both together if the repository moves.
+
+One-time setup:
+
+1. Create the public CNB repository `BluerAngala/openscreen` (empty is fine; every release run force-mirrors `main` into it). It must be public so installed apps can download updates without credentials.
+2. Create an access token at `https://cnb.cool/profile/token` with `repo-code:rw` and `repo-release:rw`, scoped to the account that can write that repository.
+3. Store it as the `release` environment secret: `gh secret set CNB_TOKEN --env release --repo new-ai-man/openscreen`.
+4. Publish a test build and confirm `curl -fsS https://cnb.cool/BluerAngala/openscreen/-/releases/download/latest/latest.yml` and `latest-mac.yml` return the YAML feeds, and that the asset URLs inside each feed download anonymously.
+
+How paths are laid out: a stable tag creates or updates the release `${TAG}` with the installers, DMGs, update ZIPs and blockmaps, then updates the `latest` release's `latest.yml` and `latest-mac.yml`. A pre-release tag (`-rc.N`, `-beta.N`, `-alpha.N`) creates a pre-release only for `${TAG}`, uploads its files there and deliberately leaves the `latest` feeds untouched. Installed builds carry `provider: generic` and `url: https://cnb.cool/BluerAngala/openscreen/-/releases/download/latest` in `app-update.yml`, so manual update checks and electron-updater both read the `latest` feeds. Note that CNB has no `latest` alias for versioned assets: the feed files are the only stable URLs, and they point at the versioned tag's assets.
+
+To rotate the token, create a replacement token in CNB with the same scopes, update `CNB_TOKEN`, publish a test build, then revoke the old token.
 
 **Moving the credentials** is only done once both of these hold, in this order:
 
@@ -133,7 +154,7 @@ Each job that reads a release credential declares `environment: release`: `prere
 
 ### `OPENSCREEN_RELEASE_TOKEN`
 
-This fine-grained personal access token is used by `prerelease.yml`, `promote.yml`, and `build.yml`. It migrates and closes issues/milestones, pushes release branches, creates and merges the release-sync PR, dispatches `build.yml`, and creates GitHub releases so `release: published` can start downstream workflows. The automatic `GITHUB_TOKEN` cannot reliably trigger those subsequent workflows.
+This fine-grained personal access token is used by `prerelease.yml` and `promote.yml`. It migrates and closes issues/milestones, pushes release branches and tags, creates and merges the release-sync PR, and dispatches `build.yml`. `build.yml` no longer uses it to create GitHub releases or publish assets — those go to CNB Releases. The automatic `GITHUB_TOKEN` cannot reliably trigger subsequent workflows.
 
 Grant the token access only to the OpenScreen repository with:
 
@@ -208,7 +229,7 @@ That failure was visible only because the same release carried the fix that repo
 
 `publish-msstore.yml` submits an already-built appx on demand: `workflow_dispatch` with a stable `release_tag`, optionally a `run_id` (defaults to the most recent `build.yml` run for that tag), and a **`dry_run`** flag.
 
-It exists because `build.yml`'s own job has no usable retry. Re-running the failed job replays the workflow definition frozen into the original run, so a fix landed afterwards is never picked up; and re-dispatching `build.yml` rebuilds every platform and re-uploads the release assets with `--clobber`, rewriting a published release to correct a Store submission — and, if dispatched from `main` rather than the tag, rewriting it with binaries built from code that release never contained. v1.9.5 hit both walls.
+It exists because `build.yml`'s own job has no usable retry. Re-running the failed job replays the workflow definition frozen into the original run, so a fix landed afterwards is never picked up; and re-dispatching `build.yml` rebuilds every platform and overwrites the CNB release installers and update feeds, rewriting a published release to correct a Store submission — and, if dispatched from `main` rather than the tag, rewriting it with binaries built from code that release never contained. v1.9.5 hit both walls.
 
 **`dry_run: true` is the only safe way to test this path.** It passes `-nc, --noCommit`, which creates the submission and leaves it in draft instead of sending it to certification. Without it — and this is what `build.yml` does — `msstore publish` commits, so a dispatch fired "just to see whether the `.appx` is accepted" puts a build in front of users. Validate with the dry run first; submit for real only once it comes back clean.
 

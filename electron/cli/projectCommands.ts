@@ -5,6 +5,7 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { auditDocument, type ProjectAudit } from "../../src/lib/ai-edition/audit";
 import { isAxcutDocumentFile, parseDocumentFile } from "../../src/lib/ai-edition/schema";
 
 /** Writes one already-newline-terminated chunk of CLI output. */
@@ -248,4 +249,46 @@ function documentInfoFields(doc: ReturnType<typeof parseDocumentFile>): ProjectI
 		annotationRegions: doc.annotations.length,
 		shaderEffectRegions: doc.shaderEffectRanges?.length ?? 0,
 	};
+}
+
+export interface AuditCommandSummary extends ProjectAudit {
+	projectPath: string;
+}
+
+/** Runs the read-only project audit. Exits 1 only when an error-level issue is found. */
+export async function runAuditCommand(
+	projectPath: string,
+	json: boolean,
+	out: CliWriter,
+): Promise<number> {
+	const raw = await fs.readFile(projectPath, "utf8");
+	const parsed: unknown = JSON.parse(raw);
+	if (!isAxcutDocumentFile(parsed)) {
+		throw new Error(
+			"audit supports projects saved by the editor, not legacy v2 project files — open and save it in the editor first",
+		);
+	}
+	const document = parseDocumentFile(parsed);
+	const result: AuditCommandSummary = { projectPath, ...auditDocument(document) };
+
+	if (json) {
+		out(`${JSON.stringify(result)}\n`);
+	} else {
+		const lines = [
+			`Project:  ${result.projectPath}`,
+			`Duration: ${result.durationSec}s on the export clock (${result.rawDurationSec}s raw)`,
+			`Timeline: ${result.clipCount} clip(s), ${result.audioTrackCount} audio track(s), ${result.transcriptWordCount} transcript word(s), ${result.chapterCount} chapter(s)`,
+			`Clean-up: ${result.cleanup.candidateCount} candidate(s), ${result.cleanup.cutCount} suggested cut(s), ~${result.cleanup.potentialSavedSec}s saveable`,
+		];
+		if (result.issues.length === 0) {
+			lines.push("Issues:   none");
+		} else {
+			lines.push("Issues:");
+			for (const issue of result.issues) {
+				lines.push(`  [${issue.severity.toUpperCase()}] ${issue.code}: ${issue.message}`);
+			}
+		}
+		out(`${lines.join("\n")}\n`);
+	}
+	return result.ok ? 0 : 1;
 }

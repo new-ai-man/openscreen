@@ -30,9 +30,16 @@
 
 ## 4. 验证：证据优先，尺度随风险调整
 
+### 开工先对齐最新事实（必须）
+
+- 开新任务前，先读四处再动手：`git status --short` + `git log -n 5 --oneline`（仓库真实最新提交与未提交工作）、`node scripts/roadmap.mjs list`、`.agents/handoff/CURRENT.md`、相关文档顶部（如 `docs/oil-studio-parity.zh.md` 的更正/范围决定）。不要只凭上一段聊天或旧交接推断现状。
+- 用户明确「已经解决 / 不再做 / 改用某方案」时，先查代码/提交/文档核实，然后把**范围决定**同步到路线图和对应文档（历史文档加日期与结论，不停留在对话里）。已解决但未验收不写成 `done`；不再做的用 `roadmap.mjs drop RM-xxx --reason "..."` 标 `dropped`，不能冒充完成。
+- 收尾四处同步：路线图（真实状态/证据或 `dropped`）→ 交接（切任务用 `handoff.mjs new` 归档旧包，不只手改 CURRENT；未完成/待验收如实写）→ 受影响的 docs/规则（尤其旧口径加更正）→ 跑 `node scripts/check.mjs`。只改代码不改这三处，视为交接未完成。
+
 - 类型检查用 `npm run typecheck`、`npm run typecheck:tests`，或直接 `node scripts/check.mjs`。这些脚本使用项目本地 TypeScript；不要用 `npx tsc`，它可能解析到全局新版 TypeScript。
 - 内循环跑直接相关测试：`npx vitest --run <相关文件...>` 或 `npm run test:changed`。测试失败先判断是“本次预期行为改变导致的旧断言”还是“实现错误”，前者更新测试，后者修实现，不盲目改源码迁就旧断言。
 - 收尾跑一次 `node scripts/check.mjs`（约 15 秒，覆盖入口指针、交接、路线图、文档、设计门禁、i18n、Biome、app + tests 两套 TypeScript）。
+- `check.mjs` 里的交接包/路线图失败属于本次收尾：过期就在本会话更新 `.agents/handoff/CURRENT.md`（切任务用 `handoff.mjs new`，日期写今天）并同步路线图真实证据，再重跑门禁；不要当成“既有问题”留给用户。
 - 全量测试按风险决定：局部小改通常“相关测试 + `check.mjs`”足够；跨模块、共享底层、高风险或提 PR 前跑 `npm run test` / `npm run check:full`；拿不准就按更高一档验证。
 - 跑过什么、结果是什么如实写；没跑的测试、没做的视觉目测明确说出来，不谎称验收。
 

@@ -302,4 +302,13 @@ describe("parseCliArgs", () => {
 		expect(parse(["help"])).toMatchObject({ kind: "help" });
 		expect(parse(["--help"])).toMatchObject({ kind: "help" });
 	});
+
+	it("parses audit with a project path and --json", () => {
+		expect(parse(["audit", "demo.openscreen", "--json"])).toMatchObject({
+			kind: "audit",
+			projectPath: inCwd("demo.openscreen"),
+			json: true,
+		});
+		expect(parse(["audit"])).toMatchObject({ kind: "error" });
+	});
 });

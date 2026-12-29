@@ -7,6 +7,8 @@ describe("watermark annotation", () => {
 		text: "  Bluer Screen  ",
 		position: "bottom-right" as const,
 		opacity: 0.5,
+		style: "classic" as const,
+		scale: 1,
 	};
 
 	it("is omitted when disabled, empty or on an empty timeline", () => {
@@ -32,5 +34,25 @@ describe("watermark annotation", () => {
 			x: 3,
 			y: 3,
 		});
+	});
+
+	it("scales font and box while keeping the corner anchored inside the frame", () => {
+		const big = watermarkAnnotation({ ...base, scale: 2 }, 5000);
+		expect(big?.size).toEqual({ width: 60, height: 12 });
+		expect(big?.style.fontSize).toBe(56);
+		expect(big?.position).toEqual({ x: 37, y: 85 });
+		const clamped = watermarkAnnotation({ ...base, scale: 9 }, 5000);
+		expect(clamped?.size).toEqual({ width: 60, height: 12 });
+	});
+
+	it("applies style presets: subtle drops weight, badge and accent add a tinted background", () => {
+		const subtle = watermarkAnnotation({ ...base, style: "subtle" }, 5000);
+		expect(subtle?.style.fontWeight).toBe("normal");
+		expect(subtle?.style.backgroundColor).toBe("transparent");
+		expect(subtle?.style.fontSize).toBe(20);
+		const badge = watermarkAnnotation({ ...base, style: "badge" }, 5000);
+		expect(badge?.style.backgroundColor).toBe("rgba(0, 0, 0, 0.275)");
+		const accent = watermarkAnnotation({ ...base, style: "accent" }, 5000);
+		expect(accent?.style.backgroundColor).toBe("rgba(37, 99, 235, 0.39)");
 	});
 });

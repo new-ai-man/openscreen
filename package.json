@@ -39,6 +39,7 @@
 		"predev": "node scripts/ensure-stt-runtime.mjs",
 		"ensure:stt": "node scripts/ensure-stt-runtime.mjs",
 		"dev": "vite",
+		"dev:test": "node scripts/dev-test.mjs",
 		"check": "node scripts/check.mjs",
 		"check:full": "node scripts/check.mjs && npm run test && npm run test:plugin",
 		"roadmap": "node scripts/roadmap.mjs",

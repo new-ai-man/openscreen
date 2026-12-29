@@ -31,14 +31,10 @@ function release(tag: string) {
 	return vi.fn(async () => ({
 		ok: true,
 		status: 200,
-		json: async () => ({
-			tag_name: tag,
-			html_url: `https://github.com/LawyerCH/openscreen/releases/tag/${tag}`,
-			draft: false,
-			prerelease: false,
-		}),
+		text: async () => `version: ${tag.replace(/^v/, "")}\n`,
 	}));
 }
+const FEED_URL = "https://downloads.example.com/bluer-screen";
 
 describe("updateNotice", () => {
 	it("says nothing without a lookup, or when the running version is the latest or newer", () => {
@@ -100,19 +96,27 @@ describe("refreshReleaseLookup", () => {
 		await refreshReleaseLookup({
 			userData: dir,
 			currentVersion: "2.1.2",
+			feedUrl: FEED_URL,
 			fetchLatest: release("v2.2.0"),
 			now: 1000,
 		});
 		expect(readReleaseLookup(dir)).toEqual({ latestVersion: "2.2.0", checkedAt: 1000 });
 	});
 
-	it("asks GitHub at most once per interval", async () => {
+	it("asks the update feed at most once per interval", async () => {
 		const dir = userData();
 		const fetchLatest = release("v2.2.0");
-		await refreshReleaseLookup({ userData: dir, currentVersion: "2.1.2", fetchLatest, now: 0 });
 		await refreshReleaseLookup({
 			userData: dir,
 			currentVersion: "2.1.2",
+			feedUrl: FEED_URL,
+			fetchLatest,
+			now: 0,
+		});
+		await refreshReleaseLookup({
+			userData: dir,
+			currentVersion: "2.1.2",
+			feedUrl: FEED_URL,
 			fetchLatest,
 			now: RELEASE_LOOKUP_INTERVAL_MS - 1,
 		});
@@ -120,6 +124,7 @@ describe("refreshReleaseLookup", () => {
 		await refreshReleaseLookup({
 			userData: dir,
 			currentVersion: "2.1.2",
+			feedUrl: FEED_URL,
 			fetchLatest,
 			now: RELEASE_LOOKUP_INTERVAL_MS,
 		});
@@ -133,7 +138,13 @@ describe("refreshReleaseLookup", () => {
 			JSON.stringify({ latestVersion: "2.1.2", checkedAt: 10_000 }),
 		);
 		const fetchLatest = release("v2.2.0");
-		await refreshReleaseLookup({ userData: dir, currentVersion: "2.1.2", fetchLatest, now: 1000 });
+		await refreshReleaseLookup({
+			userData: dir,
+			currentVersion: "2.1.2",
+			feedUrl: FEED_URL,
+			fetchLatest,
+			now: 1000,
+		});
 		expect(fetchLatest).toHaveBeenCalledTimes(1);
 		expect(readReleaseLookup(dir)).toEqual({ latestVersion: "2.2.0", checkedAt: 1000 });
 	});

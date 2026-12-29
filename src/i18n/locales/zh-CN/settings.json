@@ -170,7 +170,9 @@
 		"shadowLight": "轻",
 		"shadowMedium": "中",
 		"shadowStrong": "强",
-		"moreSettings": "更多设置"
+		"moreSettings": "更多设置",
+		"watermarkStyle": "水印样式",
+		"watermarkScale": "大小"
 	},
 	"stylePresets": {
 		"button": "预设",
@@ -569,5 +571,11 @@
 		"topRight": "右上",
 		"bottomLeft": "左下",
 		"bottomRight": "右下"
+	},
+	"watermarkStyles": {
+		"classic": "经典",
+		"subtle": "轻淡",
+		"badge": "深色标签",
+		"accent": "蓝色标签"
 	}
 }

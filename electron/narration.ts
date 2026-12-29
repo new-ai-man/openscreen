@@ -7,6 +7,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { app, ipcMain } from "electron";
+import { type NarrationVoice, parseSayVoices } from "../src/lib/ai-edition/narration";
 
 const execFileAsync = promisify(execFile);
 const MAX_SCRIPT_CHARS = 20_000;
@@ -23,6 +24,33 @@ export interface NarrationGenerateResult {
 	success: boolean;
 	path?: string;
 	error?: string;
+}
+
+export interface NarrationVoiceListResult {
+	success: boolean;
+	voices: NarrationVoice[];
+	error?: string;
+}
+
+/** Lists the macOS system voices (`say -v ?`) so the narration panel can suggest names. */
+export async function listNarrationVoices(): Promise<NarrationVoiceListResult> {
+	if (process.platform !== "darwin") {
+		return {
+			success: false,
+			voices: [],
+			error: "Voice listing currently uses the macOS system voices.",
+		};
+	}
+	try {
+		const { stdout } = await execFileAsync("say", ["-v", "?"], { timeout: 15_000 });
+		return { success: true, voices: parseSayVoices(stdout) };
+	} catch (error) {
+		return {
+			success: false,
+			voices: [],
+			error: error instanceof Error ? error.message : String(error),
+		};
+	}
 }
 
 export async function generateNarration(
@@ -74,4 +102,6 @@ export function registerNarrationIpc(): void {
 	ipcMain.handle("narration:generate", (_event, request: NarrationGenerateRequest) =>
 		generateNarration(request),
 	);
+	ipcMain.removeHandler("narration:voices");
+	ipcMain.handle("narration:voices", () => listNarrationVoices());
 }

@@ -1,5 +1,9 @@
 # Oil Studio 补齐记录（2026-12-18）
 
+> **重要更正（2026-12-28）**：本文件以下「二次复评」是**按零件清单**打的完成度，不能代表 Oil Studio 的口播主链路。Oil 的「口播模式」核心是**仅录口播（`voiceOver: true` 工程）→ 事后按逐词时间补录屏 → 有录屏时人像自动缩成小窗、空档停上一帧 → Agent 审片/补录**；我们目前这条链路尚未实现。旧表「提词器 100%+」「总体 75%–80%」「口播模式已对齐」作废。按 2026-12-28 官方技术文档（Oil Studio 0.3.91）重新倒推的结果、代码级缺口与分阶段实现方案见 [`oil-studio-voice-over-mode.zh.md`](oil-studio-voice-over-mode.zh.md)。
+>
+> **范围决定（2026-12-28）**：摄像头录制路径已定为本机 **MacBook 原生摄像头**（macOS AVFoundation / Center Stage，commit `cf7c8ee6b` 落地原生录制，`52a0a0b91` 对齐相机外观）；**人像质量不再迭代**。美颜/虚拟头像的跨平台后端、资产库规模不再作为待办或口播模式缺口，Windows 相机效果验收也不再排期（路线图 RM-001、RM-005 已标 `dropped`）。
+
 本文件记录在 [`oil-studio-gap.zh.md`](oil-studio-gap.zh.md) 差距分析之后实际落地的第一批能力。
 这 4 项同时有两条入口：AI 工具（`electron/ai-edition/agent-tools.ts`）与 MCP，以及桌面编辑器里的 **Studio tools** 对话框（转写/提词器面板标题栏的 `Studio tools` 按钮，`src/components/ai-edition/StudioToolsDialog.tsx`，4 个标签页）。
 
@@ -33,10 +37,10 @@
 
 | 能力 | Oil Studio | 当前 Bluer Screen | 完成度 | 证据 / 缺口 |
 |---|---|---|---|---|
-| 美颜 5 参数 | 实时 5 参数，关键点驱动 | 已落地：5 滑杆 + 合成器 Metal pass（`shaders.metal` 4432 起，`scene.webcamBeauty`、`cameraBeautyPreview.ts`） | 约 70% | 瘦脸是画面几何椭圆收缩而非关键点 B 样条；磨皮无眼唇关键点保护；录制设置只有开关、无 5 滑杆（`cameraLook.ts` 只同步 `beautyEnabled`），预览用固定默认值 CSS 滤镜；仅 macOS |
-| 虚拟头像 | 22 套 `.oilavatar`、52 维 blendshape、遮挡修补 | 已落地：程序化头像 + 2 个原创 GLB + `.glb/.vrm` 导入；Vision 人脸跟踪驱动姿态/眨眼/张嘴/微笑（`face_tracker_macos.mm`、`avatar_glb.rs`） | 约 55% | 无 52 维 blendshape/骨骼动画/头发遮挡修补，资产仅 2 套占位；仅 macOS |
+| 美颜 5 参数 | 实时 5 参数，关键点驱动 | 已落地：5 滑杆 + 合成器 Metal pass（`shaders.metal` 4432 起，`scene.webcamBeauty`、`cameraBeautyPreview.ts`） | 约 70% | 瘦脸是画面几何椭圆收缩而非关键点 B 样条；磨皮无眼唇关键点保护；录制设置只有开关、无 5 滑杆（`cameraLook.ts` 只同步 `beautyEnabled`），预览用固定默认值 CSS 滤镜；仅 macOS。**2026-12-28 范围决定：不再迭代人像质量，此项仅保留历史记录，不作缺口** |
+| 虚拟头像 | 22 套 `.oilavatar`、52 维 blendshape、遮挡修补 | 已落地：程序化头像 + 2 个原创 GLB + `.glb/.vrm` 导入；Vision 人脸跟踪驱动姿态/眨眼/张嘴/微笑（`face_tracker_macos.mm`、`avatar_glb.rs`） | 约 55% | 无 52 维 blendshape/骨骼动画/头发遮挡修补，资产仅 2 套占位；仅 macOS。**2026-12-28 范围决定：不再迭代人像质量，此项仅保留历史记录，不作缺口** |
 | 摄像头背景 / 外观同步 | 抠像 / 虚化 / 自定义背景 | 对齐：录制设置与编辑器共用 `cameraLook.ts`，新增录制前 blur/custom 背景 | 约 90% | 美颜 5 滑杆尚未纳入录音前同步 |
-| 提词器 | 基础提词 | 超出：滚动窗口 Whisper 语音跟随、逐词高亮、四向排布、外观、AI 口播稿 | 100%+ | — |
+| 提词器 | 语音跟随/匀速/手动，可开关「录屏时显示提词器」入画 | 有滚动窗口 Whisper 语音跟随、逐词高亮、四向排布、外观、AI 口播稿；备注窗始终内容保护，未找到入画开关 | 组件不弱，但缺「录屏时显示」这一项，且不等于口播模式已对齐 | `NotesWindow.tsx`、`notesTeleprompter.ts`、`electron/windows.ts:1339` |
 | 章节 | 直接生效，成片顶部/底部章节进度条 | 部分：schema / AI 工具 / Studio tools 标签页可增删、生成 | 约 40% | 尚未渲染到预览或导出（无进度条叠层），也未写入 MP4 章节轨；无 top/bottom 位置设置 |
 | 精剪 / 口头禅清理 | pauses / plan / verify_plan / 风格档 | 已落地：`edit-plan/`（填充词/重复/长停顿候选）+ cut/keep 逐条决定 + `applyEditPlan`；字幕清理全部机械项 | 约 75% | 缺保守/标准/紧凑风格档、接缝试听预览、按画面活动删空档 |
 | 字幕生成 / 翻译 / 导出 | whisper.cpp / 云端 TTS 旁白 / 校对诊断 | 对齐主体：本地 STT（默认 large-v3-turbo q5_0）、删词即剪、翻译 UI、SRT/VTT 导入；`exportCaptions` 导出 SRT/VTT；烧录走合成器字幕 | 约 75% | 缺确定性校对诊断（术语一致性/低置信词/版式告警/重叠 cue）、词级听音核听流程 |
@@ -47,7 +51,7 @@
 | AI / CLI / MCP | `oilstudio` 视频专用子命令，提案指纹队列 | 内置对话 Agent（BYOK）+ MCP Server + flagships CLI；Zod 校验、checkpoint/撤销、自定义 WGSL 特效 | 约 80% | CLI 仅 record/export/captions/pack/info/sources，编辑能力主要在 MCP/内嵌 Agent；无提案队列 `--wait` / 指纹失效机制 |
 | 品牌与更新 | 自有 appcast + Sparkle 签名 | 已改名为 Bluer Screen，`appId com.bluerscreen.app` | 约 45% | 更新源仍是 GitHub（`LawyerCH/openscreen`），国内可用性风险未解；无签名 appcast |
 
-**总体判断**：功能面对标完成度约 **75%–80%**；口播最关键的「美颜 + 虚拟头像 + 精剪 + 字幕清理」已有可用版本，但章节进度条、TTS 配音、校对诊断、录制编排的「按口播补画面」、水印与自有更新源仍是明确差距。美颜/头像目前仅 macOS Metal 路径生效（Windows/Linux 合成器无对应实现），录制设置里的美颜只有开关、没有 5 滑杆，是当前最明显的「录制前 → 剪辑后」配置割裂点。
+**总体判断（旧口径，已作废，见顶部更正）**：零件层面对标完成度约 75%–80%；但口播主链路「仅录口播 → 按词补录屏 → 空档停帧/人像小窗」为 0，不能用零件覆盖度代替口播模式对标。最新结论见 [`oil-studio-voice-over-mode.zh.md`](oil-studio-voice-over-mode.zh.md)。
 
 ## 本轮补齐（2026-12-18 第二次冲刺）
 
@@ -63,11 +67,22 @@
 | TTS 旁白 | macOS `say` 合成 WAV 并作为 voiceover 轨入时间线；提供 Narration 标签页 | `electron/narration.ts`、`StudioToolsDialog.tsx`、preload `generateNarration` |
 | HEVC 导出 | 导出对话框新增 H.264 / HEVC（h265）选择 | `ExportDialog.tsx`、原生编解码参数 |
 
-仍保留的明确缺口：MP4 容器章节轨（仅画面进度条）、AV1 导出、成片时间范围导出、TTS 逐词对时、词级听音核听、按口播补录屏/批量录制/audit/OCR、自有更新源、美颜关键点级瘦脸与跨平台后端、头像资产库规模。
+仍保留的明确缺口：MP4 容器章节轨（仅画面进度条）、AV1 导出、成片时间范围导出、TTS 逐词对时、词级听音核听、按口播补录屏/批量录制/audit/OCR、自有更新源。~~美颜关键点级瘦脸与跨平台后端、头像资产库规模~~ 已按 2026-12-28 范围决定移出缺口（人像质量不再迭代，使用 MacBook 原生摄像头）。
 
 ## 尚未做 / 明确不做
 
 - **导出 H.265**：native 流水线支持，但按 `ExportDialog.tsx` 注释（Linux 仅软编、Mac 更慢、播放器兼容差）继续默认只给 H.264，本轮未开放。
-- **水印**：仍未实现。
+- **水印**：v1（文字/四角/不透明度）已落地；样式与大小扩展见下节。
 - **章节写入导出容器 / 播放器章节标记**：章节已在编辑器内可管理、可跳转，但尚未写入 MP4 等导出容器的章节轨道。
 - **桌面 UI 的细节**：编辑计划候选不能手动调整切点、字幕导入不支持 ASS/SSA 与时间轴偏移；新增文案只补了 `studioTools` 一组键（18 个语言包），部分细节错误信息来自英文库返回（`{{error}}` 插值）。
+
+
+## 本轮补齐（2026-12-28，围绕真实用户需求的增强）
+
+| 方向 | 落地内容 | 入口 / 证据 |
+|---|---|---|
+| 工程体检（对标 Oil Studio `audit`） | 只读体检：缺片段/空时长/素材缺失、片段超出媒体、旁白轨缺素材或越界、变速区间重叠、章节未排序/越界/重复、无转写/无章节提醒，以及可清理项与可节省时长估算；有 error 时退出码 1 | `src/lib/ai-edition/audit/index.ts`、flagships CLI `audit <project> [--json]`（`electron/cli/projectCommands.ts` / `args.ts` / `cliMain.ts`） |
+| 水印品牌化 | 4 种水印样式（经典 / 克制 / 徽章 / 强调色）+ 50%–200% 大小缩放，兼容旧工程默认值；预览与导出同源 | `src/lib/ai-edition/annotations/watermark.ts`、`src/lib/ai-edition/store/editorSettings.ts`、画面设置面板 |
+| 旁白逐段配音 | Narration 标签页支持「整段一条 / 按转录段落」；逐段生成 voiceover 片段并按口播时间落位到时间线，显示进度、失败提示，可从转录一键填入；macOS 列出系统 `say` 音色供选择 | `src/lib/ai-edition/narration/index.ts`、`electron/narration.ts`（`narration:voices`）、`src/components/ai-edition/studio/NarrationPanel.tsx` |
+
+验证：新增/扩展的 7 个相关测试文件共 94 条用例通过；`node scripts/check.mjs` 除既有过期交接包体检外全绿（i18n、设计门禁、文档引用、Biome、app/tests 类型检查均通过）。桌面 UI 与真实 TTS / 水印导出尚未手动起 Electron 验证。后续进展：口播模式（仅录口播 → 补录屏 → 停帧/小窗）已登记为 `RM-010`，当前未开始；本轮增强的桌面验收仍挂在 `RM-009`。

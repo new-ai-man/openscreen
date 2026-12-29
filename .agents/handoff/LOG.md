@@ -14,3 +14,5 @@
 - 2026-12-18 | feat/glb-virtual-avatar | 补齐 Oil Studio 4 项短板（编辑计划/字幕清理/SRT-VTT 导入/章节），AI 工具+测试+文档已落地
 - 2026-12-18 | feat/glb-virtual-avatar | 补齐 4 项能力的桌面 Studio tools 对话框（4 标签页 + 18 语言包 + 26 个新测试），check.mjs 7/7 通过
 - 2026-12-18 | feat/glb-virtual-avatar | check:full 全绿（446 files / 6389 passed + plugin 13 pass）；补 documentWriteAudit 的 handleStudioWrite 声明；手动 UI 验收待人工
+- 2026-12-28 | main | Oil Studio 对标增强落地：audit CLI、水印 4 样式/缩放、旁白逐段配音；旧 HUD 交接归档，当前交接待桌面手工验收 (RM-009)
+- 2026-12-28 | main | 新增开发测试快捷方式：npm run dev:test（macOS 自动带 HUD 可见与 legacy 源选择器环境）

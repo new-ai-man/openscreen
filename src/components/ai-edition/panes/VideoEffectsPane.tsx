@@ -26,6 +26,7 @@ import {
 	type FrameTheme,
 	RECORDING_FRAMES,
 	type RecordingFrame,
+	type WatermarkStyle,
 } from "@/lib/projectDefaults";
 import { isNativeCompositorActive, setNativeParam } from "@/native";
 import { ROUNDNESS_SLIDER_MAX_PX } from "@/native/paramUnits";
@@ -419,6 +420,19 @@ export function VideoEffectsPane() {
 					</div>
 					<div className={styles.field}>
 						<select
+							aria-label={ts("effects.watermarkStyle")}
+							value={settings.watermark.style}
+							disabled={!hasDocument}
+							onChange={(e) => void set({ watermark: { style: e.target.value as WatermarkStyle } })}
+						>
+							<option value="classic">{ts("watermarkStyles.classic")}</option>
+							<option value="subtle">{ts("watermarkStyles.subtle")}</option>
+							<option value="badge">{ts("watermarkStyles.badge")}</option>
+							<option value="accent">{ts("watermarkStyles.accent")}</option>
+						</select>
+					</div>
+					<div className={styles.field}>
+						<select
 							aria-label={ts("effects.watermarkPosition")}
 							value={settings.watermark.position}
 							disabled={!hasDocument}
@@ -450,6 +464,17 @@ export function VideoEffectsPane() {
 							suffix="%"
 							disabled={!hasDocument}
 							onChange={(v) => setLive({ watermark: { opacity: v / 100 } })}
+							onCommit={() => void commit()}
+						/>
+						<SliderCell
+							label={ts("effects.watermarkScale")}
+							value={Math.round(settings.watermark.scale * 100)}
+							min={50}
+							max={200}
+							defaultValue={100}
+							suffix="%"
+							disabled={!hasDocument}
+							onChange={(v) => setLive({ watermark: { scale: v / 100 } })}
 							onCommit={() => void commit()}
 						/>
 					</div>

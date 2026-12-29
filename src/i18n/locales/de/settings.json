@@ -170,7 +170,9 @@
 		"shadowLight": "Leicht",
 		"shadowMedium": "Mittel",
 		"shadowStrong": "Stark",
-		"moreSettings": "Weitere Einstellungen"
+		"moreSettings": "Weitere Einstellungen",
+		"watermarkStyle": "Watermark style",
+		"watermarkScale": "Size"
 	},
 	"stylePresets": {
 		"button": "Vorgaben",
@@ -569,5 +571,11 @@
 		"topRight": "Top right",
 		"bottomLeft": "Bottom left",
 		"bottomRight": "Bottom right"
+	},
+	"watermarkStyles": {
+		"classic": "Classic",
+		"subtle": "Subtle",
+		"badge": "Dark badge",
+		"accent": "Blue badge"
 	}
 }

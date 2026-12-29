@@ -725,12 +725,12 @@ The inspector's rail holds five facets: Composition (background, format, frame, 
 
 **Why this section is never skipped on a candidate.** An update is the one path a release cannot fix after the fact: a build whose updater is broken can only be left through that broken updater, so everyone who installs it stays on it. Run this section for every release candidate, on every platform, and for any change to `auto-updater.ts`, `background-update.ts`, `install-channel.ts`, `update-checker.ts`, `mcp/update-notice.ts`, the update code in `main.ts`, the NSIS or publish config in `electron-builder.json5`, or the feed scripts (`scripts/mac-update-feed.mjs`).
 
-**A dev build cannot run it.** The background check and the update button both require `app.isPackaged`, so `npm run dev` shows none of them. Test an installed build, on a channel that updates itself: NSIS, DMG, AppImage, deb, rpm or pacman. Never the Store package, which is kept current by the Store.
+**A dev build cannot run it.** The background check and the update button both require `app.isPackaged`, so `npm run dev` shows none of them. Test an installed build, on a channel that updates itself: NSIS or DMG. Never the Store package, which is kept current by the Store. Linux packages are no longer published.
 
 **Getting a newer version to update to.** Two ways, both against an installed build of the code under test.
 
-- **The release candidate path, every platform.** Install `rc.N` from its GitHub pre-release, then publish `rc.N+1` (the normal RC flow, see `release-and-secrets.md`). An installed RC follows the newest `rc` pre-release on GitHub, not the stable release, and every RC publishes `latest.yml`, `latest-mac.yml` and `latest-linux.yml`, so `rc.N` finds `rc.N+1` on its own. This exercises the code of `rc.N`, which is the point. The only way on macOS: editing anything inside a signed `.app`, `app-update.yml` included, breaks its seal, and Squirrel then refuses the update.
-- **A local feed, Windows and Linux, for a change before any RC exists.** Install the CI-built artifact of the branch (per user on Windows, so no UAC prompt gets in the way). Keep a copy of `resources/app-update.yml` in the install folder, then replace its content with:
+- **The release candidate path, Windows and macOS.** Install `rc.N` from its CNB Release assets (`https://cnb.cool/BluerAngala/openscreen/-/releases`), then publish `rc.N+1` (the normal RC flow, see `release-and-secrets.md`). Pre-release uploads leave the `latest` release's `latest.yml` / `latest-mac.yml` feeds untouched, so an RC build's update button appears only when a newer stable version is published to those feeds; verify RC-to-RC changes by installing the new RC manually. On macOS, editing anything inside a signed `.app`, `app-update.yml` included, breaks its seal, and Squirrel then refuses the update.
+- **A local feed, Windows, for a change before any RC exists.** Install the CI-built artifact of the branch (per user on Windows, so no UAC prompt gets in the way). Keep a copy of `resources/app-update.yml` in the install folder, then replace its content with:
 
   ```yaml
   provider: generic
@@ -738,7 +738,7 @@ The inspector's rail holds five facets: Composition (background, format, frame, 
   updaterCacheDirName: openscreen-updater
   ```
 
-  In an empty folder, put any working installer of the same platform and architecture: the previous release, or the same artifact again. Its file name must contain `x64` or `arm64` (the architecture electron-updater matches). Write `latest.yml` beside it (`latest-linux.yml` for an AppImage), naming a version above the installed one, for example `9.9.9`:
+  In an empty folder, put any working installer of the same platform and architecture: the previous release, or the same artifact again. Its file name must contain `x64` or `arm64` (the architecture electron-updater matches). Write `latest.yml` beside it, naming a version above the installed one, for example `9.9.9`:
 
   ```yaml
   version: 9.9.9
@@ -752,7 +752,7 @@ The inspector's rail holds five facets: Composition (background, format, frame, 
 
   Get the digest with `node -e "console.log(require('crypto').createHash('sha512').update(require('fs').readFileSync(process.argv[1])).digest('base64'))" <file>`. It must be base64, not hex: a hex digest fails every download with a checksum mismatch. Serve the folder on that port from the folder itself, for example with `node -e "require('http').createServer((q,s)=>require('fs').createReadStream('.'+decodeURIComponent(q.url.split('?')[0])).on('error',()=>{s.statusCode=404;s.end()}).pipe(s)).listen(8765,'127.0.0.1')"`. It drops the query string on purpose: electron-updater asks for `latest.yml?noCache=…`, and a server that keeps the query answers every check with a 404.
 
-  **How to tell an install happened.** The installed version may not move: a CI artifact carries the version in `package.json`, often the same as the last release. The tell is `app-update.yml`: the installer writes its own, so once an update went through, the file is back to `provider: github`.
+  **How to tell an install happened.** The installed version may not move: a CI artifact carries the version in `package.json`, often the same as the last release. The tell is `app-update.yml`: the installer writes its own, so once an update went through, the file is back to the CNB Releases URL with `provider: generic`.
 
 **Before each run, and to clean up.** Empty the updater's cache, or a download from the previous run is reused without being fetched: `%LOCALAPPDATA%\openscreen-updater`, `~/Library/Caches/openscreen-updater` or `~/.cache/openscreen-updater`. Afterwards, restore the saved `app-update.yml` or reinstall, delete `mcp-update-check.json` from `userData`, and stop the local server.
 
@@ -764,7 +764,7 @@ The inspector's rail holds five facets: Composition (background, format, frame, 
 - [ ] **post-2.1.2** — Click the button. Confirm the app restarts into the update. On a per-machine Windows install, and on deb, rpm or pacman, the system asks for an administrator first (UAC, or the password dialog), and the update installs once granted.
 - [ ] **post-2.3.0** — Windows, with a per-user install and an older all-users one side by side (`/S /currentuser` and `/S /allusers`). Click the button in the per-user copy: no UAC prompt, no wizard, the update lands in `%LOCALAPPDATA%\Programs\Openscreen`, and the all-users copy in `C:\Program Files\Openscreen` keeps its version. Then click it in the all-users copy: one UAC prompt, and the update lands in Program Files.
 - [ ] **post-2.1.2** — With an agent's session open (`Openscreen mcp` started in a terminal and left waiting on its input, or Claude Code or Codex connected to it), click the button. On Windows the update ends that session, as the installer replaces every running copy. That is expected: the click is the user's decision. The agent's client gets the new version the next time it starts the server.
-- [ ] **post-2.1.2** — Stop the local server, or point `url` at a port nothing serves, and relaunch. Confirm the button still appears and opens the release page in the browser: when the self-updater fails, the release lookup on GitHub is the way out. This needs a GitHub release newer than the installed version, so run it on an RC whose stable successor is not out yet, or on any build older than the latest release.
+- [ ] **post-2.1.2** — Stop the local server, or point `url` at a port nothing serves, and relaunch. Confirm the update button does not appear, no browser or release page opens, and the failure is only a `[updates]` log line. A failed feed lookup no longer falls back to GitHub.
 - [ ] **post-2.1.2** — The agent-only user. On the installed build, write `{"latestVersion":"9.9.9","checkedAt":<now in ms>}` to `mcp-update-check.json` in `userData`, then start `Openscreen mcp` and send it an `initialize` request. Confirm the `instructions` in the answer open with "OpenScreen 9.9.9 is available" and tell the agent never to update OpenScreen itself. Delete the file, and confirm a Store install, or a dev build, says nothing even with it present. No computer-use is needed: a client that prints the `initialize` answer is enough, such as a short Node script that spawns the process, writes one JSON-RPC line and reads the first non-blank line back. On Windows the first line Electron writes is blank.
 
 ### New effects and controls — v1.8.0

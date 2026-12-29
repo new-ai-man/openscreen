@@ -328,6 +328,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
 			path?: string;
 			error?: string;
 		}>,
+	listNarrationVoices: () =>
+		ipcRenderer.invoke("narration:voices") as Promise<{
+			success: boolean;
+			voices: Array<{ name: string; locale: string }>;
+			error?: string;
+		}>,
 	onSystemAudioLevel: (callback: (level: number) => void) => {
 		const listener = (_event: unknown, level: unknown) =>
 			callback(typeof level === "number" && Number.isFinite(level) ? level : 0);

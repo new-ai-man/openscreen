@@ -23,6 +23,11 @@ export interface CliInfoCommand {
 	projectPath: string;
 }
 
+export interface CliAuditCommand {
+	kind: "audit";
+	projectPath: string;
+}
+
 export interface CliHelpCommand {
 	kind: "help";
 }
@@ -40,6 +45,7 @@ export interface CliMcpCommand {
 export type CliCommand = (
 	| CliRequest
 	| CliInfoCommand
+	| CliAuditCommand
 	| CliPackCommand
 	| CliMcpCommand
 	| CliHelpCommand
@@ -76,6 +82,7 @@ const SUBCOMMANDS = new Set([
 	"pack",
 	"captions",
 	"info",
+	"audit",
 	"mcp",
 	"help",
 	"--help",
@@ -92,6 +99,7 @@ Usage:
   openscreen captions <project.openscreen>           Transcribe (on-device Whisper) and turn captions on
                      [--min-words <1-12>] [--max-words <1-12>]
   openscreen info <project.openscreen> [--json]      Inspect a project file
+  openscreen audit <project.openscreen> [--json]     Pre-flight check: missing media, off-clock edits, clean-up left
   openscreen mcp                                     Serve the agent tools over MCP on stdio
   openscreen help                                    Show this help
 
@@ -189,6 +197,7 @@ export function parseCliArgs(
 		if (sub === "record") return parseRecord(args.slice(1), cwd);
 		if (sub === "sources") return parseSources(args.slice(1), cwd);
 		if (sub === "pack") return parsePack(args.slice(1), cwd);
+		if (sub === "audit") return parseAudit(args.slice(1), cwd);
 		if (sub === "captions") return parseCaptions(args.slice(1), cwd);
 		if (sub === "mcp") {
 			if (args.length > 1) throw new Error(`Unexpected argument for mcp: ${args[1]}`);
@@ -562,4 +571,22 @@ function parseInfo(args: string[], cwd: string): CliCommand {
 	}
 	if (!projectPath) throw new Error("info requires a <project.openscreen> path");
 	return { kind: "info", projectPath, json };
+}
+
+function parseAudit(args: string[], cwd: string): CliCommand {
+	let projectPath = "";
+	let json = false;
+	for (const arg of args) {
+		if (arg === "--json") {
+			json = true;
+		} else if (arg.startsWith("-")) {
+			throw new Error(`Unknown audit option: ${arg}`);
+		} else if (projectPath) {
+			throw new Error(`Unexpected extra argument: ${arg}`);
+		} else {
+			projectPath = resolvePath(arg, cwd);
+		}
+	}
+	if (!projectPath) throw new Error("audit requires a <project.openscreen> path");
+	return { kind: "audit", projectPath, json };
 }

@@ -137,6 +137,32 @@ test("validateRoadmap warns on stale doing/blocked without failing", () => {
 	assert.ok(report.warnings[1].includes("blocked"));
 });
 
+test("validateRoadmap accepts dropped items with a reason and rejects conflicting fields", () => {
+	const report = validateRoadmap(
+		roadmap([
+			item({
+				status: "dropped",
+				started: "2026-12-19",
+				dropped: "2026-12-28 范围决定：不再做该方向",
+			}),
+		]),
+		{ today: FIXED_TODAY },
+	);
+	assert.deepEqual(report.errors, []);
+	assert.equal(report.counts.dropped, 1);
+	assert.ok(errorsFor({ status: "dropped" }).some((line) => line.includes("dropped 原因")));
+	assert.ok(
+		errorsFor({ status: "dropped", dropped: "不做", blocked: "等待中" }).some((line) =>
+			line.includes("不应带 blocked"),
+		),
+	);
+	assert.ok(
+		errorsFor({ status: "dropped", dropped: "不做", evidence: "证据" }).some((line) =>
+			line.includes("不应带 evidence"),
+		),
+	);
+});
+
 test("renderRoadmap outputs deterministic Markdown and escapes pipes", () => {
 	const data = roadmap([
 		item({ id: "RM-002", priority: "P0", title: "先做这个 | 带竖线" }),
@@ -148,14 +174,23 @@ test("renderRoadmap outputs deterministic Markdown and escapes pipes", () => {
 			updated: "2026-12-19",
 			evidence: "实机验收通过",
 		}),
+		item({
+			id: "RM-004",
+			status: "dropped",
+			dropped: "2026-12-28 范围决定：不再需要",
+			updated: "2026-12-28",
+		}),
 	]);
 	const first = renderRoadmap(data);
 	assert.equal(first, renderRoadmap(data));
 	assert.ok(first.includes("## 未完成（2）"));
 	assert.ok(first.includes("## 已完成（1）"));
+	assert.ok(first.includes("## 不做 / 已取消（1）"));
 	assert.ok(first.indexOf("| RM-002 |") < first.indexOf("| RM-001 |"));
 	assert.ok(first.includes("先做这个 \\| 带竖线"));
 	assert.ok(first.includes("实机验收通过"));
+	assert.ok(first.includes("2026-12-28 范围决定：不再需要"));
+	assert.ok(first.includes("共 4 项：未完成 2，已完成 1，不做 1。"));
 	assert.ok(first.includes("不要手改"));
 });
 
@@ -252,6 +287,33 @@ test("CLI lifecycle: add, list, start, block, done, reopen, edit, check", (t) =>
 	assert.equal(cli(root, ["start", "RM-999"]).code, 1);
 	assert.equal(cli(root, ["add", "缺验收"]).code, 1);
 	assert.equal(cli(root, ["list", "--bogus"]).code, 1);
+});
+
+test("CLI drops an item without marking it done and can reopen it", (t) => {
+	const root = tempRoot(t);
+	assert.equal(cli(root, ["add", "不做的方向", "--verify", "范围决定后不再验收"]).code, 0);
+	assert.equal(cli(root, ["start", "RM-001"]).code, 0);
+	assert.equal(cli(root, ["drop", "RM-001", "--reason", "短"]).code, 1);
+	const dropped = cli(root, [
+		"drop",
+		"RM-001",
+		"--reason",
+		"2026-12-28 范围决定：用户确认已有替代方案，不再做",
+	]);
+	assert.equal(dropped.code, 0, dropped.err);
+	const stored = readData(root).items[0];
+	assert.equal(stored.status, "dropped");
+	assert.ok(stored.dropped.includes("范围决定"));
+	assert.equal(stored.done, undefined);
+	assert.equal(stored.evidence, undefined);
+	assert.equal(cli(root, ["list"]).out.includes("不做"), false);
+	assert.ok(cli(root, ["list", "--all"]).out.includes("不做"));
+	assert.equal(cli(root, ["start", "RM-001"]).code, 1);
+
+	const reopened = cli(root, ["reopen", "RM-001", "--reason", "需求回来了"]);
+	assert.equal(reopened.code, 0, reopened.err);
+	assert.equal(readData(root).items[0].status, "todo");
+	assert.equal(readData(root).items[0].dropped, undefined);
 });
 
 test("CLI check fails when generated ROADMAP.md is out of sync, render fixes it", (t) => {

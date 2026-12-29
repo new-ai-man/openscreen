@@ -170,7 +170,9 @@
 		"shadowLight": "약하게",
 		"shadowMedium": "보통",
 		"shadowStrong": "강하게",
-		"moreSettings": "추가 설정"
+		"moreSettings": "추가 설정",
+		"watermarkStyle": "Watermark style",
+		"watermarkScale": "Size"
 	},
 	"stylePresets": {
 		"button": "프리셋",
@@ -569,5 +571,11 @@
 		"topRight": "Top right",
 		"bottomLeft": "Bottom left",
 		"bottomRight": "Bottom right"
+	},
+	"watermarkStyles": {
+		"classic": "Classic",
+		"subtle": "Subtle",
+		"badge": "Dark badge",
+		"accent": "Blue badge"
 	}
 }

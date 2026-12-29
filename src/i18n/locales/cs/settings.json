@@ -170,7 +170,9 @@
 		"shadowLight": "Lehký",
 		"shadowMedium": "Střední",
 		"shadowStrong": "Silný",
-		"moreSettings": "Další nastavení"
+		"moreSettings": "Další nastavení",
+		"watermarkStyle": "Watermark style",
+		"watermarkScale": "Size"
 	},
 	"stylePresets": {
 		"button": "Předvolby",
@@ -569,5 +571,11 @@
 		"topRight": "Top right",
 		"bottomLeft": "Bottom left",
 		"bottomRight": "Bottom right"
+	},
+	"watermarkStyles": {
+		"classic": "Classic",
+		"subtle": "Subtle",
+		"badge": "Dark badge",
+		"accent": "Blue badge"
 	}
 }

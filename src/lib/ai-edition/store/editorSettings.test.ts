@@ -496,3 +496,34 @@ describe("patchEditorSettings", () => {
 		expect(getEditorSettings(negative).webcamBlurIntensity).toBe(0);
 	});
 });
+
+describe("watermark settings", () => {
+	it("defaults to the classic style at 100% size and round-trips style and scale", () => {
+		expect(getEditorSettings(baseDoc).watermark).toMatchObject({
+			style: "classic",
+			scale: 1,
+			opacity: 0.75,
+		});
+		const saved = patchEditorSettings(baseDoc, {
+			watermark: { enabled: true, text: "Bluer", style: "badge", scale: 1.5 },
+		});
+		const reopened = getEditorSettings(JSON.parse(JSON.stringify(saved)));
+		expect(reopened.watermark).toMatchObject({
+			enabled: true,
+			text: "Bluer",
+			style: "badge",
+			scale: 1.5,
+		});
+	});
+
+	it("clamps scale and falls back on unknown styles", () => {
+		const tooBig = getEditorSettings({
+			...baseDoc,
+			legacyEditor: { watermark: { style: "neon", scale: 9 } },
+		});
+		expect(tooBig.watermark.style).toBe("classic");
+		expect(tooBig.watermark.scale).toBe(2);
+		const patched = patchEditorSettings(baseDoc, { watermark: { scale: 0.1 } });
+		expect(getEditorSettings(patched).watermark.scale).toBe(0.5);
+	});
+});

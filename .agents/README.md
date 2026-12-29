@@ -81,11 +81,13 @@
 - 交接节奏：`CURRENT.md` 只放当前任务；任务收尾先 `log "一句话"` 再 `done`（自动归档为
   `archive/YYYY-MM-DD-标题.md` 并在 `LOG.md` 记 `[done]`）；切换下一个任务用 `new --title "标题"`，
   旧包自动归档，不要只改 `CURRENT.md` 不留历史。
+- **事实同步（防止交接/文档落后）**：开工前看 `git status --short`、`git log -n 5 --oneline`、`roadmap.mjs list`、`CURRENT.md` 和相关文档顶部更正；用户确认的「已解决 / 不再做 / 换方案」要落到路线图和文档，不能只留在聊天。不再做的项用 `drop RM-xxx --reason "范围决定"` 标 `dropped`（保留历史，不是 `done`）；未验收仍需保留为待办/待验收。收尾时先更新路线图，再更新交接与 docs/规则，最后跑 `node scripts/check.mjs`。
 - 路线图 / 待办（项目未完成事项的唯一真源）：`.agents/roadmap/roadmap.json`；`.agents/roadmap/ROADMAP.md`
   是 `node scripts/roadmap.mjs render` 生成的视图，不手改。开始任务前先 `node scripts/roadmap.mjs list`
   （或 `npm run roadmap -- list`）；新任务/新缺口先
   `add "标题" --verify "怎么验收" --priority P1 --area <领域> --platform <平台>`，开工 `start RM-xxx`，
-  卡住 `block RM-xxx --reason "卡点"`；**真实验证通过后**才能 `done RM-xxx --evidence "实际验证结果"`，
+  卡住 `block RM-xxx --reason "卡点"`；范围决定不做/已被替代用 `drop RM-xxx --reason "原因"`（进入「不做」区，
+  不是完成）；**真实验证通过后**才能 `done RM-xxx --evidence "实际验证结果"`，
   未验证/存疑/占位符会被脚本和门禁拒绝。交接包用头部 `roadmap: RM-xxx` 关联；能力差距、待验收和未验证项
   必须留在路线图，不能只写在聊天、提交信息或 `下一步` 表格里。详见 `.agents/roadmap/README.md` 与技能
   `.agents/skills/roadmap/SKILL.md`。

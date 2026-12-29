@@ -74,8 +74,7 @@ export async function checkForSelfUpdate(channel: InstallChannel): Promise<Updat
 		if (!version || version === app.getVersion()) return { kind: "current" };
 		return { kind: "downloaded", version };
 	} catch (error) {
-		// A missing or malformed feed is the expected failure on any release published before
-		// this shipped. The caller falls back to opening the release page, which still works.
+		// A missing or malformed feed: the caller reports the failure, never a release page.
 		return { kind: "failed", error: error instanceof Error ? error : new Error(String(error)) };
 	}
 }

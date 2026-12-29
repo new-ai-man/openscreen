@@ -170,7 +170,9 @@
 		"shadowLight": "Nhẹ",
 		"shadowMedium": "Vừa",
 		"shadowStrong": "Đậm",
-		"moreSettings": "Cài đặt khác"
+		"moreSettings": "Cài đặt khác",
+		"watermarkStyle": "Watermark style",
+		"watermarkScale": "Size"
 	},
 	"stylePresets": {
 		"button": "Cài đặt sẵn",
@@ -569,5 +571,11 @@
 		"topRight": "Top right",
 		"bottomLeft": "Bottom left",
 		"bottomRight": "Bottom right"
+	},
+	"watermarkStyles": {
+		"classic": "Classic",
+		"subtle": "Subtle",
+		"badge": "Dark badge",
+		"accent": "Blue badge"
 	}
 }

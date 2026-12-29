@@ -110,6 +110,11 @@ interface Window {
 			voice?: string;
 			rate?: number;
 		}) => Promise<{ success: boolean; path?: string; error?: string }>;
+		listNarrationVoices?: () => Promise<{
+			success: boolean;
+			voices: Array<{ name: string; locale: string }>;
+			error?: string;
+		}>;
 		getProjectThumbnail: (projectId: string) => Promise<string | null>;
 		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
 		selectSource: (

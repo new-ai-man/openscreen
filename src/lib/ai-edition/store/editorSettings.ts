@@ -40,6 +40,7 @@ import {
 	readWebcamMask,
 	type WatermarkPosition,
 	type WatermarkSettings,
+	type WatermarkStyle,
 	type WebcamAnchor,
 	type WebcamAvatarSettings,
 	type WebcamBeautySettings,
@@ -246,6 +247,10 @@ function isWatermarkPosition(v: unknown): v is WatermarkPosition {
 	return v === "top-left" || v === "top-right" || v === "bottom-left" || v === "bottom-right";
 }
 
+function isWatermarkStyle(v: unknown): v is WatermarkStyle {
+	return v === "classic" || v === "subtle" || v === "badge" || v === "accent";
+}
+
 function readWatermark(raw: unknown): WatermarkSettings {
 	const stored =
 		raw && typeof raw === "object" && !Array.isArray(raw)
@@ -255,11 +260,17 @@ function readWatermark(raw: unknown): WatermarkSettings {
 		typeof stored?.opacity === "number" && Number.isFinite(stored.opacity)
 			? Math.min(1, Math.max(0, stored.opacity))
 			: DEFAULT_WATERMARK.opacity;
+	const scale =
+		typeof stored?.scale === "number" && Number.isFinite(stored.scale)
+			? Math.min(2, Math.max(0.5, stored.scale))
+			: DEFAULT_WATERMARK.scale;
 	return {
 		enabled: typeof stored?.enabled === "boolean" ? stored.enabled : DEFAULT_WATERMARK.enabled,
 		text: typeof stored?.text === "string" ? stored.text : DEFAULT_WATERMARK.text,
 		position: isWatermarkPosition(stored?.position) ? stored.position : DEFAULT_WATERMARK.position,
 		opacity,
+		style: isWatermarkStyle(stored?.style) ? stored.style : DEFAULT_WATERMARK.style,
+		scale,
 	};
 }
 
@@ -505,6 +516,12 @@ function nextLegacy(current: LegacyShape | null, patch: EditorSettingsPatch): Le
 		if (watermark.text !== undefined) merged.text = watermark.text;
 		if (watermark.position !== undefined) merged.position = watermark.position;
 		if (watermark.opacity !== undefined) merged.opacity = watermark.opacity;
+		if (watermark.style !== undefined) merged.style = watermark.style;
+		if (watermark.scale !== undefined) {
+			merged.scale = Number.isFinite(watermark.scale)
+				? Math.min(2, Math.max(0.5, watermark.scale))
+				: 1;
+		}
 		next.watermark = merged;
 	}
 	if (webcamAvatar) {

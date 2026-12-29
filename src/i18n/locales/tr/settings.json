@@ -170,7 +170,9 @@
 		"shadowLight": "Hafif",
 		"shadowMedium": "Orta",
 		"shadowStrong": "Güçlü",
-		"moreSettings": "Daha fazla ayar"
+		"moreSettings": "Daha fazla ayar",
+		"watermarkStyle": "Watermark style",
+		"watermarkScale": "Size"
 	},
 	"stylePresets": {
 		"button": "Ön ayarlar",
@@ -569,5 +571,11 @@
 		"topRight": "Top right",
 		"bottomLeft": "Bottom left",
 		"bottomRight": "Bottom right"
+	},
+	"watermarkStyles": {
+		"classic": "Classic",
+		"subtle": "Subtle",
+		"badge": "Dark badge",
+		"accent": "Blue badge"
 	}
 }

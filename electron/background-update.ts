@@ -12,9 +12,8 @@ export const BACKGROUND_UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /** What a background find shows: a button in the HUD and the editor, and a tray item. */
 export interface UpdateBadge {
-	/** `ready`: downloaded, so the click restarts into it. `available`: the background download
-	 *  failed, so the click downloads it again; or the self-updater failed and only the release
-	 *  lookup found it, so the click opens the release page. */
+	/** `ready`: downloaded, so the click restarts into it. `available`: the download failed, so
+	 *  the click downloads it again. */
 	state: "available" | "ready";
 	version: string;
 }

@@ -4,12 +4,12 @@
 // electron-builder writes that file itself only when the mac targets include `dmg` or `zip`
 // (PublishManager's afterPack handler). The release job packs with `--mac --dir`, so its target
 // list is just `dir` and the file was never written: every shipped `.app` logged `ENOENT …
-// app-update.yml` a minute after launch and every self-update fell back to the release page
-// (#1431). afterPack runs before electron-builder signs the bundle, and before build.yml's ad-hoc
+// app-update.yml` a minute after launch and updates stayed unavailable (#1431).
+// afterPack runs before electron-builder signs the bundle, and before build.yml's ad-hoc
 // signing, so the file is sealed into the signature like any other resource.
 //
 // macOS only on purpose. Windows gets the file from nsis, and the Store (appx) build must NOT get
-// one — see the `publish` comment in electron-builder.json5. Linux writes it per target in fpm.
+// one — see the `publish` comment in electron-builder.json5.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -18,7 +18,19 @@ const path = require("node:path");
 function appUpdateYaml(publish, updaterCacheDirName) {
 	const config = { ...publish, updaterCacheDirName };
 	return Object.entries(config)
-		.map(([key, value]) => `${key}: ${value}\n`)
+		.map(([key, value]) => {
+			const resolved =
+				key === "url" && typeof value === "string"
+					? value.replace(/\$\{env\.([A-Za-z0-9_]+)\}/g, (_match, name) => {
+							const envValue = process.env[name];
+							if (envValue == null || envValue === "") {
+								throw new Error(`afterPack: ${name} is not set for app-update.yml`);
+							}
+							return envValue;
+						})
+					: value;
+			return `${key}: ${resolved}\n`;
+		})
 		.join("");
 }
 

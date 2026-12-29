@@ -838,7 +838,16 @@
 			"failed": "生成旁白失敗。",
 			"empty": "請先輸入旁白文稿。",
 			"hint": "macOS 系統語音 · 音訊僅保留在本機",
-			"trackLabel": "AI 旁白"
+			"trackLabel": "AI 旁白",
+			"modeLabel": "Narration mode",
+			"modeSingle": "One track",
+			"modeCues": "Per transcript segment",
+			"cuesHint": "Each segment becomes its own voiceover clip, placed where it was spoken.",
+			"cuesEmpty": "No transcript segments yet — transcribe the recording or use One track.",
+			"cueLabel": "Segment {{index}}",
+			"generatingProgress": "Generating {{done}}/{{total}}…",
+			"cuesAdded": "Added {{count}} narration clips to the timeline",
+			"cuesPartial": "Added {{added}} of {{total}} clips; {{failed}} failed."
 		}
 	}
 }

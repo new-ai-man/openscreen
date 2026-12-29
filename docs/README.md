@@ -9,11 +9,12 @@
 | [`assets/`](assets/README.md) | 现行（热链兼容） | README 截图源文件；`public/` 下有打包副本，供外部页面热链，二者刻意保留。 |
 | [`3d-effects-v2.md`](3d-effects-v2.md) | 设计草案（法文） | 3D 效果 v2 方案记录，无代码入口依赖；文内引用的 `spec-3d.md` 从未提交。现行效果实现以源码与 `technical-documentation/` 为准。 |
 | [`shader-effects.md`](shader-effects.md) | 设计草案（法文） | Shader 效果方案记录；现行实现见 `src/lib/ai-edition/` 与 `crates/`。 |
-| [`oil-studio-gap.zh.md`](oil-studio-gap.zh.md) | 本地方案（中文） | 二次开发期记录的 Oil Studio 差距分析与规划，不代表已实现功能。 |
-| [`oil-studio-parity.zh.md`](oil-studio-parity.zh.md) | 已落地记录（中文） | 2026-12-18 落地的 Oil Studio 补齐项（编辑计划、字幕清理、SRT/VTT 导入、章节）及剩余差距。 |
+| [`oil-studio-gap.zh.md`](oil-studio-gap.zh.md) | 历史基线（中文） | 2026-12-17 的 Oil Studio 初版差距分析，保留作历史；最新状态见 parity 与 voice-over-mode。 |
+| [`oil-studio-parity.zh.md`](oil-studio-parity.zh.md) | 已落地记录（中文，含更正） | 2026-12-18 首次补齐与 2026-12-28 增强记录；顶部 2026-12-28 更正已标明口播主链路未实现、人像质量不再迭代。 |
+| [`oil-studio-voice-over-mode.zh.md`](oil-studio-voice-over-mode.zh.md) | 方案（中文，未实现） | Oil Studio 0.3.91 口播模式倒推、代码级缺口与 Phase 0–5 实现方案；对应路线图 RM-010。 |
 | [`teleprompter-voice-follow-next.zh.md`](teleprompter-voice-follow-next.zh.md) | 进行中（中文） | 提词器本地实时语音跟随的优化记录与后续路线；P1 已落地，云端 ASR 暂缓。 |
 | [`asr-streaming-evaluation.zh.md`](asr-streaming-evaluation.zh.md) | 技术评估（中文） | RM-004 原生流式本地 ASR 引擎前期评估（whisper.cpp 滚动窗 vs sherpa-onnx 等）；未接生产代码、未实测。 |
-| [`avatar-cross-platform-eval.zh.md`](avatar-cross-platform-eval.zh.md) | 技术评估（中文） | RM-005 Linux / Windows 虚拟形象与面部跟踪可行性评估（复用 `avatar_glb` CPU 渲染 vs 新增 ONNX 人脸关键点模型）；未接生产代码、未下载模型、未实机验收。 |
+| [`avatar-cross-platform-eval.zh.md`](avatar-cross-platform-eval.zh.md) | 历史评估（已取消） | RM-005 Linux / Windows 虚拟形象与面部跟踪可行性评估；2026-12-28 已随 RM-005 `dropped` 冻结，仅作历史保留。 |
 | [`demos/`](demos) | 素材 | 演示用素材目录。 |
 
 ## 归属约定

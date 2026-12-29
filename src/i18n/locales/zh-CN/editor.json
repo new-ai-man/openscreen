@@ -838,7 +838,16 @@
 			"failed": "生成旁白失败。",
 			"empty": "请先输入旁白文稿。",
 			"hint": "macOS 系统语音 · 音频仅保留在本机",
-			"trackLabel": "AI 旁白"
+			"trackLabel": "AI 旁白",
+			"modeLabel": "旁白模式",
+			"modeSingle": "整段一条",
+			"modeCues": "按转录段落",
+			"cuesHint": "每个段落生成一段独立旁白，放到它被说出的时间位置。",
+			"cuesEmpty": "还没有转录段落 —— 先转录录音，或使用「整段一条」。",
+			"cueLabel": "段落 {{index}}",
+			"generatingProgress": "正在生成 {{done}}/{{total}}…",
+			"cuesAdded": "已向时间线添加 {{count}} 段旁白",
+			"cuesPartial": "已添加 {{added}}/{{total}} 段旁白，{{failed}} 段失败。"
 		}
 	}
 }

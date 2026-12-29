@@ -196,12 +196,18 @@ export const DEFAULT_CHAPTER_PROGRESS_POSITION: ChapterProgressPosition = "botto
 /** Corner overlays for the text watermark burnt into preview and export. */
 export type WatermarkPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
+/** Visual presets for the watermark: plain text, subtle text, dark badge or accent badge. */
+export type WatermarkStyle = "classic" | "subtle" | "badge" | "accent";
+
 export interface WatermarkSettings {
 	enabled: boolean;
 	text: string;
 	position: WatermarkPosition;
-	/** 0..1, applied to the white watermark text. */
+	/** 0..1, applied to the whole watermark (text and any badge behind it). */
 	opacity: number;
+	style: WatermarkStyle;
+	/** Size multiplier, clamped to 0.5..2 by the store and the annotation builder. */
+	scale: number;
 }
 
 export const DEFAULT_WATERMARK: WatermarkSettings = {
@@ -209,6 +215,8 @@ export const DEFAULT_WATERMARK: WatermarkSettings = {
 	text: "",
 	position: "bottom-right",
 	opacity: 0.75,
+	style: "classic",
+	scale: 1,
 };
 
 /**
