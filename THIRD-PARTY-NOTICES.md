@@ -1,9 +1,10 @@
 # Third-party notices
 
-OpenScreen is MIT licensed (see [LICENSE](LICENSE)). The installers additionally
-bundle the third-party components below. This file ships inside the
-application resources and satisfies the attribution and source-offer obligations
-that come with them.
+Bluer Screen is licensed under the PolyForm Noncommercial License 1.0.0 (see
+[LICENSE](LICENSE)); upstream OpenScreen code remains MIT licensed (see
+[LICENSE-OPENSCREEN](LICENSE-OPENSCREEN)). The installers additionally bundle the
+third-party components below. This file ships inside the application resources
+and satisfies the attribution and source-offer obligations that come with them.
 
 npm dependencies are not listed here. Their code ships bundled inside the
 application by Vite, and their licence texts are in `THIRD-PARTY-LICENSES.txt`,
@@ -45,7 +46,7 @@ generated at build time and shipped beside this file.
 - **Used by**: the editor's streaming decoder, audio waveforms and caption audio
   extraction, which demux recordings in the renderer with it.
 - **License**: MIT for web-demuxer itself — Copyright (c) 2024 ForeverSc, under the
-  same permission notice as OpenScreen's own [LICENSE](LICENSE). The module also
+  same permission notice as OpenScreen's own [LICENSE-OPENSCREEN](LICENSE-OPENSCREEN). The module also
   contains FFmpeg code compiled to WebAssembly, under the **GNU Lesser General
   Public License v2.1 or later**, as web-demuxer's README states.
 - **Upstream**: the npm package `web-demuxer` 4.0.0,
@@ -174,7 +175,7 @@ generated at build time and shipped beside this file.
 - **Components**: parts of the zoom, motion-smoothing and custom-cursor code, and a
   few lines elsewhere, the native capture helpers included.
 - **License**: MIT — Copyright (c) 2026 webadderall, under the same permission
-  notice as OpenScreen's own [LICENSE](LICENSE). Published by Recordly under MIT,
+  notice as OpenScreen's own [LICENSE-OPENSCREEN](LICENSE-OPENSCREEN). Published by Recordly under MIT,
   before its relicensing in March 2026.
 
 ## Rust crates — compiled into the compositor addon

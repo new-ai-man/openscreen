@@ -4642,7 +4642,8 @@ float4 ps_main(VSOut i) : SV_Target
                     );
                     float detail = beauty_luma(c0 - n);
                     float soft = detail / (1.0 + abs(detail) * 4.0);
-                    out_rgb = out_rgb + float3(soft * ec * 0.85 * clarity_mask);
+                    float clarity_lift = soft * ec * 0.85 * clarity_mask;
+                    out_rgb = out_rgb + float3(clarity_lift, clarity_lift, clarity_lift);
                 }
             }
             rgb = saturate(out_rgb);

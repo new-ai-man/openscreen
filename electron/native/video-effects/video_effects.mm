@@ -214,10 +214,12 @@ static napi_value GetVideoEffectsState(napi_env env, napi_callback_info info) {
 				SetBool(env, result, "backgroundReplacementEnabled",
 				        [AVCaptureDevice isBackgroundReplacementEnabled]);
 			}
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260200
 			if (@available(macOS 26.2, *)) {
 				SetBool(env, result, "edgeLightEnabled",
 				        [AVCaptureDevice isEdgeLightEnabled]);
 			}
+#endif
 		} @catch (NSException *exception) {
 			NSLog(@"[video-effects] reading effect state failed: %@", exception);
 			napi_get_null(env, &result);

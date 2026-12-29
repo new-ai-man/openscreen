@@ -1,13 +1,14 @@
 # Bluer Screen
 
-Bluer Screen is a free, open-source screen recorder and video editor: capture screen, camera and
-audio, then polish the result in an editor with auto-zoom, backgrounds, captions, local AI editing
-and GPU-rendered MP4/GIF export.
+Bluer Screen is a screen recorder and video editor, free for personal and noncommercial use:
+capture screen, camera and audio, then polish the result in an editor with auto-zoom, backgrounds,
+captions, local AI editing and GPU-rendered MP4/GIF export.
 
-It is an independently maintained fork of [OpenScreen](https://github.com/getopenscreen/openscreen)
-under the MIT License. Upstream is consulted selectively for important fixes rather than merged on
-a schedule. Original copyright notices and third-party licenses are preserved — see
-[`NOTICE.md`](NOTICE.md), [`LICENSE`](LICENSE) and [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+It is an independently maintained fork of [OpenScreen](https://github.com/getopenscreen/openscreen).
+Upstream is consulted selectively for important fixes rather than merged on a schedule. Original
+copyright notices and third-party licenses are preserved — see [`NOTICE.md`](NOTICE.md),
+[`LICENSE`](LICENSE), [`LICENSE-OPENSCREEN`](LICENSE-OPENSCREEN) and
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 > **Brand migration status:** the app identity, package metadata and user-facing UI name are now
 > Bluer Screen. App/tray icons and brand marks now use Bluer Screen's own capture-frame mark; some
@@ -50,6 +51,10 @@ not rebuilt by `npm run dev` — see `AGENTS.md` and
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Bluer Screen is a derivative work of OpenScreen; attribution and
-fork-maintenance notes are in [`NOTICE.md`](NOTICE.md). Third-party components and assets keep
-their own licenses in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+Bluer Screen is free for personal and other noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use requires a separate written
+commercial license from the copyright holder. Bluer Screen is a derivative work of OpenScreen;
+upstream code remains available under the MIT License in
+[`LICENSE-OPENSCREEN`](LICENSE-OPENSCREEN), and attribution and fork-maintenance notes are in
+[`NOTICE.md`](NOTICE.md). Third-party components and assets keep their own licenses in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

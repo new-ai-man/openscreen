@@ -63,10 +63,21 @@ function runtimeReady(dir) {
 	);
 }
 
+function runtimeDirs() {
+	const tag = nativeTag();
+	const dirs = [path.join(BIN_ROOT, tag)];
+	// Windows on ARM runs the win32-x64 helper under emulation; there is no native arm64 build.
+	// Keep the native tag first so a native helper wins when one becomes available.
+	if (process.platform === "win32" && process.arch === "arm64") {
+		dirs.push(path.join(BIN_ROOT, "win32-x64"));
+	}
+	return dirs;
+}
+
 const tag = nativeTag();
 const targetDir = path.join(BIN_ROOT, tag);
 
-if (runtimeReady(targetDir)) {
+if (runtimeDirs().some(runtimeReady)) {
 	process.exit(0);
 }
 

@@ -13,10 +13,10 @@ export const WEBSITE_URL = "https://github.com/LawyerCH/openscreen";
  *  electron-builder's `productName` ("Bluer Screen") when packaged and to package.json's `name`
  *  ("bluer-screen") in dev, so the About box would disagree with its own title bar. */
 export const PRODUCT_NAME = "Bluer Screen";
-/** The collective form, and deliberately NOT the whole of LICENSE. LICENSE carries two holders:
- *  Siddharth Vaddem, who created the project — MIT obliges us to keep that notice on a codebase
- *  that still contains his code — and the contributors collectively. This is the line every user
- *  sees, so it names the group that maintains the app rather than one person who no longer does.
+/** The collective form, covering both upstream OpenScreen contributors and this fork's
+ *  contributors. The upstream MIT notice is preserved separately in LICENSE-OPENSCREEN.
+ *  This is the line every user sees, so it names the groups that hold copyright rather than
+ *  one individual.
  *
  *  "contributors" and not "OpenScreen": getopenscreen is a GitHub organisation, not a legal
  *  entity, and copyright cannot vest in something that does not exist. Each author keeps their
@@ -27,7 +27,7 @@ export const PRODUCT_NAME = "Bluer Screen";
  *  BECAUSE electron-builder otherwise derives those from package.json's `author` — a single
  *  name, which put a second attribution on the same binary this string appears in. */
 export const COPYRIGHT =
-	"© 2025-2026 OpenScreen contributors; 2026 Bluer Screen contributors — MIT License";
+	"© 2025-2026 OpenScreen contributors; 2026 Bluer Screen contributors — PolyForm Noncommercial 1.0.0";
 
 /** macOS opens its own About panel (the app menu's `role: "about"`), so it is the one platform
  *  that must not be shown the message box we build, and the only one whose panel needs
