@@ -4,7 +4,7 @@
 	"version": "2.5.0",
 	"description": "Bluer Screen — record your screen and polish the demo",
 	"homepage": "https://github.com/LawyerCH/openscreen#readme",
-	"license": "MIT",
+	"license": "SEE LICENSE IN LICENSE",
 	"type": "module",
 	"packageManager": "npm@10.9.4",
 	"engines": {

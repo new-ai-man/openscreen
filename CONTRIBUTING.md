@@ -73,7 +73,7 @@ npm run dev
 | `build:native:compositor:mac` | `compositor_view.node` | The editor preview is blank and exports render nothing |
 | `fetch:onnxruntime` | The ONNX Runtime library | The webcam background cutout, blur and custom modes are off; everything else works |
 
-`fetch:ffmpeg:mac` compiles ffmpeg rather than downloading a binary because the prebuilt macOS builds, Homebrew's included, are GPL and cannot be linked into this MIT app. Do not point the build at a Homebrew ffmpeg.
+`fetch:ffmpeg:mac` compiles ffmpeg rather than downloading a binary because the prebuilt macOS builds, Homebrew's included, are GPL and cannot be linked into this app. Do not point the build at a Homebrew ffmpeg.
 
 Transcription and captions need a further binary, `whisper-stt-server`. See [`technical-documentation/engineering/build-and-packaging.md`](technical-documentation/engineering/build-and-packaging.md) for that and for packaging a release build.
 
@@ -124,6 +124,9 @@ Related to #123
 
 ## License
 
-By contributing to this project, you agree that your contributions will be licensed under the [MIT License](./LICENSE).
+By contributing to this project, you agree that your contributions will be licensed under the
+project's [PolyForm Noncommercial License 1.0.0](./LICENSE), and you grant the project owner the
+right to relicense your contributions under other terms, including a commercial license. If you
+do not have the right to grant that, do not submit a contribution.
 
 Thank you for your contributions!

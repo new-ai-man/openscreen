@@ -1,31 +1,42 @@
-# NOTICE — Attribution and fork-maintenance notes
+# NOTICE — Attribution, licensing and fork-maintenance notes
 
 Bluer Screen is a modified, independently maintained distribution of **OpenScreen**.
 
-- Upstream project: OpenScreen — <https://github.com/getopenscreen/openscreen>
-- Upstream license: MIT (see [`LICENSE`](LICENSE))
-- Original copyright notices retained in `LICENSE`:
+## Licenses
+
+- Bluer Screen original code, documentation, artwork, branding and modifications: **PolyForm
+  Noncommercial License 1.0.0** — see [`LICENSE`](LICENSE). Personal and other noncommercial use
+  is free; commercial use requires a separate written commercial license from the copyright
+  holder.
+- Upstream OpenScreen code and portions derived from it: **MIT License**, retained in
+  [`LICENSE-OPENSCREEN`](LICENSE-OPENSCREEN). Original copyright notices:
   - `Copyright (c) 2025 Siddharth Vaddem`
   - `Copyright (c) 2025-2026 OpenScreen contributors`
 - Modifications copyright:
   - `Copyright (c) 2026 Bluer Screen contributors`
+- Third-party components and assets keep their own licenses; see
+  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) and `THIRD-PARTY-LICENSES.txt` (generated).
+- Upstream project: OpenScreen — <https://github.com/getopenscreen/openscreen>
 
-## What the MIT license requires and what we do
+## What the upstream MIT license requires and what we do
 
-The MIT license permits use, modification, redistribution and commercial use, provided that the
-original copyright notice and permission notice are included in all copies or substantial portions
-of the software. We therefore:
+The upstream MIT license permits use, modification, redistribution and commercial use of the
+upstream code, provided that the original copyright notice and permission notice are included in
+all copies or substantial portions of the upstream software. We therefore:
 
-1. Keep `LICENSE` with all original copyright lines intact, adding only our own line.
-2. Ship `LICENSE`, this `NOTICE.md`, and `THIRD-PARTY-NOTICES.md` with distributions.
+1. Keep the upstream MIT notice and copyright lines intact in `LICENSE-OPENSCREEN`.
+2. Ship `LICENSE`, `LICENSE-OPENSCREEN`, this `NOTICE.md`, and `THIRD-PARTY-NOTICES.md` with
+   distributions.
 3. Keep third-party asset/component licenses and attribution intact; regenerate the third-party
    notice bundle with `scripts/generate-third-party-licenses.mjs` whenever dependencies change.
 4. Do not use the upstream `OpenScreen` / `getopenscreen` names or logos to imply endorsement or
    to present this fork as the upstream project. The product name for this fork is **Bluer Screen**.
 
-The MIT license does not grant trademark rights. The old brand name may still appear in
-historical comments, upstream documentation, compatibility identifiers, and third-party URLs; it
-does not mean this fork is maintained or endorsed by the OpenScreen project.
+Nothing in Bluer Screen's license removes or limits the rights you have in upstream OpenScreen
+code under the MIT License. The upstream MIT license does not grant trademark rights. The old
+brand name may still appear in historical comments, upstream documentation, compatibility
+identifiers, and third-party URLs; it does not mean this fork is maintained or endorsed by the
+OpenScreen project.
 
 ## Brand migration boundary
 

@@ -19,11 +19,11 @@
   // electron-builder looks only at the project's. The fix is `npm ci` in the worktree, not
   // a second declaration of the version.
   // Declared rather than left to default BECAUSE the default is package.json's `author` — one
-  // name, where LICENSE has two holders. Feeds Info.plist's NSHumanReadableCopyright and the
-  // Windows LegalCopyright, so leaving it implicit put an attribution on the binary that the
-  // LICENSE it ships alongside does not make. Any other surface that renders this line must
-  // repeat it byte-for-byte.
-  "copyright": "© 2025-2026 OpenScreen contributors; 2026 Bluer Screen contributors — MIT License",
+  // name, where copyright spans upstream and fork contributors. Feeds Info.plist's
+  // NSHumanReadableCopyright and the Windows LegalCopyright, so leaving it implicit put an
+  // attribution on the binary that the notices shipped alongside do not make. Any other surface
+  // that renders this line must repeat it byte-for-byte.
+  "copyright": "© 2025-2026 OpenScreen contributors; 2026 Bluer Screen contributors — PolyForm Noncommercial 1.0.0",
   // Declared explicitly, NOT to start publishing from CI — every build still passes
   // `--publish never`, which suppresses uploading only. What this turns on is the update
   // METADATA: `latest.yml` / `latest-mac.yml`, the `.blockmap` used for differential downloads,
@@ -124,7 +124,8 @@
     "!*.md",
     "!README.md",
     "!CONTRIBUTING.md",
-    "!LICENSE"
+    "!LICENSE",
+    "!LICENSE-OPENSCREEN"
   ],
   // Asset layout contract: "wallpapers/" and "cursors/" under resourcesPath must
   // align with assetBaseDir in electron/preload.ts (packaged branch).
@@ -155,6 +156,10 @@
     {
       "from": "LICENSE",
       "to": "LICENSE"
+    },
+    {
+      "from": "LICENSE-OPENSCREEN",
+      "to": "LICENSE-OPENSCREEN"
     },
     {
       "from": "NOTICE.md",
