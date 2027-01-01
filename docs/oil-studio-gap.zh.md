@@ -1,6 +1,6 @@
 # Oil Studio × OpenScreen 差距对标与本地体验计划
 
-> **后续更新**：美颜、虚拟头像、章节、精剪计划、字幕清理/导入等已补落地；**2026-12-28 范围决定**：人像质量不再迭代，录制使用本机 MacBook 原生摄像头（macOS AVFoundation / Center Stage），美颜/头像跨平台后端不再排期。最新逐项对标见 [`oil-studio-parity.zh.md`](oil-studio-parity.zh.md)（含 2026-12-28 更正）与 [`oil-studio-voice-over-mode.zh.md`](oil-studio-voice-over-mode.zh.md)（口播模式倒推）。本文以下内容保留为 2026-12-17 的初版基线。
+> **后续更新**：美颜、虚拟头像、章节、精剪计划、字幕清理/导入等已补落地；**2026-12-28 范围决定**：人像质量不再迭代，录制使用本机 MacBook 原生摄像头（macOS AVFoundation / Center Stage），美颜/头像跨平台后端不再排期。**2026-12-29 变更**：仓库授权改为 PolyForm Noncommercial License 1.0.0（商业用途需另行许可，不再以 MIT 发布；commit `8039cc26c`），更新发布切到 CNB Releases（commit `6afdaae7f`，不再硬编码 GitHub Releases）。**2027-01-01 最新基线**：Oil Studio **0.3.95**（Skill 0.21.3）+ Bluer Screen `a90c570e4`，完整复评见 [`oil-studio-parity.zh.md`](oil-studio-parity.zh.md)「现行基线复评（0.3.95）」；口播模式倒推已按 0.3.95 重写，见 [`oil-studio-voice-over-mode.zh.md`](oil-studio-voice-over-mode.zh.md)。本文以下内容保留为 2026-12-17 的初版基线，其中 MIT/更新源等旧表述不再有效。
 
 > 日期：2026-12-17
 > 对标基线：OpenScreen `main` @ `211cfab73`（v2.5.0，2026-12-12，工作副本 `/Users/bluer/Documents/_terminal/openscreen`）+ `/Applications/Openscreen.app` 2.5.0；Oil Studio 0.3.78（`/Applications/Oil Studio.app` 拆包 + 官网/对比页）。
@@ -9,7 +9,7 @@
 
 ## 0. 一句话结论
 
-- 通用面（录制、剪辑、自动缩放、光标、字幕、本地转写、Agent 可编程面）OpenScreen 已覆盖 Oil Studio 的绝大多数，并在**内置对话式 AI、MCP、WGSL 自定义特效、跨平台、18 语言、MIT 开源**上反超。
+- 通用面（录制、剪辑、自动缩放、光标、字幕、本地转写、Agent 可编程面）OpenScreen 已覆盖 Oil Studio 的绝大多数，并在**内置对话式 AI、MCP、WGSL 自定义特效、跨平台、18 语言、开源**（初版写 MIT；现为 PolyForm Noncommercial）上反超。
 - Oil Studio 真正独占、且直接决定口播成片观感的是**实时人像处理**：美颜（5 参数）+ 虚拟头像（22 套 blendshape 驱动 GLB），以及围绕口播打磨的轻度工作流（章节进度条、AI 配音对齐、口头禅分组清理）。前两项在 OpenScreen 代码里零命中（无产品代码，见 §2 证据）。
 - 最短路径：**以 OpenScreen 为底座 → 本机跑起来、回填体验清单 → Phase 1 只做美颜 + 虚拟头像 → 再补章节/配音/口播规则 Skill**。不要先追全量。
 - OpenScreen 的素材人像在**后期合成阶段**处理（摄像头原片独立录制，合成器统一画背景/形状/构图，预览与导出同码）。所以美颜/头像做进合成器，一处生效即覆盖预览与导出，这是能「最短时间」落地的结构原因。
