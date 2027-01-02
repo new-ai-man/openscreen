@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "Bắt đầu ghi",
 		"newProject": "Dự án trống mới",
-		"openProject": "Mở dự án...",
-		"recordingSetup": "Cài đặt ghi hình"
+		"openProject": "Nhập dự án",
+		"recordingSetup": "Cài đặt ghi hình",
+		"importVideo": "Nhập video"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "Tất cả dự án",
 		"back": "Quay lại",
-		"empty": "Chưa có dự án. Hãy bắt đầu ghi hoặc tạo dự án trống.",
-		"assets": "{count} tư liệu",
+		"empty": "Nhập video để bắt đầu chỉnh sửa hoặc nhập tệp dự án hiện có.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} tư liệu",
 		"more": "Thao tác khác cho {title}",
 		"renameFailed": "Không thể đổi tên dự án",
 		"deleteFailed": "Không thể xóa dự án",
 		"createFailed": "Không thể tạo dự án",
-		"openFileFailed": "Không thể mở tệp dự án"
+		"openFileFailed": "Không thể mở tệp dự án",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "Không thể nhập video",
+		"notProjectFile": "Đây không phải tệp dự án. Dùng Nhập video để thêm video thông thường."
 	},
 	"setup": {
 		"back": "Quay lại",

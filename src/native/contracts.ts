@@ -94,6 +94,7 @@ export interface ProjectFileResult {
 	project?: unknown;
 	/** Set when the file is a stored project's own file: load that project, never save it back. */
 	storedProjectId?: string;
+	reason?: "not-project";
 	message?: string;
 	canceled?: boolean;
 	error?: string;
@@ -733,6 +734,12 @@ export type NativeBridgeRequest =
 			domain: "aiEdition";
 			action: "document.create";
 			payload: { title?: string };
+			requestId?: string;
+	  }
+	| {
+			domain: "aiEdition";
+			action: "document.copy";
+			payload: { projectId: string; title?: string };
 			requestId?: string;
 	  }
 	| {

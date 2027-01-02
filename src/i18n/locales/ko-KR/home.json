@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "녹화 시작",
 		"newProject": "새 빈 프로젝트",
-		"openProject": "프로젝트 열기...",
-		"recordingSetup": "녹화 설정"
+		"openProject": "프로젝트 가져오기",
+		"recordingSetup": "녹화 설정",
+		"importVideo": "동영상 가져오기"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "모든 프로젝트",
 		"back": "뒤로",
-		"empty": "아직 프로젝트가 없습니다. 녹화를 시작하거나 새 빈 프로젝트를 만드세요.",
+		"empty": "동영상을 가져와 편집을 시작하거나 기존 프로젝트 파일을 가져오세요.",
+		"emptyTitle": "No projects yet",
 		"assets": "소재 {count}개",
 		"more": "{title}의 기타 작업",
 		"renameFailed": "프로젝트 이름을 바꿀 수 없습니다",
 		"deleteFailed": "프로젝트를 삭제할 수 없습니다",
 		"createFailed": "프로젝트를 만들 수 없습니다",
-		"openFileFailed": "프로젝트 파일을 열 수 없습니다"
+		"openFileFailed": "프로젝트 파일을 열 수 없습니다",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "동영상을 가져오지 못했습니다",
+		"notProjectFile": "프로젝트 파일이 아닙니다. 일반 동영상은 동영상 가져오기를 사용하세요."
 	},
 	"setup": {
 		"back": "뒤로",

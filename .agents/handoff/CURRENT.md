@@ -4,7 +4,7 @@ scope: project:openscreen
 state: 待验收
 roadmap: RM-009,RM-002,RM-010
 receiver: agent
-owner: opencode · 2027-01-01
+owner: opencode · 2027-01-02
 
 ## 目标
 - RM-010 收尾：纯摄像头+麦克风录制、「+ 接着录」追加主轨、原生 compositor 重建与 Electron 实机验证。

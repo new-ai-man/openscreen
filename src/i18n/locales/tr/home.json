@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "Kaydı başlat",
 		"newProject": "Yeni boş proje",
-		"openProject": "Proje aç...",
-		"recordingSetup": "Kayıt ayarları"
+		"openProject": "Projeyi içe aktar",
+		"recordingSetup": "Kayıt ayarları",
+		"importVideo": "Videoyu içe aktar"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "Tüm projeler",
 		"back": "Geri",
-		"empty": "Henüz proje yok. Kayda başla veya boş bir proje oluştur.",
-		"assets": "{count} öğe",
+		"empty": "Düzenlemeye başlamak için bir video içe aktarın veya mevcut bir proje dosyasını içe aktarın.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} öğe",
 		"more": "{title} için diğer işlemler",
 		"renameFailed": "Proje yeniden adlandırılamadı",
 		"deleteFailed": "Proje silinemedi",
 		"createFailed": "Proje oluşturulamadı",
-		"openFileFailed": "Proje dosyası açılamadı"
+		"openFileFailed": "Proje dosyası açılamadı",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "Video içe aktarılamadı",
+		"notProjectFile": "Bu bir proje dosyası değil. Normal video eklemek için Videoyu içe aktar'ı kullanın."
 	},
 	"setup": {
 		"back": "Geri",

@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "録画を開始",
 		"newProject": "新規プロジェクト",
-		"openProject": "プロジェクトを開く...",
-		"recordingSetup": "録画設定"
+		"openProject": "プロジェクトをインポート",
+		"recordingSetup": "録画設定",
+		"importVideo": "動画をインポート"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "すべてのプロジェクト",
 		"back": "戻る",
-		"empty": "プロジェクトはまだありません。録画を始めるか、新規プロジェクトを作成しましょう。",
-		"assets": "{count} 個の素材",
+		"empty": "動画をインポートして編集を始めるか、既存のプロジェクトファイルをインポートしてください。",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} 個の素材",
 		"more": "「{title}」のその他の操作",
 		"renameFailed": "プロジェクト名を変更できませんでした",
 		"deleteFailed": "プロジェクトを削除できませんでした",
 		"createFailed": "プロジェクトを作成できませんでした",
-		"openFileFailed": "プロジェクトファイルを開けませんでした"
+		"openFileFailed": "プロジェクトファイルを開けませんでした",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "動画をインポートできませんでした",
+		"notProjectFile": "プロジェクトファイルではありません。動画を追加するには「動画をインポート」を使ってください。"
 	},
 	"setup": {
 		"back": "戻る",

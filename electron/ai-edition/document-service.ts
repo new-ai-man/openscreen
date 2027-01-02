@@ -531,6 +531,18 @@ export class DocumentService {
 		return doc;
 	}
 
+	/** Copies a project and its timeline into a new project id; media files stay shared. */
+	async copyProject(projectId: string, title?: string): Promise<AxcutDocument> {
+		const source = await this.getProject(projectId);
+		const copied = structuredClone(source) as AxcutDocument;
+		copied.project = {
+			...copied.project,
+			id: createId("proj"),
+			title: title?.trim() || `${copied.project.title} (Copy)`,
+		};
+		return this.saveProject(copied);
+	}
+
 	async saveProject(document: AxcutDocument): Promise<AxcutDocument> {
 		const stamped = stampForSave(document);
 		this.touch(stamped.project.id);

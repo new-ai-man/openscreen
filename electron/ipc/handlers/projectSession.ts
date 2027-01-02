@@ -166,8 +166,6 @@ export function registerProjectSessionHandlers(deps: ProjectSessionHandlerDeps) 
 						// written by older builds (pre-migration) still show up.
 						extensions: [PROJECT_FILE_EXTENSION, "axcut"],
 					},
-					{ name: "JSON", extensions: ["json"] },
-					{ name: mainT("dialogs", "fileDialogs.allFiles"), extensions: ["*"] },
 				],
 				properties: ["openFile"],
 			};
@@ -178,6 +176,14 @@ export function registerProjectSessionHandlers(deps: ProjectSessionHandlerDeps) 
 			}
 
 			const filePath = result.filePaths[0];
+			const extension = path.extname(filePath).toLowerCase();
+			if (extension !== `.${PROJECT_FILE_EXTENSION}` && extension !== ".axcut") {
+				return {
+					success: false,
+					reason: "not-project",
+					message: "Not an Openscreen project file",
+				};
+			}
 			const content = await fs.readFile(filePath, "utf-8");
 			const project = await relinkProjectMedia(JSON.parse(content), DEFAULT_RECORDINGS_DIR);
 			deps.setCurrentProjectPath(filePath);

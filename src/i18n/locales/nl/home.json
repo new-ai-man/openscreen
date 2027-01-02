@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "Opname starten",
 		"newProject": "Nieuw leeg project",
-		"openProject": "Project openen...",
-		"recordingSetup": "Opname-instellingen"
+		"openProject": "Project importeren",
+		"recordingSetup": "Opname-instellingen",
+		"importVideo": "Video importeren"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "Alle projecten",
 		"back": "Terug",
-		"empty": "Nog geen projecten. Start een opname of maak een leeg project.",
-		"assets": "{count} items",
+		"empty": "Importeer een video om te beginnen met bewerken, of importeer een bestaand projectbestand.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} items",
 		"more": "Meer acties voor {title}",
 		"renameFailed": "Kon het project niet hernoemen",
 		"deleteFailed": "Kon het project niet verwijderen",
 		"createFailed": "Kon het project niet maken",
-		"openFileFailed": "Kon het projectbestand niet openen"
+		"openFileFailed": "Kon het projectbestand niet openen",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "Video kon niet worden geïmporteerd",
+		"notProjectFile": "Dit is geen projectbestand. Gebruik Video importeren om een gewone video toe te voegen."
 	},
 	"setup": {
 		"back": "Terug",

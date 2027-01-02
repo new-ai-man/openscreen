@@ -95,6 +95,7 @@ import {
 import { storeEffectImage } from "../media/effectImage";
 import { registerMediaLinks } from "../media/mediaLinksRegistry";
 import { ensureStillClip, probeImageSize } from "../media/stillClip";
+import { showOpenDialogOver } from "../messageBox";
 import { registerNarrationIpc } from "../narration";
 import {
 	isPortalCancelled,
@@ -4002,6 +4003,66 @@ export function registerIpcHandlers(
 		} catch (error) {
 			return { success: false, error: String(error) };
 		}
+	});
+	ipcMain.handle("projects:move-files", async (event, projectIds: unknown) => {
+		const ids = Array.isArray(projectIds)
+			? projectIds.filter(
+					(id): id is string => typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id),
+				)
+			: [];
+		if (ids.length === 0) {
+			return {
+				success: false,
+				moved: [] as string[],
+				failed: [] as Array<{ projectId: string; error: string }>,
+				error: "Invalid project ids",
+			};
+		}
+		const picked = await showOpenDialogOver(BrowserWindow.fromWebContents(event.sender), {
+			title: "Move project files",
+			properties: ["openDirectory", "createDirectory"],
+		});
+		if (picked.canceled || !picked.filePaths[0]) {
+			return { success: false, canceled: true, moved: [] as string[], failed: [] };
+		}
+		const destination = path.resolve(picked.filePaths[0]);
+		const moved: string[] = [];
+		const failed: Array<{ projectId: string; error: string }> = [];
+		for (const id of ids) {
+			try {
+				const source = aiEditionDocuments.filePathFor(id);
+				await fs.access(source);
+				if (path.dirname(path.resolve(source)) === destination) {
+					throw new Error("Project file is already in that folder");
+				}
+				const parsed = path.parse(source);
+				let target = path.join(destination, parsed.base);
+				for (
+					let index = 1;
+					await fs.access(target).then(
+						() => true,
+						() => false,
+					);
+					index += 1
+				) {
+					target = path.join(destination, `${parsed.name} (${index})${parsed.ext}`);
+				}
+				try {
+					await fs.rename(source, target);
+				} catch (error) {
+					if ((error as NodeJS.ErrnoException)?.code !== "EXDEV") throw error;
+					await fs.copyFile(source, target);
+					await fs.unlink(source);
+				}
+				moved.push(id);
+			} catch (error) {
+				failed.push({
+					projectId: id,
+					error: error instanceof Error ? error.message : String(error),
+				});
+			}
+		}
+		return { success: failed.length === 0, moved, failed };
 	});
 
 	// LlmConfigStore is single-instance for a duller reason — its constructor does

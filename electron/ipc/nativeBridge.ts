@@ -586,6 +586,11 @@ export function registerNativeBridgeHandlers(context: NativeBridgeContext) {
 								requestId,
 								await aiEditionService.create(request.payload?.title),
 							);
+						case "document.copy":
+							return createSuccessResponse(
+								requestId,
+								await aiEditionService.copy(request.payload.projectId, request.payload?.title),
+							);
 						case "document.save":
 							return createSuccessResponse(
 								requestId,

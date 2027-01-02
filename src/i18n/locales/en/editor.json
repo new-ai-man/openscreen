@@ -58,19 +58,19 @@
 	},
 	"emptyState": {
 		"title": "Start with a recording",
-		"description": "Record your screen or import a video to start editing.",
+		"description": "Record your screen or add a video to start editing.",
 		"titleHasAsset": "Add a video to get started",
 		"descriptionHasAsset": "Import a recording to begin editing.",
 		"recordButton": "Record your screen",
-		"newProjectButton": "Import a video",
-		"importVideoButton": "Import video",
-		"loadProjectButton": "Open project",
+		"newProjectButton": "New project and add media",
+		"importVideoButton": "Add media",
+		"loadProjectButton": "Import project",
 		"supportedFormats": "Supported formats: MP4, MOV, WebM, MKV, AVI, M4V, WMV",
 		"dragDropHint": "or drop a saved project here",
 		"dropOverlay": "Drop project file to open",
 		"dropErrors": {
 			"unsupportedFormatTitle": "Unsupported file",
-			"unsupportedFormatMessage": "Only saved projects (.openscreen) can be dropped here. To add a video, use the import button on this screen.",
+			"unsupportedFormatMessage": "Only saved projects (.openscreen) can be dropped here. To add a video, use the Add media button.",
 			"couldNotOpenTitle": "Couldn't open this project",
 			"couldNotOpenMessage": "The project file could not be opened. The video it references may have been moved or deleted."
 		}
@@ -331,7 +331,7 @@
 		"searchPlaceholder": "Search media…",
 		"dragHint": "Drag a clip onto the timeline below to add it",
 		"emptyHint": "No media yet — import a recording to get started.",
-		"importMedia": "Import media",
+		"importMedia": "Add media",
 		"added": "Added {{label}}",
 		"addToTimeline": "Add to timeline",
 		"addedToTimeline": "Added {{label}} to the timeline",

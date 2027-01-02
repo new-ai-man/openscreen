@@ -58,19 +58,19 @@
 	},
 	"emptyState": {
 		"title": "未打开任何项目",
-		"description": "创建新项目或打开现有项目。",
+		"description": "录制屏幕或添加视频开始剪辑。",
 		"titleHasAsset": "添加视频以开始",
 		"descriptionHasAsset": "导入录制内容以开始编辑。",
 		"recordButton": "录制屏幕",
-		"newProjectButton": "新建项目并导入视频",
-		"importVideoButton": "导入视频",
-		"loadProjectButton": "打开项目",
+		"newProjectButton": "新建项目并添加媒体",
+		"importVideoButton": "添加媒体",
+		"loadProjectButton": "导入工程",
 		"supportedFormats": "支持的格式：MP4、MOV、WebM、MKV、AVI、M4V、WMV",
 		"dragDropHint": "或将 .openscreen 项目文件拖放到此处",
 		"dropOverlay": "将项目文件拖放至此以打开",
 		"dropErrors": {
 			"unsupportedFormatTitle": "不支持的格式",
-			"unsupportedFormatMessage": "此处只能拖放 .openscreen 项目文件。要导入视频，请使用\"导入视频文件...\"按钮。",
+			"unsupportedFormatMessage": "此处只能拖放 .openscreen 工程文件。要添加视频，请使用「添加媒体」按钮。",
 			"couldNotOpenTitle": "无法打开文件",
 			"couldNotOpenMessage": "无法打开项目文件。它引用的视频可能已被移动或删除。"
 		}
@@ -331,7 +331,7 @@
 		"searchPlaceholder": "搜索媒体…",
 		"dragHint": "将片段拖到下方时间轴上以添加",
 		"emptyHint": "暂无媒体 — 导入录制内容以开始。",
-		"importMedia": "导入媒体",
+		"importMedia": "添加媒体",
 		"added": "已添加 {{label}}",
 		"addToTimeline": "添加到时间线",
 		"addedToTimeline": "已将 {{label}} 添加到时间线",

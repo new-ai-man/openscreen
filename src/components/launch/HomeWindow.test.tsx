@@ -17,7 +17,9 @@ const listProjects = vi.hoisted(() => vi.fn());
 const createProject = vi.hoisted(() => vi.fn());
 const getProject = vi.hoisted(() => vi.fn());
 const saveProject = vi.hoisted(() => vi.fn());
+const addAsset = vi.hoisted(() => vi.fn());
 const deleteProject = vi.hoisted(() => vi.fn());
+const copyProject = vi.hoisted(() => vi.fn());
 const projectRecordings = vi.hoisted(() => vi.fn());
 const llmGetSnapshot = vi.hoisted(() => vi.fn());
 const mcpGetStatus = vi.hoisted(() => vi.fn());
@@ -28,6 +30,9 @@ vi.mock("@/native", () => ({
 			create: (title?: string) => createProject(title),
 			get: (projectId: string) => getProject(projectId),
 			save: (document: unknown) => saveProject(document),
+			addAsset: (projectId: string, path: string, label?: string) =>
+				addAsset(projectId, path, label),
+			copy: (projectId: string, title?: string) => copyProject(projectId, title),
 			delete: (projectId: string, disposal?: string) => deleteProject(projectId, disposal),
 			recordings: (projectId: string) => projectRecordings(projectId),
 			llmGetSnapshot: () => llmGetSnapshot(),
@@ -83,8 +88,9 @@ vi.mock("@/components/ai-edition/importProjectFile", () => ({
 	importProjectFile: (...args: unknown[]) => importProjectFile(...args),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({
-	toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
+	toast: { error: (...args: unknown[]) => toastError(...args), success: vi.fn(), warning: vi.fn() },
 }));
 
 // The real RecStage is covered by its own suite; here it only has to prove
@@ -103,12 +109,32 @@ const openNotes = vi.fn(async () => ({ opened: true }));
 const openSystemSettings = vi.fn(async () => ({ success: true }));
 const getProjectThumbnail = vi.fn(async (_projectId: string) => null as string | null);
 const revealProjectFile = vi.fn(async (_projectId: string) => ({ success: true }));
-const copyToClipboard = vi.fn(async (_text: string) => undefined);
-const loadProjectFile = vi.fn(async () => ({
+const moveProjectFiles = vi.fn(async (projectIds: string[]) => ({
 	success: true,
-	project: { schemaVersion: 5, timeline: { clips: [] } },
-	storedProjectId: "stored_1",
+	moved: projectIds,
+	failed: [] as Array<{ projectId: string; error: string }>,
 }));
+const copyToClipboard = vi.fn(async (_text: string) => undefined);
+const openVideoFilePicker = vi.fn(async () => ({
+	success: true,
+	path: "/tmp/demo.mp4",
+	name: "demo.mp4",
+	canceled: false,
+}));
+const loadProjectFile = vi.fn(
+	async (): Promise<{
+		success: boolean;
+		project?: unknown;
+		storedProjectId?: string;
+		reason?: "not-project";
+		canceled?: boolean;
+		message?: string;
+	}> => ({
+		success: true,
+		project: { schemaVersion: 5, timeline: { clips: [] } },
+		storedProjectId: "stored_1",
+	}),
+);
 
 const SAMPLE_PROJECTS = [
 	{
@@ -151,8 +177,16 @@ beforeEach(() => {
 		success: true,
 		document: { project: { updatedAt: "2026-12-18T10:00:00.000Z" } },
 	});
+	addAsset.mockReset();
+	addAsset.mockResolvedValue({ assetId: "asset_1", document: { project: { id: "proj_new" } } });
+	toastError.mockClear();
 	deleteProject.mockReset();
 	deleteProject.mockResolvedValue({ success: true });
+	copyProject.mockReset();
+	copyProject.mockResolvedValue({
+		success: true,
+		document: { project: { id: "proj_copy" } },
+	});
 	projectRecordings.mockReset();
 	projectRecordings.mockResolvedValue({
 		success: true,
@@ -163,6 +197,12 @@ beforeEach(() => {
 	});
 	revealProjectFile.mockClear();
 	revealProjectFile.mockResolvedValue({ success: true });
+	moveProjectFiles.mockReset();
+	moveProjectFiles.mockImplementation(async (projectIds: string[]) => ({
+		success: true,
+		moved: projectIds,
+		failed: [],
+	}));
 	copyToClipboard.mockClear();
 	copyToClipboard.mockResolvedValue(undefined);
 	llmGetSnapshot.mockReset();
@@ -179,6 +219,13 @@ beforeEach(() => {
 	});
 	importProjectFile.mockReset();
 	importProjectFile.mockResolvedValue({ projectId: "proj_imported", legacy: false });
+	openVideoFilePicker.mockClear();
+	openVideoFilePicker.mockResolvedValue({
+		success: true,
+		path: "/tmp/demo.mp4",
+		name: "demo.mp4",
+		canceled: false,
+	});
 	loadProjectFile.mockClear();
 	loadProjectFile.mockResolvedValue({
 		success: true,
@@ -193,7 +240,9 @@ beforeEach(() => {
 			openSystemSettings,
 			getProjectThumbnail,
 			revealProjectFile,
+			moveProjectFiles,
 			copyToClipboard,
+			openVideoFilePicker,
 			loadProjectFile,
 		},
 		configurable: true,
@@ -219,6 +268,7 @@ describe("HomeWindow", () => {
 		expect(screen.getByText("brand.subtitle")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "actions.startRecording" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "actions.newProject" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "actions.importVideo" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "actions.openProject" })).toBeInTheDocument();
 		expect(screen.getByText("cards.prompter.title")).toBeInTheDocument();
 		expect(screen.getByText("cards.ai.title")).toBeInTheDocument();
@@ -243,6 +293,8 @@ describe("HomeWindow", () => {
 		await renderHome();
 		fireEvent.click(screen.getByRole("button", { name: "actions.recordingSetup" }));
 		expect(screen.getByText("setup.title")).toBeInTheDocument();
+		expect(screen.queryByTestId("home-system-settings")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("home-recording-setup")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "rec-stage-start" }));
 		expect(startNewRecording).toHaveBeenCalledTimes(1);
 	});
@@ -263,13 +315,72 @@ describe("HomeWindow", () => {
 		await waitFor(() => expect(switchToEditor).toHaveBeenLastCalledWith({ projectId: "proj_new" }));
 	});
 
-	it("opens the project library in the window instead of an editor dialog", async () => {
+	it("opens the project library from the recent header in the window instead of an editor dialog", async () => {
 		listProjects.mockResolvedValue(SAMPLE_PROJECTS);
 		await renderHome();
-		fireEvent.click(screen.getByRole("button", { name: "actions.openProject" }));
+		fireEvent.click(screen.getByRole("button", { name: "recent.all" }));
 		expect(screen.getByRole("heading", { name: "projects.title" })).toBeInTheDocument();
 		expect(screen.getByRole("searchbox")).toBeInTheDocument();
+		expect(screen.queryByTestId("home-system-settings")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("home-recording-setup")).not.toBeInTheDocument();
 		expect(switchToEditor).not.toHaveBeenCalled();
+	});
+
+	it("keeps the empty project library quiet and offers import", async () => {
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "recent.all" }));
+		expect(screen.getByRole("heading", { name: "projects.title" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "projects.emptyTitle" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "actions.newProject" })).toBeInTheDocument();
+		expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("projects-batch-toggle")).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "actions.openProject" }));
+		await waitFor(() => expect(loadProjectFile).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(importProjectFile).toHaveBeenCalledTimes(1));
+	});
+
+	it("imports a project file directly from the home import action", async () => {
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "actions.openProject" }));
+		await waitFor(() => expect(loadProjectFile).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(importProjectFile).toHaveBeenCalledTimes(1));
+		expect(switchToEditor).toHaveBeenLastCalledWith({ projectId: "proj_imported" });
+	});
+
+	it("points a plain video picked as a project file to Import video", async () => {
+		loadProjectFile.mockResolvedValue({
+			success: false,
+			reason: "not-project",
+			message: "Not an Openscreen project file",
+		});
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "actions.openProject" }));
+		await waitFor(() => expect(toastError).toHaveBeenCalledWith("projects.notProjectFile"));
+		expect(importProjectFile).not.toHaveBeenCalled();
+		expect(switchToEditor).not.toHaveBeenCalled();
+	});
+
+	it("imports a plain video as a new project and enters its console", async () => {
+		await renderHome();
+		fireEvent.click(screen.getByTestId("home-import-video"));
+		await waitFor(() => expect(openVideoFilePicker).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(createProject).toHaveBeenCalledWith("demo"));
+		await waitFor(() =>
+			expect(addAsset).toHaveBeenCalledWith("proj_new", "/tmp/demo.mp4", "demo.mp4"),
+		);
+		await waitFor(() => expect(switchToEditor).toHaveBeenLastCalledWith({ projectId: "proj_new" }));
+	});
+
+	it("cleans up the new project when adding the imported video fails", async () => {
+		addAsset.mockRejectedValueOnce(new Error("decode failed"));
+		await renderHome();
+		fireEvent.click(screen.getByTestId("home-import-video"));
+		await waitFor(() => expect(deleteProject).toHaveBeenCalledWith("proj_new", undefined));
+		expect(switchToEditor).not.toHaveBeenCalled();
+		expect(toastError).toHaveBeenCalledWith(
+			"projects.importVideoFailed",
+			expect.objectContaining({ description: "decode failed" }),
+		);
 	});
 
 	it("opens the prompter from its entry card", async () => {
@@ -372,8 +483,8 @@ describe("HomeWindow", () => {
 	it("opens a project file from disk through the library toolbar", async () => {
 		listProjects.mockResolvedValue(SAMPLE_PROJECTS);
 		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "recent.all" }));
 		fireEvent.click(screen.getByRole("button", { name: "actions.openProject" }));
-		fireEvent.click(screen.getByRole("button", { name: "openProjectDialog.browseFiles" }));
 		await waitFor(() => expect(loadProjectFile).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(importProjectFile).toHaveBeenCalledTimes(1));
 		expect(switchToEditor).toHaveBeenLastCalledWith({ projectId: "proj_imported" });
@@ -420,10 +531,56 @@ describe("HomeWindow", () => {
 		);
 	});
 
+	it("selects projects in batch mode and copies them", async () => {
+		listProjects.mockResolvedValue(SAMPLE_PROJECTS);
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "recent.all" }));
+		fireEvent.click(screen.getByTestId("projects-batch-toggle"));
+		expect(screen.getByTestId("projects-batch-bar")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "projects.copy" })).not.toBeInTheDocument();
+		const card = screen.getAllByRole("button", { name: "recent.openProject" })[0];
+		fireEvent.click(card);
+		expect(switchToEditor).not.toHaveBeenCalled();
+		const listCalls = listProjects.mock.calls.length;
+		fireEvent.click(screen.getByRole("button", { name: "projects.copy" }));
+		await waitFor(() => expect(copyProject).toHaveBeenCalledWith("proj_1", "projects.copyTitle"));
+		await waitFor(() => expect(listProjects.mock.calls.length).toBeGreaterThan(listCalls));
+		expect(screen.queryByTestId("projects-batch-bar")).not.toBeInTheDocument();
+	});
+
+	it("moves all selected projects to a chosen folder", async () => {
+		listProjects.mockResolvedValue(SAMPLE_PROJECTS);
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "recent.all" }));
+		fireEvent.click(screen.getByTestId("projects-batch-toggle"));
+		fireEvent.click(screen.getByRole("checkbox", { name: "projects.selectAll" }));
+		expect(screen.getByText("projects.selectedCount")).toBeInTheDocument();
+		const listCalls = listProjects.mock.calls.length;
+		fireEvent.click(screen.getByRole("button", { name: "projects.move" }));
+		await waitFor(() => expect(moveProjectFiles).toHaveBeenCalledWith(["proj_1", "proj_2"]));
+		await waitFor(() => expect(listProjects.mock.calls.length).toBeGreaterThan(listCalls));
+	});
+
+	it("confirms batch deletion with recordings kept by default", async () => {
+		listProjects.mockResolvedValue(SAMPLE_PROJECTS);
+		await renderHome();
+		fireEvent.click(screen.getByRole("button", { name: "recent.all" }));
+		fireEvent.click(screen.getByTestId("projects-batch-toggle"));
+		fireEvent.click(screen.getAllByRole("button", { name: "recent.openProject" })[0]);
+		fireEvent.click(screen.getAllByRole("button", { name: "actions.delete" })[0]);
+		await waitFor(() => expect(projectRecordings).toHaveBeenCalledWith("proj_1"));
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+		fireEvent.click(screen.getByTestId("batch-delete-confirm"));
+		await waitFor(() => expect(deleteProject).toHaveBeenCalledWith("proj_1", "keep"));
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		expect(screen.queryByText("产品演示")).not.toBeInTheDocument();
+	});
+
 	it("shows the current theme in the title bar and cycles it on click", async () => {
 		await renderHome();
 		const button = screen.getByRole("button", { name: "theme.dark" });
 		expect(button).toHaveTextContent("theme.dark");
+		expect(button).toHaveAttribute("title", "theme.dark");
 		fireEvent.click(button);
 		expect(toggleTheme).toHaveBeenCalledTimes(1);
 	});

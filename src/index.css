@@ -69,6 +69,7 @@
 		/* Every window — HUD, picker, permissions, notes, anything portaled to
 		   body — speaks the brand face, not just the editor shell. */
 		font-family: var(--font-body);
+		font-variant-numeric: lining-nums;
 		-webkit-user-select: none;
 		user-select: none;
 		overflow: hidden;

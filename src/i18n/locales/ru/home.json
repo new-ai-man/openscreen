@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "Начать запись",
 		"newProject": "Новый пустой проект",
-		"openProject": "Открыть проект...",
-		"recordingSetup": "Настройки записи"
+		"openProject": "Импортировать проект",
+		"recordingSetup": "Настройки записи",
+		"importVideo": "Импортировать видео"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "Все проекты",
 		"back": "Назад",
-		"empty": "Проектов пока нет. Начните запись или создайте пустой проект.",
+		"empty": "Импортируйте видео, чтобы начать монтаж, или импортируйте существующий файл проекта.",
+		"emptyTitle": "No projects yet",
 		"assets": "материалов: {count}",
 		"more": "Другие действия для «{title}»",
 		"renameFailed": "Не удалось переименовать проект",
 		"deleteFailed": "Не удалось удалить проект",
 		"createFailed": "Не удалось создать проект",
-		"openFileFailed": "Не удалось открыть файл проекта"
+		"openFileFailed": "Не удалось открыть файл проекта",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "Не удалось импортировать видео",
+		"notProjectFile": "Это не файл проекта. Чтобы добавить обычное видео, используйте «Импортировать видео»."
 	},
 	"setup": {
 		"back": "Назад",

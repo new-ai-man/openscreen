@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "Empezar a grabar",
 		"newProject": "Nuevo proyecto vacío",
-		"openProject": "Abrir proyecto...",
-		"recordingSetup": "Ajustes de grabación"
+		"openProject": "Importar proyecto",
+		"recordingSetup": "Ajustes de grabación",
+		"importVideo": "Importar vídeo"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "Todos los proyectos",
 		"back": "Atrás",
-		"empty": "Aún no hay proyectos. Empieza a grabar o crea un proyecto vacío.",
-		"assets": "{count} recursos",
+		"empty": "Importa un vídeo para empezar a editar o importa un archivo de proyecto existente.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} recursos",
 		"more": "Más acciones para {title}",
 		"renameFailed": "No se pudo renombrar el proyecto",
 		"deleteFailed": "No se pudo eliminar el proyecto",
 		"createFailed": "No se pudo crear el proyecto",
-		"openFileFailed": "No se pudo abrir el archivo del proyecto"
+		"openFileFailed": "No se pudo abrir el archivo del proyecto",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "No se pudo importar el vídeo",
+		"notProjectFile": "No es un archivo de proyecto. Usa Importar vídeo para añadir un vídeo."
 	},
 	"setup": {
 		"back": "Atrás",

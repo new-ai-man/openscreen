@@ -200,14 +200,15 @@
 	--noir-inset: inset 0 1px 0 rgba(255, 255, 255, 0.55);
 	--noir-motion: 400ms ease-out;
 
-	/* typography — film-noir display face. Playfair Display is not bundled:
-	   the StyleKit substitute stack (Georgia for Latin, Songti for CJK) is
-	   used, and Geist stays the dense UI/control face for legibility. */
+	/* typography — one coherent face across the app. Geist is the bundled
+	   UI/display face; the serif aliases stay for compatibility but resolve to
+	   the same stack so no window falls back to Georgia's old-style figures
+	   (mixed-height digits) beside CJK Songti. */
 	--font-ui: "Geist";
-	--font-body: var(--font-ui), system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-	--font-serif: "Playfair Display", Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
-	--font-display: var(--font-serif);
-	--font-prose: var(--font-serif);
+	--font-body: var(--font-ui), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+	--font-serif: var(--font-body);
+	--font-display: var(--font-body);
+	--font-prose: var(--font-body);
 	--font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 
 	/* size */

@@ -2807,7 +2807,7 @@ textarea.control {
 }
 .previewEmptyTitle,
 .previewEmptyHeading {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   color: var(--noir-ink);
 }
 
@@ -2822,7 +2822,7 @@ textarea.control {
 	background: var(--noir-shaft-soft), var(--surface-1);
 }
 .paneHead h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 19px;
   font-weight: 700;
   line-height: 1.15;
@@ -2928,7 +2928,7 @@ textarea.control {
   text-transform: uppercase;
 }
 .msgAuthor {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 14px;
   font-weight: 600;
   color: var(--fg-emphasis);
@@ -2973,7 +2973,7 @@ textarea.control {
   transform: none;
 }
 .chatWelcomeTitle {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0;
@@ -3082,7 +3082,7 @@ button:disabled {
   border-bottom: 1px solid var(--shell-rule-soft);
 }
 .modalHead h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;
   font-style: italic;
@@ -3187,7 +3187,7 @@ button:disabled {
   color: rgba(245, 245, 240, 0.8);
 }
 .previewFailureTitle {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;
   font-style: italic;

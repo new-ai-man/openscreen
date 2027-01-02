@@ -163,6 +163,18 @@ export class AiEditionService {
 		}
 	}
 
+	async copy(projectId: string, title?: string): Promise<AiEditionDocumentResult> {
+		try {
+			const document = await this.options.documents.copyProject(projectId, title);
+			return { success: true, document };
+		} catch (error) {
+			return {
+				success: false,
+				error: error instanceof Error ? error.message : String(error),
+			};
+		}
+	}
+
 	async save(document: unknown): Promise<AiEditionDocumentResult> {
 		try {
 			const parsed = documentSchema.parse(document);

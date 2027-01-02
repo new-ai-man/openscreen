@@ -203,6 +203,12 @@ export const nativeBridgeClient = {
 				action: "document.create",
 				payload: { title },
 			}),
+		copy: (projectId: string, title?: string) =>
+			requireNativeBridgeData<AiEditionDocumentResult>({
+				domain: "aiEdition",
+				action: "document.copy",
+				payload: { projectId, title },
+			}),
 		save: (document: unknown) =>
 			requireNativeBridgeData<AiEditionDocumentResult>({
 				domain: "aiEdition",

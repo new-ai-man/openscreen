@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "بدء التسجيل",
 		"newProject": "مشروع فارغ جديد",
-		"openProject": "فتح مشروع...",
-		"recordingSetup": "إعدادات التسجيل"
+		"openProject": "استيراد مشروع",
+		"recordingSetup": "إعدادات التسجيل",
+		"importVideo": "استيراد فيديو"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "كل المشاريع",
 		"back": "رجوع",
-		"empty": "لا توجد مشاريع بعد. ابدأ التسجيل أو أنشئ مشروعًا فارغًا.",
-		"assets": "{count} عناصر",
+		"empty": "استورد فيديو لبدء التحرير، أو استورد ملف مشروع موجود.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} عناصر",
 		"more": "إجراءات أخرى لـ {title}",
 		"renameFailed": "تعذّرت إعادة تسمية المشروع",
 		"deleteFailed": "تعذّر حذف المشروع",
 		"createFailed": "تعذّر إنشاء المشروع",
-		"openFileFailed": "تعذّر فتح ملف المشروع"
+		"openFileFailed": "تعذّر فتح ملف المشروع",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "تعذر استيراد الفيديو",
+		"notProjectFile": "هذا الملف ليس ملف مشروع. استخدم «استيراد فيديو» للفيديوهات."
 	},
 	"setup": {
 		"back": "رجوع",

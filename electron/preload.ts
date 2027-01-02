@@ -355,6 +355,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	revealProjectFile: (projectId: string): Promise<{ success: boolean; error?: string }> => {
 		return ipcRenderer.invoke("projects:reveal-file", projectId);
 	},
+	moveProjectFiles: (
+		projectIds: string[],
+	): Promise<{
+		success: boolean;
+		canceled?: boolean;
+		moved: string[];
+		failed: Array<{ projectId: string; error: string }>;
+	}> => {
+		return ipcRenderer.invoke("projects:move-files", projectIds);
+	},
 	selectSource: (source: ProcessedDesktopSource, options?: { persist?: boolean }) => {
 		return ipcRenderer.invoke("select-source", source, options);
 	},

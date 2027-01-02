@@ -1,9 +1,12 @@
 import {
 	ArrowLeft,
 	ArrowUpRight,
+	Check,
 	ChevronRight,
 	Circle,
 	Clapperboard,
+	Copy,
+	Film,
 	FolderOpen,
 	Moon,
 	MoreHorizontal,
@@ -17,6 +20,7 @@ import {
 	Sun,
 	SunMoon,
 	Trash2,
+	X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -124,6 +128,10 @@ function ProjectCard({
 	onCancelRename,
 	onOpen,
 	onMenu,
+	selectionMode = false,
+	selected = false,
+	onToggleSelect,
+	selectLabel,
 }: {
 	project: AiEditionProjectSummary;
 	meta: string;
@@ -135,10 +143,18 @@ function ProjectCard({
 	onCancelRename: () => void;
 	onOpen: () => void;
 	onMenu: (x: number, y: number) => void;
+	selectionMode?: boolean;
+	selected?: boolean;
+	onToggleSelect?: () => void;
+	selectLabel?: string;
 }) {
 	const renaming = renamingDraft !== null;
 	return (
-		<div className={styles.projectCardWrap}>
+		<div
+			className={`${styles.projectCardWrap} ${selected ? styles.projectCardSelected : ""}`}
+			data-testid={`project-card-${project.id}`}
+			data-selected={selectionMode ? selected : undefined}
+		>
 			{renaming ? (
 				<div className={styles.projectCard}>
 					<ProjectThumb projectId={project.id} />
@@ -167,10 +183,11 @@ function ProjectCard({
 					type="button"
 					className={styles.projectCard}
 					aria-label={openLabel}
+					aria-pressed={selectionMode ? selected : undefined}
 					onClick={onOpen}
 					onContextMenu={(event) => {
 						event.preventDefault();
-						onMenu(event.clientX, event.clientY);
+						if (!selectionMode) onMenu(event.clientX, event.clientY);
 					}}
 				>
 					<ProjectThumb projectId={project.id} />
@@ -178,7 +195,23 @@ function ProjectCard({
 					<span className={styles.projectMeta}>{meta}</span>
 				</button>
 			)}
-			{!renaming ? (
+			{selectionMode && !renaming ? (
+				<label
+					className={styles.projectSelect}
+					onClick={(event) => event.stopPropagation()}
+					aria-label={selectLabel}
+				>
+					<input
+						type="checkbox"
+						checked={selected}
+						aria-label={selectLabel}
+						onChange={() => onToggleSelect?.()}
+						onClick={(event) => event.stopPropagation()}
+					/>
+					{selected ? <Check size={11} aria-hidden="true" /> : null}
+				</label>
+			) : null}
+			{!renaming && !selectionMode ? (
 				<button
 					type="button"
 					className={styles.projectMore}
@@ -198,6 +231,15 @@ function ProjectCard({
 
 interface DeleteTarget {
 	project: AiEditionProjectSummary;
+	recordings: AiEditionProjectRecordingsResult | null;
+	loading: boolean;
+	trashRecordings: boolean;
+	trashFailed: boolean;
+	deleting: boolean;
+}
+
+interface BatchDeleteTarget {
+	projects: AiEditionProjectSummary[];
 	recordings: AiEditionProjectRecordingsResult | null;
 	loading: boolean;
 	trashRecordings: boolean;
@@ -226,6 +268,8 @@ export function HomeWindow() {
 	const [aiHelpOpen, setAiHelpOpen] = useState(false);
 	const [projectQuery, setProjectQuery] = useState("");
 	const [creatingProject, setCreatingProject] = useState(false);
+	const [importingVideo, setImportingVideo] = useState(false);
+	const [openingFile, setOpeningFile] = useState(false);
 	const [renaming, setRenaming] = useState<{ id: string; draft: string } | null>(null);
 	const [menu, setMenu] = useState<{
 		project: AiEditionProjectSummary;
@@ -233,13 +277,26 @@ export function HomeWindow() {
 		y: number;
 	} | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+	const [selectionMode, setSelectionMode] = useState(false);
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+	const [batchBusy, setBatchBusy] = useState(false);
+	const [batchDeleteTarget, setBatchDeleteTarget] = useState<BatchDeleteTarget | null>(null);
+	const selectAllRef = useRef<HTMLInputElement>(null);
 	const renameSubmittingRef = useRef(false);
 	const renameCancelledRef = useRef(false);
 
 	const refreshProjects = useCallback(() => {
 		void nativeBridgeClient.aiEdition
 			.listProjects()
-			.then((next) => setProjects(next))
+			.then((next) => {
+				setProjects(next);
+				setSelectedIds((prev) => {
+					if (prev.size === 0) return prev;
+					const valid = new Set(next.map((project) => project.id));
+					const kept = new Set([...prev].filter((id) => valid.has(id)));
+					return kept.size === prev.size ? prev : kept;
+				});
+			})
 			.catch(() => {
 				// A missing project index should leave the launch page usable.
 			});
@@ -253,16 +310,21 @@ export function HomeWindow() {
 	}, [refreshProjects]);
 
 	useEffect(() => {
-		if (!menu && !deleteTarget && !aiHelpOpen) return;
+		if (!menu && !deleteTarget && !batchDeleteTarget && !aiHelpOpen && !selectionMode) return;
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key !== "Escape") return;
 			if (menu) setMenu(null);
 			else if (deleteTarget && !deleteTarget.deleting) setDeleteTarget(null);
+			else if (batchDeleteTarget && !batchDeleteTarget.deleting) setBatchDeleteTarget(null);
 			else if (aiHelpOpen) setAiHelpOpen(false);
+			else if (selectionMode) {
+				setSelectionMode(false);
+				setSelectedIds(new Set());
+			}
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [menu, deleteTarget, aiHelpOpen]);
+	}, [menu, deleteTarget, batchDeleteTarget, aiHelpOpen, selectionMode]);
 
 	const openEditor = (options?: { projectId?: string; chat?: boolean; prompt?: string }) => {
 		void window.electronAPI?.switchToEditor?.(options).catch((err) => {
@@ -320,11 +382,57 @@ export function HomeWindow() {
 		setView("ai");
 	};
 
+	/** Imports a plain video as a new project and lands in its console. */
+	const importVideoFile = async () => {
+		if (importingVideo) return;
+		setImportingVideo(true);
+		let projectId: string | null = null;
+		try {
+			const result = await window.electronAPI?.openVideoFilePicker?.();
+			if (!result || result.canceled) return;
+			if (!result.success || !result.path) {
+				throw new Error(result.message ?? t("projects.importVideoFailed"));
+			}
+			const label = result.name || result.path.split(/[\\/]/).pop() || "Recording";
+			const title = label.replace(/\.[^.]+$/, "").trim() || te("newProjectDialog.defaultTitle");
+			const created = await nativeBridgeClient.aiEdition.create(title);
+			const document = created.document as { project?: { id?: string } } | undefined;
+			const createdId = document?.project?.id;
+			if (!created.success || !createdId) {
+				throw new Error(created.error ?? te("newProjectDialog.create"));
+			}
+			projectId = createdId;
+			await nativeBridgeClient.aiEdition.addAsset(projectId, result.path, label);
+			openEditor({ projectId });
+		} catch (err) {
+			if (projectId) {
+				void nativeBridgeClient.aiEdition.delete(projectId).catch(() => {
+					// Best-effort cleanup; the import error is the one worth surfacing.
+				});
+			}
+			console.warn("[home] failed to import a video:", err);
+			toast.error(t("projects.importVideoFailed"), {
+				description: err instanceof Error ? err.message : String(err),
+			});
+		} finally {
+			setImportingVideo(false);
+		}
+	};
+
 	/** Opens a project file from disk and lands in that project's console. */
 	const openProjectFile = async () => {
+		if (openingFile) return;
+		setOpeningFile(true);
 		try {
 			const result = await window.electronAPI?.loadProjectFile?.();
-			if (!result?.success || !result.project) return;
+			if (!result || result.canceled) return;
+			if (result.reason === "not-project") {
+				toast.error(t("projects.notProjectFile"));
+				return;
+			}
+			if (!result.success || !result.project) {
+				throw new Error(result.message ?? t("projects.openFileFailed"));
+			}
 			const { projectId } = await importProjectFile(result.project, result.storedProjectId);
 			openEditor({ projectId });
 		} catch (err) {
@@ -332,6 +440,8 @@ export function HomeWindow() {
 			toast.error(t("projects.openFileFailed"), {
 				description: err instanceof Error ? err.message : String(err),
 			});
+		} finally {
+			setOpeningFile(false);
 		}
 	};
 
@@ -361,7 +471,26 @@ export function HomeWindow() {
 
 	const leaveProjects = () => {
 		setProjectQuery("");
+		setSelectionMode(false);
+		setSelectedIds(new Set());
 		setView("home");
+	};
+
+	const toggleSelectionMode = () => {
+		setMenu(null);
+		setSelectionMode((prev) => {
+			if (prev) setSelectedIds(new Set());
+			return !prev;
+		});
+	};
+
+	const toggleSelected = (projectId: string) => {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			if (next.has(projectId)) next.delete(projectId);
+			else next.add(projectId);
+			return next;
+		});
 	};
 
 	const openProjectMenu = (project: AiEditionProjectSummary, x: number, y: number) => {
@@ -496,6 +625,165 @@ export function HomeWindow() {
 		}
 	};
 
+	const copySelected = async () => {
+		const targets = projects.filter((project) => selectedIds.has(project.id));
+		if (targets.length === 0 || batchBusy) return;
+		setBatchBusy(true);
+		const copiedIds: string[] = [];
+		const failedIds: string[] = [];
+		const errors: string[] = [];
+		for (const project of targets) {
+			try {
+				const result = await nativeBridgeClient.aiEdition.copy(
+					project.id,
+					t("projects.copyTitle", { title: project.title }),
+				);
+				if (result.success) copiedIds.push(project.id);
+				else {
+					failedIds.push(project.id);
+					errors.push(result.error ?? project.title);
+				}
+			} catch (err) {
+				failedIds.push(project.id);
+				errors.push(err instanceof Error ? err.message : String(err));
+			}
+		}
+		setBatchBusy(false);
+		if (copiedIds.length > 0) {
+			refreshProjects();
+			toast.success(t("projects.copied", { count: copiedIds.length }));
+		}
+		if (failedIds.length > 0) {
+			toast.error(t("projects.copyFailed"), { description: errors.join("; ") });
+			setSelectedIds(new Set(failedIds));
+			setSelectionMode(true);
+		} else {
+			setSelectedIds(new Set());
+			setSelectionMode(false);
+		}
+	};
+
+	const moveSelected = async () => {
+		const ids = [...selectedIds];
+		if (ids.length === 0 || batchBusy) return;
+		const moveProjectFiles = window.electronAPI?.moveProjectFiles;
+		if (!moveProjectFiles) {
+			toast.error(t("projects.moveFailed"));
+			return;
+		}
+		setBatchBusy(true);
+		try {
+			const result = await moveProjectFiles(ids);
+			if (result.canceled) return;
+			if (result.moved.length > 0) {
+				refreshProjects();
+				toast.success(t("projects.moved", { count: result.moved.length }));
+			}
+			if (result.failed.length > 0) {
+				toast.error(t("projects.moveFailed"), {
+					description: result.failed.map((item) => item.error).join("; "),
+				});
+				setSelectedIds(new Set(result.failed.map((item) => item.projectId)));
+				setSelectionMode(true);
+			} else {
+				setSelectedIds(new Set());
+				setSelectionMode(false);
+			}
+		} catch (err) {
+			console.warn("[home] failed to move project files:", err);
+			toast.error(t("projects.moveFailed"), {
+				description: err instanceof Error ? err.message : String(err),
+			});
+		} finally {
+			setBatchBusy(false);
+		}
+	};
+
+	const openBatchDeleteDialog = () => {
+		const targets = projects.filter((project) => selectedIds.has(project.id));
+		if (targets.length === 0) return;
+		setBatchDeleteTarget({
+			projects: targets,
+			recordings: null,
+			loading: true,
+			trashRecordings: false,
+			trashFailed: false,
+			deleting: false,
+		});
+		void Promise.all(
+			targets.map((project) =>
+				nativeBridgeClient.aiEdition.recordings(project.id).catch(() => null),
+			),
+		).then((results) => {
+			const available = results.filter((result): result is AiEditionProjectRecordingsResult =>
+				Boolean(result?.success),
+			);
+			if (available.length === 0) {
+				setBatchDeleteTarget((prev) => (prev ? { ...prev, loading: false } : prev));
+				return;
+			}
+			const recordings: AiEditionProjectRecordingsResult = {
+				success: true,
+				count: available.reduce((sum, item) => sum + item.count, 0),
+				sizeBytes: available.reduce((sum, item) => sum + item.sizeBytes, 0),
+				keptFor: Array.from(new Set(available.flatMap((item) => item.keptFor))),
+				unreadable: Math.max(...available.map((item) => item.unreadable)),
+			};
+			setBatchDeleteTarget((prev) => (prev ? { ...prev, recordings, loading: false } : prev));
+		});
+	};
+
+	const confirmBatchDelete = async () => {
+		if (!batchDeleteTarget || batchDeleteTarget.deleting) return;
+		const { projects: targets, recordings, trashRecordings, trashFailed } = batchDeleteTarget;
+		const disposal: AiEditionRecordingsDisposal = trashFailed
+			? "permanent"
+			: trashRecordings && recordings && recordings.count > 0
+				? "trash"
+				: "keep";
+		setBatchDeleteTarget((prev) => (prev ? { ...prev, deleting: true } : prev));
+		const deletedIds: string[] = [];
+		const errors: string[] = [];
+		let nextTrashFailed = false;
+		for (const project of targets) {
+			try {
+				const result = await nativeBridgeClient.aiEdition.delete(project.id, disposal);
+				if (result.success) deletedIds.push(project.id);
+				else if (result.trashFailed) nextTrashFailed = true;
+				else errors.push(result.error ?? project.title);
+			} catch (err) {
+				errors.push(err instanceof Error ? err.message : String(err));
+			}
+		}
+		const remaining = targets.filter((project) => !deletedIds.includes(project.id));
+		if (deletedIds.length > 0) {
+			const gone = new Set(deletedIds);
+			setProjects((prev) => prev.filter((project) => !gone.has(project.id)));
+			setSelectedIds((prev) => {
+				const next = new Set(prev);
+				for (const id of deletedIds) next.delete(id);
+				return next;
+			});
+			toast.success(t("projects.deleted", { count: deletedIds.length }));
+		}
+		if (errors.length > 0) {
+			toast.error(t("projects.deleteFailed"), { description: errors.join("; ") });
+		}
+		if (remaining.length === 0) {
+			setBatchDeleteTarget(null);
+			setSelectedIds(new Set());
+			setSelectionMode(false);
+		} else if (nextTrashFailed || errors.length > 0) {
+			setBatchDeleteTarget((prev) =>
+				prev
+					? { ...prev, projects: remaining, deleting: false, trashFailed: nextTrashFailed }
+					: prev,
+			);
+		} else {
+			setBatchDeleteTarget(null);
+		}
+	};
+
 	const themeText =
 		preference === "light"
 			? t("theme.light")
@@ -533,10 +821,30 @@ export function HomeWindow() {
 	const filteredProjects = normalizedQuery
 		? projects.filter((project) => project.title.toLowerCase().includes(normalizedQuery))
 		: projects;
+	const allFilteredSelected =
+		filteredProjects.length > 0 && filteredProjects.every((project) => selectedIds.has(project.id));
+	const someFilteredSelected = filteredProjects.some((project) => selectedIds.has(project.id));
+	useEffect(() => {
+		if (selectAllRef.current) {
+			selectAllRef.current.indeterminate = someFilteredSelected && !allFilteredSelected;
+		}
+	}, [someFilteredSelected, allFilteredSelected]);
+	const toggleSelectAll = () => {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			for (const project of filteredProjects) {
+				if (allFilteredSelected) next.delete(project.id);
+				else next.add(project.id);
+			}
+			return next;
+		});
+	};
 	const recentMeta = (project: AiEditionProjectSummary) =>
 		new Date(project.updatedAt).toLocaleDateString();
 	const libraryMeta = (project: AiEditionProjectSummary) =>
 		`${recentMeta(project)} · ${t("projects.assets", { count: project.assetCount })}`;
+	const projectSelecting = view === "projects" && selectionMode;
+	const hasProjects = projects.length > 0;
 
 	const renderProjectCard = (project: AiEditionProjectSummary, meta: string): React.ReactNode => (
 		<ProjectCard
@@ -549,48 +857,58 @@ export function HomeWindow() {
 			onChangeDraft={(draft) => setRenaming((prev) => (prev ? { ...prev, draft } : prev))}
 			onCommitRename={() => void commitRename()}
 			onCancelRename={cancelRename}
-			onOpen={() => openEditor({ projectId: project.id })}
+			onOpen={() =>
+				projectSelecting ? toggleSelected(project.id) : openEditor({ projectId: project.id })
+			}
 			onMenu={(x, y) => openProjectMenu(project, x, y)}
+			selectionMode={projectSelecting}
+			selected={selectedIds.has(project.id)}
+			onToggleSelect={() => toggleSelected(project.id)}
+			selectLabel={t("projects.selectProject", { title: project.title })}
 		/>
 	);
 
 	return (
 		<div className={styles.home}>
 			<header className={styles.topbar}>
-				<button
-					type="button"
-					className={styles.topbarButton}
-					data-testid="home-system-settings"
-					onClick={openSystemSettings}
-				>
-					<Settings size={14} />
-					<span>{tc("actions.systemSettings")}</span>
-				</button>
-				<button
-					type="button"
-					className={styles.topbarButton}
-					data-testid="home-recording-setup"
-					onClick={() => setView("setup")}
-				>
-					<Settings2 size={14} />
-					<span>{t("actions.recordingSetup")}</span>
-				</button>
-				<button
-					type="button"
-					className={styles.topbarButton}
-					aria-label={themeText}
-					title={themeText}
-					onClick={toggle}
-				>
-					{preference === "light" ? (
-						<Sun size={14} />
-					) : preference === "dark" ? (
-						<Moon size={14} />
-					) : (
-						<SunMoon size={14} />
-					)}
-					<span>{themeText}</span>
-				</button>
+				{view === "home" ? (
+					<>
+						<button
+							type="button"
+							className={styles.topbarButton}
+							data-testid="home-system-settings"
+							onClick={openSystemSettings}
+						>
+							<Settings size={14} />
+							<span>{tc("actions.systemSettings")}</span>
+						</button>
+						<button
+							type="button"
+							className={styles.topbarButton}
+							data-testid="home-recording-setup"
+							onClick={() => setView("setup")}
+						>
+							<Settings2 size={14} />
+							<span>{t("actions.recordingSetup")}</span>
+						</button>
+						<button
+							type="button"
+							className={styles.topbarButton}
+							aria-label={themeText}
+							title={themeText}
+							onClick={toggle}
+						>
+							{preference === "light" ? (
+								<Sun size={14} />
+							) : preference === "dark" ? (
+								<Moon size={14} />
+							) : (
+								<SunMoon size={14} />
+							)}
+							<span>{themeText}</span>
+						</button>
+					</>
+				) : null}
 			</header>
 
 			{view === "setup" ? (
@@ -642,44 +960,177 @@ export function HomeWindow() {
 			) : view === "projects" ? (
 				<main className={styles.content}>
 					<div className={styles.projectsView}>
-						<HomePageHeader
-							title={t("projects.title")}
-							backLabel={t("projects.back")}
-							onBack={leaveProjects}
-							right={
-								<button
-									type="button"
-									className={`${styles.actionButton} ${styles.projectsNewButton}`}
-									disabled={creatingProject}
-									onClick={() => void createBlankProject()}
-								>
-									<Plus size={15} />
-									<span>{t("actions.newProject")}</span>
-								</button>
-							}
-						/>
-						<div className={styles.projectsToolbar}>
-							<label className={styles.searchBox}>
-								<Search size={15} aria-hidden="true" />
-								<input
-									type="search"
-									value={projectQuery}
-									onChange={(event) => setProjectQuery(event.target.value)}
-									placeholder={te("openProjectDialog.searchPlaceholder")}
-									aria-label={te("openProjectDialog.searchPlaceholder")}
-								/>
-							</label>
-							<button
-								type="button"
-								className={`${styles.actionButton} ${styles.projectsToolbarButton}`}
-								onClick={() => void openProjectFile()}
-							>
-								<FolderOpen size={15} />
-								<span>{te("openProjectDialog.browseFiles")}</span>
-							</button>
+						<div className={styles.projectsSticky}>
+							<HomePageHeader
+								title={t("projects.title")}
+								backLabel={t("projects.back")}
+								onBack={leaveProjects}
+								right={
+									selectionMode ? (
+										<button
+											type="button"
+											className={`${styles.actionButton} ${styles.projectsNewButton}`}
+											data-testid="projects-batch-toggle"
+											aria-pressed={selectionMode}
+											onClick={toggleSelectionMode}
+										>
+											<X size={15} />
+											<span>{tc("actions.done")}</span>
+										</button>
+									) : hasProjects ? (
+										<div className={styles.projectsHeaderActions}>
+											<button
+												type="button"
+												className={styles.batchEntryButton}
+												data-testid="projects-batch-toggle"
+												aria-pressed={selectionMode}
+												onClick={toggleSelectionMode}
+											>
+												<Check size={15} />
+												<span>{t("projects.batchSelect")}</span>
+											</button>
+											<button
+												type="button"
+												className={`${styles.actionButton} ${styles.primaryAction} ${styles.projectsNewButton}`}
+												disabled={creatingProject}
+												onClick={() => void createBlankProject()}
+											>
+												<Plus size={15} />
+												<span>{t("actions.newProject")}</span>
+											</button>
+										</div>
+									) : undefined
+								}
+							/>
+							{hasProjects && !selectionMode ? (
+								<div className={styles.projectsToolbar}>
+									<label className={styles.searchBox}>
+										<Search size={15} aria-hidden="true" />
+										<input
+											type="search"
+											value={projectQuery}
+											onChange={(event) => setProjectQuery(event.target.value)}
+											placeholder={te("openProjectDialog.searchPlaceholder")}
+											aria-label={te("openProjectDialog.searchPlaceholder")}
+										/>
+									</label>
+									<button
+										type="button"
+										className={`${styles.actionButton} ${styles.projectsToolbarButton}`}
+										data-testid="projects-import-video"
+										disabled={importingVideo}
+										onClick={() => void importVideoFile()}
+									>
+										<Film size={15} />
+										<span>{t("actions.importVideo")}</span>
+									</button>
+									<button
+										type="button"
+										className={`${styles.actionButton} ${styles.projectsToolbarButton}`}
+										disabled={openingFile}
+										onClick={() => void openProjectFile()}
+									>
+										<FolderOpen size={15} />
+										<span>{t("actions.openProject")}</span>
+									</button>
+								</div>
+							) : null}
+							{selectionMode ? (
+								<div className={styles.batchBar} data-testid="projects-batch-bar">
+									<div className={styles.batchLeft}>
+										<label className={styles.batchSelectAll}>
+											<input
+												ref={selectAllRef}
+												type="checkbox"
+												checked={allFilteredSelected}
+												onChange={toggleSelectAll}
+											/>
+											<span>{t("projects.selectAll")}</span>
+										</label>
+										<span className={styles.batchCount}>
+											{t("projects.selectedCount", { count: selectedIds.size })}
+										</span>
+									</div>
+									{selectedIds.size > 0 ? (
+										<div className={styles.batchActions}>
+											<button
+												type="button"
+												className={`${styles.actionButton} ${styles.batchButton}`}
+												disabled={batchBusy}
+												onClick={() => setSelectedIds(new Set())}
+											>
+												{t("projects.clearSelection")}
+											</button>
+											<button
+												type="button"
+												className={`${styles.actionButton} ${styles.batchButton}`}
+												disabled={batchBusy}
+												onClick={() => void copySelected()}
+											>
+												<Copy size={14} />
+												<span>{t("projects.copy")}</span>
+											</button>
+											<button
+												type="button"
+												className={`${styles.actionButton} ${styles.batchButton}`}
+												disabled={batchBusy}
+												onClick={() => void moveSelected()}
+											>
+												<FolderOpen size={14} />
+												<span>{t("projects.move")}</span>
+											</button>
+											<button
+												type="button"
+												className={`${styles.actionButton} ${styles.batchButton} ${styles.batchDanger}`}
+												disabled={batchBusy}
+												onClick={openBatchDeleteDialog}
+											>
+												<Trash2 size={14} />
+												<span>{tc("actions.delete")}</span>
+											</button>
+										</div>
+									) : null}
+								</div>
+							) : null}
 						</div>
 						{projects.length === 0 ? (
-							<p className={styles.recentEmpty}>{t("projects.empty")}</p>
+							<div className={styles.projectsEmpty}>
+								<div className={styles.projectsEmptyIcon} aria-hidden="true">
+									<Clapperboard size={28} />
+								</div>
+								<h2 className={styles.projectsEmptyTitle}>{t("projects.emptyTitle")}</h2>
+								<p className={styles.projectsEmptyText}>{t("projects.empty")}</p>
+								<div className={styles.projectsEmptyActions}>
+									<button
+										type="button"
+										className={`${styles.actionButton} ${styles.projectsNewButton}`}
+										data-testid="projects-empty-import-video"
+										disabled={importingVideo}
+										onClick={() => void importVideoFile()}
+									>
+										<Film size={15} />
+										<span>{t("actions.importVideo")}</span>
+									</button>
+									<button
+										type="button"
+										className={`${styles.actionButton} ${styles.projectsNewButton}`}
+										disabled={openingFile}
+										onClick={() => void openProjectFile()}
+									>
+										<FolderOpen size={15} />
+										<span>{t("actions.openProject")}</span>
+									</button>
+									<button
+										type="button"
+										className={`${styles.actionButton} ${styles.projectsNewButton}`}
+										disabled={creatingProject}
+										onClick={() => void createBlankProject()}
+									>
+										<Plus size={15} />
+										<span>{t("actions.newProject")}</span>
+									</button>
+								</div>
+							</div>
 						) : filteredProjects.length === 0 ? (
 							<p className={styles.recentEmpty}>
 								{te("openProjectDialog.noMatches", { query: projectQuery.trim() })}
@@ -715,15 +1166,30 @@ export function HomeWindow() {
 							<button
 								type="button"
 								className={styles.actionButton}
+								data-testid="home-import-video"
+								disabled={importingVideo}
+								onClick={() => void importVideoFile()}
+							>
+								<Film size={15} />
+								<span>{t("actions.importVideo")}</span>
+							</button>
+							<button
+								type="button"
+								className={styles.actionButton}
+								disabled={openingFile}
+								onClick={() => void openProjectFile()}
+							>
+								<FolderOpen size={15} />
+								<span>{t("actions.openProject")}</span>
+							</button>
+							<button
+								type="button"
+								className={styles.actionButton}
 								disabled={creatingProject}
 								onClick={() => void createBlankProject()}
 							>
 								<Plus size={15} />
 								<span>{t("actions.newProject")}</span>
-							</button>
-							<button type="button" className={styles.actionButton} onClick={showProjects}>
-								<FolderOpen size={15} />
-								<span>{t("actions.openProject")}</span>
 							</button>
 						</div>
 
@@ -912,6 +1378,93 @@ export function HomeWindow() {
 								onClick={() => void confirmDelete()}
 							>
 								{deleteTarget.trashFailed
+									? te("openProjectDialog.deletePermanently")
+									: tc("actions.delete")}
+							</button>
+						</div>
+					</div>
+				</div>
+			) : null}
+
+			{batchDeleteTarget ? (
+				<div
+					className={styles.dialogBackdrop}
+					onClick={() => {
+						if (!batchDeleteTarget.deleting) setBatchDeleteTarget(null);
+					}}
+				>
+					<div
+						className={styles.dialogCard}
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="home-batch-delete-title"
+						onClick={(event) => event.stopPropagation()}
+					>
+						<h2 id="home-batch-delete-title" className={styles.dialogTitle}>
+							{t("projects.batchDeleteTitle")}
+						</h2>
+						<p className={styles.dialogMessage}>
+							{t("projects.batchDeleteMessage", { count: batchDeleteTarget.projects.length })}
+						</p>
+						<p className={styles.dialogHint}>{t("projects.batchDeleteKeep")}</p>
+						{batchDeleteTarget.recordings && batchDeleteTarget.recordings.count > 0 ? (
+							batchDeleteTarget.trashFailed ? (
+								<p className={`${styles.dialogHint} ${styles.dialogWarn}`}>
+									{te(
+										recycleBin
+											? "openProjectDialog.recycleFailed"
+											: "openProjectDialog.trashFailed",
+									)}
+								</p>
+							) : (
+								<label className={styles.dialogCheck}>
+									<input
+										type="checkbox"
+										checked={batchDeleteTarget.trashRecordings}
+										onChange={(event) =>
+											setBatchDeleteTarget((prev) =>
+												prev ? { ...prev, trashRecordings: event.target.checked } : prev,
+											)
+										}
+									/>
+									<span>
+										{te(
+											recycleBin ? "openProjectDialog.alsoRecycle" : "openProjectDialog.alsoTrash",
+											{ size: formatBytes(batchDeleteTarget.recordings.sizeBytes) },
+										)}
+									</span>
+								</label>
+							)
+						) : null}
+						{batchDeleteTarget.recordings && batchDeleteTarget.recordings.keptFor.length > 0 ? (
+							<p className={styles.dialogHint}>
+								{te("openProjectDialog.recordingsKeptFor", {
+									projects: batchDeleteTarget.recordings.keptFor.join(", "),
+								})}
+							</p>
+						) : null}
+						{batchDeleteTarget.recordings && batchDeleteTarget.recordings.unreadable > 0 ? (
+							<p className={styles.dialogHint}>
+								{te("openProjectDialog.recordingsKeptUnreadable")}
+							</p>
+						) : null}
+						<div className={styles.dialogActions}>
+							<button
+								type="button"
+								className={styles.dialogCancel}
+								disabled={batchDeleteTarget.deleting}
+								onClick={() => setBatchDeleteTarget(null)}
+							>
+								{tc("actions.cancel")}
+							</button>
+							<button
+								type="button"
+								className={styles.dialogDelete}
+								data-testid="batch-delete-confirm"
+								disabled={batchDeleteTarget.deleting || batchDeleteTarget.loading}
+								onClick={() => void confirmBatchDelete()}
+							>
+								{batchDeleteTarget.trashFailed
 									? te("openProjectDialog.deletePermanently")
 									: tc("actions.delete")}
 							</button>

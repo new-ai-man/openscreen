@@ -58,19 +58,19 @@
 	},
 	"emptyState": {
 		"title": "未開啟任何專案",
-		"description": "建立新專案或開啟現有專案。",
+		"description": "錄製螢幕或新增影片開始剪輯。",
 		"titleHasAsset": "新增影片以開始",
 		"descriptionHasAsset": "匯入錄製內容以開始編輯。",
 		"recordButton": "錄製螢幕",
-		"newProjectButton": "新專案＋匯入影片",
-		"importVideoButton": "匯入影片",
-		"loadProjectButton": "開啟專案",
+		"newProjectButton": "新增專案並加入媒體",
+		"importVideoButton": "新增媒體",
+		"loadProjectButton": "匯入工程",
 		"supportedFormats": "支援的格式：MP4、MOV、WebM、MKV、AVI、M4V、WMV",
 		"dragDropHint": "或將 .openscreen 專案檔案拖放至此",
 		"dropOverlay": "將專案檔案拖放至此以開啟",
 		"dropErrors": {
 			"unsupportedFormatTitle": "不支援的格式",
-			"unsupportedFormatMessage": "此處只能拖放 .openscreen 專案檔案。要匯入影片，請使用「匯入影片檔案...」按鈕。",
+			"unsupportedFormatMessage": "此處只能拖放 .openscreen 工程檔案。要新增影片，請使用「新增媒體」按鈕。",
 			"couldNotOpenTitle": "無法開啟檔案",
 			"couldNotOpenMessage": "無法開啟專案檔案。它所參照的影片可能已被移動或刪除。"
 		}
@@ -331,7 +331,7 @@
 		"searchPlaceholder": "搜尋媒體…",
 		"dragHint": "將片段拖曳至下方時間軸以新增",
 		"emptyHint": "尚無媒體 — 匯入錄製內容以開始。",
-		"importMedia": "匯入媒體",
+		"importMedia": "新增媒體",
 		"added": "已新增 {{label}}",
 		"addToTimeline": "新增至時間軸",
 		"addedToTimeline": "已將 {{label}} 新增至時間軸",

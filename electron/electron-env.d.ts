@@ -117,6 +117,12 @@ interface Window {
 		}>;
 		getProjectThumbnail: (projectId: string) => Promise<string | null>;
 		revealProjectFile: (projectId: string) => Promise<{ success: boolean; error?: string }>;
+		moveProjectFiles: (projectIds: string[]) => Promise<{
+			success: boolean;
+			canceled?: boolean;
+			moved: string[];
+			failed: Array<{ projectId: string; error: string }>;
+		}>;
 		selectSource: (
 			source: ProcessedDesktopSource,
 			options?: { persist?: boolean },
@@ -530,6 +536,7 @@ interface Window {
 			path?: string;
 			project?: unknown;
 			storedProjectId?: string;
+			reason?: "not-project";
 			message?: string;
 			canceled?: boolean;
 			error?: string;

@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "شروع ضبط",
 		"newProject": "پروژه خالی جدید",
-		"openProject": "باز کردن پروژه...",
-		"recordingSetup": "تنظیمات ضبط"
+		"openProject": "وارد کردن پروژه",
+		"recordingSetup": "تنظیمات ضبط",
+		"importVideo": "وارد کردن ویدیو"
 	},
 	"cards": {
 		"prompter": {
@@ -27,13 +28,32 @@
 	"projects": {
 		"title": "همه پروژه‌ها",
 		"back": "بازگشت",
-		"empty": "هنوز پروژه‌ای ندارید. ضبط را شروع کنید یا یک پروژه خالی بسازید.",
-		"assets": "{count} مورد",
+		"empty": "برای شروع تدوین یک ویدیو وارد کنید یا یک فایل پروژه موجود را وارد کنید.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} مورد",
 		"more": "اقدامات بیشتر برای {title}",
 		"renameFailed": "تغییر نام پروژه ممکن نشد",
 		"deleteFailed": "حذف پروژه ممکن نشد",
 		"createFailed": "ساخت پروژه ممکن نشد",
-		"openFileFailed": "باز کردن فایل پروژه ممکن نشد"
+		"openFileFailed": "باز کردن فایل پروژه ممکن نشد",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "ویدیو وارد نشد",
+		"notProjectFile": "این فایل پروژه نیست. برای افزودن ویدیوی معمولی از «وارد کردن ویدیو» استفاده کنید."
 	},
 	"setup": {
 		"back": "بازگشت",

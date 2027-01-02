@@ -24,4 +24,4 @@
 .markdown td { border-color: var(--border); }
 .markdown h1,
 .markdown h2,
-.markdown h3 { font-family: var(--font-serif); font-style: italic; letter-spacing: 0; }
+.markdown h3 { font-family: var(--font-display); font-style: italic; letter-spacing: 0; }

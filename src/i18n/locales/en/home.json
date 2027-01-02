@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "Start recording",
 		"newProject": "New blank project",
-		"openProject": "Open project...",
-		"recordingSetup": "Recording setup"
+		"openProject": "Import project",
+		"recordingSetup": "Recording setup",
+		"importVideo": "Import video"
 	},
 	"cards": {
 		"prompter": {
@@ -21,19 +22,38 @@
 	"recent": {
 		"title": "Recent",
 		"all": "All projects",
-		"empty": "No projects yet — click Start recording to make your first video.",
+		"empty": "No projects yet — start recording, import a video, or create a blank project.",
 		"openProject": "Open project: {title}"
 	},
 	"projects": {
 		"title": "All projects",
 		"back": "Back",
-		"empty": "No projects yet. Start a recording, or create a blank project.",
-		"assets": "{count} assets",
+		"empty": "Import a video to start editing, or import an existing project file.",
+		"emptyTitle": "No projects yet",
+		"assets": "{{count}} assets",
 		"more": "More actions for {title}",
 		"renameFailed": "Could not rename the project",
 		"deleteFailed": "Could not delete the project",
 		"createFailed": "Could not create the project",
-		"openFileFailed": "Could not open the project file"
+		"openFileFailed": "Could not open the project file",
+		"batchSelect": "Select projects",
+		"selectProject": "Select project: {{title}}",
+		"selectAll": "Select all",
+		"clearSelection": "Clear selection",
+		"selectedCount": "{{count}} selected",
+		"copy": "Copy",
+		"move": "Move to…",
+		"copyTitle": "{{title}} copy",
+		"copied": "Copied {{count}} project(s)",
+		"moved": "Moved {{count}} project file(s)",
+		"deleted": "Deleted {{count}} project(s)",
+		"copyFailed": "Could not copy projects",
+		"moveFailed": "Could not move project files",
+		"batchDeleteTitle": "Delete selected projects?",
+		"batchDeleteMessage": "{{count}} project(s) and their project files will be deleted.",
+		"batchDeleteKeep": "Recordings are kept by default.",
+		"importVideoFailed": "Could not import the video",
+		"notProjectFile": "This isn't a project file. Use Import video to add a plain video."
 	},
 	"setup": {
 		"back": "Back",

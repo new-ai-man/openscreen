@@ -5,8 +5,9 @@
 	"actions": {
 		"startRecording": "開始錄製",
 		"newProject": "新增空白專案",
-		"openProject": "開啟專案...",
-		"recordingSetup": "錄製設定"
+		"openProject": "匯入工程",
+		"recordingSetup": "錄製設定",
+		"importVideo": "匯入影片"
 	},
 	"cards": {
 		"prompter": {
@@ -21,19 +22,38 @@
 	"recent": {
 		"title": "最近開啟",
 		"all": "全部工程",
-		"empty": "還沒有專案，點擊「開始錄製」錄製第一段影片。",
+		"empty": "還沒有工程，開始錄製、匯入影片或新增空白專案。",
 		"openProject": "開啟專案：{title}"
 	},
 	"projects": {
 		"title": "全部工程",
 		"back": "返回",
-		"empty": "還沒有工程。點擊「新增空白專案」或返回開始錄製。",
-		"assets": "{count} 個素材",
+		"empty": "匯入影片開始剪輯，或匯入既有的工程繼續編輯。",
+		"emptyTitle": "還沒有工程",
+		"assets": "{{count}} 個素材",
 		"more": "更多操作：{title}",
 		"renameFailed": "重新命名失敗",
 		"deleteFailed": "刪除工程失敗",
 		"createFailed": "建立工程失敗",
-		"openFileFailed": "開啟工程檔案失敗"
+		"openFileFailed": "開啟工程檔案失敗",
+		"batchSelect": "批次管理",
+		"selectProject": "選擇工程：{{title}}",
+		"selectAll": "全選",
+		"clearSelection": "清除選擇",
+		"selectedCount": "已選 {{count}} 個",
+		"copy": "複製",
+		"move": "移動到…",
+		"copyTitle": "{{title}} 副本",
+		"copied": "已複製 {{count}} 個工程",
+		"moved": "已移動 {{count}} 個工程檔案",
+		"deleted": "已刪除 {{count}} 個工程",
+		"copyFailed": "複製工程失敗",
+		"moveFailed": "移動工程檔案失敗",
+		"batchDeleteTitle": "刪除所選工程？",
+		"batchDeleteMessage": "將刪除 {{count}} 個工程及其工程檔案。",
+		"batchDeleteKeep": "錄製檔案預設保留。",
+		"importVideoFailed": "匯入影片失敗",
+		"notProjectFile": "這不是工程檔案。要新增一般影片，請使用「匯入影片」。"
 	},
 	"setup": {
 		"back": "返回",

@@ -3470,7 +3470,7 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	border-bottom: 1px solid var(--shell-rule);
 }
 .brand .name {
-	font-family: var(--font-serif);
+	font-family: var(--font-display);
 	font-size: 19px;
 	font-weight: 700;
 	letter-spacing: 0.015em;
