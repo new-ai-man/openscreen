@@ -107,7 +107,8 @@
 			"followWarming": "Подготовка распознавания речи…",
 			"followDriverSpeechShort": "Голос",
 			"followDriverVolumeShort": "Громкость"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "Системный звук",
@@ -139,7 +140,8 @@
 		"systemPicker": "Система спросит, чем поделиться",
 		"start": "Начать запись",
 		"stop": "Остановить и сохранить запись",
-		"saving": "Сохранение..."
+		"saving": "Сохранение...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "Настройки записи",
 	"more": "Ещё",

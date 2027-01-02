@@ -92,6 +92,8 @@ import type { SttTranscribeRequest, SttTranscribeResponse } from "../stt/transcr
 import { EFFECTS_CONTRACT, EFFECTS_CONTRACT_URI, EFFECTS_NOTE } from "./effects-contract";
 import type { MediaTools } from "./media-tools";
 import {
+	EDIT_SCREEN_CLIP_TOOL,
+	editScreenClip,
 	IMPORT_MEDIA_TOOL,
 	type ImportMediaDeps,
 	PROJECT_EDIT_TOOLS,
@@ -617,6 +619,7 @@ export function createToolRunner(deps: McpToolDeps): McpToolRunner {
 		if (edit) return edit(document);
 		if (name === SET_PROJECT_INFO_TOOL) return setProjectInfo(document, args);
 		if (name === REMOVE_MEDIA_TOOL) return removeMedia(document, args);
+		if (name === EDIT_SCREEN_CLIP_TOOL) return editScreenClip(document, args);
 		const availableByAssetId = await probeCursorTelemetry(document, deps.cursor);
 		return runDocumentTool(document, name, args, editsAllowed, {
 			cursor: deps.cursor,

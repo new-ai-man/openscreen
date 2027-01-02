@@ -99,5 +99,12 @@
 		"captureInterrupted": "ضبط صفحه پس از {{duration}} به‌طور غیرمنتظره قطع شد. بخشی که تا آن لحظه ضبط شده بود ذخیره شد.",
 		"captureLost": "ضبط صفحه به‌طور غیرمنتظره قطع شد و چیزی قابل استفاده ضبط نشد.",
 		"audioLost": "بخشی از صدا ضبط نشد. ویدیو بدون آن بخش از صدا ذخیره شد."
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

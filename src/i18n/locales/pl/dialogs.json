@@ -99,5 +99,12 @@
 		"captureInterrupted": "Przechwytywanie ekranu nieoczekiwanie zatrzymało się po {{duration}}. Część nagrana do tego momentu została zapisana.",
 		"captureLost": "Przechwytywanie ekranu nieoczekiwanie zatrzymało się i nie nagrano niczego, co można wykorzystać.",
 		"audioLost": "Nie udało się nagrać części dźwięku, więc nagranie zapisano bez niego."
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

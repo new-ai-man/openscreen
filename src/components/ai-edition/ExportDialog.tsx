@@ -23,6 +23,7 @@ import type { AxcutDocument } from "@/lib/ai-edition/schema";
 import { getEditorSettings } from "@/lib/ai-edition/store/editorSettings";
 import { assetCameraSource } from "@/lib/ai-edition/timeline/camera";
 import { resolveClipSourceEndSec } from "@/lib/ai-edition/timeline/clipDuration";
+import { buildVoiceoverRenderDocument } from "@/lib/ai-edition/voiceover/render";
 import {
 	type ExportFormat,
 	type ExportProgress,
@@ -116,7 +117,8 @@ function revealExportedFile(filePath: string): void {
  *  `NativeCompositorOverlay`, so export/preview/scene all see the exact same clip stream),
  *  each with its asset's screen file + camera file (falls back to the screen when a clip has
  *  no camera — the no-webcam layout is a later step) and its source trim. */
-function buildNativeClipList(document: AxcutDocument): CompositorClipInput[] {
+function buildNativeClipList(documentInput: AxcutDocument): CompositorClipInput[] {
+	const document = buildVoiceoverRenderDocument(documentInput);
 	const assetById = new Map(document.assets.map((a) => [a.id, a]));
 	const hasAudio = !getEditorSettings(document).recordingMuted;
 	return resolveVisibleClips(document).flatMap((clip) => {
@@ -138,8 +140,19 @@ function buildNativeClipList(document: AxcutDocument): CompositorClipInput[] {
 				webcamPath: camera.path,
 				sourceStartSec: clip.sourceStartSec,
 				sourceEndSec,
-				webcamOffsetSec: camera.offsetSec,
+				webcamOffsetSec:
+					clip.webcamSourceStartSec === undefined
+						? camera.offsetSec
+						: clip.sourceStartSec - clip.webcamSourceStartSec,
 				hasAudio,
+				...(clip.freezeAtSec === undefined ? {} : { freezeAtSec: clip.freezeAtSec }),
+				...(clip.webcamSourceStartSec === undefined
+					? {}
+					: { webcamSourceStartSec: clip.webcamSourceStartSec }),
+				...(clip.screenSourceStartSec === undefined
+					? {}
+					: { screenSourceStartSec: clip.screenSourceStartSec }),
+				...(clip.screenSpeed === undefined ? {} : { screenSpeed: clip.screenSpeed }),
 			},
 		];
 	});

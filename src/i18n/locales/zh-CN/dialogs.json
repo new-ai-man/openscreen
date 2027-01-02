@@ -99,5 +99,12 @@
 		"captureInterrupted": "屏幕捕获在 {{duration}} 后意外停止。此前录制的部分已保存。",
 		"captureLost": "屏幕捕获意外停止，未录制到可用的内容。",
 		"audioLost": "部分音频无法录制，因此录制内容已在不含该音频的情况下保存。"
+	},
+	"recordAgainConfirm": {
+		"title": "要重录整条吗？",
+		"body": "离开当前工程，开始一条全新的录制。",
+		"detail1": "当前时间轴的片段、字幕和标注不会带入新录制",
+		"detail2": "未保存的更改会先提示保存",
+		"confirm": "重录整条"
 	}
 }

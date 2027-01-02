@@ -657,6 +657,15 @@ unsafe fn walk_timeline(
         let clip_scene = scene.as_ref().map(|base_scene| {
             base_scene.for_clip_window(clip_index, clip.source_start_sec, source_end_sec)
         });
+        // A held segment (voiceover gap) freezes the screen on the last frame of
+        // the preceding screen clip while the portrait camera advances on the
+        // output clock. Other clips keep the normal source-time mapping.
+        let scene_clip = scene
+            .as_ref()
+            .and_then(|base_scene| base_scene.clips.get(clip_index));
+        let screen_freeze_at_sec = scene_clip.and_then(|clip| clip.freeze_at_sec);
+        let screen_source_start_sec = scene_clip.and_then(|clip| clip.screen_source_start_sec);
+        let screen_speed = scene_clip.and_then(|clip| clip.screen_speed).unwrap_or(1.0);
         let speed_segments = speed_segments_for_window(
             clip_scene
                 .as_ref()
@@ -768,6 +777,13 @@ unsafe fn walk_timeline(
                 // SAFETY: a local guard dropped at the end of this scope, so pools pop in LIFO order.
                 let _pool = unsafe { crate::autorelease::FramePool::new() };
                 let target_source_time = segment.source_time(segment_frame, out_fps as f64);
+                let screen_target_time = if let Some(freeze_at) = screen_freeze_at_sec {
+                    freeze_at
+                } else if let Some(source_start) = screen_source_start_sec {
+                    source_start + (target_source_time - clip.source_start_sec).max(0.0) * screen_speed
+                } else {
+                    target_source_time
+                };
                 if let Some(only) = only {
                     if only.last().is_none_or(|&last| *frames > last) {
                         return Ok(FrameWalk::StopTimeline);
@@ -775,7 +791,7 @@ unsafe fn walk_timeline(
                     if only.binary_search(frames).is_err() {
                         return Ok(FrameWalk::Continue);
                     }
-                    catch_up(sdec, target_source_time, clip.source_start_sec)?;
+                    catch_up(sdec, screen_target_time, clip.source_start_sec)?;
                     catch_up(
                         wdec,
                         target_source_time - clip.webcam_offset_sec,
@@ -784,7 +800,7 @@ unsafe fn walk_timeline(
                 }
                 {
                     let _p = crate::export_probe::scope(crate::export_probe::Stage::DecodeScreen);
-                    if !advance_decoder_to(sdec, target_source_time, 0.0)? {
+                    if !advance_decoder_to(sdec, screen_target_time, 0.0)? {
                         return Ok(FrameWalk::EndClip);
                     }
                 }

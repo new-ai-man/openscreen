@@ -2154,20 +2154,39 @@
 .tlToolbar {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 12px;
 	padding: 0 16px;
 	/* Room above AND below the 34px play button: at 40px it sat on the bottom rule. */
 	height: 48px;
 	flex-shrink: 0;
 	border-bottom: 1px solid var(--shell-rule-soft);
 }
+.tlToolbar:has(> .tlTransport) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
 .tlTools {
-	/* Both side groups take an equal share of the row, so the transport between
-	   them sits in its centre. */
 	flex: 1;
+	min-width: 0;
 	display: flex;
 	align-items: center;
 	gap: 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.tlTools::-webkit-scrollbar {
+	display: none;
+}
+.tlTransport {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 42px;
+	padding: 0 14px;
+	border: 1px solid var(--shell-rule);
+	border-radius: var(--r-md);
+	background: var(--surface-1);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 /* Icon above a spelled-out name: the tool strip is wider than a bare 32px rail, but the
    row no longer has to be hovered button by button to be read. */
@@ -2212,13 +2231,28 @@
 	background: var(--surface-3);
 	color: var(--fg-emphasis);
 }
-.tlZoomControls {
-	flex: 1;
+.tlRight {
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
 	gap: 6px;
 	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.tlRight::-webkit-scrollbar {
+	display: none;
+}
+.tlZoomControls {
+	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px;
+	min-width: 0;
+}
+.tlToolbar > .tlZoomControls {
+	justify-self: end;
 }
 .tlZoomBtn {
 	display: inline-flex;
@@ -3610,6 +3644,17 @@ input.tlRange[type="range"]::-moz-range-thumb {
 .stageCanvas {
 	padding: 22px 26px;
 }
+.voiceoverStageOverlay {
+	position: absolute;
+	top: 28px;
+	right: 32px;
+	z-index: 30;
+}
+.voiceoverStageOverlay button {
+	padding: 5px 10px;
+	font-size: 12px;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
 .agent {
 	border-left: 1px solid var(--shell-rule-soft);
 	background: linear-gradient(155deg, var(--surface-1) 0%, var(--surface) 38%, var(--bg) 100%);
@@ -3630,6 +3675,13 @@ input.tlRange[type="range"]::-moz-range-thumb {
 	padding: 0 14px;
 	border-bottom: 1px solid var(--shell-rule);
 	background: var(--noir-shaft-soft), var(--bg);
+}
+.tlTransport {
+	border-color: var(--border-hi);
+	background: var(--surface-2);
+	box-shadow:
+		inset 0 0 0 1px rgb(255 255 255 / 0.03),
+		0 2px 8px rgb(0 0 0 / 0.22);
 }
 .tlToolBtn {
 	min-width: 34px;

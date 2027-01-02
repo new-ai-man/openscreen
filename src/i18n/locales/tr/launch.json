@@ -107,7 +107,8 @@
 			"followWarming": "Konuşma tanıma hazırlanıyor…",
 			"followDriverSpeechShort": "Ses",
 			"followDriverVolumeShort": "Hacim"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "Sistem sesi",
@@ -147,7 +148,8 @@
 		"systemPicker": "Neyi paylaşacağınızı sistem soracak",
 		"start": "Kaydı başlat",
 		"stop": "Kaydı durdur ve dosyaya kaydet",
-		"saving": "Kaydediliyor..."
+		"saving": "Kaydediliyor...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "Kayıt ayarları",
 	"more": "Diğer",

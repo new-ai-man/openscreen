@@ -2428,6 +2428,19 @@ textarea.control {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.dangerSolidBtn {
+  background: var(--danger);
+  color: var(--fg-emphasis);
+  border: 1px solid var(--danger);
+}
+.dangerSolidBtn:hover:not(:disabled) {
+  background: var(--danger-lo);
+  color: var(--fg-emphasis);
+}
+.dangerSolidBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .secondaryBtn {
   margin: 4px var(--sp-4) 12px;

@@ -12,6 +12,7 @@ import path from "node:path";
 import { z } from "zod";
 import { createId } from "../../src/lib/ai-edition/document/ids";
 import type { AxcutAsset, AxcutDocument } from "../../src/lib/ai-edition/schema";
+import { applyScreenClipEdit } from "../../src/lib/ai-edition/voiceover/proposal";
 import type { AgentToolExecution } from "../ai-edition/agent-tools";
 import {
 	assetKindForPath,
@@ -32,12 +33,14 @@ import type { OpenedVideo } from "./hidden-video";
 export const SET_PROJECT_INFO_TOOL = "setProjectInfo";
 export const IMPORT_MEDIA_TOOL = "importMedia";
 export const REMOVE_MEDIA_TOOL = "removeMedia";
+export const EDIT_SCREEN_CLIP_TOOL = "editScreenClip";
 
 /** The runner's edits to a project that are not the document executor's. */
 export const PROJECT_EDIT_TOOLS: ReadonlySet<string> = new Set([
 	SET_PROJECT_INFO_TOOL,
 	IMPORT_MEDIA_TOOL,
 	REMOVE_MEDIA_TOOL,
+	EDIT_SCREEN_CLIP_TOOL,
 ]);
 
 const setProjectInfoArgs = z.object({
@@ -71,6 +74,19 @@ const removeMediaArgs = z.object({
 	assetId: z.string().describe("The asset to remove, from getCurrentDocument's assets."),
 });
 
+const editScreenClipArgs = z.object({
+	expectedFingerprint: z
+		.string()
+		.describe(
+			"contextFingerprint from info --json, audit --json or getCurrentDocument; stale values are refused.",
+		),
+	op: z.enum(["move", "trim", "speed", "remove"]),
+	id: z.string().describe("Screen clip id from getCurrentDocument screenClips."),
+	outputStartMs: z.number().nonnegative().optional(),
+	outputEndMs: z.number().nonnegative().optional(),
+	speed: z.number().positive().optional(),
+});
+
 export const PROJECT_TOOLS = [
 	{
 		name: SET_PROJECT_INFO_TOOL,
@@ -91,6 +107,13 @@ export const PROJECT_TOOLS = [
 		description:
 			"Remove a file from the project's media. Refused while the timeline still uses it: remove its clips (removeClip) and its audio tracks (removeModifier) first. The file on disk is left alone.",
 		inputSchema: removeMediaArgs,
+		destructive: true,
+	},
+	{
+		name: EDIT_SCREEN_CLIP_TOOL,
+		description:
+			"Edit one voiceover screen-clip rail item: move, trim (outputStartMs + outputEndMs), change speed, or remove. Requires the current expectedFingerprint from the project context report; the edit lands as one undo step in the editor.",
+		inputSchema: editScreenClipArgs,
 		destructive: true,
 	},
 ] as const;
@@ -284,4 +307,51 @@ async function prepareStill(
 			document: next,
 		};
 	};
+}
+
+export function editScreenClip(document: AxcutDocument, rawArgs: unknown): AgentToolExecution {
+	const parsed = editScreenClipArgs.safeParse(rawArgs);
+	if (!parsed.success) return failure(parsed.error.message);
+	const args = parsed.data;
+	try {
+		let next: AxcutDocument;
+		if (args.op === "move") {
+			if (args.outputStartMs === undefined) return failure("move requires outputStartMs.");
+			next = applyScreenClipEdit(
+				document,
+				{ op: "move", id: args.id, outputStartMs: args.outputStartMs },
+				args.expectedFingerprint,
+			);
+		} else if (args.op === "trim") {
+			if (args.outputStartMs === undefined || args.outputEndMs === undefined) {
+				return failure("trim requires outputStartMs and outputEndMs.");
+			}
+			next = applyScreenClipEdit(
+				document,
+				{
+					op: "trim",
+					id: args.id,
+					outputStartMs: args.outputStartMs,
+					outputEndMs: args.outputEndMs,
+				},
+				args.expectedFingerprint,
+			);
+		} else if (args.op === "speed") {
+			if (args.speed === undefined) return failure("speed requires speed.");
+			next = applyScreenClipEdit(
+				document,
+				{ op: "speed", id: args.id, speed: args.speed },
+				args.expectedFingerprint,
+			);
+		} else {
+			next = applyScreenClipEdit(document, { op: "remove", id: args.id }, args.expectedFingerprint);
+		}
+		return {
+			ok: true,
+			document: next,
+			resultJson: JSON.stringify({ ok: true, op: args.op, id: args.id }),
+		};
+	} catch (error) {
+		return failure(error instanceof Error ? error.message : String(error));
+	}
 }

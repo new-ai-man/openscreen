@@ -8,6 +8,7 @@ import { useProjectStore } from "@/lib/ai-edition/store/projectStore";
 import { assetCameraSource } from "@/lib/ai-edition/timeline/camera";
 import { findActiveSpeedRegion, type SpeedRegion } from "@/lib/ai-edition/timeline/speed";
 import { resolveNativePosition } from "@/lib/ai-edition/timeline/timelineMap";
+import { buildVoiceoverRenderDocument } from "@/lib/ai-edition/voiceover/render";
 import {
 	pushAllNativeParams,
 	setActiveClip,
@@ -80,11 +81,13 @@ export function NativeCompositorOverlay({
 	// uses trim-compressed segments; while recording, `playbackDocument` removes trims and speed
 	// regions so the compositor shows the same unedited timeline as the video clock.
 	const playbackDocument = useMemo(() => {
-		if (!document || !playUneditedTimeline) return document;
+		if (!document) return document;
+		const rendered = buildVoiceoverRenderDocument(document);
+		if (!playUneditedTimeline) return rendered;
 		return {
-			...document,
-			timeline: { ...document.timeline, trimRanges: [] },
-			legacyEditor: document.legacyEditor ? { ...document.legacyEditor, speedRegions: [] } : null,
+			...rendered,
+			timeline: { ...rendered.timeline, trimRanges: [] },
+			legacyEditor: rendered.legacyEditor ? { ...rendered.legacyEditor, speedRegions: [] } : null,
 		};
 	}, [document, playUneditedTimeline]);
 	const nativeClips = useMemo(
@@ -251,7 +254,7 @@ export function NativeCompositorOverlay({
 		}
 		const native = getNativePosition();
 		const clipChanged = previousActiveClipIdRef.current !== activeClipId;
-		const asset = document.assets.find((candidate) => candidate.id === activeClip.assetId);
+		const asset = playbackDocument?.assets.find((candidate) => candidate.id === activeClip.assetId);
 		if (!asset?.originalPath) {
 			return;
 		}
@@ -374,7 +377,7 @@ export function NativeCompositorOverlay({
 		if (!resync) {
 			return;
 		}
-		const asset = document.assets.find((candidate) => candidate.id === activeClip.assetId);
+		const asset = playbackDocument?.assets.find((candidate) => candidate.id === activeClip.assetId);
 		if (!asset?.originalPath) {
 			return;
 		}

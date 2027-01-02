@@ -92,6 +92,18 @@ export interface CliRecordRequest {
 	durationMs: number | null;
 	/** When set, write a ready-to-export .openscreen project here after recording. */
 	projectOut: string | null;
+	/** Record a screen supplement into an existing project instead of a new one. */
+	intoProject?: string | null;
+	/** Output-clock start in the target project; null appends after the mainline. */
+	atOutputMs?: number | null;
+	/** Output-clock end cleared before inserting the new screen clip. */
+	replaceUntilOutputMs?: number | null;
+	/** Required with intoProject: fingerprint from `info --json` / `audit --json`. */
+	expectedFingerprint?: string | null;
+	/** Create the --project file with voiceover mode and layout enabled. */
+	onlyVoice?: boolean;
+	/** Print where the recording would land, without recording. */
+	plan?: boolean;
 }
 
 export interface CliSourcesRequest {

@@ -136,6 +136,15 @@ Record options (recording is saved into the app's recordings directory):
   --duration <seconds>      Stop automatically after this long
   --project <out.openscreen>
                             Write a ready-to-export project file when done
+  --into <project.openscreen>
+                            Record a screen supplement into an existing voiceover project
+  --at-output-ms <ms>       Where the screen clip starts on the output clock (default: mainline end)
+  --replace-until-output-ms <ms>
+                            Clear this output span before placing the new screen clip
+  --expected-fingerprint <sha256:...>
+                            Required with --into; reject stale proposals
+  --only-voice              Create the --project file in voiceover mode
+  --plan                    Print the projected placement as JSON without recording
   --json                    NDJSON events on stdout
 
 Stopping a recording: send SIGINT/SIGTERM, type "stop" + Enter on stdin,
@@ -455,12 +464,76 @@ function parseRecord(args: string[], cwd: string): CliCommand {
 				i = next;
 				break;
 			}
+			case "--into": {
+				const [value, next] = takeValue(args, i, arg);
+				if (!value.endsWith(".openscreen")) {
+					throw new Error(`--into must end in .openscreen, got "${value}"`);
+				}
+				request.intoProject = resolvePath(value, cwd);
+				i = next;
+				break;
+			}
+			case "--at-output-ms": {
+				const [value, next] = takeValue(args, i, arg);
+				const ms = Number(value);
+				if (!Number.isFinite(ms) || ms < 0) {
+					throw new Error(`--at-output-ms must be a non-negative number, got "${value}"`);
+				}
+				request.atOutputMs = Math.round(ms);
+				i = next;
+				break;
+			}
+			case "--replace-until-output-ms": {
+				const [value, next] = takeValue(args, i, arg);
+				const ms = Number(value);
+				if (!Number.isFinite(ms) || ms < 0) {
+					throw new Error(
+						`--replace-until-output-ms must be a non-negative number, got "${value}"`,
+					);
+				}
+				request.replaceUntilOutputMs = Math.round(ms);
+				i = next;
+				break;
+			}
+			case "--expected-fingerprint": {
+				const [value, next] = takeValue(args, i, arg);
+				request.expectedFingerprint = value;
+				i = next;
+				break;
+			}
+			case "--only-voice":
+				request.onlyVoice = true;
+				break;
+			case "--plan":
+				request.plan = true;
+				break;
 			case "--json":
 				request.json = true;
 				break;
 			default:
 				throw new Error(`Unknown record option: ${arg}`);
 		}
+	}
+	if (request.plan && !request.intoProject) {
+		throw new Error("--plan requires --into <project.openscreen>");
+	}
+	if (request.onlyVoice && !request.projectOut) {
+		throw new Error("--only-voice requires --project <out.openscreen>");
+	}
+	if (request.onlyVoice && request.intoProject) {
+		throw new Error("--only-voice cannot be combined with --into");
+	}
+	if (request.intoProject && !request.expectedFingerprint) {
+		throw new Error(
+			"--into requires --expected-fingerprint (read it with `openscreen info <project> --json`)",
+		);
+	}
+	if (
+		typeof request.replaceUntilOutputMs === "number" &&
+		typeof request.atOutputMs === "number" &&
+		request.replaceUntilOutputMs <= request.atOutputMs
+	) {
+		throw new Error("--replace-until-output-ms must be greater than --at-output-ms");
 	}
 	return request;
 }

@@ -99,5 +99,12 @@
 		"captureInterrupted": "Запись экрана неожиданно остановилась через {{duration}}. Записанная до этого момента часть сохранена.",
 		"captureLost": "Запись экрана неожиданно остановилась, и ничего пригодного не записалось.",
 		"audioLost": "Часть звука не удалось записать, поэтому запись сохранена без неё."
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

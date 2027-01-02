@@ -6,6 +6,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import { app, BrowserWindow, ipcMain, Menu, net, session, systemPreferences } from "electron";
+import { migrateProjectDataToAxcutDocument } from "../../src/lib/ai-edition/document/migrate";
+import { createVoiceoverDocument } from "../../src/lib/ai-edition/voiceover/project";
 import type { CliProgressEvent, CliSourcesResult } from "../../src/lib/cliContracts";
 import { renameWithRetry } from "../atomic-rename";
 import { isDiagnosticModeEnabled } from "../diagnostics/main-log-file";
@@ -22,7 +24,13 @@ import { sendUsagePing, USAGE_PING_INTERVAL_MS } from "../usage-ping";
 import { createRunnerWindow } from "../windows";
 import { CLI_USAGE, type CliCommand } from "./args";
 import { onCliActivate } from "./openGui";
-import { runAuditCommand, runInfoCommand, runPackCommand } from "./projectCommands";
+import {
+	mergeRecordedScreen,
+	runAuditCommand,
+	runInfoCommand,
+	runPackCommand,
+	runRecordPlanCommand,
+} from "./projectCommands";
 import { createRunnerHost } from "./runnerHost";
 import { isolateCliSessionData } from "./sessionData";
 import { openStdin } from "./stdin";
@@ -187,9 +195,45 @@ function printSources(output: CliOutput, sources: CliSourcesResult): void {
 	output.info(lines.join("\n"));
 }
 
-async function writeProjectFile(projectOut: string, projectData: unknown): Promise<void> {
+async function writeProjectFile(
+	projectOut: string,
+	projectData: unknown,
+	durationMs?: number,
+	onlyVoice?: boolean,
+): Promise<void> {
+	let data = projectData;
+	if (onlyVoice) {
+		const title = path.basename(projectOut).replace(/\.openscreen$/, "") || "Voiceover";
+		const migrated = migrateProjectDataToAxcutDocument(
+			projectData as Parameters<typeof migrateProjectDataToAxcutDocument>[0],
+			{ title },
+		);
+		const voiceover = createVoiceoverDocument({
+			projectId: migrated.project.id,
+			title,
+		});
+		const durationSec = durationMs ? durationMs / 1000 : undefined;
+		data = {
+			...migrated,
+			assets: durationSec
+				? migrated.assets.map((asset) => ({ ...asset, durationSec }))
+				: migrated.assets,
+			timeline: {
+				...migrated.timeline,
+				clips: durationSec
+					? migrated.timeline.clips.map((clip) => ({
+							...clip,
+							sourceEndSec: durationSec,
+							timelineEndSec: durationSec,
+						}))
+					: migrated.timeline.clips,
+			},
+			project: { ...migrated.project, presentationMode: voiceover.project.presentationMode },
+			voiceover: voiceover.voiceover,
+		};
+	}
 	await fs.mkdir(path.dirname(projectOut), { recursive: true });
-	await fs.writeFile(projectOut, JSON.stringify(projectData, null, 2), "utf8");
+	await fs.writeFile(projectOut, JSON.stringify(data, null, 2), "utf8");
 }
 
 function setupRecordStopSignals(stop: (reason: string) => void): void {
@@ -326,6 +370,19 @@ export function runCli(command: CliCommand): void {
 				const code = await runPackCommand(
 					command.projectPath,
 					command.outDir,
+					command.json === true,
+					writeStdout,
+				);
+				app.exit(code);
+				return;
+			}
+
+			if (command.kind === "record" && command.plan && command.intoProject) {
+				const code = await runRecordPlanCommand(
+					command.intoProject,
+					command.durationMs ?? null,
+					command.atOutputMs ?? null,
+					command.replaceUntilOutputMs ?? null,
 					command.json === true,
 					writeStdout,
 				);
@@ -538,9 +595,36 @@ export function runCli(command: CliCommand): void {
 			try {
 				if (result.success && command.kind === "record" && command.projectOut) {
 					if (result.projectData !== undefined) {
-						await writeProjectFile(command.projectOut, result.projectData);
+						await writeProjectFile(
+							command.projectOut,
+							result.projectData,
+							result.durationMs,
+							command.onlyVoice,
+						);
 						result.projectPath = command.projectOut;
 					}
+				}
+				if (
+					result.success &&
+					command.kind === "record" &&
+					command.intoProject &&
+					result.screenVideoPath &&
+					result.durationMs &&
+					command.expectedFingerprint
+				) {
+					await mergeRecordedScreen(
+						command.intoProject,
+						result.screenVideoPath,
+						result.durationMs,
+						{
+							atOutputMs: command.atOutputMs ?? null,
+							replaceUntilOutputMs: command.replaceUntilOutputMs ?? null,
+							expectedFingerprint: command.expectedFingerprint,
+							cursorPath: result.cursorDataPath,
+						},
+						writeStdout,
+						command.json === true,
+					);
 				}
 				if (result.success && command.kind === "captions" && result.projectData !== undefined) {
 					// Written beside the file first, checked, then renamed over it: a reader never sees

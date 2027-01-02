@@ -331,6 +331,7 @@ export const HudMicButton = memo(function HudMicButton({
 	deviceId,
 	tooltip,
 	onClick,
+	onContextMenu,
 }: {
 	enabled: boolean;
 	locked: boolean;
@@ -339,6 +340,7 @@ export const HudMicButton = memo(function HudMicButton({
 	deviceId?: string;
 	tooltip: string;
 	onClick: () => void;
+	onContextMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
 	const { vertical } = useContext(HudLayoutContext);
 	// The microphone already records via its own stream; this meter only drives the icon
@@ -364,6 +366,7 @@ export const HudMicButton = memo(function HudMicButton({
 				aria-pressed={enabled}
 				aria-disabled={locked || undefined}
 				onClick={locked ? undefined : onClick}
+				onContextMenu={locked ? undefined : onContextMenu}
 			>
 				<span
 					className={`${styles.hudMediaIconWrap}${enabled ? ` ${styles.hudReactiveIconWrap}` : ""}`}
@@ -387,18 +390,18 @@ export const HudCameraButton = memo(function HudCameraButton({
 	enabled,
 	locked,
 	name,
-	deviceName,
 	stream,
 	tooltip,
 	onClick,
+	onContextMenu,
 }: {
 	enabled: boolean;
 	locked: boolean;
 	name: string;
-	deviceName?: string;
 	stream?: MediaStream | null;
 	tooltip: string;
 	onClick: () => void;
+	onContextMenu?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
 	const { vertical } = useContext(HudLayoutContext);
 	const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -429,6 +432,7 @@ export const HudCameraButton = memo(function HudCameraButton({
 				aria-pressed={enabled}
 				aria-disabled={locked || undefined}
 				onClick={locked ? undefined : onClick}
+				onContextMenu={locked ? undefined : onContextMenu}
 			>
 				<span className={styles.hudMediaIconWrap}>
 					{showLivePreview ? (
@@ -446,7 +450,6 @@ export const HudCameraButton = memo(function HudCameraButton({
 				</span>
 				<span className={vertical ? "sr-only" : styles.hudMediaText}>
 					<span className={styles.hudMediaTitle}>{name}</span>
-					{deviceName ? <span className={styles.hudMediaSub}>{deviceName}</span> : null}
 				</span>
 			</button>
 		</HudTooltip>
@@ -534,6 +537,46 @@ export const HudCursorButton = memo(function HudCursorButton({
 				<span className={vertical ? "sr-only" : styles.hudMediaText}>
 					<span className={styles.hudMediaTitle}>{label}</span>
 					<span className={styles.hudMediaSub}>{modeLabel}</span>
+				</span>
+			</button>
+		</HudTooltip>
+	);
+});
+
+export const HudVoiceoverButton = memo(function HudVoiceoverButton({
+	enabled,
+	locked,
+	name,
+	tooltip,
+	onClick,
+}: {
+	enabled: boolean;
+	locked: boolean;
+	name: string;
+	tooltip: string;
+	onClick: () => void;
+}) {
+	const { vertical } = useContext(HudLayoutContext);
+	return (
+		<HudTooltip content={tooltip}>
+			<button
+				type="button"
+				data-testid="launch-voiceover-button"
+				aria-label={name}
+				aria-pressed={enabled}
+				aria-disabled={locked || undefined}
+				onClick={locked ? undefined : onClick}
+				className={
+					vertical
+						? `${hudIconBtnClasses} ${hudLockedClasses} ${enabled ? "text-[var(--brass)]" : ""}`
+						: `${hudMediaCardClasses}${enabled ? ` ${styles.hudMediaCardActive}` : ""}`
+				}
+			>
+				<span className={styles.hudMediaIconWrap}>
+					<UserRound size={17} className={enabled ? "text-[var(--brass)]" : ""} aria-hidden />
+				</span>
+				<span className={vertical ? "sr-only" : styles.hudMediaText}>
+					<span className={styles.hudMediaTitle}>{name}</span>
 				</span>
 			</button>
 		</HudTooltip>

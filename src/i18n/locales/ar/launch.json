@@ -107,7 +107,8 @@
 			"followWarming": "جارٍ تجهيز التعرف على الكلام…",
 			"followDriverSpeechShort": "صوت",
 			"followDriverVolumeShort": "مستوى"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "صوت النظام",
@@ -139,7 +140,8 @@
 		"systemPicker": "سيسألك النظام عمّا تريد مشاركته",
 		"start": "بدء التسجيل",
 		"stop": "إيقاف التسجيل وحفظه",
-		"saving": "جاري الحفظ..."
+		"saving": "جاري الحفظ...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "إعدادات التسجيل",
 	"more": "المزيد",

@@ -29,6 +29,8 @@ export interface RecordingSession extends ProjectMedia {
 	createdAt: number;
 	/** Exact length reported by a native screen recorder when available. */
 	screenDurationMs?: number;
+	/** The HUD started this take in voiceover-only mode. */
+	voiceoverOnly?: boolean;
 }
 
 export interface RecordedVideoAssetInput {
@@ -118,6 +120,7 @@ export function normalizeRecordingSession(candidate: unknown): RecordingSession 
 		raw.screenDurationMs > 0
 			? { screenDurationMs: raw.screenDurationMs }
 			: {}),
+		...(raw.voiceoverOnly === true ? { voiceoverOnly: true } : {}),
 	};
 }
 

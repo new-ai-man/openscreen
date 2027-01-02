@@ -107,7 +107,8 @@
 			"followWarming": "Preparazione del riconoscimento vocale…",
 			"followDriverSpeechShort": "Voce",
 			"followDriverVolumeShort": "Volume"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "Audio di sistema",
@@ -147,7 +148,8 @@
 		"systemPicker": "Il sistema ti chiederà cosa condividere",
 		"start": "Avvia registrazione",
 		"stop": "Interrompi e salva la registrazione",
-		"saving": "Salvataggio..."
+		"saving": "Salvataggio...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "Impostazioni registrazione",
 	"more": "Altro",

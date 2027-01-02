@@ -99,5 +99,12 @@
 		"captureInterrupted": "De schermopname is na {{duration}} onverwacht gestopt. Het deel dat tot dan toe was opgenomen, is bewaard.",
 		"captureLost": "De schermopname is onverwacht gestopt en er is niets bruikbaars opgenomen.",
 		"audioLost": "Een deel van het geluid kon niet worden opgenomen, dus de opname is zonder dat geluid opgeslagen."
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

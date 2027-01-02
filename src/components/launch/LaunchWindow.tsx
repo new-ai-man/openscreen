@@ -20,11 +20,11 @@ import {
 import { nativeBridgeClient } from "@/native";
 import { canRecordMicrophone, getPlatform } from "@/utils/platformUtils";
 import { formatTimePadded } from "@/utils/timeUtils";
+import { setVoiceoverRecordingMode } from "../../hooks/recording/voiceoverRecordingMode";
 import { type CameraDevice } from "../../hooks/useCameraDevices";
 import { useCameraHudSync } from "../../hooks/useCameraHudSync";
 import { useCameraPreviewStream } from "../../hooks/useCameraPreviewStream";
 import { useFloatingCameraPreview } from "../../hooks/useFloatingCameraPreview";
-
 import {
 	isPlaceholderMicrophoneLabel,
 	type MicrophoneDevice,
@@ -55,6 +55,7 @@ import {
 	HudSystemAudioButton,
 	HudTrayLayoutButton,
 	HudUpdateButton,
+	HudVoiceoverButton,
 	HudWindowControls,
 } from "./HudControls";
 import { HudDeviceSettings, type HudDeviceSettingsLabels } from "./HudDeviceSettings";
@@ -831,6 +832,7 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 	}, [setHudMouseEventsEnabled]);
 
 	const defaultSourceName = t("sourceSelector.defaultSourceName");
+	const [voiceoverOnly, setVoiceoverOnly] = useState(false);
 	const [selectedSource, setSelectedSource] = useState(defaultSourceName);
 	const [hasSelectedSource, setHasSelectedSource] = useState(false);
 	useEffect(() => {
@@ -849,14 +851,6 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			: undefined) ??
 		(microphoneDeviceId
 			? micDevices.find((device) => device.deviceId === microphoneDeviceId)?.label
-			: undefined);
-	const cameraDisplayName =
-		webcamDeviceName ??
-		(selectedCameraId
-			? cameraDevices.find((device) => device.deviceId === selectedCameraId)?.label
-			: undefined) ??
-		(webcamDeviceId
-			? cameraDevices.find((device) => device.deviceId === webcamDeviceId)?.label
 			: undefined);
 	const recordAfterSourceSelectionRef = useRef(false);
 
@@ -1005,7 +999,8 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			// Linux never detours through the in-app picker: there is nothing for
 			// it to select, and waiting for a selection that can never arrive left
 			// the record button opening a modal instead of recording.
-			const sourceSelected = portalOwnsSource || (sourceSelectedOverride ?? hasSelectedSource);
+			const sourceSelected =
+				voiceoverOnly || portalOwnsSource || (sourceSelectedOverride ?? hasSelectedSource);
 			if (!sourceSelected && !recording) {
 				recordAfterSourceSelectionRef.current = true;
 				void openSourceSelector()
@@ -1037,6 +1032,7 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			hasSelectedSource,
 			portalOwnsSource,
 			openSourceSelector,
+			voiceoverOnly,
 			recording,
 			saving,
 			startWhenDevicesReady,
@@ -1175,6 +1171,31 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 		});
 	}, [controlsLocked, persistRecordingPrefs, setWebcamEnabled, webcamEnabled]);
 
+	const toggleVoiceoverOnly = useCallback(() => {
+		if (controlsLocked) return;
+		const next = !voiceoverOnly;
+		setVoiceoverOnly(next);
+		setVoiceoverRecordingMode(next);
+		if (!next) return;
+		if (!microphoneEnabled) {
+			setMicrophoneEnabled(true);
+			persistRecordingPrefs({ micEnabled: true });
+		}
+		if (!webcamEnabled) {
+			void setWebcamEnabled(true).then((ok) => {
+				if (ok) persistRecordingPrefs({ camEnabled: true });
+			});
+		}
+	}, [
+		controlsLocked,
+		microphoneEnabled,
+		persistRecordingPrefs,
+		setMicrophoneEnabled,
+		setWebcamEnabled,
+		voiceoverOnly,
+		webcamEnabled,
+	]);
+
 	// Closing the floating preview (its X or the window's close button) means "stop the
 	// camera", not merely "hide the window": the HUD toggle and persisted pref follow it.
 	// Mid-take the camera is locked, so there it still only conceals the preview.
@@ -1209,6 +1230,50 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 			persistRecordingPrefs({ camDeviceId: device.deviceId, camDeviceName: device.label });
 		},
 		[persistRecordingPrefs, setSelectedCameraId, setWebcamDeviceId, setWebcamDeviceName],
+	);
+
+	const openMicDeviceMenu = useCallback(
+		(event: React.MouseEvent<HTMLButtonElement>) => {
+			event.preventDefault();
+			if (controlsLocked) return;
+			const rect = event.currentTarget.getBoundingClientRect();
+			void window.electronAPI
+				?.showHudDeviceMenu?.(
+					microphoneDeviceId,
+					micDevices.map((device) => ({ deviceId: device.deviceId, label: device.label })),
+					Math.round(rect.left),
+					Math.round(rect.bottom),
+				)
+				.then((deviceId) => {
+					if (!deviceId) return;
+					const device = micDevices.find((entry) => entry.deviceId === deviceId);
+					if (device) handleSelectMicDevice(device);
+				})
+				.catch((error) => console.warn("Failed to show microphone menu:", error));
+		},
+		[controlsLocked, handleSelectMicDevice, micDevices, microphoneDeviceId],
+	);
+
+	const openCameraDeviceMenu = useCallback(
+		(event: React.MouseEvent<HTMLButtonElement>) => {
+			event.preventDefault();
+			if (controlsLocked) return;
+			const rect = event.currentTarget.getBoundingClientRect();
+			void window.electronAPI
+				?.showHudDeviceMenu?.(
+					webcamDeviceId,
+					cameraDevices.map((device) => ({ deviceId: device.deviceId, label: device.label })),
+					Math.round(rect.left),
+					Math.round(rect.bottom),
+				)
+				.then((deviceId) => {
+					if (!deviceId) return;
+					const device = cameraDevices.find((entry) => entry.deviceId === deviceId);
+					if (device) handleSelectCameraDevice(device);
+				})
+				.catch((error) => console.warn("Failed to show camera menu:", error));
+		},
+		[cameraDevices, controlsLocked, handleSelectCameraDevice, webcamDeviceId],
 	);
 
 	const handleSelectCameraQuality = useCallback(
@@ -1715,16 +1780,17 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 												}
 												tooltip={t("tooltips.microphone")}
 												onClick={toggleMicrophone}
+												onContextMenu={openMicDeviceMenu}
 											/>
 										)}
 										<HudCameraButton
 											enabled={webcamEnabled}
 											locked={controlsLocked}
 											name={t("webcam.camera")}
-											deviceName={cameraDisplayName}
 											stream={cameraCardStream}
 											tooltip={t("tooltips.camera")}
 											onClick={toggleWebcam}
+											onContextMenu={openCameraDeviceMenu}
 										/>
 									</div>
 									{supportsCursorModeToggle && (
@@ -1748,6 +1814,13 @@ export function LaunchWindow({ isCompactHud = false }: { isCompactHud?: boolean 
 									)}
 								</>
 							)}
+							<HudVoiceoverButton
+								enabled={voiceoverOnly}
+								locked={controlsLocked}
+								name={t("recording.voiceoverOnly")}
+								tooltip={t("tooltips.voiceoverOnly")}
+								onClick={toggleVoiceoverOnly}
+							/>
 							<HudDivider vertical={isVertical} />
 
 							<HudRecordButton

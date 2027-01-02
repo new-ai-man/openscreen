@@ -68,8 +68,9 @@ const recorderState = vi.hoisted(() => ({
 		webcamEnabled: false,
 		webcamPreviewStream: null as MediaStream | null,
 		setWebcamEnabled: vi.fn(async () => true),
-		webcamDeviceId: undefined,
+		webcamDeviceId: undefined as string | undefined,
 		setWebcamDeviceId: vi.fn(),
+		webcamDeviceName: undefined as string | undefined,
 		setWebcamDeviceName: vi.fn(),
 		webcamQuality: "2160p",
 		setWebcamQuality: vi.fn(),
@@ -338,6 +339,7 @@ function stubElectronAPI(getSelectedSource: Window["electronAPI"]["getSelectedSo
 		setHudOverlayCollapsed: vi.fn(),
 		hudOverlayClose: vi.fn(),
 		setRecordingPrefs: vi.fn(async (prefs) => prefs),
+		showHudDeviceMenu: vi.fn(async () => null),
 		onCameraPreviewHidden: vi.fn((callback: () => void) => {
 			cameraPreviewHiddenListeners.push(callback);
 			return () => {
@@ -415,6 +417,7 @@ function resetLaunchMocks() {
 	recorderState.value.setMicrophoneEnabled.mockClear();
 	recorderState.value.setMicrophoneDeviceId.mockClear();
 	recorderState.value.webcamEnabled = false;
+	recorderState.value.webcamDeviceName = undefined;
 	recorderState.value.webcamPreviewStream = null;
 	cameraPreviewState.stream = null;
 	recorderState.value.setWebcamEnabled.mockClear();
@@ -2142,6 +2145,90 @@ describe("LaunchWindow device buttons", () => {
 		expect(button).toHaveAttribute("aria-pressed", "false");
 		const video = within(button).getByTestId("hud-camera-live-preview");
 		expect(video.className).toMatch(/hudCameraThumbIdle/);
+	});
+
+	it("shows the voiceover control as an icon-and-label card like the media controls", async () => {
+		renderLaunchWindow();
+
+		const button = await screen.findByTestId("launch-voiceover-button");
+		expect(button.className).toMatch(/hudMediaCard/);
+		expect(within(button).getByText("recording.voiceoverOnly")).toBeInTheDocument();
+
+		fireEvent.click(button);
+		expect(button).toHaveAttribute("aria-pressed", "true");
+		expect(button.className).toMatch(/hudMediaCardActive/);
+	});
+
+	it("does not show the camera device name under the camera card", async () => {
+		recorderState.value.webcamDeviceName = "Built-in Camera";
+		cameraDevicesState.devices = [
+			{ deviceId: "cam-1", label: "Built-in Camera" },
+			{ deviceId: "cam-2", label: "Desk Camera" },
+		];
+
+		renderLaunchWindow();
+
+		const button = await screen.findByTestId("launch-webcam-button");
+		expect(within(button).queryByText("Built-in Camera")).toBeNull();
+		expect(within(button).getByText("Camera")).toBeInTheDocument();
+	});
+
+	it("opens the camera device menu on right-click and selects a device", async () => {
+		cameraDevicesState.devices = [
+			{ deviceId: "cam-1", label: "Built-in Camera" },
+			{ deviceId: "cam-2", label: "Desk Camera" },
+		];
+		vi.mocked(window.electronAPI.showHudDeviceMenu!).mockResolvedValueOnce("cam-2");
+
+		renderLaunchWindow();
+
+		fireEvent.contextMenu(await screen.findByTestId("launch-webcam-button"));
+
+		await waitFor(() => {
+			expect(recorderState.value.setWebcamDeviceId).toHaveBeenCalledWith("cam-2");
+		});
+		expect(window.electronAPI.showHudDeviceMenu).toHaveBeenCalledWith(
+			undefined,
+			[
+				{ deviceId: "cam-1", label: "Built-in Camera" },
+				{ deviceId: "cam-2", label: "Desk Camera" },
+			],
+			expect.any(Number),
+			expect.any(Number),
+		);
+		expect(window.electronAPI.setRecordingPrefs).toHaveBeenCalledWith({
+			camDeviceId: "cam-2",
+			camDeviceName: "Desk Camera",
+		});
+	});
+
+	it("opens the microphone device menu on right-click and selects a device", async () => {
+		micDevicesState.value = [
+			{ deviceId: "mic-a", label: "Mic A", groupId: "g" },
+			{ deviceId: "mic-b", label: "Mic B", groupId: "g" },
+		];
+		vi.mocked(window.electronAPI.showHudDeviceMenu!).mockResolvedValueOnce("mic-b");
+
+		renderLaunchWindow();
+
+		fireEvent.contextMenu(await screen.findByTestId("launch-microphone-button"));
+
+		await waitFor(() => {
+			expect(recorderState.value.setMicrophoneDeviceId).toHaveBeenCalledWith("mic-b");
+		});
+		expect(window.electronAPI.showHudDeviceMenu).toHaveBeenCalledWith(
+			undefined,
+			[
+				{ deviceId: "mic-a", label: "Mic A" },
+				{ deviceId: "mic-b", label: "Mic B" },
+			],
+			expect.any(Number),
+			expect.any(Number),
+		);
+		expect(window.electronAPI.setRecordingPrefs).toHaveBeenCalledWith({
+			micDeviceId: "mic-b",
+			micDeviceName: "Mic B",
+		});
 	});
 
 	it("shows the live camera stream in the camera card when enabled", async () => {

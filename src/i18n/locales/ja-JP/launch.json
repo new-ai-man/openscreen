@@ -107,7 +107,8 @@
 			"followWarming": "音声認識モデルを準備中…",
 			"followDriverSpeechShort": "音声",
 			"followDriverVolumeShort": "音量"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "システム音声",
@@ -147,7 +148,8 @@
 		"systemPicker": "共有する対象はシステムが確認します",
 		"start": "録画を開始",
 		"stop": "録画を停止して保存",
-		"saving": "保存中..."
+		"saving": "保存中...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "録画設定",
 	"more": "その他",

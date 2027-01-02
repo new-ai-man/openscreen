@@ -1706,6 +1706,66 @@ export function UnsavedChangesModal({
 	);
 }
 
+interface RecordAgainConfirmModalProps {
+	open: boolean;
+	onClose: () => void;
+	onConfirm: () => void;
+}
+
+export function RecordAgainConfirmModal({
+	open,
+	onClose,
+	onConfirm,
+}: RecordAgainConfirmModalProps) {
+	const td = useScopedT("dialogs");
+	const tc = useScopedT("common");
+	return (
+		<ModalShell
+			open={open}
+			onClose={onClose}
+			title={td("recordAgainConfirm.title")}
+			subtitle={td("recordAgainConfirm.body")}
+			footer={
+				<div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+					<button
+						type="button"
+						className={`${styles.btn} ${styles.btnSecondary}`}
+						onClick={onClose}
+					>
+						{tc("actions.cancel")}
+					</button>
+					<button
+						type="button"
+						className={`${styles.btn} ${styles.dangerSolidBtn}`}
+						onClick={onConfirm}
+					>
+						{td("recordAgainConfirm.confirm")}
+					</button>
+				</div>
+			}
+		>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "flex-start",
+					gap: 10,
+					padding: "12px 14px",
+					borderRadius: 4,
+					background: "var(--warn-soft)",
+					color: "var(--fg-2)",
+					font: "500 13px/1.55 var(--font-body)",
+				}}
+			>
+				<AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--warn)" }} />
+				<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+					<span>{td("recordAgainConfirm.detail1")}</span>
+					<span>{td("recordAgainConfirm.detail2")}</span>
+				</div>
+			</div>
+		</ModalShell>
+	);
+}
+
 export interface ChatHistoryModalProps extends BaseModalProps {
 	sessions: Array<{ id: string; title: string; messageCount: number; createdAt: string }>;
 	activeSessionId: string | null;

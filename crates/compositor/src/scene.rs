@@ -19,6 +19,16 @@ pub struct SceneClip {
     /// Une source sans piste audio décodable garde sa durée via du silence natif.
     #[serde(default)]
     pub has_audio: bool,
+    /// Voiceover projection: hold the screen decoder at this source second while
+    /// the output clock keeps advancing (the camera keeps its own clock).
+    #[serde(default)]
+    pub freeze_at_sec: Option<f64>,
+    /// Voiceover projection: source second at clip start and screen rate over the
+    /// clip's output-duration window (absent = use the clip window directly).
+    #[serde(default)]
+    pub screen_source_start_sec: Option<f64>,
+    #[serde(default)]
+    pub screen_speed: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

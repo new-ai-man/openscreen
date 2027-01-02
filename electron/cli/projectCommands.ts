@@ -7,6 +7,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { auditDocument, type ProjectAudit } from "../../src/lib/ai-edition/audit";
 import { isAxcutDocumentFile, parseDocumentFile } from "../../src/lib/ai-edition/schema";
+import { buildVoiceoverContext } from "../../src/lib/ai-edition/voiceover/context";
+import {
+	insertRecordedScreen,
+	planRecordedScreenPlacement,
+} from "../../src/lib/ai-edition/voiceover/proposal";
 
 /** Writes one already-newline-terminated chunk of CLI output. */
 export type CliWriter = (text: string) => void;
@@ -140,8 +145,10 @@ export async function runInfoCommand(
 ): Promise<number> {
 	const raw = await fs.readFile(projectPath, "utf8");
 	const parsed: unknown = JSON.parse(raw);
-	const fields = isAxcutDocumentFile(parsed)
-		? documentInfoFields(parseDocumentFile(parsed))
+	const document = isAxcutDocumentFile(parsed) ? parseDocumentFile(parsed) : null;
+	const voiceoverContext = document ? buildVoiceoverContext(document) : null;
+	const fields = document
+		? documentInfoFields(document)
 		: legacyInfoFields(parsed as PackedProjectData);
 	const screenVideoPath = fields.screenVideoPath;
 	const mediaExists = screenVideoPath
@@ -166,6 +173,11 @@ export async function runInfoCommand(
 		speedRegions: fields.speedRegions,
 		annotationRegions: fields.annotationRegions,
 		shaderEffectRegions: fields.shaderEffectRegions,
+		presentationMode: voiceoverContext?.presentationMode ?? null,
+		voiceOver: voiceoverContext?.voiceOver ?? null,
+		screenGaps: voiceoverContext?.screenGaps ?? [],
+		screenClips: voiceoverContext?.screenClips ?? [],
+		contextFingerprint: voiceoverContext?.fingerprint ?? null,
 	};
 
 	if (json) {
@@ -179,6 +191,11 @@ export async function runInfoCommand(
 				`Cursor:   ${summary.cursorCaptureMode ?? "(unknown)"}`,
 				`Export:   ${summary.exportFormat ?? "?"} / ${summary.exportQuality ?? "?"} / ${summary.aspectRatio ?? "?"}`,
 				`Timeline: ${summary.zoomRegions} zooms, ${summary.trimRegions} trims, ${summary.speedRegions} speed regions, ${summary.annotationRegions} annotations, ${summary.shaderEffectRegions} effects`,
+				...(voiceoverContext && voiceoverContext.presentationMode === "voiceover"
+					? [
+							`Voiceover: ${voiceoverContext.screenClips.length} screen clip(s), ${voiceoverContext.screenGaps.length} gap(s), ${voiceoverContext.screenDiagnostics.uncoveredMs}ms uncovered`,
+						]
+					: []),
 			].join("\n") + "\n",
 		);
 	}
@@ -253,6 +270,7 @@ function documentInfoFields(doc: ReturnType<typeof parseDocumentFile>): ProjectI
 
 export interface AuditCommandSummary extends ProjectAudit {
 	projectPath: string;
+	contextFingerprint: string;
 }
 
 /** Runs the read-only project audit. Exits 1 only when an error-level issue is found. */
@@ -269,7 +287,11 @@ export async function runAuditCommand(
 		);
 	}
 	const document = parseDocumentFile(parsed);
-	const result: AuditCommandSummary = { projectPath, ...auditDocument(document) };
+	const result: AuditCommandSummary = {
+		projectPath,
+		contextFingerprint: buildVoiceoverContext(document).fingerprint,
+		...auditDocument(document),
+	};
 
 	if (json) {
 		out(`${JSON.stringify(result)}\n`);
@@ -291,4 +313,120 @@ export async function runAuditCommand(
 		out(`${lines.join("\n")}\n`);
 	}
 	return result.ok ? 0 : 1;
+}
+
+/** `openscreen record --into <project> --plan`: projected placement, no recording. */
+export async function runRecordPlanCommand(
+	projectPath: string,
+	durationMs: number | null,
+	atOutputMs: number | null | undefined,
+	replaceUntilOutputMs: number | null | undefined,
+	json: boolean,
+	out: CliWriter,
+): Promise<number> {
+	const raw = await fs.readFile(projectPath, "utf8");
+	const parsed: unknown = JSON.parse(raw);
+	if (!isAxcutDocumentFile(parsed)) {
+		throw new Error("--into supports projects saved by the editor, not legacy v2 project files");
+	}
+	const document = parseDocumentFile(parsed);
+	const placement = planRecordedScreenPlacement(document, durationMs ?? 0, {
+		atOutputMs,
+		replaceUntilOutputMs,
+	});
+	const summary = {
+		projectPath,
+		durationMs: durationMs ?? 0,
+		contextFingerprint: buildVoiceoverContext(document).fingerprint,
+		...placement,
+	};
+	if (json) {
+		out(`${JSON.stringify(summary)}\n`);
+	} else {
+		out(
+			[
+				`Project:  ${projectPath}`,
+				`Place at: ${summary.atOutputMs}ms → ${summary.outputEndMs}ms`,
+				`Replace:  ${summary.replaceUntilOutputMs !== null ? `${summary.atOutputMs}–${summary.replaceUntilOutputMs}ms` : "(append only)"}`,
+				`Append:   ${summary.appendsAtProgrammeEnd ? "yes (mainline end)" : "no"}`,
+				`Fingerprint: ${summary.contextFingerprint}`,
+			].join("\n") + "\n",
+		);
+	}
+	return 0;
+}
+
+/** Inserts a finished CLI screen recording into an existing editor project file. */
+export async function mergeRecordedScreen(
+	projectPath: string,
+	screenVideoPath: string,
+	durationMs: number,
+	options: {
+		atOutputMs?: number | null;
+		replaceUntilOutputMs?: number | null;
+		expectedFingerprint: string;
+		cursorPath?: string;
+	},
+	out: CliWriter,
+	json: boolean,
+): Promise<number> {
+	const raw = await fs.readFile(projectPath, "utf8");
+	const parsed: unknown = JSON.parse(raw);
+	if (!isAxcutDocumentFile(parsed)) {
+		throw new Error("--into supports projects saved by the editor, not legacy v2 project files");
+	}
+	const document = parseDocumentFile(parsed);
+	const assetId = `asset_screen_${Date.now().toString(36)}`;
+	const stem = path.basename(screenVideoPath).replace(/\.[^.]+$/, "") || "screen";
+	const merged = insertRecordedScreen(
+		document,
+		{
+			asset: {
+				id: assetId,
+				kind: "video",
+				label: stem,
+				originalPath: screenVideoPath,
+				durationSec: durationMs / 1000,
+				cameraTrack: null,
+			},
+			clipId: `screen_${Date.now().toString(36)}`,
+			atOutputMs: options.atOutputMs ?? null,
+			durationMs,
+			replaceUntilOutputMs: options.replaceUntilOutputMs ?? null,
+			cursorPath: options.cursorPath,
+			origin: "agent",
+			reason: "CLI screen recording",
+		},
+		options.expectedFingerprint,
+	);
+	const target = await fs.realpath(projectPath);
+	const { mode } = await fs.stat(target);
+	const tmpPath = `${target}.${process.pid}.tmp`;
+	await fs.writeFile(tmpPath, JSON.stringify(merged.document, null, 2), {
+		encoding: "utf8",
+		mode: 0o600,
+		flag: "wx",
+	});
+	try {
+		await fs.chmod(tmpPath, mode & 0o777);
+		const current = await fs.readFile(target, "utf8");
+		if (current !== raw) {
+			throw new Error(`${projectPath} changed while recording, so nothing was written. Run again.`);
+		}
+		await fs.rename(tmpPath, target);
+	} finally {
+		await fs.rm(tmpPath, { force: true }).catch(() => undefined);
+	}
+	const summary = {
+		projectPath,
+		clip: merged.clip,
+		placement: merged.placement,
+		contextFingerprint: buildVoiceoverContext(merged.document).fingerprint,
+	};
+	if (json) out(`${JSON.stringify(summary)}\n`);
+	else
+		out(
+			`Inserted screen clip ${merged.clip.id} at ${merged.clip.outputStartMs}ms → ${merged.clip.outputEndMs}ms\n`,
+		);
+	return 0;
 }

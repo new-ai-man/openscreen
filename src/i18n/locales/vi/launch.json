@@ -107,7 +107,8 @@
 			"followWarming": "Đang chuẩn bị nhận dạng giọng nói…",
 			"followDriverSpeechShort": "Tiếng",
 			"followDriverVolumeShort": "Âm lượng"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "Âm thanh hệ thống",
@@ -139,7 +140,8 @@
 		"systemPicker": "Hệ thống sẽ hỏi bạn muốn chia sẻ gì",
 		"start": "Bắt đầu ghi hình",
 		"stop": "Dừng và lưu bản ghi hình",
-		"saving": "Đang lưu..."
+		"saving": "Đang lưu...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "Cài đặt ghi hình",
 	"more": "Thêm",

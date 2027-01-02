@@ -90,8 +90,8 @@
 	},
 	"topbar": {
 		"home": "返回首页",
-		"recordAgain": "重新录制",
-		"recordAgainTip": "打开录制控制条，开始新的录制",
+		"recordAgain": "重录整条",
+		"recordAgainTip": "离开当前工程，重新录制一整条新视频",
 		"toggleChatPanel": "聊天面板",
 		"openProject": "打开项目",
 		"newProject": "新建项目",

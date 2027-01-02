@@ -129,14 +129,15 @@
 		{
 			"id": "RM-010",
 			"title": "Oil Studio 口播模式：仅录口播工程、补录屏片段与停帧对齐",
-			"status": "todo",
+			"status": "doing",
 			"priority": "P1",
 			"area": "teleprompter",
 			"platforms": ["all"],
 			"created": "2026-12-28",
-			"updated": "2026-12-28",
+			"updated": "2027-01-01",
 			"verify": "仅录口播工程可独立创建、录制、补录屏幕片段并导出；成片按主时钟对齐，空档停帧不漂移，人像可按段切换小窗/全屏/隐藏；audit CLI 与桌面手工验收通过",
-			"source": "docs/oil-studio-voice-over-mode.zh.md"
+			"source": "docs/oil-studio-voice-over-mode.zh.md",
+			"started": "2027-01-01"
 		}
 	]
 }

@@ -99,5 +99,12 @@
 		"captureInterrupted": "La capture d'écran s'est arrêtée de façon inattendue après {{duration}}. La partie enregistrée jusque-là a été conservée.",
 		"captureLost": "La capture d'écran s'est arrêtée de façon inattendue et rien d'exploitable n'a été enregistré.",
 		"audioLost": "Une partie du son n'a pas pu être enregistrée : l'enregistrement a été sauvegardé sans elle."
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

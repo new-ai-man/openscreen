@@ -99,5 +99,12 @@
 		"captureInterrupted": "توقف التقاط الشاشة بشكل غير متوقع بعد {{duration}}. تم حفظ الجزء الذي سُجّل حتى تلك اللحظة.",
 		"captureLost": "توقف التقاط الشاشة بشكل غير متوقع، ولم يُسجَّل أي شيء قابل للاستخدام.",
 		"audioLost": "تعذّر تسجيل جزء من الصوت، لذا حُفظ التسجيل بدونه."
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

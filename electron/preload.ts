@@ -178,6 +178,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	},
 	showHudLanguageMenu: (activeLocale: string, x: number, y: number) =>
 		ipcRenderer.invoke("hud-overlay-language-menu", activeLocale, x, y) as Promise<string | null>,
+	showHudDeviceMenu: (
+		activeDeviceId: string | undefined,
+		devices: Array<{ deviceId: string; label: string }>,
+		x: number,
+		y: number,
+	) =>
+		ipcRenderer.invoke("hud-overlay-device-menu", activeDeviceId, devices, x, y) as Promise<
+			string | null
+		>,
 	setHudOverlaySize: (
 		width: number,
 		height: number,

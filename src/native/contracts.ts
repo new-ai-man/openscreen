@@ -230,6 +230,14 @@ export interface CompositorClipInput {
 	 *  convention). Populated by `buildSceneDescription` and `buildNativeClipList`;
 	 *  see the comment on the producer side for the exact rule. */
 	hasAudio: boolean;
+	/** Voiceover projection: hold the screen stream at this source second. */
+	freezeAtSec?: number;
+	/** Voiceover projection: camera source second at clip start (output clock). */
+	webcamSourceStartSec?: number;
+	/** Voiceover projection: screen source second at clip start. */
+	screenSourceStartSec?: number;
+	/** Voiceover projection: screen playback rate over the clip's output clock. */
+	screenSpeed?: number;
 }
 
 /** Bilan d'un export natif (mesure enveloppante §10 : frames, durée, fps). */

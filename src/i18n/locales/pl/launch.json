@@ -107,7 +107,8 @@
 			"followWarming": "Przygotowywanie rozpoznawania mowy…",
 			"followDriverSpeechShort": "Głos",
 			"followDriverVolumeShort": "Głośność"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "Dźwięk systemowy",
@@ -147,7 +148,8 @@
 		"systemPicker": "System zapyta, co udostępnić",
 		"start": "Rozpocznij nagrywanie",
 		"stop": "Zatrzymaj i zapisz nagranie",
-		"saving": "Zapisywanie..."
+		"saving": "Zapisywanie...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "Ustawienia nagrywania",
 	"more": "Więcej",

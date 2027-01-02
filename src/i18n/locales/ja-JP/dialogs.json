@@ -99,5 +99,12 @@
 		"captureInterrupted": "画面キャプチャが {{duration}} 後に予期せず停止しました。それまでに録画された部分は保存されました。",
 		"captureLost": "画面キャプチャが予期せず停止し、使用できる内容は録画されませんでした。",
 		"audioLost": "音声の一部を録音できなかったため、その音声なしで録画を保存しました。"
+	},
+	"recordAgainConfirm": {
+		"title": "Record a whole new video?",
+		"body": "Leave the current project and start a brand-new recording.",
+		"detail1": "Clips, captions and annotations on the current timeline will not carry over.",
+		"detail2": "You will be asked to save unsaved changes first.",
+		"confirm": "Record fresh"
 	}
 }

@@ -107,7 +107,8 @@
 			"followWarming": "正在预热语音识别模型…",
 			"followDriverSpeechShort": "语音",
 			"followDriverVolumeShort": "音量"
-		}
+		},
+		"voiceoverOnly": "仅录口播：开启口播模式，录制后直接创建口播工程"
 	},
 	"audio": {
 		"systemAudio": "系统音频",
@@ -147,7 +148,8 @@
 		"systemPicker": "系统将提示你选择要共享的内容",
 		"start": "开始录制",
 		"stop": "停止录制并保存",
-		"saving": "正在保存..."
+		"saving": "正在保存...",
+		"voiceoverOnly": "仅录口播"
 	},
 	"recordingSettingsTitle": "录制设置",
 	"more": "更多",

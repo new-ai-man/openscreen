@@ -60,6 +60,8 @@ import {
 	totalVirtualDuration,
 } from "@/lib/ai-edition/timeline/virtual-preview";
 import { firstTimelineBusyView } from "@/lib/ai-edition/transcription/status";
+import { programmeEndMsOf, screenDiagnostics } from "@/lib/ai-edition/voiceover/context";
+import { buildVoiceoverSupplementPrompt } from "@/lib/ai-edition/voiceover/supplementPrompt";
 import { matchesShortcut } from "@/lib/shortcuts";
 import { nativeBridgeClient } from "@/native";
 import type { AiEditionProjectSummary, AiEditionRecordingsDisposal } from "@/native/contracts";
@@ -74,6 +76,7 @@ import {
 	EditClipModal,
 	NewProjectModal,
 	OpenProjectModal,
+	RecordAgainConfirmModal,
 	type StartingPoint,
 	UnsavedChangesModal,
 	type UnsavedChoice,
@@ -92,6 +95,8 @@ import { type Facet, FloatingInspector } from "./v4/FloatingInspector";
 import { insertionIndexForTime } from "./v4/mediaPlacement";
 import { PreviewHeader } from "./v4/PreviewHeader";
 import { V4Timeline } from "./v4/V4Timeline";
+import { AppendRecordingButton } from "./voiceover/AppendRecordingButton";
+import { ScreenClipRail } from "./voiceover/ScreenClipRail";
 
 interface SeekTarget {
 	timeSec: number;
@@ -596,7 +601,14 @@ export function NewEditorShell() {
 		[],
 	);
 
-	const handleRecordAgain = useCallback(async () => {
+	const [recordAgainConfirmOpen, setRecordAgainConfirmOpen] = useState(false);
+
+	const handleRecordAgain = useCallback(() => {
+		setRecordAgainConfirmOpen(true);
+	}, []);
+
+	const handleConfirmRecordAgain = useCallback(async () => {
+		setRecordAgainConfirmOpen(false);
 		if ((await promptUnsaved("record")) === "cancel") return;
 		void window.electronAPI?.startNewRecording?.().catch((err) => {
 			console.warn("[editor] failed to start a new recording:", err);
@@ -933,6 +945,49 @@ export function NewEditorShell() {
 			}),
 		[placeAssetOnTimeline, te, ts, enqueueTimelineWrite],
 	);
+
+	const handleAppendRecording = useCallback(
+		async (path: string) => {
+			const store = useProjectStore.getState();
+			const asset = await store.addAsset(path, "追加录制");
+			if (!asset) throw new Error("无法导入录制的画面");
+			await enqueueTimelineWrite(() => placeAssetOnTimeline(asset.id));
+		},
+		[placeAssetOnTimeline, enqueueTimelineWrite],
+	);
+
+	const startScreenSupplement = useCallback(
+		(atOutputMs?: number) => {
+			const sec =
+				atOutputMs === undefined ? useProjectStore.getState().currentTimeSec : atOutputMs / 1000;
+			handleSeek(sec);
+			setCurrentTime(sec);
+			void window.electronAPI?.startNewRecording?.().catch((err) => {
+				toast.error(err instanceof Error ? err.message : String(err));
+			});
+		},
+		[handleSeek, setCurrentTime],
+	);
+
+	const handleCopyVoiceoverPrompt = useCallback(async () => {
+		const current = useProjectStore.getState().document;
+		if (!current) return;
+		const diagnostics = screenDiagnostics(current.screenClips ?? [], programmeEndMsOf(current));
+		const prompt = buildVoiceoverSupplementPrompt({
+			title: current.project.title,
+			diagnostics,
+		});
+		try {
+			const bridge = window.electronAPI?.copyToClipboard;
+			if (bridge) await bridge(prompt);
+			else await navigator.clipboard.writeText(prompt);
+			toast.success("已复制 AI 补录提示词");
+		} catch (error) {
+			toast.error("复制失败", {
+				description: error instanceof Error ? error.message : String(error),
+			});
+		}
+	}, []);
 
 	// Ref so the 'ended' listener below always sees the latest clips without tearing
 	// down and re-registering the DOM listener on every document change. (The playhead
@@ -2462,6 +2517,11 @@ export function NewEditorShell() {
 								cancelPendingPlaybackRef={cancelPendingPlaybackRef}
 								playing={playing}
 							/>
+							{document?.project.presentationMode === "voiceover" ? (
+								<div className={v4.voiceoverStageOverlay}>
+									<AppendRecordingButton onAppend={handleAppendRecording} />
+								</div>
+							) : null}
 						</div>
 					</div>
 				</section>
@@ -2527,6 +2587,15 @@ export function NewEditorShell() {
 					playing={playing}
 					onTogglePlay={togglePlay}
 					onAddVoiceover={openVoiceoverFlow}
+					voiceoverActions={
+						document?.project.presentationMode === "voiceover"
+							? {
+									onSupplementScreen: () => startScreenSupplement(),
+									onCopyPrompt: () => void handleCopyVoiceoverPrompt(),
+									rail: <ScreenClipRail onAppendRecording={handleAppendRecording} />,
+								}
+							: undefined
+					}
 					onEditClip={setEditClipTarget}
 					selectedCaptionId={selectedCaptionId}
 					onSelectCaption={handleSelectCaption}
@@ -2616,6 +2685,11 @@ export function NewEditorShell() {
 					void enqueueTimelineWrite(() => tl.removeClip(clipId));
 					setEditClipTarget(null);
 				}}
+			/>
+			<RecordAgainConfirmModal
+				open={recordAgainConfirmOpen}
+				onClose={() => setRecordAgainConfirmOpen(false)}
+				onConfirm={() => void handleConfirmRecordAgain()}
 			/>
 			<UnsavedChangesModal
 				open={unsavedPrompt !== null}

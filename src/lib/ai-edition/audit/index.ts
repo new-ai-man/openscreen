@@ -7,6 +7,8 @@ import { programmeDurationSec } from "../chapters";
 import { readSpeedRegions } from "../document/timeline";
 import { detectEditPlan } from "../edit-plan";
 import type { AxcutDocument } from "../schema";
+import { auditScreenClips, auditVoiceover, type VoiceoverIssueCode } from "../voiceover/audit";
+import { type ScreenDiagnostics, screenDiagnostics } from "../voiceover/context";
 
 export type AuditSeverity = "error" | "warning" | "info";
 
@@ -23,7 +25,8 @@ export type AuditIssueCode =
 	| "chapter_out_of_range"
 	| "chapter_duplicate_start"
 	| "no_chapters"
-	| "cleanup_available";
+	| "cleanup_available"
+	| VoiceoverIssueCode;
 
 export interface AuditIssue {
 	code: AuditIssueCode;
@@ -50,6 +53,8 @@ export interface ProjectAudit {
 		cutCount: number;
 		potentialSavedSec: number;
 	};
+	/** Structured screen-rail report for voiceover projects (gaps, coverage, overlaps). */
+	screenDiagnostics?: ScreenDiagnostics;
 	issues: AuditIssue[];
 }
 
@@ -219,6 +224,34 @@ export function auditDocument(document: AxcutDocument): ProjectAudit {
 		});
 	}
 
+	const voiceoverAudit = auditVoiceover(document);
+	if (voiceoverAudit) {
+		for (const issue of voiceoverAudit.issues) {
+			issues.push({ code: issue.code, severity: issue.severity, message: issue.message });
+		}
+	}
+	let screenReport: ScreenDiagnostics | undefined;
+	if (
+		document.project.presentationMode === "voiceover" ||
+		(document.screenClips?.length ?? 0) > 0
+	) {
+		const programmeEndMs = Math.round(
+			Math.max(durationSec, voiceoverAudit?.programmeEndSec ?? 0) * 1000,
+		);
+		screenReport = screenDiagnostics(document.screenClips ?? [], programmeEndMs);
+		const screenAudit = auditScreenClips(document, programmeEndMs);
+		for (const issue of screenAudit.issues) {
+			issues.push({ code: issue.code, severity: issue.severity, message: issue.message });
+		}
+		if (Math.abs(screenReport.durationMismatchMs) > 40) {
+			issues.push({
+				code: "vo_screen_duration_mismatch",
+				severity: "warning",
+				message: `Mainline duration ${round(screenReport.mainlineDurationMs / 1000)}s and screen clips end ${round(screenReport.screenClipsEndMs / 1000)}s differ by ${round(screenReport.durationMismatchMs / 1000)}s.`,
+			});
+		}
+	}
+
 	// trimRanges is read here so the field stays in the public summary counts.
 	void trimRanges;
 	return {
@@ -235,5 +268,6 @@ export function auditDocument(document: AxcutDocument): ProjectAudit {
 			potentialSavedSec,
 		},
 		issues,
+		...(screenReport ? { screenDiagnostics: screenReport } : {}),
 	};
 }

@@ -107,7 +107,8 @@
 			"followWarming": "Příprava rozpoznávání řeči…",
 			"followDriverSpeechShort": "Hlas",
 			"followDriverVolumeShort": "Hlasitost"
-		}
+		},
+		"voiceoverOnly": "Voiceover only: start a voiceover project from this take"
 	},
 	"audio": {
 		"systemAudio": "Systémový zvuk",
@@ -147,7 +148,8 @@
 		"systemPicker": "Systém se zeptá, co sdílet",
 		"start": "Spustit nahrávání",
 		"stop": "Zastavit a uložit nahrávku",
-		"saving": "Ukládání..."
+		"saving": "Ukládání...",
+		"voiceoverOnly": "Voiceover only"
 	},
 	"recordingSettingsTitle": "Nastavení nahrávání",
 	"more": "Více",

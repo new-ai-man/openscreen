@@ -63,6 +63,7 @@ import {
 	MAX_ZOOM_SCALE,
 	maxZoomScaleFor,
 } from "@/lib/ai-edition/timeline/zoom-scale";
+import { buildVoiceoverRenderDocument } from "@/lib/ai-edition/voiceover/render";
 import {
 	computeCompositeLayout,
 	isWebcamBlockLayout,
@@ -797,7 +798,8 @@ export function resolveVisibleClips(document: AxcutDocument): PlaybackSegment[] 
  * so that the clip stream and the scene agree.
  * ponytail: the Export dialog keeps an identical copy, which its tests' module mocks rely on.
  */
-export function buildNativeClipList(document: AxcutDocument): CompositorClipInput[] {
+export function buildNativeClipList(documentInput: AxcutDocument): CompositorClipInput[] {
+	const document = buildVoiceoverRenderDocument(documentInput);
 	const assetById = new Map(document.assets.map((a) => [a.id, a]));
 	const hasAudio = !getEditorSettings(document).recordingMuted;
 	return resolveVisibleClips(document).flatMap((clip) => {
@@ -819,8 +821,19 @@ export function buildNativeClipList(document: AxcutDocument): CompositorClipInpu
 				webcamPath: camera.path,
 				sourceStartSec: clip.sourceStartSec,
 				sourceEndSec,
-				webcamOffsetSec: camera.offsetSec,
+				webcamOffsetSec:
+					clip.webcamSourceStartSec === undefined
+						? camera.offsetSec
+						: clip.sourceStartSec - clip.webcamSourceStartSec,
 				hasAudio,
+				...(clip.freezeAtSec === undefined ? {} : { freezeAtSec: clip.freezeAtSec }),
+				...(clip.webcamSourceStartSec === undefined
+					? {}
+					: { webcamSourceStartSec: clip.webcamSourceStartSec }),
+				...(clip.screenSourceStartSec === undefined
+					? {}
+					: { screenSourceStartSec: clip.screenSourceStartSec }),
+				...(clip.screenSpeed === undefined ? {} : { screenSpeed: clip.screenSpeed }),
 			},
 		];
 	});
@@ -960,10 +973,11 @@ export interface BuildSceneDescriptionOptions {
 }
 
 export function buildSceneDescription(
-	document: AxcutDocument,
+	documentInput: AxcutDocument,
 	webcamSourceSize: { width: number; height: number } | null = null,
 	options: BuildSceneDescriptionOptions = {},
 ): SceneDescription {
+	const document = buildVoiceoverRenderDocument(documentInput);
 	const experimentalVirtualAvatarEnabled = options.experimentalVirtualAvatarEnabled === true;
 	const settings = getEditorSettings(document);
 
@@ -1161,11 +1175,20 @@ export function buildSceneDescription(
 				webcamPath: camera.path,
 				sourceStartSec: clip.sourceStartSec,
 				sourceEndSec: resolveClipSourceEndSec(clip, asset),
-				webcamOffsetSec: camera.offsetSec,
+				webcamOffsetSec:
+					clip.webcamSourceStartSec === undefined
+						? camera.offsetSec
+						: clip.sourceStartSec - clip.webcamSourceStartSec,
 				// A muted recording leaves its own sound out; the added tracks still mix (#1104).
 				hasAudio: !settings.recordingMuted,
-				// A held segment has an empty source window and exists only for the frames it
-				// holds; every other clip holds nothing.
+				...(clip.freezeAtSec === undefined ? {} : { freezeAtSec: clip.freezeAtSec }),
+				...(clip.webcamSourceStartSec === undefined
+					? {}
+					: { webcamSourceStartSec: clip.webcamSourceStartSec }),
+				...(clip.screenSourceStartSec === undefined
+					? {}
+					: { screenSourceStartSec: clip.screenSourceStartSec }),
+				...(clip.screenSpeed === undefined ? {} : { screenSpeed: clip.screenSpeed }),
 			},
 		];
 	});

@@ -13,6 +13,7 @@ import type {
 } from "./nativeSession";
 import { effectiveBrowserCursorMode } from "./recorderFormat";
 import { prewarmLocalSttForRecording, reportUnfinishedRecording } from "./sessionLifecycle";
+import { consumeVoiceoverRecordingMode } from "./voiceoverRecordingMode";
 import { finalizeWebcamAsset, webcamDurationForFinalize } from "./webcamAsset";
 
 type RecordingFinalizerRefs = {
@@ -173,7 +174,10 @@ export function useRecordingFinalizers({
 					storeSucceeded = true;
 
 					if (result.session) {
-						await window.electronAPI.setCurrentRecordingSession(result.session);
+						await window.electronAPI.setCurrentRecordingSession({
+							...result.session,
+							...(consumeVoiceoverRecordingMode() ? { voiceoverOnly: true } : {}),
+						});
 						prewarmLocalSttForRecording();
 					} else if (result.path) {
 						await window.electronAPI.setCurrentVideoPath(result.path);
@@ -311,7 +315,10 @@ export function useRecordingFinalizers({
 					toast.error(tRef.current("recording.cameraCaptureUnavailable"));
 				}
 				if (result.session) {
-					await window.electronAPI.setCurrentRecordingSession(result.session);
+					await window.electronAPI.setCurrentRecordingSession({
+						...result.session,
+						...(consumeVoiceoverRecordingMode() ? { voiceoverOnly: true } : {}),
+					});
 					prewarmLocalSttForRecording();
 				} else if (result.path) {
 					await window.electronAPI.setCurrentVideoPath(result.path);
@@ -400,7 +407,10 @@ export function useRecordingFinalizers({
 
 			clearNativeRecordingState();
 			if (result.session) {
-				await window.electronAPI.setCurrentRecordingSession(result.session);
+				await window.electronAPI.setCurrentRecordingSession({
+					...result.session,
+					...(consumeVoiceoverRecordingMode() ? { voiceoverOnly: true } : {}),
+				});
 				prewarmLocalSttForRecording();
 			} else if (result.path) {
 				await window.electronAPI.setCurrentVideoPath(result.path);
@@ -523,7 +533,10 @@ export function useRecordingFinalizers({
 
 				clearNativeRecordingState();
 				if (result.session) {
-					await window.electronAPI.setCurrentRecordingSession(result.session);
+					await window.electronAPI.setCurrentRecordingSession({
+						...result.session,
+						...(consumeVoiceoverRecordingMode() ? { voiceoverOnly: true } : {}),
+					});
 					prewarmLocalSttForRecording();
 				} else if (result.path) {
 					await window.electronAPI.setCurrentVideoPath(result.path);

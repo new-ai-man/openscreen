@@ -614,6 +614,12 @@ interface Window {
 		setHudNotificationHeight?: (height: number) => void;
 		onHudNotificationsClosed?: (callback: () => void) => () => void;
 		showHudLanguageMenu?: (activeLocale: string, x: number, y: number) => Promise<string | null>;
+		showHudDeviceMenu?: (
+			activeDeviceId: string | undefined,
+			devices: Array<{ deviceId: string; label: string }>,
+			x: number,
+			y: number,
+		) => Promise<string | null>;
 		/** Resizes the overlay and reports the visible stack's window-relative rect. */
 		setHudOverlaySize: (
 			width: number,

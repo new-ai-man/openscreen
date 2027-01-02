@@ -156,6 +156,47 @@ export const ASSET_BASE_URL_ARG = `--asset-base-url=${pathToFileURL(`${ASSET_BAS
 
 let hudOverlayWindow: BrowserWindow | null = null;
 
+function showHudDeviceMenu(
+	win: BrowserWindow,
+	activeDeviceId: unknown,
+	devices: unknown,
+	x: unknown,
+	y: unknown,
+) {
+	if (win.isDestroyed() || !Array.isArray(devices)) return null;
+	return new Promise<string | null>((resolve) => {
+		let selected: string | null = null;
+		const entries = devices.filter(
+			(entry): entry is { deviceId: string; label: string } =>
+				!!entry &&
+				typeof entry === "object" &&
+				typeof (entry as { deviceId?: unknown }).deviceId === "string" &&
+				typeof (entry as { label?: unknown }).label === "string" &&
+				(entry as { deviceId: string }).deviceId.length > 0,
+		);
+		const menu = Menu.buildFromTemplate(
+			entries.map((entry) => ({
+				label: entry.label || entry.deviceId,
+				checked: entry.deviceId === activeDeviceId,
+				type: "radio" as const,
+				click: () => {
+					selected = entry.deviceId;
+				},
+			})),
+		);
+		const position =
+			typeof x === "number" &&
+			typeof y === "number" &&
+			Number.isInteger(x) &&
+			Number.isInteger(y) &&
+			x >= 0 &&
+			y >= 0
+				? { x, y }
+				: {};
+		menu.popup({ window: win, ...position, callback: () => resolve(selected) });
+	});
+}
+
 function showHudLanguageMenu(win: BrowserWindow, activeLocale: unknown, x: unknown, y: unknown) {
 	if (win.isDestroyed()) return null;
 	return new Promise<string | null>((resolve) => {
@@ -713,6 +754,11 @@ export function createHudOverlayWindow(): BrowserWindow {
 	});
 
 	const query: Record<string, string> = { windowType: "hud-overlay" };
+	win.webContents.ipc.handle("hud-overlay-device-menu", (event, activeDeviceId, devices, x, y) =>
+		event.senderFrame === win.webContents.mainFrame
+			? showHudDeviceMenu(win, activeDeviceId, devices, x, y)
+			: null,
+	);
 	if (wayland) {
 		query.hudWayland = "1";
 		win.webContents.ipc.handle("hud-overlay-language-menu", (event, activeLocale, x, y) =>

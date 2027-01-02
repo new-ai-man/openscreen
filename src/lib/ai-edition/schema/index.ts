@@ -25,6 +25,7 @@ import { clampToBound } from "../../projectDefaults";
 import { createId } from "../document/ids";
 import { materializeLayouts } from "../document/layout";
 import { anchorRegionsWithDerivedMs } from "../timeline/timelineMap";
+import { voiceoverScreenClipSchema, voiceoverStateSchema } from "../voiceover/schema";
 
 //   4. v5 — modifiers (zoom / annotation / speed / cameraFullscreen) become
 //      CLIP-ANCHORED fragments: `{clipId, sourceStartSec, sourceEndSec}` is the
@@ -235,6 +236,16 @@ export const clipSchema = z
 		// join pass reads the two halves as one continuous source and folds them straight
 		// back together on the next edit (see `joinable` in document/timeline.ts).
 		splitBoundary: z.literal(true).optional(),
+		// Voiceover render projection: hold the screen stream at this source second
+		// while the portrait camera keeps advancing on its own output clock.
+		freezeAtSec: z.number().nonnegative().optional(),
+		// Voiceover render projection: camera source second at the clip start,
+		// independent of screen speed and held frames.
+		webcamSourceStartSec: z.number().nonnegative().optional(),
+		// Voiceover render projection: screen source second at clip start and
+		// playback rate, independent of the clip's output-duration window.
+		screenSourceStartSec: z.number().nonnegative().optional(),
+		screenSpeed: z.number().positive().optional(),
 	})
 	.refine((data) => data.timelineEndSec >= data.timelineStartSec, {
 		message: "timelineEndSec must be greater than or equal to timelineStartSec",
@@ -833,7 +844,12 @@ const documentSchemaShape = z.object({
 		// Names and terms passed to Whisper as its initial prompt (issue #1023).
 		// Additive, so no schemaVersion bump: an older build drops the key on save.
 		vocabulary: z.string().optional(),
+		// Additive: ordinary projects omit it and behave as "screen".
+		presentationMode: z.enum(["screen", "voiceover"]).optional(),
 	}),
+	// Screen supplements layered over a voiceover (or any) project, on the output
+	// clock. Absent/empty means no screen-clip rail.
+	screenClips: z.array(voiceoverScreenClipSchema).optional(),
 	assets: z.array(assetSchema).default([]),
 	transcript: transcriptSchema.nullable().default(null),
 	transcripts: z.array(transcriptSchema).default([]),
@@ -860,6 +876,9 @@ const documentSchemaShape = z.object({
 	// Chapter markers for the exported video, on the export clock (`chapterSchema`).
 	// Absent/empty means no chapter track.
 	chapters: z.array(chapterSchema).optional(),
+	// Voiceover mode state (additive; absent on ordinary projects). Older builds
+	// drop the key on save, so no schemaVersion bump.
+	voiceover: voiceoverStateSchema.optional(),
 	legacyEditor: legacyEditorSchema.nullable().default(null),
 });
 
@@ -1523,7 +1542,10 @@ export type AxcutShaderEffectRange = z.infer<typeof shaderEffectRangeSchema>;
 export type AxcutShaderEffectValue = z.infer<typeof shaderEffectValueSchema>;
 export type AxcutShaderEffectKeyframe = z.infer<typeof shaderEffectKeyframeSchema>;
 export type AxcutLegacyEditor = z.infer<typeof legacyEditorSchema>;
+export type AxcutLayoutRegion = z.infer<typeof layoutRegionSchema>;
 export type AxcutDocument = z.infer<typeof documentSchema>;
+export type { PresentationMode, VoiceoverScreenClip, VoiceoverState } from "../voiceover/schema";
+export { voiceoverScreenClipSchema, voiceoverStateSchema } from "../voiceover/schema";
 export type AxcutDocumentInput = z.input<typeof documentSchema>;
 export type CreateProjectInput = z.infer<typeof createProjectInputSchema>;
 export type TranscriptLanguageCode = z.infer<typeof transcriptLanguageSchema>;

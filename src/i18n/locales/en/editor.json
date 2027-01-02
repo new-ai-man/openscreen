@@ -90,8 +90,8 @@
 	},
 	"topbar": {
 		"home": "Home",
-		"recordAgain": "Record again",
-		"recordAgainTip": "Open the recording bar to start a new recording",
+		"recordAgain": "Record fresh",
+		"recordAgainTip": "Start a fresh full recording instead of appending to the current project",
 		"toggleChatPanel": "Chat panel",
 		"openProject": "Open project",
 		"newProject": "New project",

@@ -3,6 +3,7 @@ import {
 	Captions,
 	Clapperboard,
 	Clock,
+	Copy,
 	Crosshair,
 	EllipsisVertical,
 	Eraser,
@@ -19,6 +20,7 @@ import {
 	Spotlight,
 	SquarePen,
 	Trash2,
+	Video,
 	Wand2,
 	ZoomIn,
 	ZoomOut,
@@ -27,6 +29,7 @@ import {
 	type CSSProperties,
 	Fragment,
 	type MouseEvent as ReactMouseEvent,
+	type ReactNode,
 	type PointerEvent as ReactPointerEvent,
 	type RefObject,
 	useCallback,
@@ -182,6 +185,7 @@ export function V4Timeline({
 	onTogglePlay,
 	onEditClip,
 	onAddVoiceover,
+	voiceoverActions,
 	onAnnotationRowCountChange,
 	onPrivacyRowCountChange,
 	onVisualRowCountChange,
@@ -208,6 +212,12 @@ export function V4Timeline({
 	/** Opens the voiceover recorder. Shell-level like the clip editor: the
 	 *  dialog owns the microphone and the shell owns the transport. */
 	onAddVoiceover: () => void;
+	/** Voiceover-only toolbar actions (screen supplement), rendered in the existing toolbar row. */
+	voiceoverActions?: {
+		onSupplementScreen: () => void;
+		onCopyPrompt: () => void;
+		rail?: ReactNode;
+	};
 	/** Exact rendered annotation row count, including the current drag preview. */
 	onAnnotationRowCountChange?: (rowCount: number) => void;
 	/** Exact rendered spotlight/blur lane row count, including the current drag preview. */
@@ -2280,115 +2290,175 @@ export function V4Timeline({
 				{showLanes ? (
 					<>
 						{/* Its own provider, like the tool strip above: TransportBar has a tooltip too. */}
-						<TooltipProvider>
-							<TransportBar
-								playing={playing}
-								overrideTimeSec={scrubbingTimeSec}
-								clips={clips}
-								onTogglePlay={onTogglePlay}
-							/>
-						</TooltipProvider>
-						<div className={styles.tlZoomControls}>
-							<button
-								type="button"
-								className={styles.tlZoomBtn}
-								onClick={() => stepZoom("out")}
-								disabled={navSpan >= 0.9999}
-								title={tc("actions.zoomOut")}
-								aria-label={tc("actions.zoomOut")}
-							>
-								<ZoomOut size={15} />
-							</button>
-							<input
-								type="range"
-								className={`${styles.tlRange} ${styles.tlZoomSlider}`}
-								min={0}
-								max={100}
-								step={1}
-								value={zoomSliderValue}
-								onChange={(e) => zoomToSpan(0.02 ** (Number(e.target.value) / 100))}
-								aria-label={t("labels.zoom")}
-								title={t("labels.zoomTip")}
-								data-testid="timeline-zoom-slider"
-								style={{ "--tl-range-fill": `${zoomSliderValue}%` } as CSSProperties}
-							/>
-							<button
-								type="button"
-								className={styles.tlZoomBtn}
-								onClick={() => stepZoom("in")}
-								disabled={navSpan <= 0.0201}
-								title={tc("actions.zoomIn")}
-								aria-label={tc("actions.zoomIn")}
-							>
-								<ZoomIn size={15} />
-							</button>
-							<span className={styles.tlZoomPct}>{Math.round(100 / navSpan)}%</span>
-							<Popover open={displayMenuOpen} onOpenChange={setDisplayMenuOpen}>
-								<PopoverTrigger asChild>
-									<button
-										type="button"
-										className={`${styles.tlZoomBtn}${displayMenuOpen ? ` ${styles.tlZoomBtnActive}` : ""}`}
-										title={t("tracks.displayOptions")}
-										aria-label={t("tracks.displayOptions")}
-										aria-haspopup="dialog"
-										data-testid="timeline-display-more"
-									>
-										<EllipsisVertical size={16} />
-									</button>
-								</PopoverTrigger>
-								<PopoverContent
-									align="end"
-									sideOffset={8}
-									animated={false}
-									className={styles.tlDisplayMenu}
-								>
-									<div className={styles.tlDisplayRow}>
-										<span className={styles.tlDisplayLabel}>{t("tracks.trackHeight")}</span>
-										<input
-											type="range"
-											className={`${styles.tlRange} ${styles.tlDisplayRange}`}
-											min={TRACK_SCALE_MIN * 100}
-											max={TRACK_SCALE_MAX * 100}
-											step={TRACK_SCALE_STEP_PCT}
-											value={Math.round(trackScale * 100)}
-											onChange={(e) => changeTrackScale(Number(e.target.value))}
-											aria-label={t("tracks.trackHeight")}
-											data-testid="timeline-track-height"
-											style={{ "--tl-range-fill": `${trackSliderFillPct}%` } as CSSProperties}
-										/>
-										<span
-											className={styles.tlDisplayValue}
-											data-testid="timeline-track-height-value"
+						<div className={styles.tlTransport}>
+							<TooltipProvider>
+								<TransportBar
+									playing={playing}
+									overrideTimeSec={scrubbingTimeSec}
+									clips={clips}
+									onTogglePlay={onTogglePlay}
+								/>
+							</TooltipProvider>
+						</div>
+						<div className={styles.tlRight}>
+							{voiceoverActions ? (
+								<TooltipProvider>
+									<Tooltip content="补录屏幕：只录屏幕并写入当前工程">
+										<button
+											type="button"
+											className={styles.tlToolBtn}
+											aria-label="补录屏幕"
+											onClick={voiceoverActions.onSupplementScreen}
 										>
-											{Math.round(trackScale * 100)}%
-										</span>
-									</div>
-									<div className={styles.tlDisplayDivider} />
-									<div className={styles.tlDisplayRow}>
-										<span className={styles.tlDisplayLabel}>{t("tracks.waveformHeight")}</span>
-										<div
-											className={styles.tlWaveOptions}
-											role="group"
-											aria-label={t("tracks.waveformHeight")}
+											<Video size={16} />
+											<span className={styles.tlToolLabel}>补录屏幕</span>
+										</button>
+									</Tooltip>
+									<Tooltip content="复制 AI 补录提示词">
+										<button
+											type="button"
+											className={styles.tlToolBtn}
+											aria-label="复制 AI 补录提示词"
+											onClick={voiceoverActions.onCopyPrompt}
 										>
-											{WAVEFORM_OPTIONS.map((option) => (
-												<button
-													key={option.level}
-													type="button"
-													className={styles.tlWaveOption}
-													aria-label={t(option.labelKey)}
-													title={t(option.labelKey)}
-													aria-pressed={waveformLevel === option.level}
-													data-testid={`timeline-waveform-${option.level}`}
-													onClick={() => changeWaveformLevel(option.level)}
+											<Copy size={16} />
+											<span className={styles.tlToolLabel}>AI 补录</span>
+										</button>
+									</Tooltip>
+									{voiceoverActions.rail ? (
+										<Popover>
+											<Tooltip content="录屏画面：空档、补录与布局">
+												<PopoverTrigger asChild>
+													<button type="button" className={styles.tlToolBtn} aria-label="录屏画面">
+														<Clapperboard size={16} />
+														<span className={styles.tlToolLabel}>录屏画面</span>
+													</button>
+												</PopoverTrigger>
+											</Tooltip>
+											<PopoverContent
+												align="end"
+												sideOffset={6}
+												animated={false}
+												className="w-auto border-0 bg-transparent p-0 shadow-none"
+											>
+												<div
+													style={{
+														position: "relative",
+														bottom: "auto",
+														width: 460,
+														borderRadius: 6,
+														overflow: "hidden",
+													}}
 												>
-													<WaveformLevelIcon level={option.level} />
-												</button>
-											))}
+													{voiceoverActions.rail}
+												</div>
+											</PopoverContent>
+										</Popover>
+									) : null}
+								</TooltipProvider>
+							) : null}
+							<div className={styles.tlZoomControls}>
+								<button
+									type="button"
+									className={styles.tlZoomBtn}
+									onClick={() => stepZoom("out")}
+									disabled={navSpan >= 0.9999}
+									title={tc("actions.zoomOut")}
+									aria-label={tc("actions.zoomOut")}
+								>
+									<ZoomOut size={15} />
+								</button>
+								<input
+									type="range"
+									className={`${styles.tlRange} ${styles.tlZoomSlider}`}
+									min={0}
+									max={100}
+									step={1}
+									value={zoomSliderValue}
+									onChange={(e) => zoomToSpan(0.02 ** (Number(e.target.value) / 100))}
+									aria-label={t("labels.zoom")}
+									title={t("labels.zoomTip")}
+									data-testid="timeline-zoom-slider"
+									style={{ "--tl-range-fill": `${zoomSliderValue}%` } as CSSProperties}
+								/>
+								<button
+									type="button"
+									className={styles.tlZoomBtn}
+									onClick={() => stepZoom("in")}
+									disabled={navSpan <= 0.0201}
+									title={tc("actions.zoomIn")}
+									aria-label={tc("actions.zoomIn")}
+								>
+									<ZoomIn size={15} />
+								</button>
+								<span className={styles.tlZoomPct}>{Math.round(100 / navSpan)}%</span>
+								<Popover open={displayMenuOpen} onOpenChange={setDisplayMenuOpen}>
+									<PopoverTrigger asChild>
+										<button
+											type="button"
+											className={`${styles.tlZoomBtn}${displayMenuOpen ? ` ${styles.tlZoomBtnActive}` : ""}`}
+											title={t("tracks.displayOptions")}
+											aria-label={t("tracks.displayOptions")}
+											aria-haspopup="dialog"
+											data-testid="timeline-display-more"
+										>
+											<EllipsisVertical size={16} />
+										</button>
+									</PopoverTrigger>
+									<PopoverContent
+										align="end"
+										sideOffset={8}
+										animated={false}
+										className={styles.tlDisplayMenu}
+									>
+										<div className={styles.tlDisplayRow}>
+											<span className={styles.tlDisplayLabel}>{t("tracks.trackHeight")}</span>
+											<input
+												type="range"
+												className={`${styles.tlRange} ${styles.tlDisplayRange}`}
+												min={TRACK_SCALE_MIN * 100}
+												max={TRACK_SCALE_MAX * 100}
+												step={TRACK_SCALE_STEP_PCT}
+												value={Math.round(trackScale * 100)}
+												onChange={(e) => changeTrackScale(Number(e.target.value))}
+												aria-label={t("tracks.trackHeight")}
+												data-testid="timeline-track-height"
+												style={{ "--tl-range-fill": `${trackSliderFillPct}%` } as CSSProperties}
+											/>
+											<span
+												className={styles.tlDisplayValue}
+												data-testid="timeline-track-height-value"
+											>
+												{Math.round(trackScale * 100)}%
+											</span>
 										</div>
-									</div>
-								</PopoverContent>
-							</Popover>
+										<div className={styles.tlDisplayDivider} />
+										<div className={styles.tlDisplayRow}>
+											<span className={styles.tlDisplayLabel}>{t("tracks.waveformHeight")}</span>
+											<div
+												className={styles.tlWaveOptions}
+												role="group"
+												aria-label={t("tracks.waveformHeight")}
+											>
+												{WAVEFORM_OPTIONS.map((option) => (
+													<button
+														key={option.level}
+														type="button"
+														className={styles.tlWaveOption}
+														aria-label={t(option.labelKey)}
+														title={t(option.labelKey)}
+														aria-pressed={waveformLevel === option.level}
+														data-testid={`timeline-waveform-${option.level}`}
+														onClick={() => changeWaveformLevel(option.level)}
+													>
+														<WaveformLevelIcon level={option.level} />
+													</button>
+												))}
+											</div>
+										</div>
+									</PopoverContent>
+								</Popover>
+							</div>
 						</div>
 					</>
 				) : null}

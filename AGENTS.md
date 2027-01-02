@@ -163,6 +163,7 @@ The other way in is the editor's **Record** mode: the HUD's settings plus *Auto-
 
 ## PR & commit conventions
 
+- **Start of every new feature/fix**: if the working tree has changes, commit and push them on the current branch first, then create a new branch from the updated baseline (`feat/<topic>` / `fix/<topic>`). Never start new feature work on `main`; finish the current branch (checks, roadmap/handoff, commit, push) before opening another.
 - Branch from `main`; never push to it directly.
 - Commit messages: short imperative summary, optional body. Recent style mixes conventional-ish prefixes (`ci:`, `chore:`, `fix:`) with plain messages — either is fine, just be consistent within a PR.
 - **PR titles must follow Conventional Commits** (`feat:`, `fix:`, `chore:`, `refactor:`, `perf:`, `docs:`, `test:`, `build:`, `ci:`, `style:`, `revert:`). Enforced by the `semantic-pr` job in `ci.yml`. This feeds GitHub's auto-generated release notes with clean categories.

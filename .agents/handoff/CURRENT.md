@@ -1,41 +1,37 @@
-# 交接：Oil Studio 口播模式倒推与交接纠偏
+# 交接：Oil Studio 口播模式
 
 scope: project:openscreen
-state: 进行中
+state: 待验收
 roadmap: RM-009,RM-002,RM-010
 receiver: agent
-owner: opencode · 2026-12-29
+owner: opencode · 2027-01-01
 
 ## 目标
-
-- 做完：核实最新事实并同步路线图/文档/规则/交接；验收：`node scripts/check.mjs` 全绿，RM-001/RM-005 标 `dropped`，RM-010 登记，口播方案已写但未实现。
+- RM-010 收尾：纯摄像头+麦克风录制、「+ 接着录」追加主轨、原生 compositor 重建与 Electron 实机验证。
 
 ## 现在在哪
-
-| 文件 | 进度 | 未保存的判断 |
-|---|---|---|
-| `/Users/bluer/Documents/_terminal/openscreen/scripts/roadmap.mjs` + `.agents/roadmap/roadmap.json` | 新增 `dropped`/`drop` 与测试；RM-001/RM-005 已不做，RM-010 todo，RM-009/RM-002 仍进行中 | 默认列表/未完成区排除 dropped，历史保留在「不做」区 |
-| `/Users/bluer/Documents/_terminal/openscreen/docs/oil-studio-voice-over-mode.zh.md` + `.agents/rules/workflow.md` | 范围说明、文档索引、开工/收尾事实同步规则已更新，旧交接已归档 | MacBook 原生摄像头（AVFoundation/Center Stage，`cf7c8ee6b`），人像质量不再迭代；口播主链路按 Phase 0–5 实现 |
+| `src/hooks/useScreenRecorder.ts` | 仅录口播走纯摄像头+麦克风，跳过屏幕流/侧录，直接录 webm 并走现有 finalizer | 需摄像头/麦克风权限 |
+| `src/components/launch/LaunchWindow.tsx` | 仅录口播不要求/不自动选屏幕源，直接开录 | — |
+| `voiceover/AppendRecordingButton.tsx` + `ScreenClipRail.tsx` | 主轨末尾「+ 接着录」：摄像头+麦克风录 webm，addAsset 并追加主轨；纯口播无 screenClips 也显示 | 复用 saveRecordedVoiceover 落盘 |
+| `NewEditorShell.tsx` | 接入 `handleAppendTake`，走 enqueueTimelineWrite / placeAssetOnTimeline | — |
+| `crates/compositor` + darwin-arm64 `compositor_view.node` | macOS 原生 compositor 已重建（停帧/变速） | 其他平台需重建 |
 
 ## 已验证
-
-| 命令 | 结果（贴输出原文关键行） |
+| 命令/动作 | 结果 |
 |---|---|
-| `node --test scripts/roadmap.test.mjs` + `node scripts/roadmap.mjs check` | `pass 8` / `fail 0`；`共 10 项：待办 2 / 进行中 2 / 阻塞 0 / 不做 2 / 已完成 4` / `✓ 路线图体检通过` |
-| `node scripts/check.mjs` | `✓ 门禁全部通过（8 项）`（含交接/路线图/文档/i18n/Biome/TS）；RM-009（audit/水印/逐段旁白）与 RM-002（Studio tools 四标签页）**存疑**：未在 Electron 实机验收 |
+| `npm run build:native:compositor:mac` | `libcompositor_view.dylib` 与 `compositor_view.node` 已重建复制 |
+| `node scripts/check.mjs` / 口播 vitest | 8 项门禁通过；7 files / 63 tests 全过 |
+| Electron CDP 实机 | HUD「仅录口播」录 13.1s→voiceover 工程；「+ 接着录」追加 38.5s，工程 2 clips（0–13.104 / 13.104–73.104） |
 
 ## 下一步
-
 | # | 动作（能直接开始做） | 产出 |
 |---|---|---|
-| 1 | 按 `docs/oil-studio-voice-over-mode.zh.md` 实现 RM-010（先 `roadmap.mjs start RM-010`）：仅录口播工程→补录屏→停帧/小窗对齐；随后手工验收 RM-009、RM-002，通过才 `done` | 代码、测试、验收记录与路线图闭环 |
+| 1 | 补 RM-010 验收：口播工程导出（空档停帧、逐段人像小窗/全屏/隐藏）、`audit` CLI，通过后 RM-010 标 `done` | RM-010 闭环 |
 
 ## 不要做
-
 | 别做 | 原因 |
 |---|---|
-| 再做美颜/头像质量或 Windows/Linux 人像后端；未验收就 `done`；并发写 `roadmap.json` | 2026-12-28 范围决定不再迭代人像质量，RM-001/RM-005 已 dropped；未验证标 done 会被门禁拒绝；并发写会丢更新 |
+| 未验收就 `done`；并发写 `roadmap.json`；改上游 remote/历史 | 未验证标 done 会被门禁拒绝；并发写会丢更新 |
 
 ## 落点
-
-- `/Users/bluer/Documents/_terminal/openscreen/docs/oil-studio-voice-over-mode.zh.md` —— 口播模式倒推、缺口与 Phase 0–5 方案（对应 RM-010）
+- `/Users/bluer/Documents/_terminal/openscreen/docs/oil-studio-voice-over-mode.zh.md`、`/Users/bluer/Documents/_terminal/openscreen/src/components/ai-edition/voiceover/AppendRecordingButton.tsx`

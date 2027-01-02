@@ -47,6 +47,7 @@ import { useRecordingFinalizers } from "./recording/useRecordingFinalizers";
 import { useRecordingPreferences } from "./recording/useRecordingPreferences";
 import { useRecordingStopAndCleanup } from "./recording/useRecordingStopAndCleanup";
 import { useWebcamAcquisition } from "./recording/useWebcamAcquisition";
+import { isVoiceoverRecordingMode } from "./recording/voiceoverRecordingMode";
 import type { WebcamQualityId } from "./webcamCaptureTarget";
 import { webcamDeviceIdentityFrom } from "./webcamDeviceIdentity";
 
@@ -417,6 +418,121 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 			const recordMicrophone = await shouldRecordMicrophone(microphoneEnabled);
 			if (microphoneEnabled && !recordMicrophone) {
 				toast.error(t("rec.noMicrophoneFound"));
+			}
+
+			if (isVoiceoverRecordingMode()) {
+				if (!webcamEnabled) {
+					throw new Error("Voiceover recording needs a camera");
+				}
+				if (!webcamReady.current) {
+					await new Promise<void>((resolve) => {
+						const started = Date.now();
+						const interval = setInterval(() => {
+							if (webcamReady.current || Date.now() - started >= 5000) {
+								clearInterval(interval);
+								resolve();
+							}
+						}, 50);
+					});
+				}
+				const cameraStream = webcamStream.current;
+				const cameraTrack = cameraStream?.getVideoTracks()[0];
+				if (!cameraStream || !cameraTrack) {
+					throw new Error("Camera is not available for voiceover recording");
+				}
+				const micMediaStream = recordMicrophone
+					? await navigator.mediaDevices
+							.getUserMedia({
+								audio: microphoneDeviceId
+									? {
+											deviceId: { exact: microphoneDeviceId },
+											echoCancellation: true,
+											noiseSuppression: true,
+											autoGainControl: true,
+										}
+									: {
+											echoCancellation: true,
+											noiseSuppression: true,
+											autoGainControl: true,
+										},
+								video: false,
+							})
+							.catch((audioError) => {
+								console.warn("Failed to get microphone access:", audioError);
+								toast.error(t("recording.microphoneDenied"));
+								setMicrophoneEnabled(false);
+								return null;
+							})
+					: null;
+				microphoneStream.current = micMediaStream;
+				if (!isCountdownRunActive(countdownRunToken)) {
+					teardownMedia();
+					return { kind: "cancelled" };
+				}
+				stream.current = new MediaStream();
+				stream.current.addTrack(cameraTrack);
+				const micTrack = micMediaStream?.getAudioTracks()[0];
+				if (micTrack) stream.current.addTrack(micTrack);
+				const settings = cameraTrack.getSettings();
+				const width =
+					Math.floor((settings.width ?? DEFAULT_WIDTH) / CODEC_ALIGNMENT) * CODEC_ALIGNMENT;
+				const height =
+					Math.floor((settings.height ?? DEFAULT_HEIGHT) / CODEC_ALIGNMENT) * CODEC_ALIGNMENT;
+				const claim = await window.electronAPI.setRecordingState(
+					true,
+					undefined,
+					effectiveBrowserCursorMode(window.electronAPI.getPlatform(), cursorCaptureMode),
+					true,
+				);
+				if (!claim.success) throw new Error(claim.error ?? "The recording could not start.");
+				browserStartClaimed = true;
+				recordingId.current = Date.now();
+				const activeRecordingId = recordingId.current;
+				const hasAudio = !!micTrack;
+				screenRecorder.current = createRecorderHandle(
+					stream.current,
+					{
+						mimeType: selectMimeType(),
+						videoBitsPerSecond: computeBitrate(width, height),
+						...(hasAudio ? { audioBitsPerSecond: AUDIO_BITRATE_VOICE } : {}),
+					},
+					screenRecordingFileName(activeRecordingId),
+				);
+				screenRecorder.current.recorder.addEventListener(
+					"error",
+					() => {
+						setRecording(false);
+						window.electronAPI?.setRecordingState(false);
+					},
+					{ once: true },
+				);
+				accumulatedDurationMs.current = 0;
+				segmentStartedAt.current = Date.now();
+				allowAutoFinalize.current = true;
+				setRecording(true);
+				setPaused(false);
+				setElapsedSeconds(0);
+				browserRecorderStarted = true;
+				window.electronAPI?.setRecordingState(
+					true,
+					recordingId.current,
+					effectiveBrowserCursorMode(window.electronAPI.getPlatform(), cursorCaptureMode),
+				);
+				const activeVoiceoverRecorder = screenRecorder.current;
+				activeVoiceoverRecorder.recorder.addEventListener(
+					"stop",
+					() => {
+						if (!allowAutoFinalize.current) return;
+						finalizeRecording(
+							activeVoiceoverRecorder,
+							null,
+							Math.max(0, getRecordingDurationMs()),
+							activeRecordingId,
+						);
+					},
+					{ once: true },
+				);
+				return { kind: "started" };
 			}
 
 			// BEFORE THE SOURCE GATE, on purpose. On Wayland the portal raises its

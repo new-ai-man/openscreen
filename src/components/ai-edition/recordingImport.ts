@@ -33,6 +33,7 @@ import {
 	appendAutoZoomSuggestions,
 	collectAutoZoomSuggestionsForLatestDocument,
 } from "@/lib/ai-edition/timeline/apply-auto-zooms";
+import { createVoiceoverDocument } from "@/lib/ai-edition/voiceover/project";
 import { editorLegacyCameraSeed, normalizeStoredCameraLook } from "@/lib/cameraLook";
 import type { RecordingSession } from "@/lib/recordingSession";
 import { nativeBridgeClient } from "@/native/client";
@@ -444,6 +445,7 @@ export async function importPendingRecording(
 	pendingCompletion = pending;
 	try {
 		const cursorCaptureMode = result.success ? result.session?.cursorCaptureMode : undefined;
+		const voiceoverOnly = result.success ? result.session?.voiceoverOnly === true : false;
 		const warning = result.success ? result.warning : undefined;
 		const screenDurationMs = result.session?.screenDurationMs;
 
@@ -468,7 +470,7 @@ export async function importPendingRecording(
 		// picked), so without this the flag is set for a recording that can never produce
 		// a click. What governs is the mode THIS take was recorded in, not the current
 		// preference.
-		if (cursorCaptureMode !== "system") {
+		if (cursorCaptureMode !== "system" && !voiceoverOnly) {
 			markFreshRecordingAutoZoomPending(screenPath);
 		}
 		// Consumed: the recording now lives in a project. Cleared here rather than
@@ -520,6 +522,20 @@ export async function importPendingRecording(
 			// Seed the camera look independently of the clip: a fresh project has no
 			// `cameraFxBaked` marker yet, so even if something created a clip first the
 			// recording's camera settings still must not be dropped.
+			if (voiceoverOnly) {
+				const voiceoverDoc = createVoiceoverDocument({
+					projectId: seeded.project.id,
+					title: seeded.project.title,
+				});
+				seeded = {
+					...seeded,
+					project: {
+						...seeded.project,
+						presentationMode: voiceoverDoc.project.presentationMode,
+					},
+					voiceover: voiceoverDoc.voiceover,
+				};
+			}
 			const legacyEditor = (seeded.legacyEditor as Record<string, unknown> | null) ?? {};
 			let seededWithCameraLook = seeded;
 			if (legacyEditor.cameraFxBaked === undefined) {

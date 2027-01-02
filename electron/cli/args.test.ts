@@ -312,3 +312,75 @@ describe("parseCliArgs", () => {
 		expect(parse(["audit"])).toMatchObject({ kind: "error" });
 	});
 });
+
+describe("voiceover record options", () => {
+	it("parses --into, output range and fingerprint", () => {
+		expect(
+			parse([
+				"record",
+				"--into",
+				"vo.openscreen",
+				"--at-output-ms",
+				"1200",
+				"--replace-until-output-ms",
+				"4000",
+				"--expected-fingerprint",
+				"sha256:abc",
+			]),
+		).toMatchObject({
+			kind: "record",
+			intoProject: inCwd("vo.openscreen"),
+			atOutputMs: 1200,
+			replaceUntilOutputMs: 4000,
+			expectedFingerprint: "sha256:abc",
+		});
+	});
+
+	it("requires a fingerprint with --into and a target with --plan", () => {
+		expect(parse(["record", "--into", "vo.openscreen"])).toMatchObject({ kind: "error" });
+		expect(parse(["record", "--plan"])).toMatchObject({ kind: "error" });
+		expect(
+			parse([
+				"record",
+				"--into",
+				"vo.openscreen",
+				"--expected-fingerprint",
+				"sha256:abc",
+				"--plan",
+				"--duration",
+				"3",
+			]),
+		).toMatchObject({ kind: "record", plan: true, durationMs: 3000 });
+		expect(
+			parse([
+				"record",
+				"--into",
+				"vo.openscreen",
+				"--expected-fingerprint",
+				"sha256:abc",
+				"--at-output-ms",
+				"5000",
+				"--replace-until-output-ms",
+				"4000",
+			]),
+		).toMatchObject({ kind: "error" });
+	});
+	it("creates a voiceover project with --only-voice and requires --project", () => {
+		expect(parse(["record", "--only-voice", "--project", "talk.openscreen"])).toMatchObject({
+			kind: "record",
+			onlyVoice: true,
+			projectOut: inCwd("talk.openscreen"),
+		});
+		expect(parse(["record", "--only-voice"])).toMatchObject({ kind: "error" });
+		expect(
+			parse([
+				"record",
+				"--only-voice",
+				"--into",
+				"vo.openscreen",
+				"--expected-fingerprint",
+				"sha256:abc",
+			]),
+		).toMatchObject({ kind: "error" });
+	});
+});
